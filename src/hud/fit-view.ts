@@ -14,10 +14,8 @@ function applyFit(root: HTMLElement, fit: HudFit | null): void {
   root.style.setProperty('--hud-s', String(fit?.scale ?? 1));
   root.style.setProperty('--hud-cluster-h', `${fit?.clusterHeight ?? 0}px`);
   root.style.setProperty('--hud-lift', `${fit?.lift ?? 0}px`);
-  root.style.setProperty('--hud-bar-w', `${fit?.barWidth ?? 0}px`);
   if (fit === null) {
     root.style.removeProperty('--hud-cluster-h');
-    root.style.removeProperty('--hud-bar-w');
     root.style.removeProperty('--fit-minimap');
     root.style.removeProperty('--fit-quests');
     return;

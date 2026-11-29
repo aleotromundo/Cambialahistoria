@@ -52,7 +52,6 @@ export interface HudFit {
   readonly sheets: boolean;
   readonly wide: boolean;
   readonly bandWidth: number;
-  readonly barWidth: number;
   readonly minimap: number;
   readonly quests: number;
 }
@@ -112,7 +111,7 @@ export function hudBand(fit: HudFit, width: number, height: number, gauge: HudGa
   const gaugeHeight: number = gauge.height * s;
   const ground: number = height - HUD_FIT.margin;
   const inset: number = HUD_FIT.edge * s;
-  const barWidth: number = fit.barWidth;
+  const barWidth: number = fit.bandWidth - corner(gauge) * s * (fit.stacked ? 0 : 2);
   const barHeight: number = HUD_FIT.barHeight * s;
   return {
     life: { x: inset, y: ground - gaugeHeight, w: gaugeWidth, h: gaugeHeight },
@@ -133,7 +132,6 @@ export function hudFit(width: number, height: number, gauge: HudGauge = GLOBE_GA
     sheets: width < HUD_FIT.sheetWidth || height < HUD_FIT.sheetHeight,
     wide: width >= height,
     bandWidth: arrangement.width * rounded,
-    barWidth: (arrangement.width - corner(gauge) * (arrangement.stacked ? 0 : 2)) * rounded,
     minimap: Math.round(clamp(Math.min(width * HUD_FIT.minimapWidthShare, height * HUD_FIT.minimapHeightShare), HUD_FIT.minimapSmallest, HUD_FIT.minimapLargest)),
     quests: Math.round(clamp(width * HUD_FIT.questsShare, HUD_FIT.questsNarrowest, HUD_FIT.questsWidest)),
   };
