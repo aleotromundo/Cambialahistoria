@@ -43,6 +43,7 @@ export interface TouchSetup {
   zoomBy(wheelDelta: number): void;
   readonly feedback: (() => void) | null;
   openMenu(): void;
+  readonly compact: boolean;
 }
 
 export interface TouchControls {
@@ -174,6 +175,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
   document.head.append(style);
   const { canvas, hudRoot, world, input, hud } = setup;
   document.body.classList.add('touch');
+  document.body.classList.toggle('touch-tablet', !setup.compact);
   document.documentElement.style.setProperty('--tc-stick-r', `${TOUCH.stickRadius}px`);
 
   const layer: HTMLDivElement = el('div', 'tc', null);

@@ -35,7 +35,8 @@ export function watchFit(root: HTMLElement, gauge: HudGauge = GLOBE_GAUGE): FitW
   let sheets: boolean = false;
   const update = (): void => {
     const touch: boolean = document.body.classList.contains(FIT_VIEW.touchClass);
-    const fit: HudFit | null = touch ? null : hudFit(root.clientWidth, root.clientHeight, gauge);
+    const compactTouch: boolean = !document.body.classList.contains('touch-tablet') && touch;
+    const fit: HudFit | null = compactTouch ? null : hudFit(root.clientWidth, root.clientHeight, gauge);
     applyFit(root, fit);
     const next: boolean = fit?.sheets === true;
     if (next && !sheets) for (const listener of listeners) listener();

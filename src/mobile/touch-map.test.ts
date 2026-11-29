@@ -8,7 +8,7 @@ import { hudView } from '../../sim/world/hud.ts';
 import type { FlaskState, ItemInstance, PlayerState, World } from '../../sim/world/types.ts';
 import { worldIn } from '../../test/support.ts';
 import type { ButtonInputs, Candidate } from './touch-map.ts';
-import { aimedSkill, autoAimTarget, buttonInputsChanged, buttonKey, createButtonInputs, clampKnob, glideAim, cooldownTurn, isTap, joinsPinch, movedIndex, pinchWheelDelta, planButtons, prefersTouch, readStick, rotateHintShows, sideForPoint, startsStick, stickDirection, stickMove, TOUCH, touchButtons } from './touch-map.ts';
+import { aimedSkill, autoAimTarget, buttonInputsChanged, buttonKey, createButtonInputs, clampKnob, glideAim, cooldownTurn, isTap, joinsPinch, movedIndex, pinchWheelDelta, planButtons, prefersCompactTouch, prefersTouch, readStick, rotateHintShows, sideForPoint, startsStick, stickDirection, stickMove, TOUCH, touchButtons } from './touch-map.ts';
 
 const YAW: number = Math.PI / 4;
 const near = (actual: number, expected: number): void => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} is not ${expected}`);
@@ -18,6 +18,12 @@ void test('a query string forces touch on or off, otherwise a coarse pointer dec
   assert.equal(prefersTouch('?touch=0', true, 390, 844), false);
   assert.equal(prefersTouch('', true, 900, 1440), true);
   assert.equal(prefersTouch('', false, 900, 1440), false);
+});
+
+void test('a tablet keeps touch controls but uses the full HUD instead of the phone layout', (): void => {
+  assert.equal(prefersTouch('', true, 800, 1280), true);
+  assert.equal(prefersCompactTouch('', 800, 1280), false);
+  assert.equal(prefersCompactTouch('', 390, 844), true);
 });
 
 void test('the stick reads a direction and a magnitude capped at its radius', (): void => {
