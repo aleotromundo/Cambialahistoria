@@ -2,7 +2,6 @@ import { standHeight } from '../../sim/nav/climb.ts';
 import type { Sight } from './sight.ts';
 import { drawnBy, SEES_ALL } from './sight.ts';
 import type { Box3, Object3D, Scene } from 'three';
-import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { isTimeHeld, knockTime } from '../../sim/world/movement.ts';
 import { Color } from 'three';
 import type { Content, MonsterDef, ZoneDef } from '../../sim/content/types.ts';
@@ -20,7 +19,6 @@ import type { HeroViews } from './hero-views.ts';
 import { createHeroViews } from './hero-views.ts';
 import type { CharacterLibrary, LoadedRig, RigInstance } from './character-loader.ts';
 import { hasWear, instantiateRig } from './character-loader.ts';
-import { withRivalBear } from './rival-bear.ts';
 import { holdEquipped } from './hero-gear.ts';
 import type { GhostUniforms } from './ghost-material.ts';
 import { createGhostUniforms } from './ghost-material.ts';
@@ -170,7 +168,7 @@ function echoLook(current: World, monster: MonsterState): EchoLook | null {
   return { ghost: createGhostUniforms(from, ACTORS.echoMix), from, to };
 }
 
-export function createActors(scene: Scene, loader: GLTFLoader, library: CharacterLibrary, world: World, feather: boolean, sight: Sight = SEES_ALL, particles: ParticleSystem | null = null, pacer: FramePacer = browserPacer()): Actors {
+export function createActors(scene: Scene, library: CharacterLibrary, world: World, feather: boolean, sight: Sight = SEES_ALL, particles: ParticleSystem | null = null, pacer: FramePacer = browserPacer()): Actors {
   const content: Content = world.content;
   const spin: SpinView = createSpinView(scene, particles, spinStyleFrom(window.location.search));
   const heroView = (loaded: LoadedRig, hero: PlayerState): ActorView => {
@@ -178,7 +176,7 @@ export function createActors(scene: Scene, loader: GLTFLoader, library: Characte
     holdEquipped(content, view.rig, hero.equipped);
     dress(content, loaded.def.id, view.rig, heroBase(content, loaded.def.id), hero.equipped);
     scene.add(view.rig.root);
-    return hero.id !== world.player.id && world.zone.id === 'proving_ground' ? withRivalBear(view, loader) : view;
+    return view;
   };
   const playerRig: LoadedRig | undefined = library.rigs.get(heroRig(content, world.player.hero));
   if (playerRig === undefined) throw new Error(`Player rig "${heroRig(content, world.player.hero)}" was not loaded`);

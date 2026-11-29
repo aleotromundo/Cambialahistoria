@@ -208,6 +208,7 @@ async function start(): Promise<void> {
   const assetBase: string = typeof configuredAssetBase === 'string' ? configuredAssetBase : new URL('/audio/', window.location.href).href;
   const privateClips: Promise<PrivateClips> = loadPrivateClips(browserClipDeps(readAssetBase(assetBase), loader));
   const dresser: Dresser = (dress: Readonly<Record<string, string>>, material: Material): Material => dressed(content, dress, material);
+
   const save: SaveData | null = await loadingSave;
   const portal: PortalSdk = await portalSdk;
   if (save !== null) {
@@ -271,7 +272,7 @@ async function start(): Promise<void> {
   const effects: MomentEffects = momentEffects(createEffects(stage.scene, particles, camera, (power: number): void => weather.pulse(power), (): boolean => !gameSettings.get().graphics.streakEffects), { scene: stage.scene, loader, content, library, dresser: propDresser, tier: mobile.quality.tier, particles, flash: (power: number): void => weather.strike(power), trauma: (amount: number): void => camera.addTrauma(amount) }, stage.renderer, stage.camera);
   effects.setTorches(zoneView.torches);
   const ward: Ward = createWard(stage.scene);
-  const actors: Actors = createActors(stage.scene, loader, library, world, mobile.quality.tier.msaaSamples > 0, cameraSight(stage.camera), particles);
+  const actors: Actors = createActors(stage.scene, library, world, mobile.quality.tier.msaaSamples > 0, cameraSight(stage.camera), particles);
   const figureGauge: FigureGauge = createFigureGauge(figureJoints(content.rigs.get(heroRig(content, world.player.hero))?.bodyParts ?? {}));
   const pictures = startItemPictures({ content, library, loader, dresser, hero: (): string | null => pick.chosen ?? world.player.hero, refresh: (): void => { hud.refreshItems(); profilePanel?.refreshItems(); }, busy: (): boolean => fightNear(world) });
   const wantCarried = (): void => pictures.items.want([...carriedPictures(content, world.player), ...goodsPictures(content)]);
@@ -693,6 +694,7 @@ async function start(): Promise<void> {
   }
   wireEnter({ enter, begin: openLobby, failed: (): boolean => failed, step: createNameStep({ card: enter.parentElement ?? title, enter, lobby, fresh: save === null, store: createBrowserStore(), body: (): ReturnType<HeroPick['body']> => pick.body(), suggester: createBrowserSuggester(serverUrl), begin: openLobby }) });
 }
+
 document.documentElement.dataset['boot'] = RETRY.started;
 runStart((): Promise<void> => storageReady().then(start), (): void => {
   titleLines.current?.freeze();
