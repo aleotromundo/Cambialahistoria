@@ -206,6 +206,7 @@ body.touch .hud-gold-waiting.shown {
   bottom: calc(12px + var(--hud-lift, 0px));
   translate: -50% 0;
   scale: var(--hud-s, 1);
+  width: calc(var(--hud-bar-w, max-content) / var(--hud-s, 1));
   transform-origin: center bottom;
   transition:
     scale var(--spring-smooth-ms) var(--spring-smooth),

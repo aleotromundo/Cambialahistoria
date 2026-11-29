@@ -88,6 +88,7 @@ void test('from 800 to 1400 wide the bottom is one band: gauges at the ends, the
         assert.ok(fit.scale >= HUD_FIT.rowMinScale, where);
         const band: HudBand = hudBand(fit, width, height, gauge);
         const ground: number = height - HUD_FIT.margin;
+        assert.equal(band.bar.w, fit.barWidth, where);
         for (const rect of [band.life, band.mana, band.bar]) assert.ok(Math.abs(rect.y + rect.h - ground) < 0.5, where);
         assert.equal(touches(band.bar, band.life) || touches(band.bar, band.mana), false, where);
         assert.ok(band.life.x >= 0 && band.mana.x + band.mana.w <= width, where);
