@@ -61,12 +61,6 @@ export function prefersTouch(search: string, coarsePointer: boolean, shortSide: 
   return coarsePointer || (shortSide <= TOUCH.phoneShortSide && longSide <= TOUCH.phoneLongSide);
 }
 
-export function prefersCompactTouch(search: string, shortSide: number, longSide: number): boolean {
-  const forced: string | null = new URLSearchParams(search).get('touch');
-  if (forced === '0') return false;
-  return shortSide <= TOUCH.phoneShortSide && longSide <= TOUCH.phoneLongSide;
-}
-
 export function readStick(dx: number, dy: number, radius: number = TOUCH.stickRadius): StickReading {
   const length: number = Math.hypot(dx, dy);
   if (length === 0 || radius <= 0) return { x: 0, y: 0, magnitude: 0 };
