@@ -11,3 +11,8 @@ Material in this repository under this licence:
 https://sketchfab.com/3d-models/free-pack-human-skeleton-950d0a46531f492ab8715777e312a5bf
 File: public/models/characters/skeleton.glb
 Changes: posed onto the Quaternius Universal Animation Library rig, decimated and repainted; lower-detail copies removed.
+
+"Dark Ambience" by Aspecty
+https://opengameart.org/content/dark-ambience
+File: public/audio/assets/opengameart/aspecty_dark_ambience.mp3
+Changes: renamed for the asset manifest.

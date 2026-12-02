@@ -379,9 +379,7 @@
   "ambience": {
     "between": {
       "loops": [
-        { "sound": "ambience_mist_wind", "volume": 1 },
-        { "sound": "ambience_mist_air", "volume": 0.3 },
-        { "sound": "ambience_mist_drone", "volume": 0.25 }
+        { "sound": "ambience_mist_wind", "volume": 1 }
       ],
       "stingers": [
         { "sound": "thunder_rumble", "volume": 0.35, "minDelay": 40, "maxDelay": 90 },
@@ -402,10 +400,7 @@
     "hideout": {
       "loops": [
         { "sound": "ambience_hideout_fire", "volume": 0.6 },
-        { "sound": "ambience_hideout_storm", "volume": 0.3 },
-        { "sound": "ambience_wind_storm", "volume": 0.12 },
-        { "sound": "ambience_wind_low", "volume": 0.2 },
-        { "sound": "ambience_mist_air", "volume": 0.12 }
+        { "sound": "ambience_wind_low", "volume": 0.2 }
       ],
       "stingers": [
         { "sound": "thunder_far", "volume": 0.45, "minDelay": 20, "maxDelay": 45 },
@@ -415,10 +410,7 @@
     },
     "under_hall": {
       "loops": [
-        { "sound": "ambience_cave_air", "volume": 0.35 },
-        { "sound": "ambience_cave_room", "volume": 0.4 },
-        { "sound": "ambience_cave_drip_bed", "volume": 0.35 },
-        { "sound": "ambience_cave_rumble", "volume": 0.3 }
+        { "sound": "ambience_cave_air", "volume": 0.35 }
       ],
       "stingers": [
         { "sound": "cave_drip", "volume": 0.35, "minDelay": 4, "maxDelay": 11, "pitch": [0.85, 1.15] },
@@ -428,10 +420,7 @@
     },
     "under_hall_2": {
       "loops": [
-        { "sound": "ambience_cave_air", "volume": 0.35 },
-        { "sound": "ambience_cave_room", "volume": 0.4 },
-        { "sound": "ambience_cave_drip_bed", "volume": 0.35 },
-        { "sound": "ambience_cave_rumble", "volume": 0.3 }
+        { "sound": "ambience_cave_air", "volume": 0.35 }
       ],
       "stingers": [
         { "sound": "cave_drip", "volume": 0.35, "minDelay": 4, "maxDelay": 11, "pitch": [0.85, 1.15] },
@@ -441,10 +430,7 @@
     },
     "under_hall_3": {
       "loops": [
-        { "sound": "ambience_cave_air", "volume": 0.35 },
-        { "sound": "ambience_cave_room", "volume": 0.4 },
-        { "sound": "ambience_cave_drip_bed", "volume": 0.35 },
-        { "sound": "ambience_cave_rumble", "volume": 0.3 }
+        { "sound": "ambience_cave_air", "volume": 0.35 }
       ],
       "stingers": [
         { "sound": "cave_drip", "volume": 0.35, "minDelay": 4, "maxDelay": 11, "pitch": [0.85, 1.15] },
@@ -454,11 +440,7 @@
     },
     "lava_depths": {
       "loops": [
-        { "sound": "ambience_lava_flow", "volume": 0.3 },
-        { "sound": "ambience_lava_bed", "volume": 0.35 },
-        { "sound": "ambience_lava_heat", "volume": 0.22 },
-        { "sound": "vent_hiss_loop", "volume": 0.18 },
-        { "sound": "ambience_drone_low", "volume": 0.12 }
+        { "sound": "ambience_lava_flow", "volume": 0.3 }
       ],
       "stingers": [
         { "sound": "vent_hiss", "volume": 0.45, "minDelay": 6, "maxDelay": 14, "pitch": [0.9, 1.12], "near": { "surfaces": ["vent_bed", "molten"], "reach": 18 } },
@@ -468,11 +450,7 @@
     },
     "lava_depths_2": {
       "loops": [
-        { "sound": "ambience_lava_flow", "volume": 0.3 },
-        { "sound": "ambience_lava_bed", "volume": 0.35 },
-        { "sound": "ambience_lava_heat", "volume": 0.22 },
-        { "sound": "vent_hiss_loop", "volume": 0.18 },
-        { "sound": "ambience_drone_low", "volume": 0.12 }
+        { "sound": "ambience_lava_flow", "volume": 0.3 }
       ],
       "stingers": [
         { "sound": "vent_hiss", "volume": 0.45, "minDelay": 6, "maxDelay": 14, "pitch": [0.9, 1.12], "near": { "surfaces": ["vent_bed", "molten"], "reach": 18 } },
@@ -482,11 +460,7 @@
     },
     "lava_depths_3": {
       "loops": [
-        { "sound": "ambience_lava_flow", "volume": 0.3 },
-        { "sound": "ambience_lava_bed", "volume": 0.35 },
-        { "sound": "ambience_lava_heat", "volume": 0.22 },
-        { "sound": "vent_hiss_loop", "volume": 0.18 },
-        { "sound": "ambience_drone_low", "volume": 0.12 }
+        { "sound": "ambience_lava_flow", "volume": 0.3 }
       ],
       "stingers": [
         { "sound": "vent_hiss", "volume": 0.45, "minDelay": 6, "maxDelay": 14, "pitch": [0.9, 1.12], "near": { "surfaces": ["vent_bed", "molten"], "reach": 18 } },
@@ -497,9 +471,7 @@
     "ledger_hall": {
       "loops": [
         { "sound": "ambience_hall_1", "volume": 0.45 },
-        { "sound": "ambience_hall_air", "volume": 0.35 },
-        { "sound": "ambience_hall_wind", "volume": 0.22 },
-        { "sound": "ambience_drone_dark", "volume": 0.18 }
+        { "sound": "ambience_hall_wind", "volume": 0.22 }
       ],
       "stingers": [
         { "sound": "clock_tick_great", "volume": 0.35, "minDelay": 14, "maxDelay": 30 }
@@ -508,9 +480,7 @@
     "ledger_hall_2": {
       "loops": [
         { "sound": "ambience_hall_1", "volume": 0.45 },
-        { "sound": "ambience_hall_air", "volume": 0.35 },
-        { "sound": "ambience_hall_wind", "volume": 0.22 },
-        { "sound": "ambience_drone_dark", "volume": 0.18 }
+        { "sound": "ambience_hall_wind", "volume": 0.22 }
       ],
       "stingers": [
         { "sound": "clock_tick_great", "volume": 0.35, "minDelay": 14, "maxDelay": 30 }
@@ -519,9 +489,7 @@
     "ledger_hall_3": {
       "loops": [
         { "sound": "ambience_hall_1", "volume": 0.45 },
-        { "sound": "ambience_hall_air", "volume": 0.35 },
-        { "sound": "ambience_hall_wind", "volume": 0.22 },
-        { "sound": "ambience_drone_dark", "volume": 0.18 }
+        { "sound": "ambience_hall_wind", "volume": 0.22 }
       ],
       "stingers": [
         { "sound": "clock_tick_great", "volume": 0.35, "minDelay": 14, "maxDelay": 30 }
@@ -530,16 +498,14 @@
     "ledger_court": {
       "loops": [
         { "sound": "ambience_hall_1", "volume": 0.4 },
-        { "sound": "ambience_hall_air", "volume": 0.3 },
-        { "sound": "ambience_drone_dark", "volume": 0.28 }
+        { "sound": "ambience_hall_air", "volume": 0.3 }
       ],
       "stingers": []
     },
     "keepers_gate": {
       "loops": [
-        { "sound": "ambience_hall_air", "volume": 0.4 },
-        { "sound": "ambience_hall_wind", "volume": 0.25 },
-        { "sound": "ambience_drone_dark", "volume": 0.25 }
+        { "sound": "ambience_hall_1", "volume": 0.4 },
+        { "sound": "ambience_hall_air", "volume": 0.25 }
       ],
       "stingers": []
     }
