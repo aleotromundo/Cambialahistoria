@@ -93,7 +93,11 @@
                                    "assets/kenney/impact/impactBell_heavy_004.ogg"
                                ],
                 "body_fall":  [
-                                  "assets/kenney/impact/impactPunch_heavy_000.ogg assets/kenney/impact/impactPunch_heavy_001.ogg assets/kenney/impact/impactPunch_heavy_002.ogg assets/kenney/impact/impactPunch_heavy_003.ogg assets/kenney/impact/impactPunch_heavy_004.ogg"
+                                  "assets/kenney/impact/impactPunch_heavy_000.ogg",
+                                  "assets/kenney/impact/impactPunch_heavy_001.ogg",
+                                  "assets/kenney/impact/impactPunch_heavy_002.ogg",
+                                  "assets/kenney/impact/impactPunch_heavy_003.ogg",
+                                  "assets/kenney/impact/impactPunch_heavy_004.ogg"
                               ],
                 "bolt_flight":  [
                                     "assets/kenney/rpg/drawKnife1.ogg",
@@ -182,7 +186,11 @@
                                     "assets/opengameart/fire_crackling.ogg"
                                 ],
                 "cave_drip":  [
-                                  "assets/kenney/impact/impactSoft_medium_000.ogg assets/kenney/impact/impactSoft_medium_001.ogg assets/kenney/impact/impactSoft_medium_002.ogg assets/kenney/impact/impactSoft_medium_003.ogg assets/kenney/impact/impactSoft_medium_004.ogg"
+                                  "assets/kenney/impact/impactSoft_medium_000.ogg",
+                                  "assets/kenney/impact/impactSoft_medium_001.ogg",
+                                  "assets/kenney/impact/impactSoft_medium_002.ogg",
+                                  "assets/kenney/impact/impactSoft_medium_003.ogg",
+                                  "assets/kenney/impact/impactSoft_medium_004.ogg"
                               ],
                 "cave_moan":  [
                                   "assets/opengameart/creature/monster_01.ogg",
@@ -643,7 +651,10 @@
                                        "assets/opengameart/aspecty_dark_ambience.mp3"
                                    ],
                 "ooze_death":  [
-                                   "assets/opengameart/creature/burble_01.ogg assets/opengameart/creature/burble_02.ogg assets/kenney/sci-fi/slime_000.ogg assets/kenney/sci-fi/slime_001.ogg"
+                                   "assets/opengameart/creature/burble_01.ogg",
+                                   "assets/opengameart/creature/burble_02.ogg",
+                                   "assets/kenney/sci-fi/slime_000.ogg",
+                                   "assets/kenney/sci-fi/slime_001.ogg"
                                ],
                 "opening_alien":  [
                                       "assets/opengameart/creature/monster_01.ogg",
@@ -1169,7 +1180,8 @@
                                     "assets/kenney/impact/impactSoft_medium_004.ogg"
                                 ],
                 "wave_arrival":  [
-                                     "assets/opengameart/creature/burble_01.ogg assets/opengameart/creature/burble_02.ogg"
+                                     "assets/opengameart/creature/burble_01.ogg",
+                                     "assets/opengameart/creature/burble_02.ogg"
                                  ],
                 "waypoint_attune":  [
                                         "assets/kenney/interface/confirmation_001.ogg",
