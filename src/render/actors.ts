@@ -56,6 +56,7 @@ import { monsterKey, zoneBodies } from './zone-bodies.ts';
 import type { StrikeHolds } from './strike-holds.ts';
 import { strikeHolds } from './strike-holds.ts';
 import { raiseBodies } from './body-raise.ts';
+import { isRivalDemon, withRivalDemon } from './rival-demon.ts';
 
 export const ACTORS = {
   monsterFlash: 1,
@@ -178,13 +179,30 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
     scene.add(view.rig.root);
     return view;
   };
+  const duelDemon = (): MonsterDef | null => {
+    const look: string | null = world.zone.duel?.look ?? null;
+    return look === null ? null : content.monsters.get(look) ?? null;
+  };
+  const demonView = (def: MonsterDef, hero: PlayerState): ActorView | null => {
+    const loaded: LoadedRig | undefined = library.rigs.get(def.rig);
+    if (loaded === undefined) return null;
+    const view: ActorView = createActorView(instantiateRig(loaded, library, { tint: def.tint, glow: def.color, ghost: null, feather }, 'together', true), def.scale, hero.facing);
+    if (def.gear.length > 0) view.rig.setGear(def.gear);
+    dress(content, def.rig, view.rig, def.wear, null);
+    view.prime();
+    scene.add(view.rig.root);
+    return withRivalDemon(view);
+  };
+  const rivalView = (hero: PlayerState): ActorView | null => {
+    const def: MonsterDef | null = duelDemon();
+    if (def !== null) return demonView(def, hero);
+    const loaded: LoadedRig | undefined = library.rigs.get(heroRig(content, hero.hero));
+    return loaded === undefined ? null : heroView(loaded, hero);
+  };
   const playerRig: LoadedRig | undefined = library.rigs.get(heroRig(content, world.player.hero));
   if (playerRig === undefined) throw new Error(`Player rig "${heroRig(content, world.player.hero)}" was not loaded`);
   let playerView: ActorView = heroView(playerRig, world.player);
-  const rivals: HeroViews<ActorView> = createHeroViews((hero: PlayerState): ActorView | null => {
-    const loaded: LoadedRig | undefined = library.rigs.get(heroRig(content, hero.hero));
-    return loaded === undefined ? null : heroView(loaded, hero);
-  });
+  const rivals: HeroViews<ActorView> = createHeroViews(rivalView);
   rivals.each(world, (): void => undefined);
   const shade: ShadeMotion = { value: 0, speed: 0 };
   const shadeColor: Color = new Color();
@@ -207,6 +225,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
     holdEquipped(content, playerView.rig, current.player.equipped);
     dress(content, playerView.rig.def.id, playerView.rig, heroBase(content, playerView.rig.def.id), current.player.equipped);
     rivals.each(current, (hero: PlayerState, view: ActorView): void => {
+      if (isRivalDemon(view)) return;
       holdEquipped(content, view.rig, hero.equipped);
       dress(content, view.rig.def.id, view.rig, heroBase(content, view.rig.def.id), hero.equipped);
     });
@@ -440,7 +459,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
       playerView.rig.setShade(shadeColor, shade.value, true, 0);
       playerView.sync(dt * strikes.rate(current.player.id), poseOf(current.player, null), { rise: 1, floor: floorAt(current.player.pos.x, current.player.pos.z), turnRate: ACTOR.turnRate, seen: true });
       rivals.each(current, (hero: PlayerState, view: ActorView): void => {
-        holdEquipped(content, view.rig, hero.equipped);
+        if (!isRivalDemon(view)) holdEquipped(content, view.rig, hero.equipped);
         const floor: number = floorAt(hero.pos.x, hero.pos.z);
         draw(view, hero.pos.x, floor, hero.pos.z);
         view.setHover(hero.id === hoveredId);

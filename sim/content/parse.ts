@@ -620,6 +620,7 @@ export function contentProblems(content: Content): string[] {
       need(content.zones.get(duel.home.zone)?.exits.some((candidate: ZoneExit): boolean => candidate.id === duel.home.exit) === true && duel.home.zone !== zoneDef.id, `${at} sends the duellist home to ${duel.home.zone}.${duel.home.exit}, which is not an exit of another zone`);
       need(zoneDef.kind !== 'town' && zoneDef.kind !== 'void', `${at} holds a duel, so it cannot be a ${zoneDef.kind}`);
       need(zoneDef.packs.length === 0 && zoneDef.surge === null && zoneDef.moments === null, `${at} holds a duel, so it cannot have packs, a surge or moments`);
+      if (duel.look !== null) need(content.monsters.has(duel.look), `${at} duel look uses unknown monster ${duel.look}`);
     }
     const back: ZoneReturn | null = zoneDef.deathReturn;
     if (back !== null) need(content.zones.get(back.zone)?.exits.some((candidate: ZoneExit): boolean => candidate.id === back.exit) === true && back.zone !== zoneDef.id, `${at} returns the fallen to ${back.zone}.${back.exit}, which is not an exit of another zone`);

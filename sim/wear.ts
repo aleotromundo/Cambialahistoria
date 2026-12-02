@@ -126,6 +126,11 @@ export function zoneCharacterNeeds(content: Content, zone: ZoneDef, equipped: Wo
       if (monster !== undefined) add(monster.rig, monster.wear, monster.gear);
     }
   }
+  const duelLook: string | null = zone.duel?.look ?? null;
+  if (duelLook !== null) {
+    const monster: MonsterDef | undefined = content.monsters.get(duelLook);
+    if (monster !== undefined) add(monster.rig, monster.wear, monster.gear);
+  }
   for (const entry of [...(zone.moments?.table ?? []), ...(zone.moments?.first ?? [])]) {
     for (const echo of content.moments.defs.get(entry.moment)?.echoes ?? []) {
       const monster: MonsterDef | undefined = content.monsters.get(echo.monster);
