@@ -1,1217 +1,1215 @@
 {
-    "sfx":  {
-                "ambience_cave_air":  [
-                                          "assets/opengameart/dungeon_ambience.ogg"
-                                      ],
-                "ambience_cave_drip_bed":  [
-                                               "assets/opengameart/dungeon_ambience.ogg"
-                                           ],
-                "ambience_cave_room":  [
-                                           "assets/opengameart/dungeon_ambience.ogg"
-                                       ],
-                "ambience_cave_rumble":  [
-                                             "assets/opengameart/dungeon_ambience.ogg"
-                                         ],
-                "ambience_drone_dark":  [
-                                            "assets/opengameart/aspecty_dark_ambience.mp3"
-                                        ],
-                "ambience_drone_low":  [
-                                           "assets/opengameart/dungeon_ambience.ogg"
-                                       ],
-                "ambience_hall_1":  [
-                                        "assets/opengameart/aspecty_dark_ambience.mp3"
-                                    ],
-                "ambience_hall_air":  [
-                                          "assets/opengameart/dungeon_ambience.ogg"
-                                      ],
-                "ambience_hall_storm":  [
-                                            "assets/opengameart/dark_rainy_night.ogg"
-                                        ],
-                "ambience_hall_wind":  [
-                                           "assets/opengameart/dungeon_ambience.ogg"
-                                       ],
-                "ambience_hideout_fire":  [
-                                              "assets/opengameart/fire_crackling.ogg"
-                                          ],
-                "ambience_hideout_storm":  [
-                                               "assets/opengameart/dark_rainy_night.ogg"
-                                           ],
-                "ambience_lava_bed":  [
-                                          "assets/opengameart/lava_loop.wav"
-                                      ],
-                "ambience_lava_flow":  [
-                                           "assets/opengameart/lava_loop.wav"
-                                       ],
-                "ambience_lava_heat":  [
-                                           "assets/opengameart/lava_loop.wav"
-                                       ],
-                "ambience_lobby_drone":  [
-                                             "assets/opengameart/aspecty_dark_ambience.mp3"
-                                         ],
-                "ambience_lobby_wind":  [
-                                            "assets/opengameart/dungeon_ambience.ogg"
-                                        ],
-                "ambience_mist_air":  [
-                                          "assets/opengameart/dark_rainy_night.ogg"
-                                      ],
-                "ambience_mist_drone":  [
-                                            "assets/opengameart/aspecty_dark_ambience.mp3"
-                                        ],
-                "ambience_mist_gust":  [
-                                           "assets/kenney/sci-fi/spaceEngineLarge_000.ogg",
-                                           "assets/kenney/sci-fi/spaceEngineLarge_001.ogg",
-                                           "assets/kenney/sci-fi/spaceEngineLarge_002.ogg",
-                                           "assets/kenney/sci-fi/spaceEngineLarge_003.ogg",
-                                           "assets/kenney/sci-fi/spaceEngineLarge_004.ogg"
-                                       ],
-                "ambience_mist_wind":  [
-                                           "assets/opengameart/dark_rainy_night.ogg"
-                                       ],
-                "ambience_wind_low":  [
-                                          "assets/opengameart/dungeon_ambience.ogg"
-                                      ],
-                "ambience_wind_storm":  [
-                                            "assets/opengameart/dark_rainy_night.ogg"
-                                        ],
-                "bat_flutter":  [
-                                    "assets/opengameart/creature/bug_01.ogg",
-                                    "assets/opengameart/creature/bug_02.ogg",
-                                    "assets/opengameart/creature/bug_03.ogg",
-                                    "assets/opengameart/creature/bug_04.ogg"
-                                ],
-                "bat_squeak":  [
-                                   "assets/opengameart/creature/bug_01.ogg",
-                                   "assets/opengameart/creature/bug_02.ogg",
-                                   "assets/opengameart/creature/bug_03.ogg",
-                                   "assets/opengameart/creature/bug_04.ogg"
-                               ],
-                "bell_chime":  [
-                                   "assets/kenney/impact/impactBell_heavy_000.ogg",
-                                   "assets/kenney/impact/impactBell_heavy_001.ogg",
-                                   "assets/kenney/impact/impactBell_heavy_002.ogg",
-                                   "assets/kenney/impact/impactBell_heavy_003.ogg",
-                                   "assets/kenney/impact/impactBell_heavy_004.ogg"
-                               ],
-                "body_fall":  [
-                                  "assets/kenney/impact/impactPunch_heavy_000.ogg",
-                                  "assets/kenney/impact/impactPunch_heavy_001.ogg",
-                                  "assets/kenney/impact/impactPunch_heavy_002.ogg",
-                                  "assets/kenney/impact/impactPunch_heavy_003.ogg",
-                                  "assets/kenney/impact/impactPunch_heavy_004.ogg"
-                              ],
-                "bolt_flight":  [
-                                    "assets/kenney/rpg/drawKnife1.ogg",
-                                    "assets/kenney/rpg/drawKnife2.ogg",
-                                    "assets/kenney/rpg/drawKnife3.ogg"
-                                ],
-                "bolt_impact":  [
-                                    "assets/kenney/impact/impactMetal_medium_000.ogg",
-                                    "assets/kenney/impact/impactMetal_medium_001.ogg",
-                                    "assets/kenney/impact/impactMetal_medium_002.ogg",
-                                    "assets/kenney/impact/impactMetal_medium_003.ogg",
-                                    "assets/kenney/impact/impactMetal_medium_004.ogg"
-                                ],
-                "bolt_whoosh":  [
-                                    "assets/kenney/rpg/drawKnife1.ogg",
-                                    "assets/kenney/rpg/drawKnife2.ogg",
-                                    "assets/kenney/rpg/drawKnife3.ogg"
-                                ],
-                "bolt_zap":  [
-                                 "assets/kenney/sci-fi/forceField_000.ogg",
-                                 "assets/kenney/sci-fi/forceField_001.ogg",
-                                 "assets/kenney/sci-fi/forceField_002.ogg",
-                                 "assets/kenney/sci-fi/forceField_003.ogg",
-                                 "assets/kenney/sci-fi/forceField_004.ogg"
-                             ],
-                "bone_hit":  [
-                                 "assets/kenney/impact/impactPlate_heavy_000.ogg",
-                                 "assets/kenney/impact/impactPlate_heavy_001.ogg",
-                                 "assets/kenney/impact/impactPlate_heavy_002.ogg",
-                                 "assets/kenney/impact/impactPlate_heavy_003.ogg",
-                                 "assets/kenney/impact/impactPlate_heavy_004.ogg"
-                             ],
-                "bones_collapse":  [
-                                       "assets/kenney/impact/impactPlate_heavy_000.ogg",
-                                       "assets/kenney/impact/impactPlate_heavy_001.ogg",
-                                       "assets/kenney/impact/impactPlate_heavy_002.ogg",
-                                       "assets/kenney/impact/impactPlate_heavy_003.ogg",
-                                       "assets/kenney/impact/impactPlate_heavy_004.ogg"
-                                   ],
-                "bones_rattle":  [
-                                     "assets/kenney/impact/impactPlate_heavy_000.ogg",
-                                     "assets/kenney/impact/impactPlate_heavy_001.ogg",
-                                     "assets/kenney/impact/impactPlate_heavy_002.ogg",
-                                     "assets/kenney/impact/impactPlate_heavy_003.ogg",
-                                     "assets/kenney/impact/impactPlate_heavy_004.ogg"
-                                 ],
-                "brand_burst":  [
-                                    "assets/kenney/sci-fi/forceField_000.ogg",
-                                    "assets/kenney/sci-fi/forceField_001.ogg",
-                                    "assets/kenney/sci-fi/forceField_002.ogg",
-                                    "assets/kenney/sci-fi/forceField_003.ogg",
-                                    "assets/kenney/sci-fi/forceField_004.ogg"
-                                ],
-                "brand_mark":  [
-                                   "assets/kenney/sci-fi/forceField_000.ogg",
-                                   "assets/kenney/sci-fi/forceField_001.ogg",
-                                   "assets/kenney/sci-fi/forceField_002.ogg",
-                                   "assets/kenney/sci-fi/forceField_003.ogg",
-                                   "assets/kenney/sci-fi/forceField_004.ogg"
-                               ],
-                "brood_death":  [
-                                    "assets/opengameart/creature/bug_01.ogg",
-                                    "assets/opengameart/creature/bug_02.ogg",
-                                    "assets/opengameart/creature/bug_03.ogg",
-                                    "assets/opengameart/creature/bug_04.ogg"
-                                ],
-                "brood_screech":  [
-                                      "assets/opengameart/creature/bug_01.ogg",
-                                      "assets/opengameart/creature/bug_02.ogg",
-                                      "assets/opengameart/creature/bug_03.ogg",
-                                      "assets/opengameart/creature/bug_04.ogg"
-                                  ],
-                "bubble_calm":  [
-                                    "assets/opengameart/creature/burble_01.ogg",
-                                    "assets/opengameart/creature/burble_02.ogg",
-                                    "assets/kenney/sci-fi/slime_000.ogg",
-                                    "assets/kenney/sci-fi/slime_001.ogg"
-                                ],
-                "bubble_hostile":  [
-                                       "assets/opengameart/creature/burble_01.ogg",
-                                       "assets/opengameart/creature/burble_02.ogg",
-                                       "assets/kenney/sci-fi/slime_000.ogg",
-                                       "assets/kenney/sci-fi/slime_001.ogg"
-                                   ],
-                "burn_sizzle":  [
-                                    "assets/opengameart/fire_crackling.ogg"
-                                ],
-                "cave_drip":  [
-                                  "assets/kenney/impact/impactSoft_medium_000.ogg",
-                                  "assets/kenney/impact/impactSoft_medium_001.ogg",
-                                  "assets/kenney/impact/impactSoft_medium_002.ogg",
-                                  "assets/kenney/impact/impactSoft_medium_003.ogg",
-                                  "assets/kenney/impact/impactSoft_medium_004.ogg"
-                              ],
-                "cave_moan":  [
-                                  "assets/opengameart/creature/monster_01.ogg",
-                                  "assets/opengameart/creature/monster_02.ogg",
-                                  "assets/opengameart/creature/monster_03.ogg",
-                                  "assets/opengameart/creature/monster_04.ogg",
-                                  "assets/opengameart/creature/monster_05.ogg",
-                                  "assets/opengameart/creature/monster_06.ogg",
-                                  "assets/opengameart/creature/monster_07.ogg",
-                                  "assets/opengameart/creature/weird_01.ogg",
-                                  "assets/opengameart/creature/weird_02.ogg",
-                                  "assets/opengameart/creature/weird_03.ogg",
-                                  "assets/opengameart/creature/weird_04.ogg",
-                                  "assets/opengameart/creature/weird_05.ogg"
-                              ],
-                "chest_close":  [
-                                    "assets/kenney/rpg/doorClose_1.ogg",
-                                    "assets/kenney/rpg/doorClose_2.ogg",
-                                    "assets/kenney/rpg/doorClose_3.ogg",
-                                    "assets/kenney/rpg/doorClose_4.ogg"
-                                ],
-                "chest_open":  [
-                                   "assets/kenney/rpg/doorOpen_1.ogg",
-                                   "assets/kenney/rpg/doorOpen_2.ogg"
-                               ],
-                "clock_strike":  [
-                                     "assets/kenney/impact/impactBell_heavy_000.ogg",
-                                     "assets/kenney/impact/impactBell_heavy_001.ogg",
-                                     "assets/kenney/impact/impactBell_heavy_002.ogg",
-                                     "assets/kenney/impact/impactBell_heavy_003.ogg",
-                                     "assets/kenney/impact/impactBell_heavy_004.ogg"
-                                 ],
-                "clock_tick_great":  [
-                                         "assets/kenney/interface/tick_001.ogg",
-                                         "assets/kenney/interface/tick_002.ogg",
-                                         "assets/kenney/interface/tick_004.ogg"
-                                     ],
-                "cloth_rustle":  [
-                                     "assets/kenney/rpg/cloth1.ogg",
-                                     "assets/kenney/rpg/cloth2.ogg",
-                                     "assets/kenney/rpg/cloth3.ogg",
-                                     "assets/kenney/rpg/cloth4.ogg",
-                                     "assets/kenney/rpg/clothBelt.ogg",
-                                     "assets/kenney/rpg/clothBelt2.ogg"
-                                 ],
-                "coin_drop":  [
-                                  "assets/kenney/rpg/handleCoins.ogg",
-                                  "assets/kenney/rpg/handleCoins2.ogg"
-                              ],
-                "coin_pickup":  [
-                                    "assets/kenney/rpg/handleCoins.ogg",
-                                    "assets/kenney/rpg/handleCoins2.ogg"
-                                ],
-                "crit_hit":  [
-                                 "assets/kenney/impact/impactPunch_medium_000.ogg",
-                                 "assets/kenney/impact/impactPunch_medium_001.ogg",
-                                 "assets/kenney/impact/impactPunch_medium_002.ogg",
-                                 "assets/kenney/impact/impactPunch_medium_003.ogg",
-                                 "assets/kenney/impact/impactPunch_medium_004.ogg"
-                             ],
-                "crossbow_heavy":  [
-                                       "assets/kenney/impact/impactWood_heavy_000.ogg",
-                                       "assets/kenney/impact/impactWood_heavy_001.ogg",
-                                       "assets/kenney/impact/impactWood_heavy_002.ogg",
-                                       "assets/kenney/impact/impactWood_heavy_003.ogg",
-                                       "assets/kenney/impact/impactWood_heavy_004.ogg"
-                                   ],
-                "crossbow_shot":  [
-                                      "assets/kenney/rpg/drawKnife1.ogg",
-                                      "assets/kenney/rpg/drawKnife2.ogg",
-                                      "assets/kenney/rpg/drawKnife3.ogg"
-                                  ],
-                "custodian_raise":  [
-                                        "assets/kenney/sci-fi/forceField_000.ogg",
-                                        "assets/kenney/sci-fi/forceField_001.ogg",
-                                        "assets/kenney/sci-fi/forceField_002.ogg",
-                                        "assets/kenney/sci-fi/forceField_003.ogg",
-                                        "assets/kenney/sci-fi/forceField_004.ogg"
-                                    ],
-                "death_large":  [
-                                    "assets/kenney/sci-fi/explosionCrunch_000.ogg",
-                                    "assets/kenney/sci-fi/explosionCrunch_001.ogg",
-                                    "assets/kenney/sci-fi/explosionCrunch_002.ogg",
-                                    "assets/kenney/sci-fi/explosionCrunch_003.ogg",
-                                    "assets/kenney/sci-fi/explosionCrunch_004.ogg",
-                                    "assets/kenney/impact/impactPunch_heavy_000.ogg",
-                                    "assets/kenney/impact/impactPunch_heavy_001.ogg",
-                                    "assets/kenney/impact/impactPunch_heavy_002.ogg",
-                                    "assets/kenney/impact/impactPunch_heavy_003.ogg",
-                                    "assets/kenney/impact/impactPunch_heavy_004.ogg"
-                                ],
-                "death_small":  [
-                                    "assets/opengameart/creature/monster_01.ogg",
-                                    "assets/opengameart/creature/monster_02.ogg",
-                                    "assets/opengameart/creature/monster_03.ogg",
-                                    "assets/opengameart/creature/monster_04.ogg",
-                                    "assets/opengameart/creature/monster_05.ogg",
-                                    "assets/opengameart/creature/monster_06.ogg",
-                                    "assets/opengameart/creature/monster_07.ogg",
-                                    "assets/opengameart/creature/weird_01.ogg",
-                                    "assets/opengameart/creature/weird_02.ogg",
-                                    "assets/opengameart/creature/weird_03.ogg",
-                                    "assets/opengameart/creature/weird_04.ogg",
-                                    "assets/opengameart/creature/weird_05.ogg"
-                                ],
-                "dodge_whoosh":  [
-                                     "assets/kenney/rpg/cloth1.ogg",
-                                     "assets/kenney/rpg/cloth2.ogg",
-                                     "assets/kenney/rpg/cloth3.ogg",
-                                     "assets/kenney/rpg/cloth4.ogg",
-                                     "assets/kenney/rpg/clothBelt.ogg",
-                                     "assets/kenney/rpg/clothBelt2.ogg"
-                                 ],
-                "electric_crackle":  [
-                                         "assets/kenney/sci-fi/forceField_000.ogg",
-                                         "assets/kenney/sci-fi/forceField_001.ogg",
-                                         "assets/kenney/sci-fi/forceField_002.ogg",
-                                         "assets/kenney/sci-fi/forceField_003.ogg",
-                                         "assets/kenney/sci-fi/forceField_004.ogg"
-                                     ],
-                "ember_bed":  [
-                                  "assets/opengameart/fire_crackling.ogg"
-                              ],
-                "fire_blast":  [
-                                   "assets/kenney/sci-fi/explosionCrunch_000.ogg",
-                                   "assets/kenney/sci-fi/explosionCrunch_001.ogg",
-                                   "assets/kenney/sci-fi/explosionCrunch_002.ogg",
-                                   "assets/kenney/sci-fi/explosionCrunch_003.ogg",
-                                   "assets/kenney/sci-fi/explosionCrunch_004.ogg",
-                                   "assets/kenney/impact/impactPunch_heavy_000.ogg",
-                                   "assets/kenney/impact/impactPunch_heavy_001.ogg",
-                                   "assets/kenney/impact/impactPunch_heavy_002.ogg",
-                                   "assets/kenney/impact/impactPunch_heavy_003.ogg",
-                                   "assets/kenney/impact/impactPunch_heavy_004.ogg"
-                               ],
-                "fire_extinguish":  [
-                                        "assets/kenney/sci-fi/thrusterFire_000.ogg",
-                                        "assets/kenney/sci-fi/thrusterFire_001.ogg",
-                                        "assets/kenney/sci-fi/thrusterFire_002.ogg",
-                                        "assets/kenney/sci-fi/thrusterFire_003.ogg",
-                                        "assets/kenney/sci-fi/thrusterFire_004.ogg"
-                                    ],
-                "fire_ignite":  [
-                                    "assets/kenney/sci-fi/thrusterFire_000.ogg",
-                                    "assets/kenney/sci-fi/thrusterFire_001.ogg",
-                                    "assets/kenney/sci-fi/thrusterFire_002.ogg",
-                                    "assets/kenney/sci-fi/thrusterFire_003.ogg",
-                                    "assets/kenney/sci-fi/thrusterFire_004.ogg"
-                                ],
-                "flare_crackle":  [
-                                      "assets/kenney/sci-fi/thrusterFire_000.ogg",
-                                      "assets/kenney/sci-fi/thrusterFire_001.ogg",
-                                      "assets/kenney/sci-fi/thrusterFire_002.ogg",
-                                      "assets/kenney/sci-fi/thrusterFire_003.ogg",
-                                      "assets/kenney/sci-fi/thrusterFire_004.ogg"
-                                  ],
-                "flask_drink":  [
-                                    "assets/opengameart/creature/burble_01.ogg",
-                                    "assets/opengameart/creature/burble_02.ogg",
-                                    "assets/kenney/sci-fi/slime_000.ogg",
-                                    "assets/kenney/sci-fi/slime_001.ogg"
-                                ],
-                "footstep_stone":  [
-                                       "assets/kenney/impact/footstep_concrete_000.ogg",
-                                       "assets/kenney/impact/footstep_concrete_001.ogg",
-                                       "assets/kenney/impact/footstep_concrete_002.ogg",
-                                       "assets/kenney/impact/footstep_concrete_003.ogg",
-                                       "assets/kenney/impact/footstep_concrete_004.ogg"
-                                   ],
-                "ghost_horn":  [
-                                   "assets/opengameart/creature/monster_01.ogg",
-                                   "assets/opengameart/creature/monster_02.ogg",
-                                   "assets/opengameart/creature/monster_03.ogg",
-                                   "assets/opengameart/creature/monster_04.ogg",
-                                   "assets/opengameart/creature/monster_05.ogg",
-                                   "assets/opengameart/creature/monster_06.ogg",
-                                   "assets/opengameart/creature/monster_07.ogg",
-                                   "assets/opengameart/creature/weird_01.ogg",
-                                   "assets/opengameart/creature/weird_02.ogg",
-                                   "assets/opengameart/creature/weird_03.ogg",
-                                   "assets/opengameart/creature/weird_04.ogg",
-                                   "assets/opengameart/creature/weird_05.ogg"
-                               ],
-                "glass_clink":  [
-                                    "assets/kenney/interface/glass_001.ogg",
-                                    "assets/kenney/interface/glass_002.ogg",
-                                    "assets/kenney/interface/glass_003.ogg",
-                                    "assets/kenney/interface/glass_004.ogg",
-                                    "assets/kenney/interface/glass_005.ogg",
-                                    "assets/kenney/interface/glass_006.ogg"
-                                ],
-                "ground_boom":  [
-                                    "assets/kenney/sci-fi/explosionCrunch_000.ogg",
-                                    "assets/kenney/sci-fi/explosionCrunch_001.ogg",
-                                    "assets/kenney/sci-fi/explosionCrunch_002.ogg",
-                                    "assets/kenney/sci-fi/explosionCrunch_003.ogg",
-                                    "assets/kenney/sci-fi/explosionCrunch_004.ogg",
-                                    "assets/kenney/impact/impactPunch_heavy_000.ogg",
-                                    "assets/kenney/impact/impactPunch_heavy_001.ogg",
-                                    "assets/kenney/impact/impactPunch_heavy_002.ogg",
-                                    "assets/kenney/impact/impactPunch_heavy_003.ogg",
-                                    "assets/kenney/impact/impactPunch_heavy_004.ogg"
-                                ],
-                "growl_airy":  [
-                                   "assets/opengameart/creature/monster_01.ogg",
-                                   "assets/opengameart/creature/monster_02.ogg",
-                                   "assets/opengameart/creature/monster_03.ogg",
-                                   "assets/opengameart/creature/monster_04.ogg",
-                                   "assets/opengameart/creature/monster_05.ogg",
-                                   "assets/opengameart/creature/monster_06.ogg",
-                                   "assets/opengameart/creature/monster_07.ogg",
-                                   "assets/opengameart/creature/weird_01.ogg",
-                                   "assets/opengameart/creature/weird_02.ogg",
-                                   "assets/opengameart/creature/weird_03.ogg",
-                                   "assets/opengameart/creature/weird_04.ogg",
-                                   "assets/opengameart/creature/weird_05.ogg"
-                               ],
-                "growl_brute":  [
-                                    "assets/opengameart/creature/monster_01.ogg",
-                                    "assets/opengameart/creature/monster_02.ogg",
-                                    "assets/opengameart/creature/monster_03.ogg",
-                                    "assets/opengameart/creature/monster_04.ogg",
-                                    "assets/opengameart/creature/monster_05.ogg",
-                                    "assets/opengameart/creature/monster_06.ogg",
-                                    "assets/opengameart/creature/monster_07.ogg",
-                                    "assets/opengameart/creature/weird_01.ogg",
-                                    "assets/opengameart/creature/weird_02.ogg",
-                                    "assets/opengameart/creature/weird_03.ogg",
-                                    "assets/opengameart/creature/weird_04.ogg",
-                                    "assets/opengameart/creature/weird_05.ogg"
-                                ],
-                "growl_hound":  [
-                                    "assets/opengameart/creature/barking_01.ogg",
-                                    "assets/opengameart/creature/barking_02.ogg",
-                                    "assets/opengameart/creature/howl.ogg"
-                                ],
-                "heavy_whoosh":  [
-                                     "assets/kenney/rpg/knifeSlice.ogg",
-                                     "assets/kenney/rpg/knifeSlice2.ogg"
-                                 ],
-                "hero_death":  [
-                                   "assets/opengameart/creature/monster_01.ogg",
-                                   "assets/opengameart/creature/monster_02.ogg",
-                                   "assets/opengameart/creature/monster_03.ogg",
-                                   "assets/opengameart/creature/monster_04.ogg",
-                                   "assets/opengameart/creature/monster_05.ogg",
-                                   "assets/opengameart/creature/monster_06.ogg",
-                                   "assets/opengameart/creature/monster_07.ogg",
-                                   "assets/opengameart/creature/weird_01.ogg",
-                                   "assets/opengameart/creature/weird_02.ogg",
-                                   "assets/opengameart/creature/weird_03.ogg",
-                                   "assets/opengameart/creature/weird_04.ogg",
-                                   "assets/opengameart/creature/weird_05.ogg"
-                               ],
-                "hero_hurt":  [
-                                  "assets/opengameart/creature/hurt_01.ogg",
-                                  "assets/opengameart/creature/hurt_02.ogg",
-                                  "assets/opengameart/creature/hurt_03.ogg",
-                                  "assets/opengameart/creature/hurt_04.ogg",
-                                  "assets/opengameart/creature/hurt_05.ogg"
-                              ],
-                "hex_charge":  [
-                                   "assets/kenney/sci-fi/forceField_000.ogg",
-                                   "assets/kenney/sci-fi/forceField_001.ogg",
-                                   "assets/kenney/sci-fi/forceField_002.ogg",
-                                   "assets/kenney/sci-fi/forceField_003.ogg",
-                                   "assets/kenney/sci-fi/forceField_004.ogg"
-                               ],
-                "hex_impact":  [
-                                   "assets/kenney/sci-fi/forceField_000.ogg",
-                                   "assets/kenney/sci-fi/forceField_001.ogg",
-                                   "assets/kenney/sci-fi/forceField_002.ogg",
-                                   "assets/kenney/sci-fi/forceField_003.ogg",
-                                   "assets/kenney/sci-fi/forceField_004.ogg"
-                               ],
-                "hex_orb_launch":  [
-                                       "assets/kenney/sci-fi/forceField_000.ogg",
-                                       "assets/kenney/sci-fi/forceField_001.ogg",
-                                       "assets/kenney/sci-fi/forceField_002.ogg",
-                                       "assets/kenney/sci-fi/forceField_003.ogg",
-                                       "assets/kenney/sci-fi/forceField_004.ogg"
-                                   ],
-                "hit_flesh":  [
-                                  "assets/kenney/impact/impactPunch_medium_000.ogg",
-                                  "assets/kenney/impact/impactPunch_medium_001.ogg",
-                                  "assets/kenney/impact/impactPunch_medium_002.ogg",
-                                  "assets/kenney/impact/impactPunch_medium_003.ogg",
-                                  "assets/kenney/impact/impactPunch_medium_004.ogg"
-                              ],
-                "hit_shell":  [
-                                  "assets/kenney/impact/impactMetal_medium_000.ogg",
-                                  "assets/kenney/impact/impactMetal_medium_001.ogg",
-                                  "assets/kenney/impact/impactMetal_medium_002.ogg",
-                                  "assets/kenney/impact/impactMetal_medium_003.ogg",
-                                  "assets/kenney/impact/impactMetal_medium_004.ogg"
-                              ],
-                "hit_shell_crit":  [
-                                       "assets/kenney/impact/impactMetal_heavy_000.ogg",
-                                       "assets/kenney/impact/impactMetal_heavy_001.ogg",
-                                       "assets/kenney/impact/impactMetal_heavy_002.ogg",
-                                       "assets/kenney/impact/impactMetal_heavy_003.ogg",
-                                       "assets/kenney/impact/impactMetal_heavy_004.ogg"
-                                   ],
-                "hit_shield":  [
-                                   "assets/kenney/impact/impactPlate_heavy_000.ogg",
-                                   "assets/kenney/impact/impactPlate_heavy_001.ogg",
-                                   "assets/kenney/impact/impactPlate_heavy_002.ogg",
-                                   "assets/kenney/impact/impactPlate_heavy_003.ogg",
-                                   "assets/kenney/impact/impactPlate_heavy_004.ogg"
-                               ],
-                "hound_yelp":  [
-                                   "assets/opengameart/creature/barking_01.ogg",
-                                   "assets/opengameart/creature/barking_02.ogg",
-                                   "assets/opengameart/creature/howl.ogg"
-                               ],
-                "item_drop_common":  [
-                                         "assets/kenney/interface/drop_001.ogg",
-                                         "assets/kenney/interface/drop_002.ogg",
-                                         "assets/kenney/interface/drop_003.ogg",
-                                         "assets/kenney/interface/drop_004.ogg"
-                                     ],
-                "item_drop_magic":  [
-                                        "assets/kenney/interface/drop_001.ogg",
-                                        "assets/kenney/interface/drop_002.ogg",
-                                        "assets/kenney/interface/drop_003.ogg",
-                                        "assets/kenney/interface/drop_004.ogg"
-                                    ],
-                "item_drop_rare":  [
-                                       "assets/kenney/interface/drop_001.ogg",
-                                       "assets/kenney/interface/drop_002.ogg",
-                                       "assets/kenney/interface/drop_003.ogg",
-                                       "assets/kenney/interface/drop_004.ogg"
-                                   ],
-                "item_drop_stormtouched":  [
-                                               "assets/kenney/interface/drop_001.ogg",
-                                               "assets/kenney/interface/drop_002.ogg",
-                                               "assets/kenney/interface/drop_003.ogg",
-                                               "assets/kenney/interface/drop_004.ogg"
-                                           ],
-                "item_identified":  [
-                                        "assets/kenney/interface/confirmation_001.ogg",
-                                        "assets/kenney/interface/confirmation_002.ogg",
-                                        "assets/kenney/interface/confirmation_003.ogg",
-                                        "assets/kenney/interface/confirmation_004.ogg"
-                                    ],
-                "item_metal":  [
-                                   "assets/kenney/impact/impactMetal_medium_000.ogg",
-                                   "assets/kenney/impact/impactMetal_medium_001.ogg",
-                                   "assets/kenney/impact/impactMetal_medium_002.ogg",
-                                   "assets/kenney/impact/impactMetal_medium_003.ogg",
-                                   "assets/kenney/impact/impactMetal_medium_004.ogg"
-                               ],
-                "lava_boil":  [
-                                  "assets/opengameart/creature/burble_01.ogg",
-                                  "assets/opengameart/creature/burble_02.ogg",
-                                  "assets/kenney/sci-fi/slime_000.ogg",
-                                  "assets/kenney/sci-fi/slime_001.ogg"
-                              ],
-                "lava_bubble":  [
-                                    "assets/opengameart/creature/burble_01.ogg",
-                                    "assets/opengameart/creature/burble_02.ogg",
-                                    "assets/kenney/sci-fi/slime_000.ogg",
-                                    "assets/kenney/sci-fi/slime_001.ogg"
-                                ],
-                "lava_erupt":  [
-                                   "assets/kenney/sci-fi/explosionCrunch_000.ogg",
-                                   "assets/kenney/sci-fi/explosionCrunch_001.ogg",
-                                   "assets/kenney/sci-fi/explosionCrunch_002.ogg",
-                                   "assets/kenney/sci-fi/explosionCrunch_003.ogg",
-                                   "assets/kenney/sci-fi/explosionCrunch_004.ogg",
-                                   "assets/kenney/impact/impactPunch_heavy_000.ogg",
-                                   "assets/kenney/impact/impactPunch_heavy_001.ogg",
-                                   "assets/kenney/impact/impactPunch_heavy_002.ogg",
-                                   "assets/kenney/impact/impactPunch_heavy_003.ogg",
-                                   "assets/kenney/impact/impactPunch_heavy_004.ogg"
-                               ],
-                "lava_glop":  [
-                                  "assets/opengameart/creature/burble_01.ogg",
-                                  "assets/opengameart/creature/burble_02.ogg",
-                                  "assets/kenney/sci-fi/slime_000.ogg",
-                                  "assets/kenney/sci-fi/slime_001.ogg"
-                              ],
-                "leather_move":  [
-                                     "assets/kenney/rpg/cloth1.ogg",
-                                     "assets/kenney/rpg/cloth2.ogg",
-                                     "assets/kenney/rpg/cloth3.ogg",
-                                     "assets/kenney/rpg/cloth4.ogg",
-                                     "assets/kenney/rpg/clothBelt.ogg",
-                                     "assets/kenney/rpg/clothBelt2.ogg"
-                                 ],
-                "level_up":  [
-                                 "assets/kenney/interface/confirmation_001.ogg",
-                                 "assets/kenney/interface/confirmation_002.ogg",
-                                 "assets/kenney/interface/confirmation_003.ogg",
-                                 "assets/kenney/interface/confirmation_004.ogg"
-                             ],
-                "masked_voice":  [
-                                     "assets/opengameart/creature/monster_01.ogg",
-                                     "assets/opengameart/creature/monster_02.ogg",
-                                     "assets/opengameart/creature/monster_03.ogg",
-                                     "assets/opengameart/creature/monster_04.ogg",
-                                     "assets/opengameart/creature/monster_05.ogg",
-                                     "assets/opengameart/creature/monster_06.ogg",
-                                     "assets/opengameart/creature/monster_07.ogg",
-                                     "assets/opengameart/creature/weird_01.ogg",
-                                     "assets/opengameart/creature/weird_02.ogg",
-                                     "assets/opengameart/creature/weird_03.ogg",
-                                     "assets/opengameart/creature/weird_04.ogg",
-                                     "assets/opengameart/creature/weird_05.ogg"
-                                 ],
-                "mender_thread":  [
-                                      "assets/kenney/sci-fi/forceField_000.ogg",
-                                      "assets/kenney/sci-fi/forceField_001.ogg",
-                                      "assets/kenney/sci-fi/forceField_002.ogg",
-                                      "assets/kenney/sci-fi/forceField_003.ogg",
-                                      "assets/kenney/sci-fi/forceField_004.ogg"
-                                  ],
-                "millwheel_whoosh":  [
-                                         "assets/kenney/impact/impactMining_000.ogg",
-                                         "assets/kenney/impact/impactMining_001.ogg",
-                                         "assets/kenney/impact/impactMining_002.ogg",
-                                         "assets/kenney/impact/impactMining_003.ogg",
-                                         "assets/kenney/impact/impactMining_004.ogg"
-                                     ],
-                "monsters_rising":  [
-                                        "assets/opengameart/creature/monster_01.ogg",
-                                        "assets/opengameart/creature/monster_02.ogg",
-                                        "assets/opengameart/creature/monster_03.ogg",
-                                        "assets/opengameart/creature/monster_04.ogg",
-                                        "assets/opengameart/creature/monster_05.ogg",
-                                        "assets/opengameart/creature/monster_06.ogg",
-                                        "assets/opengameart/creature/monster_07.ogg",
-                                        "assets/opengameart/creature/weird_01.ogg",
-                                        "assets/opengameart/creature/weird_02.ogg",
-                                        "assets/opengameart/creature/weird_03.ogg",
-                                        "assets/opengameart/creature/weird_04.ogg",
-                                        "assets/opengameart/creature/weird_05.ogg"
-                                    ],
-                "music_pad_am":  [
-                                     "assets/opengameart/aspecty_dark_ambience.mp3"
-                                 ],
-                "music_pad_c":  [
-                                    "assets/opengameart/aspecty_dark_ambience.mp3"
-                                ],
-                "music_pad_em":  [
-                                     "assets/opengameart/aspecty_dark_ambience.mp3"
-                                 ],
-                "music_pad_f":  [
-                                    "assets/opengameart/aspecty_dark_ambience.mp3"
-                                ],
-                "music_pad_fmaj7":  [
-                                        "assets/opengameart/aspecty_dark_ambience.mp3"
-                                    ],
-                "music_pad_g":  [
-                                    "assets/opengameart/aspecty_dark_ambience.mp3"
-                                ],
-                "music_pad_high":  [
-                                       "assets/opengameart/aspecty_dark_ambience.mp3"
-                                   ],
-                "ooze_death":  [
-                                   "assets/opengameart/creature/burble_01.ogg",
-                                   "assets/opengameart/creature/burble_02.ogg",
-                                   "assets/kenney/sci-fi/slime_000.ogg",
-                                   "assets/kenney/sci-fi/slime_001.ogg"
-                               ],
-                "opening_alien":  [
-                                      "assets/opengameart/creature/monster_01.ogg",
-                                      "assets/opengameart/creature/monster_02.ogg",
-                                      "assets/opengameart/creature/monster_03.ogg",
-                                      "assets/opengameart/creature/monster_04.ogg",
-                                      "assets/opengameart/creature/monster_05.ogg",
-                                      "assets/opengameart/creature/monster_06.ogg",
-                                      "assets/opengameart/creature/monster_07.ogg",
-                                      "assets/opengameart/creature/weird_01.ogg",
-                                      "assets/opengameart/creature/weird_02.ogg",
-                                      "assets/opengameart/creature/weird_03.ogg",
-                                      "assets/opengameart/creature/weird_04.ogg",
-                                      "assets/opengameart/creature/weird_05.ogg"
-                                  ],
-                "opening_glitch":  [
-                                       "assets/kenney/sci-fi/forceField_000.ogg",
-                                       "assets/kenney/sci-fi/forceField_001.ogg",
-                                       "assets/kenney/sci-fi/forceField_002.ogg",
-                                       "assets/kenney/sci-fi/forceField_003.ogg",
-                                       "assets/kenney/sci-fi/forceField_004.ogg"
-                                   ],
-                "page_turn":  [
-                                  "assets/kenney/rpg/bookFlip1.ogg",
-                                  "assets/kenney/rpg/bookFlip2.ogg",
-                                  "assets/kenney/rpg/bookFlip3.ogg"
-                              ],
-                "portal_open":  [
-                                    "assets/kenney/sci-fi/forceField_000.ogg",
-                                    "assets/kenney/sci-fi/forceField_001.ogg",
-                                    "assets/kenney/sci-fi/forceField_002.ogg",
-                                    "assets/kenney/sci-fi/forceField_003.ogg",
-                                    "assets/kenney/sci-fi/forceField_004.ogg"
-                                ],
-                "portal_travel":  [
-                                      "assets/kenney/sci-fi/forceField_000.ogg",
-                                      "assets/kenney/sci-fi/forceField_001.ogg",
-                                      "assets/kenney/sci-fi/forceField_002.ogg",
-                                      "assets/kenney/sci-fi/forceField_003.ogg",
-                                      "assets/kenney/sci-fi/forceField_004.ogg"
-                                  ],
-                "quest_update":  [
-                                     "assets/kenney/interface/confirmation_001.ogg",
-                                     "assets/kenney/interface/confirmation_002.ogg",
-                                     "assets/kenney/interface/confirmation_003.ogg",
-                                     "assets/kenney/interface/confirmation_004.ogg"
-                                 ],
-                "rank_step":  [
-                                  "assets/kenney/interface/confirmation_001.ogg",
-                                  "assets/kenney/interface/confirmation_002.ogg",
-                                  "assets/kenney/interface/confirmation_003.ogg",
-                                  "assets/kenney/interface/confirmation_004.ogg"
-                              ],
-                "rat_squeal":  [
-                                   "assets/opengameart/creature/bug_01.ogg",
-                                   "assets/opengameart/creature/bug_02.ogg",
-                                   "assets/opengameart/creature/bug_03.ogg",
-                                   "assets/opengameart/creature/bug_04.ogg"
-                               ],
-                "rock_settle":  [
-                                    "assets/kenney/impact/impactMining_000.ogg",
-                                    "assets/kenney/impact/impactMining_001.ogg",
-                                    "assets/kenney/impact/impactMining_002.ogg",
-                                    "assets/kenney/impact/impactMining_003.ogg",
-                                    "assets/kenney/impact/impactMining_004.ogg"
-                                ],
-                "rock_slam":  [
-                                  "assets/kenney/sci-fi/explosionCrunch_000.ogg",
-                                  "assets/kenney/sci-fi/explosionCrunch_001.ogg",
-                                  "assets/kenney/sci-fi/explosionCrunch_002.ogg",
-                                  "assets/kenney/sci-fi/explosionCrunch_003.ogg",
-                                  "assets/kenney/sci-fi/explosionCrunch_004.ogg",
-                                  "assets/kenney/impact/impactPunch_heavy_000.ogg",
-                                  "assets/kenney/impact/impactPunch_heavy_001.ogg",
-                                  "assets/kenney/impact/impactPunch_heavy_002.ogg",
-                                  "assets/kenney/impact/impactPunch_heavy_003.ogg",
-                                  "assets/kenney/impact/impactPunch_heavy_004.ogg"
-                              ],
-                "shade_breath":  [
-                                     "assets/opengameart/creature/monster_01.ogg",
-                                     "assets/opengameart/creature/monster_02.ogg",
-                                     "assets/opengameart/creature/monster_03.ogg",
-                                     "assets/opengameart/creature/monster_04.ogg",
-                                     "assets/opengameart/creature/monster_05.ogg",
-                                     "assets/opengameart/creature/monster_06.ogg",
-                                     "assets/opengameart/creature/monster_07.ogg",
-                                     "assets/opengameart/creature/weird_01.ogg",
-                                     "assets/opengameart/creature/weird_02.ogg",
-                                     "assets/opengameart/creature/weird_03.ogg",
-                                     "assets/opengameart/creature/weird_04.ogg",
-                                     "assets/opengameart/creature/weird_05.ogg"
-                                 ],
-                "shade_death":  [
-                                    "assets/opengameart/creature/monster_01.ogg",
-                                    "assets/opengameart/creature/monster_02.ogg",
-                                    "assets/opengameart/creature/monster_03.ogg",
-                                    "assets/opengameart/creature/monster_04.ogg",
-                                    "assets/opengameart/creature/monster_05.ogg",
-                                    "assets/opengameart/creature/monster_06.ogg",
-                                    "assets/opengameart/creature/monster_07.ogg",
-                                    "assets/opengameart/creature/weird_01.ogg",
-                                    "assets/opengameart/creature/weird_02.ogg",
-                                    "assets/opengameart/creature/weird_03.ogg",
-                                    "assets/opengameart/creature/weird_04.ogg",
-                                    "assets/opengameart/creature/weird_05.ogg"
-                                ],
-                "shade_hush":  [
-                                   "assets/opengameart/creature/monster_01.ogg",
-                                   "assets/opengameart/creature/monster_02.ogg",
-                                   "assets/opengameart/creature/monster_03.ogg",
-                                   "assets/opengameart/creature/monster_04.ogg",
-                                   "assets/opengameart/creature/monster_05.ogg",
-                                   "assets/opengameart/creature/monster_06.ogg",
-                                   "assets/opengameart/creature/monster_07.ogg",
-                                   "assets/opengameart/creature/weird_01.ogg",
-                                   "assets/opengameart/creature/weird_02.ogg",
-                                   "assets/opengameart/creature/weird_03.ogg",
-                                   "assets/opengameart/creature/weird_04.ogg",
-                                   "assets/opengameart/creature/weird_05.ogg"
-                               ],
-                "shadow_cast":  [
-                                    "assets/kenney/sci-fi/forceField_000.ogg",
-                                    "assets/kenney/sci-fi/forceField_001.ogg",
-                                    "assets/kenney/sci-fi/forceField_002.ogg",
-                                    "assets/kenney/sci-fi/forceField_003.ogg",
-                                    "assets/kenney/sci-fi/forceField_004.ogg"
-                                ],
-                "shimmer_faint":  [
-                                      "assets/kenney/sci-fi/forceField_000.ogg",
-                                      "assets/kenney/sci-fi/forceField_001.ogg",
-                                      "assets/kenney/sci-fi/forceField_002.ogg",
-                                      "assets/kenney/sci-fi/forceField_003.ogg",
-                                      "assets/kenney/sci-fi/forceField_004.ogg"
-                                  ],
-                "slam_heavy":  [
-                                   "assets/kenney/sci-fi/explosionCrunch_000.ogg",
-                                   "assets/kenney/sci-fi/explosionCrunch_001.ogg",
-                                   "assets/kenney/sci-fi/explosionCrunch_002.ogg",
-                                   "assets/kenney/sci-fi/explosionCrunch_003.ogg",
-                                   "assets/kenney/sci-fi/explosionCrunch_004.ogg",
-                                   "assets/kenney/impact/impactPunch_heavy_000.ogg",
-                                   "assets/kenney/impact/impactPunch_heavy_001.ogg",
-                                   "assets/kenney/impact/impactPunch_heavy_002.ogg",
-                                   "assets/kenney/impact/impactPunch_heavy_003.ogg",
-                                   "assets/kenney/impact/impactPunch_heavy_004.ogg"
-                               ],
-                "spark_snap":  [
-                                   "assets/kenney/sci-fi/forceField_000.ogg",
-                                   "assets/kenney/sci-fi/forceField_001.ogg",
-                                   "assets/kenney/sci-fi/forceField_002.ogg",
-                                   "assets/kenney/sci-fi/forceField_003.ogg",
-                                   "assets/kenney/sci-fi/forceField_004.ogg"
-                               ],
-                "spark_tick":  [
-                                   "assets/kenney/sci-fi/forceField_000.ogg",
-                                   "assets/kenney/sci-fi/forceField_001.ogg",
-                                   "assets/kenney/sci-fi/forceField_002.ogg",
-                                   "assets/kenney/sci-fi/forceField_003.ogg",
-                                   "assets/kenney/sci-fi/forceField_004.ogg"
-                               ],
-                "spell_flick":  [
-                                    "assets/kenney/sci-fi/forceField_000.ogg",
-                                    "assets/kenney/sci-fi/forceField_001.ogg",
-                                    "assets/kenney/sci-fi/forceField_002.ogg",
-                                    "assets/kenney/sci-fi/forceField_003.ogg",
-                                    "assets/kenney/sci-fi/forceField_004.ogg"
-                                ],
-                "spider_death":  [
-                                     "assets/opengameart/creature/bug_01.ogg",
-                                     "assets/opengameart/creature/bug_02.ogg",
-                                     "assets/opengameart/creature/bug_03.ogg",
-                                     "assets/opengameart/creature/bug_04.ogg"
-                                 ],
-                "spider_hiss":  [
-                                    "assets/opengameart/creature/bug_01.ogg",
-                                    "assets/opengameart/creature/bug_02.ogg",
-                                    "assets/opengameart/creature/bug_03.ogg",
-                                    "assets/opengameart/creature/bug_04.ogg"
-                                ],
-                "spit_land":  [
-                                  "assets/opengameart/creature/spit_01.ogg",
-                                  "assets/opengameart/creature/spit_02.ogg",
-                                  "assets/opengameart/creature/spit_03.ogg"
-                              ],
-                "spit_launch":  [
-                                    "assets/opengameart/creature/spit_01.ogg",
-                                    "assets/opengameart/creature/spit_02.ogg",
-                                    "assets/opengameart/creature/spit_03.ogg"
-                                ],
-                "sporecap_death":  [
-                                       "assets/opengameart/creature/bug_01.ogg",
-                                       "assets/opengameart/creature/bug_02.ogg",
-                                       "assets/opengameart/creature/bug_03.ogg",
-                                       "assets/opengameart/creature/bug_04.ogg"
-                                   ],
-                "squall_gust":  [
-                                    "assets/kenney/sci-fi/spaceEngineLarge_000.ogg",
-                                    "assets/kenney/sci-fi/spaceEngineLarge_001.ogg",
-                                    "assets/kenney/sci-fi/spaceEngineLarge_002.ogg",
-                                    "assets/kenney/sci-fi/spaceEngineLarge_003.ogg",
-                                    "assets/kenney/sci-fi/spaceEngineLarge_004.ogg"
-                                ],
-                "squall_rise":  [
-                                    "assets/kenney/sci-fi/spaceEngineLarge_000.ogg",
-                                    "assets/kenney/sci-fi/spaceEngineLarge_001.ogg",
-                                    "assets/kenney/sci-fi/spaceEngineLarge_002.ogg",
-                                    "assets/kenney/sci-fi/spaceEngineLarge_003.ogg",
-                                    "assets/kenney/sci-fi/spaceEngineLarge_004.ogg"
-                                ],
-                "step_ash":  [
-                                 "assets/kenney/rpg/footstep00.ogg",
-                                 "assets/kenney/rpg/footstep01.ogg",
-                                 "assets/kenney/rpg/footstep02.ogg",
-                                 "assets/kenney/rpg/footstep03.ogg",
-                                 "assets/kenney/rpg/footstep04.ogg",
-                                 "assets/kenney/rpg/footstep05.ogg",
-                                 "assets/kenney/rpg/footstep06.ogg",
-                                 "assets/kenney/rpg/footstep07.ogg",
-                                 "assets/kenney/rpg/footstep08.ogg",
-                                 "assets/kenney/rpg/footstep09.ogg"
-                             ],
-                "still_creak":  [
-                                    "assets/kenney/sci-fi/explosionCrunch_000.ogg",
-                                    "assets/kenney/sci-fi/explosionCrunch_001.ogg",
-                                    "assets/kenney/sci-fi/explosionCrunch_002.ogg",
-                                    "assets/kenney/sci-fi/explosionCrunch_003.ogg",
-                                    "assets/kenney/sci-fi/explosionCrunch_004.ogg",
-                                    "assets/kenney/impact/impactPunch_heavy_000.ogg",
-                                    "assets/kenney/impact/impactPunch_heavy_001.ogg",
-                                    "assets/kenney/impact/impactPunch_heavy_002.ogg",
-                                    "assets/kenney/impact/impactPunch_heavy_003.ogg",
-                                    "assets/kenney/impact/impactPunch_heavy_004.ogg"
-                                ],
-                "still_exhale":  [
-                                     "assets/kenney/sci-fi/explosionCrunch_000.ogg",
-                                     "assets/kenney/sci-fi/explosionCrunch_001.ogg",
-                                     "assets/kenney/sci-fi/explosionCrunch_002.ogg",
-                                     "assets/kenney/sci-fi/explosionCrunch_003.ogg",
-                                     "assets/kenney/sci-fi/explosionCrunch_004.ogg",
-                                     "assets/kenney/impact/impactPunch_heavy_000.ogg",
-                                     "assets/kenney/impact/impactPunch_heavy_001.ogg",
-                                     "assets/kenney/impact/impactPunch_heavy_002.ogg",
-                                     "assets/kenney/impact/impactPunch_heavy_003.ogg",
-                                     "assets/kenney/impact/impactPunch_heavy_004.ogg"
-                                 ],
-                "storm_bolt_cast":  [
-                                        "assets/kenney/sci-fi/forceField_000.ogg",
-                                        "assets/kenney/sci-fi/forceField_001.ogg",
-                                        "assets/kenney/sci-fi/forceField_002.ogg",
-                                        "assets/kenney/sci-fi/forceField_003.ogg",
-                                        "assets/kenney/sci-fi/forceField_004.ogg"
-                                    ],
-                "storm_bolt_hit":  [
-                                       "assets/kenney/sci-fi/forceField_000.ogg",
-                                       "assets/kenney/sci-fi/forceField_001.ogg",
-                                       "assets/kenney/sci-fi/forceField_002.ogg",
-                                       "assets/kenney/sci-fi/forceField_003.ogg",
-                                       "assets/kenney/sci-fi/forceField_004.ogg"
-                                   ],
-                "storm_fade":  [
-                                   "assets/kenney/sci-fi/forceField_000.ogg",
-                                   "assets/kenney/sci-fi/forceField_001.ogg",
-                                   "assets/kenney/sci-fi/forceField_002.ogg",
-                                   "assets/kenney/sci-fi/forceField_003.ogg",
-                                   "assets/kenney/sci-fi/forceField_004.ogg"
-                               ],
-                "storm_hum":  [
-                                  "assets/kenney/sci-fi/forceField_000.ogg",
-                                  "assets/kenney/sci-fi/forceField_001.ogg",
-                                  "assets/kenney/sci-fi/forceField_002.ogg",
-                                  "assets/kenney/sci-fi/forceField_003.ogg",
-                                  "assets/kenney/sci-fi/forceField_004.ogg"
-                              ],
-                "swell_slow":  [
-                                   "assets/opengameart/aspecty_dark_ambience.mp3"
-                               ],
-                "sword_swing_heavy":  [
-                                          "assets/kenney/rpg/knifeSlice.ogg",
-                                          "assets/kenney/rpg/knifeSlice2.ogg"
-                                      ],
-                "sword_swing_light":  [
-                                          "assets/kenney/rpg/drawKnife1.ogg",
-                                          "assets/kenney/rpg/drawKnife2.ogg",
-                                          "assets/kenney/rpg/drawKnife3.ogg"
-                                      ],
-                "tailwind_gust":  [
-                                      "assets/kenney/sci-fi/spaceEngineLarge_000.ogg",
-                                      "assets/kenney/sci-fi/spaceEngineLarge_001.ogg",
-                                      "assets/kenney/sci-fi/spaceEngineLarge_002.ogg",
-                                      "assets/kenney/sci-fi/spaceEngineLarge_003.ogg",
-                                      "assets/kenney/sci-fi/spaceEngineLarge_004.ogg"
-                                  ],
-                "tailwind_whisk":  [
-                                       "assets/kenney/rpg/cloth1.ogg",
-                                       "assets/kenney/rpg/cloth2.ogg",
-                                       "assets/kenney/rpg/cloth3.ogg",
-                                       "assets/kenney/rpg/cloth4.ogg",
-                                       "assets/kenney/rpg/clothBelt.ogg",
-                                       "assets/kenney/rpg/clothBelt2.ogg"
-                                   ],
-                "tally_due":  [
-                                  "assets/kenney/impact/impactBell_heavy_000.ogg",
-                                  "assets/kenney/impact/impactBell_heavy_001.ogg",
-                                  "assets/kenney/impact/impactBell_heavy_002.ogg",
-                                  "assets/kenney/impact/impactBell_heavy_003.ogg",
-                                  "assets/kenney/impact/impactBell_heavy_004.ogg"
-                              ],
-                "tally_scratch":  [
-                                      "assets/kenney/interface/scratch_001.ogg",
-                                      "assets/kenney/interface/scratch_002.ogg",
-                                      "assets/kenney/interface/scratch_003.ogg",
-                                      "assets/kenney/interface/scratch_004.ogg",
-                                      "assets/kenney/interface/scratch_005.ogg"
-                                  ],
-                "thunder_close":  [
-                                      "assets/kenney/sci-fi/explosionCrunch_000.ogg",
-                                      "assets/kenney/sci-fi/explosionCrunch_001.ogg",
-                                      "assets/kenney/sci-fi/explosionCrunch_002.ogg",
-                                      "assets/kenney/sci-fi/explosionCrunch_003.ogg",
-                                      "assets/kenney/sci-fi/explosionCrunch_004.ogg",
-                                      "assets/kenney/impact/impactPunch_heavy_000.ogg",
-                                      "assets/kenney/impact/impactPunch_heavy_001.ogg",
-                                      "assets/kenney/impact/impactPunch_heavy_002.ogg",
-                                      "assets/kenney/impact/impactPunch_heavy_003.ogg",
-                                      "assets/kenney/impact/impactPunch_heavy_004.ogg"
-                                  ],
-                "thunder_close_sharp":  [
-                                            "assets/kenney/sci-fi/explosionCrunch_000.ogg",
-                                            "assets/kenney/sci-fi/explosionCrunch_001.ogg",
-                                            "assets/kenney/sci-fi/explosionCrunch_002.ogg",
-                                            "assets/kenney/sci-fi/explosionCrunch_003.ogg",
-                                            "assets/kenney/sci-fi/explosionCrunch_004.ogg",
-                                            "assets/kenney/impact/impactPunch_heavy_000.ogg",
-                                            "assets/kenney/impact/impactPunch_heavy_001.ogg",
-                                            "assets/kenney/impact/impactPunch_heavy_002.ogg",
-                                            "assets/kenney/impact/impactPunch_heavy_003.ogg",
-                                            "assets/kenney/impact/impactPunch_heavy_004.ogg"
-                                        ],
-                "thunder_crack":  [
-                                      "assets/kenney/sci-fi/explosionCrunch_000.ogg",
-                                      "assets/kenney/sci-fi/explosionCrunch_001.ogg",
-                                      "assets/kenney/sci-fi/explosionCrunch_002.ogg",
-                                      "assets/kenney/sci-fi/explosionCrunch_003.ogg",
-                                      "assets/kenney/sci-fi/explosionCrunch_004.ogg",
-                                      "assets/kenney/impact/impactPunch_heavy_000.ogg",
-                                      "assets/kenney/impact/impactPunch_heavy_001.ogg",
-                                      "assets/kenney/impact/impactPunch_heavy_002.ogg",
-                                      "assets/kenney/impact/impactPunch_heavy_003.ogg",
-                                      "assets/kenney/impact/impactPunch_heavy_004.ogg"
-                                  ],
-                "thunder_far":  [
-                                    "assets/kenney/sci-fi/explosionCrunch_000.ogg",
-                                    "assets/kenney/sci-fi/explosionCrunch_001.ogg",
-                                    "assets/kenney/sci-fi/explosionCrunch_002.ogg",
-                                    "assets/kenney/sci-fi/explosionCrunch_003.ogg",
-                                    "assets/kenney/sci-fi/explosionCrunch_004.ogg",
-                                    "assets/kenney/impact/impactPunch_heavy_000.ogg",
-                                    "assets/kenney/impact/impactPunch_heavy_001.ogg",
-                                    "assets/kenney/impact/impactPunch_heavy_002.ogg",
-                                    "assets/kenney/impact/impactPunch_heavy_003.ogg",
-                                    "assets/kenney/impact/impactPunch_heavy_004.ogg"
-                                ],
-                "thunder_rumble":  [
-                                       "assets/kenney/sci-fi/explosionCrunch_000.ogg",
-                                       "assets/kenney/sci-fi/explosionCrunch_001.ogg",
-                                       "assets/kenney/sci-fi/explosionCrunch_002.ogg",
-                                       "assets/kenney/sci-fi/explosionCrunch_003.ogg",
-                                       "assets/kenney/sci-fi/explosionCrunch_004.ogg",
-                                       "assets/kenney/impact/impactPunch_heavy_000.ogg",
-                                       "assets/kenney/impact/impactPunch_heavy_001.ogg",
-                                       "assets/kenney/impact/impactPunch_heavy_002.ogg",
-                                       "assets/kenney/impact/impactPunch_heavy_003.ogg",
-                                       "assets/kenney/impact/impactPunch_heavy_004.ogg"
-                                   ],
-                "ui_error":  [
-                                 "assets/kenney/interface/error_001.ogg",
-                                 "assets/kenney/interface/error_002.ogg",
-                                 "assets/kenney/interface/error_003.ogg",
-                                 "assets/kenney/interface/error_004.ogg",
-                                 "assets/kenney/interface/error_005.ogg",
-                                 "assets/kenney/interface/error_006.ogg",
-                                 "assets/kenney/interface/error_007.ogg",
-                                 "assets/kenney/interface/error_008.ogg"
-                             ],
-                "ui_panel":  [
-                                 "assets/kenney/interface/open_001.ogg",
-                                 "assets/kenney/interface/open_002.ogg",
-                                 "assets/kenney/interface/open_003.ogg",
-                                 "assets/kenney/interface/open_004.ogg",
-                                 "assets/kenney/interface/close_001.ogg",
-                                 "assets/kenney/interface/close_002.ogg",
-                                 "assets/kenney/interface/close_003.ogg",
-                                 "assets/kenney/interface/close_004.ogg"
-                             ],
-                "ui_skill_point":  [
-                                       "assets/kenney/interface/confirmation_001.ogg",
-                                       "assets/kenney/interface/confirmation_002.ogg",
-                                       "assets/kenney/interface/confirmation_003.ogg",
-                                       "assets/kenney/interface/confirmation_004.ogg"
-                                   ],
-                "ui_tap":  [
-                               "assets/kenney/interface/click_001.ogg",
-                               "assets/kenney/interface/click_002.ogg",
-                               "assets/kenney/interface/click_003.ogg",
-                               "assets/kenney/interface/click_004.ogg",
-                               "assets/kenney/interface/click_005.ogg"
-                           ],
-                "unfinished_death":  [
-                                         "assets/opengameart/creature/monster_01.ogg",
-                                         "assets/opengameart/creature/monster_02.ogg",
-                                         "assets/opengameart/creature/monster_03.ogg",
-                                         "assets/opengameart/creature/monster_04.ogg",
-                                         "assets/opengameart/creature/monster_05.ogg",
-                                         "assets/opengameart/creature/monster_06.ogg",
-                                         "assets/opengameart/creature/monster_07.ogg",
-                                         "assets/opengameart/creature/weird_01.ogg",
-                                         "assets/opengameart/creature/weird_02.ogg",
-                                         "assets/opengameart/creature/weird_03.ogg",
-                                         "assets/opengameart/creature/weird_04.ogg",
-                                         "assets/opengameart/creature/weird_05.ogg"
-                                     ],
-                "unfinished_growl":  [
-                                         "assets/opengameart/creature/monster_01.ogg",
-                                         "assets/opengameart/creature/monster_02.ogg",
-                                         "assets/opengameart/creature/monster_03.ogg",
-                                         "assets/opengameart/creature/monster_04.ogg",
-                                         "assets/opengameart/creature/monster_05.ogg",
-                                         "assets/opengameart/creature/monster_06.ogg",
-                                         "assets/opengameart/creature/monster_07.ogg",
-                                         "assets/opengameart/creature/weird_01.ogg",
-                                         "assets/opengameart/creature/weird_02.ogg",
-                                         "assets/opengameart/creature/weird_03.ogg",
-                                         "assets/opengameart/creature/weird_04.ogg",
-                                         "assets/opengameart/creature/weird_05.ogg"
-                                     ],
-                "unfinished_snarl":  [
-                                         "assets/opengameart/creature/monster_01.ogg",
-                                         "assets/opengameart/creature/monster_02.ogg",
-                                         "assets/opengameart/creature/monster_03.ogg",
-                                         "assets/opengameart/creature/monster_04.ogg",
-                                         "assets/opengameart/creature/monster_05.ogg",
-                                         "assets/opengameart/creature/monster_06.ogg",
-                                         "assets/opengameart/creature/monster_07.ogg",
-                                         "assets/opengameart/creature/weird_01.ogg",
-                                         "assets/opengameart/creature/weird_02.ogg",
-                                         "assets/opengameart/creature/weird_03.ogg",
-                                         "assets/opengameart/creature/weird_04.ogg",
-                                         "assets/opengameart/creature/weird_05.ogg"
-                                     ],
-                "unfinished_tell":  [
-                                        "assets/opengameart/creature/monster_01.ogg",
-                                        "assets/opengameart/creature/monster_02.ogg",
-                                        "assets/opengameart/creature/monster_03.ogg",
-                                        "assets/opengameart/creature/monster_04.ogg",
-                                        "assets/opengameart/creature/monster_05.ogg",
-                                        "assets/opengameart/creature/monster_06.ogg",
-                                        "assets/opengameart/creature/monster_07.ogg",
-                                        "assets/opengameart/creature/weird_01.ogg",
-                                        "assets/opengameart/creature/weird_02.ogg",
-                                        "assets/opengameart/creature/weird_03.ogg",
-                                        "assets/opengameart/creature/weird_04.ogg",
-                                        "assets/opengameart/creature/weird_05.ogg"
-                                    ],
-                "vent_hiss":  [
-                                  "assets/kenney/sci-fi/spaceEngineSmall_000.ogg",
-                                  "assets/kenney/sci-fi/spaceEngineSmall_001.ogg",
-                                  "assets/kenney/sci-fi/spaceEngineSmall_002.ogg",
-                                  "assets/kenney/sci-fi/spaceEngineSmall_003.ogg",
-                                  "assets/kenney/sci-fi/spaceEngineSmall_004.ogg"
-                              ],
-                "vent_hiss_loop":  [
-                                       "assets/kenney/sci-fi/spaceEngineSmall_000.ogg",
-                                       "assets/kenney/sci-fi/spaceEngineSmall_001.ogg",
-                                       "assets/kenney/sci-fi/spaceEngineSmall_002.ogg",
-                                       "assets/kenney/sci-fi/spaceEngineSmall_003.ogg",
-                                       "assets/kenney/sci-fi/spaceEngineSmall_004.ogg"
-                                   ],
-                "water_cast":  [
-                                   "assets/kenney/impact/impactSoft_medium_000.ogg",
-                                   "assets/kenney/impact/impactSoft_medium_001.ogg",
-                                   "assets/kenney/impact/impactSoft_medium_002.ogg",
-                                   "assets/kenney/impact/impactSoft_medium_003.ogg",
-                                   "assets/kenney/impact/impactSoft_medium_004.ogg"
-                               ],
-                "water_crash":  [
-                                    "assets/kenney/impact/impactSoft_medium_000.ogg",
-                                    "assets/kenney/impact/impactSoft_medium_001.ogg",
-                                    "assets/kenney/impact/impactSoft_medium_002.ogg",
-                                    "assets/kenney/impact/impactSoft_medium_003.ogg",
-                                    "assets/kenney/impact/impactSoft_medium_004.ogg"
-                                ],
-                "water_crash_heavy":  [
-                                          "assets/kenney/sci-fi/explosionCrunch_000.ogg",
-                                          "assets/kenney/sci-fi/explosionCrunch_001.ogg",
-                                          "assets/kenney/sci-fi/explosionCrunch_002.ogg",
-                                          "assets/kenney/sci-fi/explosionCrunch_003.ogg",
-                                          "assets/kenney/sci-fi/explosionCrunch_004.ogg",
-                                          "assets/kenney/impact/impactPunch_heavy_000.ogg",
-                                          "assets/kenney/impact/impactPunch_heavy_001.ogg",
-                                          "assets/kenney/impact/impactPunch_heavy_002.ogg",
-                                          "assets/kenney/impact/impactPunch_heavy_003.ogg",
-                                          "assets/kenney/impact/impactPunch_heavy_004.ogg"
-                                      ],
-                "water_douse":  [
-                                    "assets/kenney/impact/impactSoft_medium_000.ogg",
-                                    "assets/kenney/impact/impactSoft_medium_001.ogg",
-                                    "assets/kenney/impact/impactSoft_medium_002.ogg",
-                                    "assets/kenney/impact/impactSoft_medium_003.ogg",
-                                    "assets/kenney/impact/impactSoft_medium_004.ogg"
-                                ],
-                "water_surge":  [
-                                    "assets/kenney/impact/impactSoft_medium_000.ogg",
-                                    "assets/kenney/impact/impactSoft_medium_001.ogg",
-                                    "assets/kenney/impact/impactSoft_medium_002.ogg",
-                                    "assets/kenney/impact/impactSoft_medium_003.ogg",
-                                    "assets/kenney/impact/impactSoft_medium_004.ogg"
-                                ],
-                "water_sweep":  [
-                                    "assets/kenney/impact/impactSoft_medium_000.ogg",
-                                    "assets/kenney/impact/impactSoft_medium_001.ogg",
-                                    "assets/kenney/impact/impactSoft_medium_002.ogg",
-                                    "assets/kenney/impact/impactSoft_medium_003.ogg",
-                                    "assets/kenney/impact/impactSoft_medium_004.ogg"
-                                ],
-                "wave_arrival":  [
-                                     "assets/opengameart/creature/burble_01.ogg",
-                                     "assets/opengameart/creature/burble_02.ogg"
-                                 ],
-                "waypoint_attune":  [
-                                        "assets/kenney/interface/confirmation_001.ogg",
-                                        "assets/kenney/interface/confirmation_002.ogg",
-                                        "assets/kenney/interface/confirmation_003.ogg",
-                                        "assets/kenney/interface/confirmation_004.ogg"
-                                    ],
-                "wisp_whoosh":  [
-                                    "assets/kenney/rpg/cloth1.ogg",
-                                    "assets/kenney/rpg/cloth2.ogg",
-                                    "assets/kenney/rpg/cloth3.ogg",
-                                    "assets/kenney/rpg/cloth4.ogg",
-                                    "assets/kenney/rpg/clothBelt.ogg",
-                                    "assets/kenney/rpg/clothBelt2.ogg"
-                                ],
-                "wolf_death":  [
-                                   "assets/opengameart/creature/barking_01.ogg",
-                                   "assets/opengameart/creature/barking_02.ogg",
-                                   "assets/opengameart/creature/howl.ogg"
-                               ],
-                "wolf_snarl":  [
-                                   "assets/opengameart/creature/barking_01.ogg",
-                                   "assets/opengameart/creature/barking_02.ogg",
-                                   "assets/opengameart/creature/howl.ogg"
-                               ],
-                "music_exploration":  [
-                                          "assets/opengameart/aspecty_dark_ambience.mp3"
-                                      ]
-            },
-    "voice":  {
-
-              }
+  "sfx": {
+    "ambience_cave_air": [
+      "assets/opengameart/dungeon_ambience.ogg"
+    ],
+    "ambience_cave_drip_bed": [
+      "assets/opengameart/dungeon_ambience.ogg"
+    ],
+    "ambience_cave_room": [
+      "assets/opengameart/dungeon_ambience.ogg"
+    ],
+    "ambience_cave_rumble": [
+      "assets/opengameart/dungeon_ambience.ogg"
+    ],
+    "ambience_drone_dark": [
+      "assets/opengameart/aspecty_dark_ambience.mp3"
+    ],
+    "ambience_drone_low": [
+      "assets/opengameart/dungeon_ambience.ogg"
+    ],
+    "ambience_hall_1": [
+      "assets/opengameart/aspecty_dark_ambience.mp3"
+    ],
+    "ambience_hall_air": [
+      "assets/opengameart/dungeon_ambience.ogg"
+    ],
+    "ambience_hall_storm": [
+      "assets/opengameart/dark_rainy_night.ogg"
+    ],
+    "ambience_hall_wind": [
+      "assets/opengameart/dungeon_ambience.ogg"
+    ],
+    "ambience_hideout_fire": [
+      "assets/opengameart/fire_crackling.ogg"
+    ],
+    "ambience_hideout_storm": [
+      "assets/opengameart/dark_rainy_night.ogg"
+    ],
+    "ambience_lava_bed": [
+      "assets/opengameart/lava_loop.wav"
+    ],
+    "ambience_lava_flow": [
+      "assets/opengameart/lava_loop.wav"
+    ],
+    "ambience_lava_heat": [
+      "assets/opengameart/lava_loop.wav"
+    ],
+    "ambience_lobby_drone": [
+      "assets/opengameart/aspecty_dark_ambience.mp3"
+    ],
+    "ambience_lobby_wind": [
+      "assets/opengameart/dungeon_ambience.ogg"
+    ],
+    "ambience_mist_air": [
+      "assets/opengameart/dark_rainy_night.ogg"
+    ],
+    "ambience_mist_drone": [
+      "assets/opengameart/aspecty_dark_ambience.mp3"
+    ],
+    "ambience_mist_gust": [
+      "assets/kenney/sci-fi/spaceEngineLarge_000.ogg",
+      "assets/kenney/sci-fi/spaceEngineLarge_001.ogg",
+      "assets/kenney/sci-fi/spaceEngineLarge_002.ogg",
+      "assets/kenney/sci-fi/spaceEngineLarge_003.ogg",
+      "assets/kenney/sci-fi/spaceEngineLarge_004.ogg"
+    ],
+    "ambience_mist_wind": [
+      "assets/opengameart/dark_rainy_night.ogg"
+    ],
+    "ambience_wind_low": [
+      "assets/opengameart/dungeon_ambience.ogg"
+    ],
+    "ambience_wind_storm": [
+      "assets/opengameart/dark_rainy_night.ogg"
+    ],
+    "bat_flutter": [
+      "assets/opengameart/creature/bug_01.ogg",
+      "assets/opengameart/creature/bug_02.ogg",
+      "assets/opengameart/creature/bug_03.ogg",
+      "assets/opengameart/creature/bug_04.ogg"
+    ],
+    "bat_squeak": [
+      "assets/opengameart/creature/bug_01.ogg",
+      "assets/opengameart/creature/bug_02.ogg",
+      "assets/opengameart/creature/bug_03.ogg",
+      "assets/opengameart/creature/bug_04.ogg"
+    ],
+    "bell_chime": [
+      "assets/kenney/impact/impactBell_heavy_000.ogg",
+      "assets/kenney/impact/impactBell_heavy_001.ogg",
+      "assets/kenney/impact/impactBell_heavy_002.ogg",
+      "assets/kenney/impact/impactBell_heavy_003.ogg",
+      "assets/kenney/impact/impactBell_heavy_004.ogg"
+    ],
+    "body_fall": [
+      "assets/kenney/impact/impactPunch_heavy_000.ogg",
+      "assets/kenney/impact/impactPunch_heavy_001.ogg",
+      "assets/kenney/impact/impactPunch_heavy_002.ogg",
+      "assets/kenney/impact/impactPunch_heavy_003.ogg",
+      "assets/kenney/impact/impactPunch_heavy_004.ogg"
+    ],
+    "bolt_flight": [
+      "assets/kenney/rpg/drawKnife1.ogg",
+      "assets/kenney/rpg/drawKnife2.ogg",
+      "assets/kenney/rpg/drawKnife3.ogg"
+    ],
+    "bolt_impact": [
+      "assets/kenney/impact/impactMetal_medium_000.ogg",
+      "assets/kenney/impact/impactMetal_medium_001.ogg",
+      "assets/kenney/impact/impactMetal_medium_002.ogg",
+      "assets/kenney/impact/impactMetal_medium_003.ogg",
+      "assets/kenney/impact/impactMetal_medium_004.ogg"
+    ],
+    "bolt_whoosh": [
+      "assets/kenney/rpg/drawKnife1.ogg",
+      "assets/kenney/rpg/drawKnife2.ogg",
+      "assets/kenney/rpg/drawKnife3.ogg"
+    ],
+    "bolt_zap": [
+      "assets/kenney/sci-fi/forceField_000.ogg",
+      "assets/kenney/sci-fi/forceField_001.ogg",
+      "assets/kenney/sci-fi/forceField_002.ogg",
+      "assets/kenney/sci-fi/forceField_003.ogg",
+      "assets/kenney/sci-fi/forceField_004.ogg"
+    ],
+    "bone_hit": [
+      "assets/kenney/impact/impactPlate_heavy_000.ogg",
+      "assets/kenney/impact/impactPlate_heavy_001.ogg",
+      "assets/kenney/impact/impactPlate_heavy_002.ogg",
+      "assets/kenney/impact/impactPlate_heavy_003.ogg",
+      "assets/kenney/impact/impactPlate_heavy_004.ogg"
+    ],
+    "bones_collapse": [
+      "assets/kenney/impact/impactPlate_heavy_000.ogg",
+      "assets/kenney/impact/impactPlate_heavy_001.ogg",
+      "assets/kenney/impact/impactPlate_heavy_002.ogg",
+      "assets/kenney/impact/impactPlate_heavy_003.ogg",
+      "assets/kenney/impact/impactPlate_heavy_004.ogg"
+    ],
+    "bones_rattle": [
+      "assets/kenney/impact/impactPlate_heavy_000.ogg",
+      "assets/kenney/impact/impactPlate_heavy_001.ogg",
+      "assets/kenney/impact/impactPlate_heavy_002.ogg",
+      "assets/kenney/impact/impactPlate_heavy_003.ogg",
+      "assets/kenney/impact/impactPlate_heavy_004.ogg"
+    ],
+    "brand_burst": [
+      "assets/kenney/sci-fi/forceField_000.ogg",
+      "assets/kenney/sci-fi/forceField_001.ogg",
+      "assets/kenney/sci-fi/forceField_002.ogg",
+      "assets/kenney/sci-fi/forceField_003.ogg",
+      "assets/kenney/sci-fi/forceField_004.ogg"
+    ],
+    "brand_mark": [
+      "assets/kenney/sci-fi/forceField_000.ogg",
+      "assets/kenney/sci-fi/forceField_001.ogg",
+      "assets/kenney/sci-fi/forceField_002.ogg",
+      "assets/kenney/sci-fi/forceField_003.ogg",
+      "assets/kenney/sci-fi/forceField_004.ogg"
+    ],
+    "brood_death": [
+      "assets/opengameart/creature/bug_01.ogg",
+      "assets/opengameart/creature/bug_02.ogg",
+      "assets/opengameart/creature/bug_03.ogg",
+      "assets/opengameart/creature/bug_04.ogg"
+    ],
+    "brood_screech": [
+      "assets/opengameart/creature/bug_01.ogg",
+      "assets/opengameart/creature/bug_02.ogg",
+      "assets/opengameart/creature/bug_03.ogg",
+      "assets/opengameart/creature/bug_04.ogg"
+    ],
+    "bubble_calm": [
+      "assets/opengameart/creature/burble_01.ogg",
+      "assets/opengameart/creature/burble_02.ogg",
+      "assets/kenney/sci-fi/slime_000.ogg",
+      "assets/kenney/sci-fi/slime_001.ogg"
+    ],
+    "bubble_hostile": [
+      "assets/opengameart/creature/burble_01.ogg",
+      "assets/opengameart/creature/burble_02.ogg",
+      "assets/kenney/sci-fi/slime_000.ogg",
+      "assets/kenney/sci-fi/slime_001.ogg"
+    ],
+    "burn_sizzle": [
+      "assets/opengameart/fire_crackling.ogg"
+    ],
+    "cave_drip": [
+      "assets/kenney/impact/impactSoft_medium_000.ogg",
+      "assets/kenney/impact/impactSoft_medium_001.ogg",
+      "assets/kenney/impact/impactSoft_medium_002.ogg",
+      "assets/kenney/impact/impactSoft_medium_003.ogg",
+      "assets/kenney/impact/impactSoft_medium_004.ogg"
+    ],
+    "cave_moan": [
+      "assets/opengameart/creature/monster_01.ogg",
+      "assets/opengameart/creature/monster_02.ogg",
+      "assets/opengameart/creature/monster_03.ogg",
+      "assets/opengameart/creature/monster_04.ogg",
+      "assets/opengameart/creature/monster_05.ogg",
+      "assets/opengameart/creature/monster_06.ogg",
+      "assets/opengameart/creature/monster_07.ogg",
+      "assets/opengameart/creature/weird_01.ogg",
+      "assets/opengameart/creature/weird_02.ogg",
+      "assets/opengameart/creature/weird_03.ogg",
+      "assets/opengameart/creature/weird_04.ogg",
+      "assets/opengameart/creature/weird_05.ogg"
+    ],
+    "chest_close": [
+      "assets/kenney/rpg/doorClose_1.ogg",
+      "assets/kenney/rpg/doorClose_2.ogg",
+      "assets/kenney/rpg/doorClose_3.ogg",
+      "assets/kenney/rpg/doorClose_4.ogg"
+    ],
+    "chest_open": [
+      "assets/kenney/rpg/doorOpen_1.ogg",
+      "assets/kenney/rpg/doorOpen_2.ogg"
+    ],
+    "clock_strike": [
+      "assets/kenney/impact/impactBell_heavy_000.ogg",
+      "assets/kenney/impact/impactBell_heavy_001.ogg",
+      "assets/kenney/impact/impactBell_heavy_002.ogg",
+      "assets/kenney/impact/impactBell_heavy_003.ogg",
+      "assets/kenney/impact/impactBell_heavy_004.ogg"
+    ],
+    "clock_tick_great": [
+      "assets/kenney/interface/tick_001.ogg",
+      "assets/kenney/interface/tick_002.ogg",
+      "assets/kenney/interface/tick_004.ogg"
+    ],
+    "cloth_rustle": [
+      "assets/kenney/rpg/cloth1.ogg",
+      "assets/kenney/rpg/cloth2.ogg",
+      "assets/kenney/rpg/cloth3.ogg",
+      "assets/kenney/rpg/cloth4.ogg",
+      "assets/kenney/rpg/clothBelt.ogg",
+      "assets/kenney/rpg/clothBelt2.ogg"
+    ],
+    "coin_drop": [
+      "assets/kenney/rpg/handleCoins.ogg",
+      "assets/kenney/rpg/handleCoins2.ogg"
+    ],
+    "coin_pickup": [
+      "assets/kenney/rpg/handleCoins.ogg",
+      "assets/kenney/rpg/handleCoins2.ogg"
+    ],
+    "crit_hit": [
+      "assets/kenney/impact/impactPunch_medium_000.ogg",
+      "assets/kenney/impact/impactPunch_medium_001.ogg",
+      "assets/kenney/impact/impactPunch_medium_002.ogg",
+      "assets/kenney/impact/impactPunch_medium_003.ogg",
+      "assets/kenney/impact/impactPunch_medium_004.ogg"
+    ],
+    "crossbow_heavy": [
+      "assets/kenney/impact/impactWood_heavy_000.ogg",
+      "assets/kenney/impact/impactWood_heavy_001.ogg",
+      "assets/kenney/impact/impactWood_heavy_002.ogg",
+      "assets/kenney/impact/impactWood_heavy_003.ogg",
+      "assets/kenney/impact/impactWood_heavy_004.ogg"
+    ],
+    "crossbow_shot": [
+      "assets/kenney/rpg/drawKnife1.ogg",
+      "assets/kenney/rpg/drawKnife2.ogg",
+      "assets/kenney/rpg/drawKnife3.ogg"
+    ],
+    "custodian_raise": [
+      "assets/kenney/sci-fi/forceField_000.ogg",
+      "assets/kenney/sci-fi/forceField_001.ogg",
+      "assets/kenney/sci-fi/forceField_002.ogg",
+      "assets/kenney/sci-fi/forceField_003.ogg",
+      "assets/kenney/sci-fi/forceField_004.ogg"
+    ],
+    "death_large": [
+      "assets/kenney/sci-fi/explosionCrunch_000.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_001.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_002.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_003.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_004.ogg",
+      "assets/kenney/impact/impactPunch_heavy_000.ogg",
+      "assets/kenney/impact/impactPunch_heavy_001.ogg",
+      "assets/kenney/impact/impactPunch_heavy_002.ogg",
+      "assets/kenney/impact/impactPunch_heavy_003.ogg",
+      "assets/kenney/impact/impactPunch_heavy_004.ogg"
+    ],
+    "death_small": [
+      "assets/opengameart/creature/monster_01.ogg",
+      "assets/opengameart/creature/monster_02.ogg",
+      "assets/opengameart/creature/monster_03.ogg",
+      "assets/opengameart/creature/monster_04.ogg",
+      "assets/opengameart/creature/monster_05.ogg",
+      "assets/opengameart/creature/monster_06.ogg",
+      "assets/opengameart/creature/monster_07.ogg",
+      "assets/opengameart/creature/weird_01.ogg",
+      "assets/opengameart/creature/weird_02.ogg",
+      "assets/opengameart/creature/weird_03.ogg",
+      "assets/opengameart/creature/weird_04.ogg",
+      "assets/opengameart/creature/weird_05.ogg"
+    ],
+    "dodge_whoosh": [
+      "assets/kenney/rpg/cloth1.ogg",
+      "assets/kenney/rpg/cloth2.ogg",
+      "assets/kenney/rpg/cloth3.ogg",
+      "assets/kenney/rpg/cloth4.ogg",
+      "assets/kenney/rpg/clothBelt.ogg",
+      "assets/kenney/rpg/clothBelt2.ogg"
+    ],
+    "electric_crackle": [
+      "assets/kenney/sci-fi/forceField_000.ogg",
+      "assets/kenney/sci-fi/forceField_001.ogg",
+      "assets/kenney/sci-fi/forceField_002.ogg",
+      "assets/kenney/sci-fi/forceField_003.ogg",
+      "assets/kenney/sci-fi/forceField_004.ogg"
+    ],
+    "ember_bed": [
+      "assets/opengameart/fire_crackling.ogg"
+    ],
+    "fire_blast": [
+      "assets/kenney/sci-fi/explosionCrunch_000.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_001.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_002.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_003.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_004.ogg",
+      "assets/kenney/impact/impactPunch_heavy_000.ogg",
+      "assets/kenney/impact/impactPunch_heavy_001.ogg",
+      "assets/kenney/impact/impactPunch_heavy_002.ogg",
+      "assets/kenney/impact/impactPunch_heavy_003.ogg",
+      "assets/kenney/impact/impactPunch_heavy_004.ogg"
+    ],
+    "fire_extinguish": [
+      "assets/kenney/sci-fi/thrusterFire_000.ogg",
+      "assets/kenney/sci-fi/thrusterFire_001.ogg",
+      "assets/kenney/sci-fi/thrusterFire_002.ogg",
+      "assets/kenney/sci-fi/thrusterFire_003.ogg",
+      "assets/kenney/sci-fi/thrusterFire_004.ogg"
+    ],
+    "fire_ignite": [
+      "assets/kenney/sci-fi/thrusterFire_000.ogg",
+      "assets/kenney/sci-fi/thrusterFire_001.ogg",
+      "assets/kenney/sci-fi/thrusterFire_002.ogg",
+      "assets/kenney/sci-fi/thrusterFire_003.ogg",
+      "assets/kenney/sci-fi/thrusterFire_004.ogg"
+    ],
+    "flare_crackle": [
+      "assets/kenney/sci-fi/thrusterFire_000.ogg",
+      "assets/kenney/sci-fi/thrusterFire_001.ogg",
+      "assets/kenney/sci-fi/thrusterFire_002.ogg",
+      "assets/kenney/sci-fi/thrusterFire_003.ogg",
+      "assets/kenney/sci-fi/thrusterFire_004.ogg"
+    ],
+    "flask_drink": [
+      "assets/opengameart/creature/burble_01.ogg",
+      "assets/opengameart/creature/burble_02.ogg",
+      "assets/kenney/sci-fi/slime_000.ogg",
+      "assets/kenney/sci-fi/slime_001.ogg"
+    ],
+    "footstep_stone": [
+      "assets/kenney/impact/footstep_concrete_000.ogg",
+      "assets/kenney/impact/footstep_concrete_001.ogg",
+      "assets/kenney/impact/footstep_concrete_002.ogg",
+      "assets/kenney/impact/footstep_concrete_003.ogg",
+      "assets/kenney/impact/footstep_concrete_004.ogg"
+    ],
+    "ghost_horn": [
+      "assets/opengameart/creature/monster_01.ogg",
+      "assets/opengameart/creature/monster_02.ogg",
+      "assets/opengameart/creature/monster_03.ogg",
+      "assets/opengameart/creature/monster_04.ogg",
+      "assets/opengameart/creature/monster_05.ogg",
+      "assets/opengameart/creature/monster_06.ogg",
+      "assets/opengameart/creature/monster_07.ogg",
+      "assets/opengameart/creature/weird_01.ogg",
+      "assets/opengameart/creature/weird_02.ogg",
+      "assets/opengameart/creature/weird_03.ogg",
+      "assets/opengameart/creature/weird_04.ogg",
+      "assets/opengameart/creature/weird_05.ogg"
+    ],
+    "glass_clink": [
+      "assets/kenney/interface/glass_001.ogg",
+      "assets/kenney/interface/glass_002.ogg",
+      "assets/kenney/interface/glass_003.ogg",
+      "assets/kenney/interface/glass_004.ogg",
+      "assets/kenney/interface/glass_005.ogg",
+      "assets/kenney/interface/glass_006.ogg"
+    ],
+    "ground_boom": [
+      "assets/kenney/sci-fi/explosionCrunch_000.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_001.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_002.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_003.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_004.ogg",
+      "assets/kenney/impact/impactPunch_heavy_000.ogg",
+      "assets/kenney/impact/impactPunch_heavy_001.ogg",
+      "assets/kenney/impact/impactPunch_heavy_002.ogg",
+      "assets/kenney/impact/impactPunch_heavy_003.ogg",
+      "assets/kenney/impact/impactPunch_heavy_004.ogg"
+    ],
+    "growl_airy": [
+      "assets/opengameart/creature/monster_01.ogg",
+      "assets/opengameart/creature/monster_02.ogg",
+      "assets/opengameart/creature/monster_03.ogg",
+      "assets/opengameart/creature/monster_04.ogg",
+      "assets/opengameart/creature/monster_05.ogg",
+      "assets/opengameart/creature/monster_06.ogg",
+      "assets/opengameart/creature/monster_07.ogg",
+      "assets/opengameart/creature/weird_01.ogg",
+      "assets/opengameart/creature/weird_02.ogg",
+      "assets/opengameart/creature/weird_03.ogg",
+      "assets/opengameart/creature/weird_04.ogg",
+      "assets/opengameart/creature/weird_05.ogg"
+    ],
+    "growl_brute": [
+      "assets/opengameart/creature/monster_01.ogg",
+      "assets/opengameart/creature/monster_02.ogg",
+      "assets/opengameart/creature/monster_03.ogg",
+      "assets/opengameart/creature/monster_04.ogg",
+      "assets/opengameart/creature/monster_05.ogg",
+      "assets/opengameart/creature/monster_06.ogg",
+      "assets/opengameart/creature/monster_07.ogg",
+      "assets/opengameart/creature/weird_01.ogg",
+      "assets/opengameart/creature/weird_02.ogg",
+      "assets/opengameart/creature/weird_03.ogg",
+      "assets/opengameart/creature/weird_04.ogg",
+      "assets/opengameart/creature/weird_05.ogg"
+    ],
+    "growl_hound": [
+      "assets/opengameart/creature/barking_01.ogg",
+      "assets/opengameart/creature/barking_02.ogg",
+      "assets/opengameart/creature/howl.ogg"
+    ],
+    "heavy_whoosh": [
+      "assets/kenney/rpg/knifeSlice.ogg",
+      "assets/kenney/rpg/knifeSlice2.ogg"
+    ],
+    "hero_death": [
+      "assets/opengameart/creature/monster_01.ogg",
+      "assets/opengameart/creature/monster_02.ogg",
+      "assets/opengameart/creature/monster_03.ogg",
+      "assets/opengameart/creature/monster_04.ogg",
+      "assets/opengameart/creature/monster_05.ogg",
+      "assets/opengameart/creature/monster_06.ogg",
+      "assets/opengameart/creature/monster_07.ogg",
+      "assets/opengameart/creature/weird_01.ogg",
+      "assets/opengameart/creature/weird_02.ogg",
+      "assets/opengameart/creature/weird_03.ogg",
+      "assets/opengameart/creature/weird_04.ogg",
+      "assets/opengameart/creature/weird_05.ogg"
+    ],
+    "hero_hurt": [
+      "assets/opengameart/creature/hurt_01.ogg",
+      "assets/opengameart/creature/hurt_02.ogg",
+      "assets/opengameart/creature/hurt_03.ogg",
+      "assets/opengameart/creature/hurt_04.ogg",
+      "assets/opengameart/creature/hurt_05.ogg"
+    ],
+    "hex_charge": [
+      "assets/kenney/sci-fi/forceField_000.ogg",
+      "assets/kenney/sci-fi/forceField_001.ogg",
+      "assets/kenney/sci-fi/forceField_002.ogg",
+      "assets/kenney/sci-fi/forceField_003.ogg",
+      "assets/kenney/sci-fi/forceField_004.ogg"
+    ],
+    "hex_impact": [
+      "assets/kenney/sci-fi/forceField_000.ogg",
+      "assets/kenney/sci-fi/forceField_001.ogg",
+      "assets/kenney/sci-fi/forceField_002.ogg",
+      "assets/kenney/sci-fi/forceField_003.ogg",
+      "assets/kenney/sci-fi/forceField_004.ogg"
+    ],
+    "hex_orb_launch": [
+      "assets/kenney/sci-fi/forceField_000.ogg",
+      "assets/kenney/sci-fi/forceField_001.ogg",
+      "assets/kenney/sci-fi/forceField_002.ogg",
+      "assets/kenney/sci-fi/forceField_003.ogg",
+      "assets/kenney/sci-fi/forceField_004.ogg"
+    ],
+    "hit_flesh": [
+      "assets/kenney/impact/impactPunch_medium_000.ogg",
+      "assets/kenney/impact/impactPunch_medium_001.ogg",
+      "assets/kenney/impact/impactPunch_medium_002.ogg",
+      "assets/kenney/impact/impactPunch_medium_003.ogg",
+      "assets/kenney/impact/impactPunch_medium_004.ogg"
+    ],
+    "hit_shell": [
+      "assets/kenney/impact/impactMetal_medium_000.ogg",
+      "assets/kenney/impact/impactMetal_medium_001.ogg",
+      "assets/kenney/impact/impactMetal_medium_002.ogg",
+      "assets/kenney/impact/impactMetal_medium_003.ogg",
+      "assets/kenney/impact/impactMetal_medium_004.ogg"
+    ],
+    "hit_shell_crit": [
+      "assets/kenney/impact/impactMetal_heavy_000.ogg",
+      "assets/kenney/impact/impactMetal_heavy_001.ogg",
+      "assets/kenney/impact/impactMetal_heavy_002.ogg",
+      "assets/kenney/impact/impactMetal_heavy_003.ogg",
+      "assets/kenney/impact/impactMetal_heavy_004.ogg"
+    ],
+    "hit_shield": [
+      "assets/kenney/impact/impactPlate_heavy_000.ogg",
+      "assets/kenney/impact/impactPlate_heavy_001.ogg",
+      "assets/kenney/impact/impactPlate_heavy_002.ogg",
+      "assets/kenney/impact/impactPlate_heavy_003.ogg",
+      "assets/kenney/impact/impactPlate_heavy_004.ogg"
+    ],
+    "hound_yelp": [
+      "assets/opengameart/creature/barking_01.ogg",
+      "assets/opengameart/creature/barking_02.ogg",
+      "assets/opengameart/creature/howl.ogg"
+    ],
+    "item_drop_common": [
+      "assets/kenney/interface/drop_001.ogg",
+      "assets/kenney/interface/drop_002.ogg",
+      "assets/kenney/interface/drop_003.ogg",
+      "assets/kenney/interface/drop_004.ogg"
+    ],
+    "item_drop_magic": [
+      "assets/kenney/interface/drop_001.ogg",
+      "assets/kenney/interface/drop_002.ogg",
+      "assets/kenney/interface/drop_003.ogg",
+      "assets/kenney/interface/drop_004.ogg"
+    ],
+    "item_drop_rare": [
+      "assets/kenney/interface/drop_001.ogg",
+      "assets/kenney/interface/drop_002.ogg",
+      "assets/kenney/interface/drop_003.ogg",
+      "assets/kenney/interface/drop_004.ogg"
+    ],
+    "item_drop_stormtouched": [
+      "assets/kenney/interface/drop_001.ogg",
+      "assets/kenney/interface/drop_002.ogg",
+      "assets/kenney/interface/drop_003.ogg",
+      "assets/kenney/interface/drop_004.ogg"
+    ],
+    "item_identified": [
+      "assets/kenney/interface/confirmation_001.ogg",
+      "assets/kenney/interface/confirmation_002.ogg",
+      "assets/kenney/interface/confirmation_003.ogg",
+      "assets/kenney/interface/confirmation_004.ogg"
+    ],
+    "item_metal": [
+      "assets/kenney/impact/impactMetal_medium_000.ogg",
+      "assets/kenney/impact/impactMetal_medium_001.ogg",
+      "assets/kenney/impact/impactMetal_medium_002.ogg",
+      "assets/kenney/impact/impactMetal_medium_003.ogg",
+      "assets/kenney/impact/impactMetal_medium_004.ogg"
+    ],
+    "lava_boil": [
+      "assets/opengameart/creature/burble_01.ogg",
+      "assets/opengameart/creature/burble_02.ogg",
+      "assets/kenney/sci-fi/slime_000.ogg",
+      "assets/kenney/sci-fi/slime_001.ogg"
+    ],
+    "lava_bubble": [
+      "assets/opengameart/creature/burble_01.ogg",
+      "assets/opengameart/creature/burble_02.ogg",
+      "assets/kenney/sci-fi/slime_000.ogg",
+      "assets/kenney/sci-fi/slime_001.ogg"
+    ],
+    "lava_erupt": [
+      "assets/kenney/sci-fi/explosionCrunch_000.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_001.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_002.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_003.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_004.ogg",
+      "assets/kenney/impact/impactPunch_heavy_000.ogg",
+      "assets/kenney/impact/impactPunch_heavy_001.ogg",
+      "assets/kenney/impact/impactPunch_heavy_002.ogg",
+      "assets/kenney/impact/impactPunch_heavy_003.ogg",
+      "assets/kenney/impact/impactPunch_heavy_004.ogg"
+    ],
+    "lava_glop": [
+      "assets/opengameart/creature/burble_01.ogg",
+      "assets/opengameart/creature/burble_02.ogg",
+      "assets/kenney/sci-fi/slime_000.ogg",
+      "assets/kenney/sci-fi/slime_001.ogg"
+    ],
+    "leather_move": [
+      "assets/kenney/rpg/cloth1.ogg",
+      "assets/kenney/rpg/cloth2.ogg",
+      "assets/kenney/rpg/cloth3.ogg",
+      "assets/kenney/rpg/cloth4.ogg",
+      "assets/kenney/rpg/clothBelt.ogg",
+      "assets/kenney/rpg/clothBelt2.ogg"
+    ],
+    "level_up": [
+      "assets/kenney/interface/confirmation_001.ogg",
+      "assets/kenney/interface/confirmation_002.ogg",
+      "assets/kenney/interface/confirmation_003.ogg",
+      "assets/kenney/interface/confirmation_004.ogg"
+    ],
+    "masked_voice": [
+      "assets/opengameart/creature/monster_01.ogg",
+      "assets/opengameart/creature/monster_02.ogg",
+      "assets/opengameart/creature/monster_03.ogg",
+      "assets/opengameart/creature/monster_04.ogg",
+      "assets/opengameart/creature/monster_05.ogg",
+      "assets/opengameart/creature/monster_06.ogg",
+      "assets/opengameart/creature/monster_07.ogg",
+      "assets/opengameart/creature/weird_01.ogg",
+      "assets/opengameart/creature/weird_02.ogg",
+      "assets/opengameart/creature/weird_03.ogg",
+      "assets/opengameart/creature/weird_04.ogg",
+      "assets/opengameart/creature/weird_05.ogg"
+    ],
+    "mender_thread": [
+      "assets/kenney/sci-fi/forceField_000.ogg",
+      "assets/kenney/sci-fi/forceField_001.ogg",
+      "assets/kenney/sci-fi/forceField_002.ogg",
+      "assets/kenney/sci-fi/forceField_003.ogg",
+      "assets/kenney/sci-fi/forceField_004.ogg"
+    ],
+    "millwheel_whoosh": [
+      "assets/kenney/impact/impactMining_000.ogg",
+      "assets/kenney/impact/impactMining_001.ogg",
+      "assets/kenney/impact/impactMining_002.ogg",
+      "assets/kenney/impact/impactMining_003.ogg",
+      "assets/kenney/impact/impactMining_004.ogg"
+    ],
+    "monsters_rising": [
+      "assets/opengameart/creature/monster_01.ogg",
+      "assets/opengameart/creature/monster_02.ogg",
+      "assets/opengameart/creature/monster_03.ogg",
+      "assets/opengameart/creature/monster_04.ogg",
+      "assets/opengameart/creature/monster_05.ogg",
+      "assets/opengameart/creature/monster_06.ogg",
+      "assets/opengameart/creature/monster_07.ogg",
+      "assets/opengameart/creature/weird_01.ogg",
+      "assets/opengameart/creature/weird_02.ogg",
+      "assets/opengameart/creature/weird_03.ogg",
+      "assets/opengameart/creature/weird_04.ogg",
+      "assets/opengameart/creature/weird_05.ogg"
+    ],
+    "music_pad_am": [
+      "assets/opengameart/aspecty_dark_ambience.mp3"
+    ],
+    "music_pad_c": [
+      "assets/opengameart/aspecty_dark_ambience.mp3"
+    ],
+    "music_pad_em": [
+      "assets/opengameart/aspecty_dark_ambience.mp3"
+    ],
+    "music_pad_f": [
+      "assets/opengameart/aspecty_dark_ambience.mp3"
+    ],
+    "music_pad_fmaj7": [
+      "assets/opengameart/aspecty_dark_ambience.mp3"
+    ],
+    "music_pad_g": [
+      "assets/opengameart/aspecty_dark_ambience.mp3"
+    ],
+    "music_pad_high": [
+      "assets/opengameart/aspecty_dark_ambience.mp3"
+    ],
+    "ooze_death": [
+      "assets/opengameart/creature/burble_01.ogg",
+      "assets/opengameart/creature/burble_02.ogg",
+      "assets/kenney/sci-fi/slime_000.ogg",
+      "assets/kenney/sci-fi/slime_001.ogg"
+    ],
+    "opening_alien": [
+      "assets/opengameart/creature/monster_01.ogg",
+      "assets/opengameart/creature/monster_02.ogg",
+      "assets/opengameart/creature/monster_03.ogg",
+      "assets/opengameart/creature/monster_04.ogg",
+      "assets/opengameart/creature/monster_05.ogg",
+      "assets/opengameart/creature/monster_06.ogg",
+      "assets/opengameart/creature/monster_07.ogg",
+      "assets/opengameart/creature/weird_01.ogg",
+      "assets/opengameart/creature/weird_02.ogg",
+      "assets/opengameart/creature/weird_03.ogg",
+      "assets/opengameart/creature/weird_04.ogg",
+      "assets/opengameart/creature/weird_05.ogg"
+    ],
+    "opening_glitch": [
+      "assets/kenney/sci-fi/forceField_000.ogg",
+      "assets/kenney/sci-fi/forceField_001.ogg",
+      "assets/kenney/sci-fi/forceField_002.ogg",
+      "assets/kenney/sci-fi/forceField_003.ogg",
+      "assets/kenney/sci-fi/forceField_004.ogg"
+    ],
+    "page_turn": [
+      "assets/kenney/rpg/bookFlip1.ogg",
+      "assets/kenney/rpg/bookFlip2.ogg",
+      "assets/kenney/rpg/bookFlip3.ogg"
+    ],
+    "portal_open": [
+      "assets/kenney/sci-fi/forceField_000.ogg",
+      "assets/kenney/sci-fi/forceField_001.ogg",
+      "assets/kenney/sci-fi/forceField_002.ogg",
+      "assets/kenney/sci-fi/forceField_003.ogg",
+      "assets/kenney/sci-fi/forceField_004.ogg"
+    ],
+    "portal_travel": [
+      "assets/kenney/sci-fi/forceField_000.ogg",
+      "assets/kenney/sci-fi/forceField_001.ogg",
+      "assets/kenney/sci-fi/forceField_002.ogg",
+      "assets/kenney/sci-fi/forceField_003.ogg",
+      "assets/kenney/sci-fi/forceField_004.ogg"
+    ],
+    "quest_update": [
+      "assets/kenney/interface/confirmation_001.ogg",
+      "assets/kenney/interface/confirmation_002.ogg",
+      "assets/kenney/interface/confirmation_003.ogg",
+      "assets/kenney/interface/confirmation_004.ogg"
+    ],
+    "rank_step": [
+      "assets/kenney/interface/confirmation_001.ogg",
+      "assets/kenney/interface/confirmation_002.ogg",
+      "assets/kenney/interface/confirmation_003.ogg",
+      "assets/kenney/interface/confirmation_004.ogg"
+    ],
+    "rat_squeal": [
+      "assets/opengameart/creature/bug_01.ogg",
+      "assets/opengameart/creature/bug_02.ogg",
+      "assets/opengameart/creature/bug_03.ogg",
+      "assets/opengameart/creature/bug_04.ogg"
+    ],
+    "rock_settle": [
+      "assets/kenney/impact/impactMining_000.ogg",
+      "assets/kenney/impact/impactMining_001.ogg",
+      "assets/kenney/impact/impactMining_002.ogg",
+      "assets/kenney/impact/impactMining_003.ogg",
+      "assets/kenney/impact/impactMining_004.ogg"
+    ],
+    "rock_slam": [
+      "assets/kenney/sci-fi/explosionCrunch_000.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_001.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_002.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_003.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_004.ogg",
+      "assets/kenney/impact/impactPunch_heavy_000.ogg",
+      "assets/kenney/impact/impactPunch_heavy_001.ogg",
+      "assets/kenney/impact/impactPunch_heavy_002.ogg",
+      "assets/kenney/impact/impactPunch_heavy_003.ogg",
+      "assets/kenney/impact/impactPunch_heavy_004.ogg"
+    ],
+    "shade_breath": [
+      "assets/opengameart/creature/monster_01.ogg",
+      "assets/opengameart/creature/monster_02.ogg",
+      "assets/opengameart/creature/monster_03.ogg",
+      "assets/opengameart/creature/monster_04.ogg",
+      "assets/opengameart/creature/monster_05.ogg",
+      "assets/opengameart/creature/monster_06.ogg",
+      "assets/opengameart/creature/monster_07.ogg",
+      "assets/opengameart/creature/weird_01.ogg",
+      "assets/opengameart/creature/weird_02.ogg",
+      "assets/opengameart/creature/weird_03.ogg",
+      "assets/opengameart/creature/weird_04.ogg",
+      "assets/opengameart/creature/weird_05.ogg"
+    ],
+    "shade_death": [
+      "assets/opengameart/creature/monster_01.ogg",
+      "assets/opengameart/creature/monster_02.ogg",
+      "assets/opengameart/creature/monster_03.ogg",
+      "assets/opengameart/creature/monster_04.ogg",
+      "assets/opengameart/creature/monster_05.ogg",
+      "assets/opengameart/creature/monster_06.ogg",
+      "assets/opengameart/creature/monster_07.ogg",
+      "assets/opengameart/creature/weird_01.ogg",
+      "assets/opengameart/creature/weird_02.ogg",
+      "assets/opengameart/creature/weird_03.ogg",
+      "assets/opengameart/creature/weird_04.ogg",
+      "assets/opengameart/creature/weird_05.ogg"
+    ],
+    "shade_hush": [
+      "assets/opengameart/creature/monster_01.ogg",
+      "assets/opengameart/creature/monster_02.ogg",
+      "assets/opengameart/creature/monster_03.ogg",
+      "assets/opengameart/creature/monster_04.ogg",
+      "assets/opengameart/creature/monster_05.ogg",
+      "assets/opengameart/creature/monster_06.ogg",
+      "assets/opengameart/creature/monster_07.ogg",
+      "assets/opengameart/creature/weird_01.ogg",
+      "assets/opengameart/creature/weird_02.ogg",
+      "assets/opengameart/creature/weird_03.ogg",
+      "assets/opengameart/creature/weird_04.ogg",
+      "assets/opengameart/creature/weird_05.ogg"
+    ],
+    "shadow_cast": [
+      "assets/kenney/sci-fi/forceField_000.ogg",
+      "assets/kenney/sci-fi/forceField_001.ogg",
+      "assets/kenney/sci-fi/forceField_002.ogg",
+      "assets/kenney/sci-fi/forceField_003.ogg",
+      "assets/kenney/sci-fi/forceField_004.ogg"
+    ],
+    "shimmer_faint": [
+      "assets/kenney/sci-fi/forceField_000.ogg",
+      "assets/kenney/sci-fi/forceField_001.ogg",
+      "assets/kenney/sci-fi/forceField_002.ogg",
+      "assets/kenney/sci-fi/forceField_003.ogg",
+      "assets/kenney/sci-fi/forceField_004.ogg"
+    ],
+    "slam_heavy": [
+      "assets/kenney/sci-fi/explosionCrunch_000.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_001.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_002.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_003.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_004.ogg",
+      "assets/kenney/impact/impactPunch_heavy_000.ogg",
+      "assets/kenney/impact/impactPunch_heavy_001.ogg",
+      "assets/kenney/impact/impactPunch_heavy_002.ogg",
+      "assets/kenney/impact/impactPunch_heavy_003.ogg",
+      "assets/kenney/impact/impactPunch_heavy_004.ogg"
+    ],
+    "spark_snap": [
+      "assets/kenney/sci-fi/forceField_000.ogg",
+      "assets/kenney/sci-fi/forceField_001.ogg",
+      "assets/kenney/sci-fi/forceField_002.ogg",
+      "assets/kenney/sci-fi/forceField_003.ogg",
+      "assets/kenney/sci-fi/forceField_004.ogg"
+    ],
+    "spark_tick": [
+      "assets/kenney/sci-fi/forceField_000.ogg",
+      "assets/kenney/sci-fi/forceField_001.ogg",
+      "assets/kenney/sci-fi/forceField_002.ogg",
+      "assets/kenney/sci-fi/forceField_003.ogg",
+      "assets/kenney/sci-fi/forceField_004.ogg"
+    ],
+    "spell_flick": [
+      "assets/kenney/sci-fi/forceField_000.ogg",
+      "assets/kenney/sci-fi/forceField_001.ogg",
+      "assets/kenney/sci-fi/forceField_002.ogg",
+      "assets/kenney/sci-fi/forceField_003.ogg",
+      "assets/kenney/sci-fi/forceField_004.ogg"
+    ],
+    "spider_death": [
+      "assets/opengameart/creature/bug_01.ogg",
+      "assets/opengameart/creature/bug_02.ogg",
+      "assets/opengameart/creature/bug_03.ogg",
+      "assets/opengameart/creature/bug_04.ogg"
+    ],
+    "spider_hiss": [
+      "assets/opengameart/creature/bug_01.ogg",
+      "assets/opengameart/creature/bug_02.ogg",
+      "assets/opengameart/creature/bug_03.ogg",
+      "assets/opengameart/creature/bug_04.ogg"
+    ],
+    "spit_land": [
+      "assets/opengameart/creature/spit_01.ogg",
+      "assets/opengameart/creature/spit_02.ogg",
+      "assets/opengameart/creature/spit_03.ogg"
+    ],
+    "spit_launch": [
+      "assets/opengameart/creature/spit_01.ogg",
+      "assets/opengameart/creature/spit_02.ogg",
+      "assets/opengameart/creature/spit_03.ogg"
+    ],
+    "sporecap_death": [
+      "assets/opengameart/creature/bug_01.ogg",
+      "assets/opengameart/creature/bug_02.ogg",
+      "assets/opengameart/creature/bug_03.ogg",
+      "assets/opengameart/creature/bug_04.ogg"
+    ],
+    "squall_gust": [
+      "assets/kenney/sci-fi/spaceEngineLarge_000.ogg",
+      "assets/kenney/sci-fi/spaceEngineLarge_001.ogg",
+      "assets/kenney/sci-fi/spaceEngineLarge_002.ogg",
+      "assets/kenney/sci-fi/spaceEngineLarge_003.ogg",
+      "assets/kenney/sci-fi/spaceEngineLarge_004.ogg"
+    ],
+    "squall_rise": [
+      "assets/kenney/sci-fi/spaceEngineLarge_000.ogg",
+      "assets/kenney/sci-fi/spaceEngineLarge_001.ogg",
+      "assets/kenney/sci-fi/spaceEngineLarge_002.ogg",
+      "assets/kenney/sci-fi/spaceEngineLarge_003.ogg",
+      "assets/kenney/sci-fi/spaceEngineLarge_004.ogg"
+    ],
+    "step_ash": [
+      "assets/kenney/rpg/footstep00.ogg",
+      "assets/kenney/rpg/footstep01.ogg",
+      "assets/kenney/rpg/footstep02.ogg",
+      "assets/kenney/rpg/footstep03.ogg",
+      "assets/kenney/rpg/footstep04.ogg",
+      "assets/kenney/rpg/footstep05.ogg",
+      "assets/kenney/rpg/footstep06.ogg",
+      "assets/kenney/rpg/footstep07.ogg",
+      "assets/kenney/rpg/footstep08.ogg",
+      "assets/kenney/rpg/footstep09.ogg"
+    ],
+    "still_creak": [
+      "assets/kenney/sci-fi/explosionCrunch_000.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_001.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_002.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_003.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_004.ogg",
+      "assets/kenney/impact/impactPunch_heavy_000.ogg",
+      "assets/kenney/impact/impactPunch_heavy_001.ogg",
+      "assets/kenney/impact/impactPunch_heavy_002.ogg",
+      "assets/kenney/impact/impactPunch_heavy_003.ogg",
+      "assets/kenney/impact/impactPunch_heavy_004.ogg"
+    ],
+    "still_exhale": [
+      "assets/kenney/sci-fi/explosionCrunch_000.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_001.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_002.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_003.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_004.ogg",
+      "assets/kenney/impact/impactPunch_heavy_000.ogg",
+      "assets/kenney/impact/impactPunch_heavy_001.ogg",
+      "assets/kenney/impact/impactPunch_heavy_002.ogg",
+      "assets/kenney/impact/impactPunch_heavy_003.ogg",
+      "assets/kenney/impact/impactPunch_heavy_004.ogg"
+    ],
+    "storm_bolt_cast": [
+      "assets/kenney/sci-fi/forceField_000.ogg",
+      "assets/kenney/sci-fi/forceField_001.ogg",
+      "assets/kenney/sci-fi/forceField_002.ogg",
+      "assets/kenney/sci-fi/forceField_003.ogg",
+      "assets/kenney/sci-fi/forceField_004.ogg"
+    ],
+    "storm_bolt_hit": [
+      "assets/kenney/sci-fi/forceField_000.ogg",
+      "assets/kenney/sci-fi/forceField_001.ogg",
+      "assets/kenney/sci-fi/forceField_002.ogg",
+      "assets/kenney/sci-fi/forceField_003.ogg",
+      "assets/kenney/sci-fi/forceField_004.ogg"
+    ],
+    "storm_fade": [
+      "assets/kenney/sci-fi/forceField_000.ogg",
+      "assets/kenney/sci-fi/forceField_001.ogg",
+      "assets/kenney/sci-fi/forceField_002.ogg",
+      "assets/kenney/sci-fi/forceField_003.ogg",
+      "assets/kenney/sci-fi/forceField_004.ogg"
+    ],
+    "storm_hum": [
+      "assets/kenney/sci-fi/forceField_000.ogg",
+      "assets/kenney/sci-fi/forceField_001.ogg",
+      "assets/kenney/sci-fi/forceField_002.ogg",
+      "assets/kenney/sci-fi/forceField_003.ogg",
+      "assets/kenney/sci-fi/forceField_004.ogg"
+    ],
+    "swell_slow": [
+      "assets/opengameart/aspecty_dark_ambience.mp3"
+    ],
+    "sword_swing_heavy": [
+      "assets/kenney/rpg/knifeSlice.ogg",
+      "assets/kenney/rpg/knifeSlice2.ogg"
+    ],
+    "sword_swing_light": [
+      "assets/kenney/rpg/drawKnife1.ogg",
+      "assets/kenney/rpg/drawKnife2.ogg",
+      "assets/kenney/rpg/drawKnife3.ogg"
+    ],
+    "tailwind_gust": [
+      "assets/kenney/sci-fi/spaceEngineLarge_000.ogg",
+      "assets/kenney/sci-fi/spaceEngineLarge_001.ogg",
+      "assets/kenney/sci-fi/spaceEngineLarge_002.ogg",
+      "assets/kenney/sci-fi/spaceEngineLarge_003.ogg",
+      "assets/kenney/sci-fi/spaceEngineLarge_004.ogg"
+    ],
+    "tailwind_whisk": [
+      "assets/kenney/rpg/cloth1.ogg",
+      "assets/kenney/rpg/cloth2.ogg",
+      "assets/kenney/rpg/cloth3.ogg",
+      "assets/kenney/rpg/cloth4.ogg",
+      "assets/kenney/rpg/clothBelt.ogg",
+      "assets/kenney/rpg/clothBelt2.ogg"
+    ],
+    "tally_due": [
+      "assets/kenney/impact/impactBell_heavy_000.ogg",
+      "assets/kenney/impact/impactBell_heavy_001.ogg",
+      "assets/kenney/impact/impactBell_heavy_002.ogg",
+      "assets/kenney/impact/impactBell_heavy_003.ogg",
+      "assets/kenney/impact/impactBell_heavy_004.ogg"
+    ],
+    "tally_scratch": [
+      "assets/kenney/interface/scratch_001.ogg",
+      "assets/kenney/interface/scratch_002.ogg",
+      "assets/kenney/interface/scratch_003.ogg",
+      "assets/kenney/interface/scratch_004.ogg",
+      "assets/kenney/interface/scratch_005.ogg"
+    ],
+    "thunder_close": [
+      "assets/kenney/sci-fi/explosionCrunch_000.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_001.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_002.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_003.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_004.ogg",
+      "assets/kenney/impact/impactPunch_heavy_000.ogg",
+      "assets/kenney/impact/impactPunch_heavy_001.ogg",
+      "assets/kenney/impact/impactPunch_heavy_002.ogg",
+      "assets/kenney/impact/impactPunch_heavy_003.ogg",
+      "assets/kenney/impact/impactPunch_heavy_004.ogg"
+    ],
+    "thunder_close_sharp": [
+      "assets/kenney/sci-fi/explosionCrunch_000.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_001.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_002.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_003.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_004.ogg",
+      "assets/kenney/impact/impactPunch_heavy_000.ogg",
+      "assets/kenney/impact/impactPunch_heavy_001.ogg",
+      "assets/kenney/impact/impactPunch_heavy_002.ogg",
+      "assets/kenney/impact/impactPunch_heavy_003.ogg",
+      "assets/kenney/impact/impactPunch_heavy_004.ogg"
+    ],
+    "thunder_crack": [
+      "assets/kenney/sci-fi/explosionCrunch_000.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_001.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_002.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_003.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_004.ogg",
+      "assets/kenney/impact/impactPunch_heavy_000.ogg",
+      "assets/kenney/impact/impactPunch_heavy_001.ogg",
+      "assets/kenney/impact/impactPunch_heavy_002.ogg",
+      "assets/kenney/impact/impactPunch_heavy_003.ogg",
+      "assets/kenney/impact/impactPunch_heavy_004.ogg"
+    ],
+    "thunder_far": [
+      "assets/kenney/sci-fi/explosionCrunch_000.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_001.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_002.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_003.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_004.ogg",
+      "assets/kenney/impact/impactPunch_heavy_000.ogg",
+      "assets/kenney/impact/impactPunch_heavy_001.ogg",
+      "assets/kenney/impact/impactPunch_heavy_002.ogg",
+      "assets/kenney/impact/impactPunch_heavy_003.ogg",
+      "assets/kenney/impact/impactPunch_heavy_004.ogg"
+    ],
+    "thunder_rumble": [
+      "assets/kenney/sci-fi/explosionCrunch_000.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_001.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_002.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_003.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_004.ogg",
+      "assets/kenney/impact/impactPunch_heavy_000.ogg",
+      "assets/kenney/impact/impactPunch_heavy_001.ogg",
+      "assets/kenney/impact/impactPunch_heavy_002.ogg",
+      "assets/kenney/impact/impactPunch_heavy_003.ogg",
+      "assets/kenney/impact/impactPunch_heavy_004.ogg"
+    ],
+    "ui_error": [
+      "assets/kenney/interface/error_001.ogg",
+      "assets/kenney/interface/error_002.ogg",
+      "assets/kenney/interface/error_003.ogg",
+      "assets/kenney/interface/error_004.ogg",
+      "assets/kenney/interface/error_005.ogg",
+      "assets/kenney/interface/error_006.ogg",
+      "assets/kenney/interface/error_007.ogg",
+      "assets/kenney/interface/error_008.ogg"
+    ],
+    "ui_panel": [
+      "assets/kenney/interface/open_001.ogg",
+      "assets/kenney/interface/open_002.ogg",
+      "assets/kenney/interface/open_003.ogg",
+      "assets/kenney/interface/open_004.ogg",
+      "assets/kenney/interface/close_001.ogg",
+      "assets/kenney/interface/close_002.ogg",
+      "assets/kenney/interface/close_003.ogg",
+      "assets/kenney/interface/close_004.ogg"
+    ],
+    "ui_skill_point": [
+      "assets/kenney/interface/confirmation_001.ogg",
+      "assets/kenney/interface/confirmation_002.ogg",
+      "assets/kenney/interface/confirmation_003.ogg",
+      "assets/kenney/interface/confirmation_004.ogg"
+    ],
+    "ui_tap": [
+      "assets/kenney/interface/click_001.ogg",
+      "assets/kenney/interface/click_002.ogg",
+      "assets/kenney/interface/click_003.ogg",
+      "assets/kenney/interface/click_004.ogg",
+      "assets/kenney/interface/click_005.ogg"
+    ],
+    "unfinished_death": [
+      "assets/opengameart/creature/monster_01.ogg",
+      "assets/opengameart/creature/monster_02.ogg",
+      "assets/opengameart/creature/monster_03.ogg",
+      "assets/opengameart/creature/monster_04.ogg",
+      "assets/opengameart/creature/monster_05.ogg",
+      "assets/opengameart/creature/monster_06.ogg",
+      "assets/opengameart/creature/monster_07.ogg",
+      "assets/opengameart/creature/weird_01.ogg",
+      "assets/opengameart/creature/weird_02.ogg",
+      "assets/opengameart/creature/weird_03.ogg",
+      "assets/opengameart/creature/weird_04.ogg",
+      "assets/opengameart/creature/weird_05.ogg"
+    ],
+    "unfinished_growl": [
+      "assets/opengameart/creature/monster_01.ogg",
+      "assets/opengameart/creature/monster_02.ogg",
+      "assets/opengameart/creature/monster_03.ogg",
+      "assets/opengameart/creature/monster_04.ogg",
+      "assets/opengameart/creature/monster_05.ogg",
+      "assets/opengameart/creature/monster_06.ogg",
+      "assets/opengameart/creature/monster_07.ogg",
+      "assets/opengameart/creature/weird_01.ogg",
+      "assets/opengameart/creature/weird_02.ogg",
+      "assets/opengameart/creature/weird_03.ogg",
+      "assets/opengameart/creature/weird_04.ogg",
+      "assets/opengameart/creature/weird_05.ogg"
+    ],
+    "unfinished_snarl": [
+      "assets/opengameart/creature/monster_01.ogg",
+      "assets/opengameart/creature/monster_02.ogg",
+      "assets/opengameart/creature/monster_03.ogg",
+      "assets/opengameart/creature/monster_04.ogg",
+      "assets/opengameart/creature/monster_05.ogg",
+      "assets/opengameart/creature/monster_06.ogg",
+      "assets/opengameart/creature/monster_07.ogg",
+      "assets/opengameart/creature/weird_01.ogg",
+      "assets/opengameart/creature/weird_02.ogg",
+      "assets/opengameart/creature/weird_03.ogg",
+      "assets/opengameart/creature/weird_04.ogg",
+      "assets/opengameart/creature/weird_05.ogg"
+    ],
+    "unfinished_tell": [
+      "assets/opengameart/creature/monster_01.ogg",
+      "assets/opengameart/creature/monster_02.ogg",
+      "assets/opengameart/creature/monster_03.ogg",
+      "assets/opengameart/creature/monster_04.ogg",
+      "assets/opengameart/creature/monster_05.ogg",
+      "assets/opengameart/creature/monster_06.ogg",
+      "assets/opengameart/creature/monster_07.ogg",
+      "assets/opengameart/creature/weird_01.ogg",
+      "assets/opengameart/creature/weird_02.ogg",
+      "assets/opengameart/creature/weird_03.ogg",
+      "assets/opengameart/creature/weird_04.ogg",
+      "assets/opengameart/creature/weird_05.ogg"
+    ],
+    "vent_hiss": [
+      "assets/kenney/sci-fi/spaceEngineSmall_000.ogg",
+      "assets/kenney/sci-fi/spaceEngineSmall_001.ogg",
+      "assets/kenney/sci-fi/spaceEngineSmall_002.ogg",
+      "assets/kenney/sci-fi/spaceEngineSmall_003.ogg",
+      "assets/kenney/sci-fi/spaceEngineSmall_004.ogg"
+    ],
+    "vent_hiss_loop": [
+      "assets/kenney/sci-fi/spaceEngineSmall_000.ogg",
+      "assets/kenney/sci-fi/spaceEngineSmall_001.ogg",
+      "assets/kenney/sci-fi/spaceEngineSmall_002.ogg",
+      "assets/kenney/sci-fi/spaceEngineSmall_003.ogg",
+      "assets/kenney/sci-fi/spaceEngineSmall_004.ogg"
+    ],
+    "water_cast": [
+      "assets/kenney/impact/impactSoft_medium_000.ogg",
+      "assets/kenney/impact/impactSoft_medium_001.ogg",
+      "assets/kenney/impact/impactSoft_medium_002.ogg",
+      "assets/kenney/impact/impactSoft_medium_003.ogg",
+      "assets/kenney/impact/impactSoft_medium_004.ogg"
+    ],
+    "water_crash": [
+      "assets/kenney/impact/impactSoft_medium_000.ogg",
+      "assets/kenney/impact/impactSoft_medium_001.ogg",
+      "assets/kenney/impact/impactSoft_medium_002.ogg",
+      "assets/kenney/impact/impactSoft_medium_003.ogg",
+      "assets/kenney/impact/impactSoft_medium_004.ogg"
+    ],
+    "water_crash_heavy": [
+      "assets/kenney/sci-fi/explosionCrunch_000.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_001.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_002.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_003.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_004.ogg",
+      "assets/kenney/impact/impactPunch_heavy_000.ogg",
+      "assets/kenney/impact/impactPunch_heavy_001.ogg",
+      "assets/kenney/impact/impactPunch_heavy_002.ogg",
+      "assets/kenney/impact/impactPunch_heavy_003.ogg",
+      "assets/kenney/impact/impactPunch_heavy_004.ogg"
+    ],
+    "water_douse": [
+      "assets/kenney/impact/impactSoft_medium_000.ogg",
+      "assets/kenney/impact/impactSoft_medium_001.ogg",
+      "assets/kenney/impact/impactSoft_medium_002.ogg",
+      "assets/kenney/impact/impactSoft_medium_003.ogg",
+      "assets/kenney/impact/impactSoft_medium_004.ogg"
+    ],
+    "water_surge": [
+      "assets/kenney/impact/impactSoft_medium_000.ogg",
+      "assets/kenney/impact/impactSoft_medium_001.ogg",
+      "assets/kenney/impact/impactSoft_medium_002.ogg",
+      "assets/kenney/impact/impactSoft_medium_003.ogg",
+      "assets/kenney/impact/impactSoft_medium_004.ogg"
+    ],
+    "water_sweep": [
+      "assets/kenney/impact/impactSoft_medium_000.ogg",
+      "assets/kenney/impact/impactSoft_medium_001.ogg",
+      "assets/kenney/impact/impactSoft_medium_002.ogg",
+      "assets/kenney/impact/impactSoft_medium_003.ogg",
+      "assets/kenney/impact/impactSoft_medium_004.ogg"
+    ],
+    "wave_arrival": [
+      "assets/opengameart/creature/burble_01.ogg",
+      "assets/opengameart/creature/burble_02.ogg"
+    ],
+    "waypoint_attune": [
+      "assets/kenney/interface/confirmation_001.ogg",
+      "assets/kenney/interface/confirmation_002.ogg",
+      "assets/kenney/interface/confirmation_003.ogg",
+      "assets/kenney/interface/confirmation_004.ogg"
+    ],
+    "wisp_whoosh": [
+      "assets/kenney/rpg/cloth1.ogg",
+      "assets/kenney/rpg/cloth2.ogg",
+      "assets/kenney/rpg/cloth3.ogg",
+      "assets/kenney/rpg/cloth4.ogg",
+      "assets/kenney/rpg/clothBelt.ogg",
+      "assets/kenney/rpg/clothBelt2.ogg"
+    ],
+    "wolf_death": [
+      "assets/opengameart/creature/barking_01.ogg",
+      "assets/opengameart/creature/barking_02.ogg",
+      "assets/opengameart/creature/howl.ogg"
+    ],
+    "wolf_snarl": [
+      "assets/opengameart/creature/barking_01.ogg",
+      "assets/opengameart/creature/barking_02.ogg",
+      "assets/opengameart/creature/howl.ogg"
+    ],
+    "music_exploration": [
+      "assets/opengameart/aspecty_dark_ambience.mp3"
+    ]
+  },
+  "voice": {}
 }
