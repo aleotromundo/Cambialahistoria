@@ -358,6 +358,7 @@ The waypoint, the ways down and up and the checkpoint stone are built by `blende
 | `public/models/world/hall_niches.glb` | Wall of identical niches, each holding a sealed tablet | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/hall_shelf.glb` | Stone shelves of sealed tablets | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/hall_tiers.glb` | Low stepped tiers | Built by `blender/build_environment.py` | MIT |
+| `public/models/world/hideout_podium.glb` | Three-place winner’s podium with stone blocks and bronze front trim | Original model made for this game | MIT |
 | `public/models/world/house_a.glb` | Timber-framed house | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/house_b.glb` | Tall timber-framed house | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/hut_patched.glb` | Patched hut with mismatched walls | Built by `blender/build_road.py` | MIT |
