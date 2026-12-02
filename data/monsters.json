@@ -1038,5 +1038,34 @@
     "tint": "#fff4e6",
     "gear": [],
     "wear": []
+  },
+  {
+    "id": "demon_blind",
+    "name": "Diablo ciego",
+    "rig": "demon_blind",
+    "bodyMaterial": "flesh",
+    "faction": "cinders",
+    "scale": 1.0,
+    "radius": 0.5,
+    "life": 120,
+    "damageMin": 6,
+    "damageMax": 10,
+    "moveSpeed": 4.0,
+    "xp": 26,
+    "aggroRadius": 10,
+    "behaviour": {
+      "type": "chaser"
+    },
+    "skill": "gate_replay",
+    "loot": {
+      "goldChance": 0.7,
+      "goldMin": 6,
+      "goldMax": 14,
+      "itemChance": 0.28
+    },
+    "color": "#ff6a1c",
+    "tint": "#8a5040",
+    "gear": [],
+    "wear": []
   }
 ]

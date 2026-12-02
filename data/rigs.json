@@ -4233,5 +4233,144 @@
       ]
     },
     "idleRate": 0.6
+  },
+  {
+    "id": "demon_blind",
+    "url": "models/creatures/demon_blind.glb",
+    "clipFolder": "models/animations/demon_blind",
+    "scale": 1.0,
+    "yawOffsetDegrees": 0,
+    "height": 1.8,
+    "rootMotionBone": null,
+    "gaits": [
+      {
+        "clip": "Walk1",
+        "groundSpeed": 1.14
+      },
+      {
+        "clip": "Run1",
+        "groundSpeed": 4.43
+      }
+    ],
+    "clips": {
+      "idle": "Idle1",
+      "run": "Run1",
+      "hit": [
+        "Get-damage"
+      ],
+      "death": [
+        "Death"
+      ],
+      "actions": {
+        "attack": {
+          "clip": "Punch1",
+          "impactFraction": 0.42
+        },
+        "sweep": {
+          "clip": "Punch2",
+          "impactFraction": 0.55
+        },
+        "cast": {
+          "clip": "Shoot1",
+          "impactFraction": 0.45
+        },
+        "slam_charged": {
+          "clip": "Punch3",
+          "impactFraction": 0.5
+        },
+        "throw": {
+          "clip": "Throw",
+          "impactFraction": 0.6
+        }
+      }
+    },
+    "sockets": {
+      "hand_r": {
+        "bone": "Hand.R",
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": 1
+      },
+      "hand_l": {
+        "bone": "Hand.L",
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": 1
+      }
+    },
+    "hiddenNodes": [],
+    "bodyParts": {
+      "head": [
+        "Head",
+        "Neck"
+      ],
+      "torso": [
+        "Spine1",
+        "Spine2",
+        "Shoulder.L",
+        "Shoulder.R"
+      ],
+      "arms": [
+        "Arm1.L",
+        "Arm2.L",
+        "Arm1.R",
+        "Arm2.R"
+      ],
+      "hands": [
+        "Hand.L",
+        "FingerA1.L",
+        "FingerA2.L",
+        "FingerB1.L",
+        "FingerB2.L",
+        "FingerC1.L",
+        "FingerC2.L",
+        "Hand.R",
+        "FingerA1.R",
+        "FingerA2.R",
+        "FingerB1.R",
+        "FingerB2.R",
+        "FingerC1.R",
+        "FingerC2.R"
+      ],
+      "legs": [
+        "Pelvis",
+        "Leg1.L",
+        "Leg2.L",
+        "Leg3.L",
+        "Leg1.R",
+        "Leg2.R",
+        "Leg3.R"
+      ],
+      "feet": [
+        "Foot.L",
+        "FootFingerA.L",
+        "FootFingerB1.L",
+        "FootFingerB2.L",
+        "FootFingerC1.L",
+        "FootFingerC2.L",
+        "Foot.R",
+        "FootFingerA.R",
+        "FootFingerB1.R",
+        "FootFingerB2.R",
+        "FootFingerC1.R",
+        "FootFingerC2.R"
+      ]
+    }
   }
 ]
