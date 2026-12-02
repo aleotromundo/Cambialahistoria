@@ -101,8 +101,7 @@ const WHITE: string = '#ffffff';
 const UNSEEN: Material = new MeshBasicMaterial({ visible: false });
 
 function recolourEmissiveMap(material: MeshStandardMaterial, glow: string): void {
-  // Always set emissive color; if the material has an emissive map it will use it,
-  // otherwise the emissive color is applied directly.
+  if (material.emissiveMap === null) return;
   material.emissive.set(glow);
   material.emissiveIntensity = CHARACTER.glowBoost;
 }
