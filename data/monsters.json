@@ -1045,7 +1045,7 @@
     "rig": "demon_blind",
     "bodyMaterial": "flesh",
     "faction": "cinders",
-    "scale": 1.0,
+    "scale": 2.0,
     "radius": 0.5,
     "life": 120,
     "damageMin": 6,
