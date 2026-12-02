@@ -1,0 +1,9 @@
+input: C:\Users\Watari\Documents\GitHub\Cambialahistoria\public\models\demon\Demon.fbx
+imported_objects: 3
+mesh_objects_imported: 2
+triangles_before_decimate: 17244
+triangles_after_decimate: 12000
+decimate_ratio: 0.6959
+target_height_m: 1.8
+exports: C:\Users\Watari\Documents\GitHub\Cambialahistoria\public\models\creatures\Demon_processed.glb
+previews: C:\Users\Watari\Documents\GitHub\Cambialahistoria\public\models\creatures\previews\Demon_front.png, C:\Users\Watari\Documents\GitHub\Cambialahistoria\public\models\creatures\previews\Demon_side.png, C:\Users\Watari\Documents\GitHub\Cambialahistoria\public\models\creatures\previews\Demon_back.png
