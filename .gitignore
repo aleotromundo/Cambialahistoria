@@ -29,3 +29,7 @@ rl/.venv
 rl/runs
 public/models/demon
 test-report.log
+assets/demon/Demon_tex
+assets/demon/Ball_tex
+assets/demon/*.rar
+assets/demon/*.unitypackage
