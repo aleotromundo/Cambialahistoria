@@ -28,3 +28,4 @@ simulate-out
 rl/.venv
 rl/runs
 public/models/demon
+test-report.log
