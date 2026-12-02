@@ -4238,7 +4238,7 @@
     "id": "demon_blind",
     "url": "models/creatures/demon_blind.glb",
     "clipFolder": "models/animations/demon_blind",
-    "scale": 2.0,
+    "scale": 1.0,
     "yawOffsetDegrees": 0,
     "height": 1.8,
     "rootMotionBone": null,
