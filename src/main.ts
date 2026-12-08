@@ -69,6 +69,7 @@ import { startProfile } from './profile/profile-start.ts';
 import type { Input } from './input.ts';
 import { createInput } from './input.ts';
 import { createPauseMenu } from './hud/pause-menu.ts';
+import { createSaveCodeChat } from './hud/save-code-chat.ts';
 import { frameGate, stoppedAtBreak } from './frame-gate.ts';
 import { createFramePace } from './frame-pace.ts';
 import type { FramePace } from './frame-pace.ts';
@@ -277,6 +278,7 @@ async function start(): Promise<void> {
   const pictures = startItemPictures({ content, library, loader, dresser, hero: (): string | null => pick.chosen ?? world.player.hero, refresh: (): void => { hud.refreshItems(); profilePanel?.refreshItems(); }, busy: (): boolean => fightNear(world) });
   const wantCarried = (): void => pictures.items.want([...carriedPictures(content, world.player), ...goodsPictures(content)]);
   const glitchSettings: GlitchSettingsStore = createGlitchSettings(createBrowserStore());
+  const saveTransfer = createSaveTransfer({ content, backend, world, save: (): void => saveNow() });
   const pauseMenu: PauseMenu = createPauseMenu(element('hud', HTMLDivElement), {
     overlays: overlayManager,
     settings: gameSettings,
@@ -284,13 +286,18 @@ async function start(): Promise<void> {
     audio: controls,
     soundHealth: audio.health,
     feedback: launch.feedback,
-    ...createSaveTransfer({ content, backend, world, save: (): void => saveNow() }),
+    saveState: (): string => saveTransfer.saveState(),
+    importCode: (code: string): boolean => saveTransfer.importCode(code),
     onOpen: (): void => playUi('panel_open'),
     onClose: (): void => playUi('panel_close'),
     life: (): number => world.player.life,
     onTitle: (): void => {
       if (watching === null) void leavePlay()?.open();
     },
+  });
+  createSaveCodeChat(element('hud', HTMLDivElement), {
+    canOpen: (): boolean => playing && !pauseMenu.isOpen && document.body.dataset['overlay'] !== 'on',
+    importCode: (code: string): boolean => saveTransfer.importCode(code),
   });
 
   const qualityTier = (): string => (mobile.quality.tier.name === 'desktop' ? gameSettings.get().graphics.quality : `${gameSettings.get().graphics.quality} ${mobile.quality.tier.name}`);

@@ -1,0 +1,110 @@
+.save-code-chat {
+  position: absolute;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: min(20vh, 150px);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  background: rgba(3, 5, 9, 0.18);
+  transition:
+    opacity var(--spring-snappy-ms) var(--spring-snappy),
+    visibility 0s var(--spring-snappy-ms);
+}
+
+.save-code-chat.open {
+  pointer-events: auto;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    visibility 0s;
+}
+
+.save-code-chat-card {
+  box-sizing: border-box;
+  width: min(480px, calc(100vw - 24px));
+  padding: 14px;
+  border-radius: 3px;
+  background: rgba(10, 13, 20, 0.96);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.6);
+  transform: translateY(-10px) scale(0.98);
+  transition: transform var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.save-code-chat.open .save-code-chat-card {
+  transform: none;
+}
+
+.save-code-chat-title {
+  margin-bottom: 6px;
+  font-family: var(--serif);
+  font-size: 15px;
+  letter-spacing: 0.12em;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--ember);
+}
+
+.save-code-chat-note,
+.save-code-chat-status {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-dim);
+}
+
+.save-code-chat-status {
+  min-height: 17px;
+  margin-top: 7px;
+}
+
+.save-code-chat-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 36px;
+  margin-top: 10px;
+  padding: 0 8px;
+  color: var(--text);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 2px;
+  outline: none;
+  background: rgba(255, 255, 255, 0.04);
+  font: 11px monospace;
+}
+
+.save-code-chat-input:focus {
+  border-color: rgba(232, 184, 102, 0.5);
+}
+
+.save-code-chat-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.save-code-chat-btn {
+  height: 28px;
+  padding: 0 10px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  color: var(--text);
+  border: 0;
+  border-radius: 2px;
+  outline: none;
+  background: rgba(255, 255, 255, 0.06);
+  transition: background-color var(--spring-snappy-ms) var(--spring-snappy), transform var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.save-code-chat-btn:hover,
+.save-code-chat-btn:focus-visible {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.save-code-chat-btn:active {
+  transform: scale(0.98);
+}

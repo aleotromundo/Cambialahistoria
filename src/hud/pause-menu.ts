@@ -31,8 +31,8 @@ export interface PauseHooks {
   onTitle(): void;
   life(): number;
   readonly feedback: (() => void) | null;
-  exportSave(): string;
-  importSave(text: string): boolean;
+  saveState(): string;
+  importCode(code: string): boolean;
   readonly overlays: OverlayManager;
 }
 
@@ -52,14 +52,15 @@ function button(parent: HTMLElement, className: string, text: string, onClick: (
   return node;
 }
 
-function downloadSave(text: string): void {
-  const blob: Blob = new Blob([text], { type: 'application/json' });
-  const url: string = URL.createObjectURL(blob);
-  const link: HTMLAnchorElement = document.createElement('a');
-  link.href = url;
-  link.download = 'the-lost-storm-partida.json';
-  link.click();
-  window.setTimeout((): void => URL.revokeObjectURL(url), 0);
+async function copyText(text: HTMLTextAreaElement, note: HTMLElement): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text.value);
+    note.textContent = 'Código copiado. Guardalo para poder recuperar esta partida.';
+  } catch {
+    note.textContent = 'Seleccioná el código y copialo manualmente.';
+    text.focus({ preventScroll: true });
+    text.select();
+  }
 }
 
 export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu {
@@ -141,35 +142,35 @@ export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu
 
   const resume = (): void => api.close();
 
-  const exportCurrentSave = (): void => downloadSave(hooks.exportSave());
   const transfer: HTMLDivElement = el('div', 'pause-transfer', card);
-  label('pause-transfer-title', 'Cargar partida', transfer);
-  const transferNote: HTMLDivElement = label('pause-transfer-note', 'Pegá aquí el contenido del archivo exportado.', transfer);
+  label('pause-transfer-title', 'Guardar estado', transfer);
+  const transferNote: HTMLDivElement = label('pause-transfer-note', 'Guardá este código. Podés pegarlo en el chat del juego para continuar desde este estado.', transfer);
   const transferText: HTMLTextAreaElement = el('textarea', 'pause-transfer-text', transfer);
+  transferText.readOnly = true;
   transferText.spellcheck = false;
-  transferText.setAttribute('aria-label', 'Contenido de la partida exportada');
+  transferText.setAttribute('aria-label', 'Código hexadecimal del estado');
   const transferActions: HTMLDivElement = el('div', 'pause-transfer-actions', transfer);
   const closeTransfer = (): void => {
     transfer.classList.remove('open');
     transferText.value = '';
-    transferNote.textContent = 'Pegá aquí el contenido del archivo exportado.';
+    transferNote.textContent = 'Guardá este código. Podés pegarlo en el chat del juego para continuar desde este estado.';
     main.inert = false;
   };
-  button(transferActions, 'set-text-btn', 'Cancelar', closeTransfer);
-  button(transferActions, 'pause-btn', 'Cargar', (): void => {
-    if (hooks.importSave(transferText.value)) return;
-    transferNote.textContent = 'No se pudo cargar: el contenido no es válido para esta versión.';
+  button(transferActions, 'set-text-btn', 'Cerrar', closeTransfer);
+  button(transferActions, 'pause-btn', 'Copiar código', (): void => {
+    void copyText(transferText, transferNote);
   });
-  const importSave = (): void => {
+  const saveState = (): void => {
+    transferText.value = hooks.saveState();
     transfer.classList.add('open');
     main.inert = true;
     transferText.focus({ preventScroll: true });
+    transferText.select();
   };
 
   button(main, 'pause-btn', 'Volver al juego', resume);
   button(main, 'pause-btn', 'Configuración', (): void => setView('settings'));
-  button(main, 'pause-btn', 'Exportar partida', exportCurrentSave);
-  button(main, 'pause-btn', 'Cargar partida', importSave);
+  button(main, 'pause-btn', 'Guardar estado', saveState);
   const feedback: (() => void) | null = hooks.feedback;
   if (feedback !== null) {
     button(main, 'pause-btn', 'Comentarios', (): void => {
