@@ -36,8 +36,7 @@ import { createPlayOverlays } from './play-overlays.ts';
 import { startGameGlitches } from './game-glitches.ts';
 import { createGameAudio } from './game-audio.ts';
 import type { HeroDef, LineDef, ZoneAmbience as ZoneLight } from '../sim/content/types.ts';
-import type { SaveData } from '../sim/save.ts';
-import { toSave } from '../sim/save.ts';
+import { toSave, type SaveData } from '../sim/save.ts';
 import { createWorld } from '../sim/world/create.ts';
 import { insideAwakeMoment } from '../sim/world/moments.ts';
 import { prepareZonesWork } from '../sim/world/zones.ts';
@@ -175,6 +174,7 @@ import type { FigureGauge } from './render/figure-gauge.ts';
 import { createFigureGauge, figureJoints } from './render/figure-gauge.ts';
 import { untilCycleEnds } from './loading-mark.ts';
 import { reloadPage } from './gpu-release.ts';
+import { createSaveTransfer } from './save-transfer.ts';
 
 const GAME = {
   maxFrame: 0.1,
@@ -284,6 +284,7 @@ async function start(): Promise<void> {
     audio: controls,
     soundHealth: audio.health,
     feedback: launch.feedback,
+    ...createSaveTransfer({ content, backend, world, save: (): void => saveNow() }),
     onOpen: (): void => playUi('panel_open'),
     onClose: (): void => playUi('panel_close'),
     life: (): number => world.player.life,

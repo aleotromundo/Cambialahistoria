@@ -17,7 +17,7 @@ import { hurtShown, MENU_HURT, watchHurt } from './menu-hurt.ts';
 import { whenDropped } from './overlays.ts';
 import type { OverlayManager } from './overlays.ts';
 
-const PAUSE_ROWS: { readonly base: number } = { base: 3 };
+const PAUSE_ROWS: { readonly base: number } = { base: 5 };
 
 const SECTION_LABELS: Readonly<Record<SettingsSection, string>> = { graphics: 'Gráficos', sound: 'Sonido', controls: 'Controles' };
 
@@ -31,6 +31,8 @@ export interface PauseHooks {
   onTitle(): void;
   life(): number;
   readonly feedback: (() => void) | null;
+  exportSave(): string;
+  importSave(text: string): boolean;
   readonly overlays: OverlayManager;
 }
 
@@ -48,6 +50,16 @@ function button(parent: HTMLElement, className: string, text: string, onClick: (
   node.textContent = text;
   node.addEventListener('click', onClick);
   return node;
+}
+
+function downloadSave(text: string): void {
+  const blob: Blob = new Blob([text], { type: 'application/json' });
+  const url: string = URL.createObjectURL(blob);
+  const link: HTMLAnchorElement = document.createElement('a');
+  link.href = url;
+  link.download = 'the-lost-storm-partida.json';
+  link.click();
+  window.setTimeout((): void => URL.revokeObjectURL(url), 0);
 }
 
 export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu {
@@ -129,8 +141,35 @@ export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu
 
   const resume = (): void => api.close();
 
+  const exportCurrentSave = (): void => downloadSave(hooks.exportSave());
+  const transfer: HTMLDivElement = el('div', 'pause-transfer', card);
+  label('pause-transfer-title', 'Cargar partida', transfer);
+  const transferNote: HTMLDivElement = label('pause-transfer-note', 'Pegá aquí el contenido del archivo exportado.', transfer);
+  const transferText: HTMLTextAreaElement = el('textarea', 'pause-transfer-text', transfer);
+  transferText.spellcheck = false;
+  transferText.setAttribute('aria-label', 'Contenido de la partida exportada');
+  const transferActions: HTMLDivElement = el('div', 'pause-transfer-actions', transfer);
+  const closeTransfer = (): void => {
+    transfer.classList.remove('open');
+    transferText.value = '';
+    transferNote.textContent = 'Pegá aquí el contenido del archivo exportado.';
+    main.inert = false;
+  };
+  button(transferActions, 'set-text-btn', 'Cancelar', closeTransfer);
+  button(transferActions, 'pause-btn', 'Cargar', (): void => {
+    if (hooks.importSave(transferText.value)) return;
+    transferNote.textContent = 'No se pudo cargar: el contenido no es válido para esta versión.';
+  });
+  const importSave = (): void => {
+    transfer.classList.add('open');
+    main.inert = true;
+    transferText.focus({ preventScroll: true });
+  };
+
   button(main, 'pause-btn', 'Volver al juego', resume);
   button(main, 'pause-btn', 'Configuración', (): void => setView('settings'));
+  button(main, 'pause-btn', 'Exportar partida', exportCurrentSave);
+  button(main, 'pause-btn', 'Cargar partida', importSave);
   const feedback: (() => void) | null = hooks.feedback;
   if (feedback !== null) {
     button(main, 'pause-btn', 'Comentarios', (): void => {
@@ -202,6 +241,7 @@ export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu
     },
     hide(): void {
       controls.cancel();
+      closeTransfer();
       isOpen = false;
       wanted = null;
       overlay.classList.remove('open');
