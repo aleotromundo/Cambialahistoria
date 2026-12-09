@@ -508,13 +508,16 @@ void test('equipping a better weapon raises damage, unequip returns it, drop put
   assert.ok(world.ground.some((ground: GroundItem): boolean => ground.content.kind === 'item' && ground.content.item.uid === 900));
 });
 
-void test('a full inventory refuses an unequip with a notice', (): void => {
+void test('unequipping with a full legacy-size inventory adds a new backpack slot', (): void => {
   const world: World = fresh();
   const filler: ItemInstance = must(generateItem(content, createRng(1), 1, 1, 'gale_charm', 'common'), 'charm');
   world.player.inventory.fill(filler);
+  const before: number = world.player.inventory.length;
   const events: WorldEvent[] = advance(world, 0.1, [{ type: 'unequip', slot: 'weapon' }]);
-  assert.ok(ofType(events, 'notice').some((notice): boolean => notice.reason === 'inventory_full'));
-  assert.equal(world.player.equipped.weapon?.base, 'rusted_blade');
+  assert.equal(ofType(events, 'notice').some((notice): boolean => notice.reason === 'inventory_full'), false);
+  assert.equal(world.player.equipped.weapon, null);
+  assert.equal(world.player.inventory.length, before + 1);
+  assert.equal(world.player.inventory[before]?.base, 'rusted_blade');
 });
 
 void test('commands are ignored while the player is dead', (): void => {

@@ -56,14 +56,15 @@ void test('gold is always wanted, and an item only from the rule rarity up', ():
   assert.ok(!wanted(world, world.player, { minRarity: CONTENT.rarities.length }, best));
 });
 
-void test('a full bag leaves an item unwanted and bag space reads empty', (): void => {
+void test('a full legacy-size bag still has room for loot', (): void => {
   const world: World = quietWorld();
   const low: RarityDef = must(CONTENT.rarities[0], 'the lowest rarity');
   assert.equal(bagFree(world.player), 1);
   world.player.inventory = world.player.inventory.map((): ItemInstance => itemOf(world, low));
-  assert.equal(bagFree(world.player), 0);
-  const stuck: GroundItem = dropOnGround(world, world.player.pos, { kind: 'item', item: itemOf(world, low) });
-  assert.equal(wanted(world, world.player, { minRarity: 0 }, stuck), false);
+  assert.equal(bagFree(world.player), 1);
+  const loot: GroundItem = dropOnGround(world, world.player.pos, { kind: 'item', item: itemOf(world, low) });
+  assert.equal(fits(world, world.player, loot), true);
+  assert.equal(wanted(world, world.player, { minRarity: 0 }, loot), true);
 });
 
 void test('the nearest wanted loot is chosen over nearer loot the rule passes over', (): void => {
@@ -74,13 +75,13 @@ void test('the nearest wanted loot is chosen over nearer loot the rule passes ov
   assert.equal(nearestWanted(world, world.player, { minRarity: 1 }), gold);
 });
 
-void test('a stack that only partly fits the bag does not fit, so it is never offered', (): void => {
+void test('a stack that only partly fits the bag expands into another slot', (): void => {
   const world: World = quietWorld();
   const low: RarityDef = must(CONTENT.rarities[0], 'the lowest rarity');
   const hour: ItemInstance = must(rollItem(CONTENT, createRng(1), world.nextItemUid, world.player.level, { base: HOURS.base, rarity: low.id, floor: null, zone: null }), 'a folded hour');
   world.player.inventory = world.player.inventory.map((): ItemInstance => itemOf(world, low));
   world.player.inventory[0] = withCount(hour, HOURS.held);
   const lying: GroundItem = dropOnGround(world, world.player.pos, { kind: 'item', item: withCount(hour, HOURS.lying) });
-  assert.equal(fits(world, world.player, lying), false);
-  assert.equal(nearestWanted(world, world.player, { minRarity: 0 }), null);
+  assert.equal(fits(world, world.player, lying), true);
+  assert.equal(nearestWanted(world, world.player, { minRarity: 0 }), lying);
 });
