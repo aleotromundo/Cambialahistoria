@@ -85,9 +85,9 @@
     {"prop": "stash_chest", "x": 20.5, "z": 26.5, "y": 0, "rotationDegrees": 160},
     {"prop": "shelter", "x": 31.0, "z": 28.5, "y": 0, "rotationDegrees": 270},
     {"prop": "hideout_podium", "x": 24, "z": 40, "y": 0, "rotationDegrees": 0},
-    {"prop": "still_figure_podium", "x": 21.35, "z": 40, "y": 1.14, "rotationDegrees": 0},
-    {"prop": "still_figure_bowed_podium", "x": 24, "z": 40, "y": 1.64, "rotationDegrees": 0},
-    {"prop": "still_figure_podium", "x": 26.65, "z": 40, "y": 0.91, "rotationDegrees": 0}
+    {"prop": "still_figure_podium", "x": 18.7, "z": 40, "y": 2.28, "rotationDegrees": 0},
+    {"prop": "still_figure_bowed_podium", "x": 24, "z": 40, "y": 3.28, "rotationDegrees": 0},
+    {"prop": "still_figure_podium", "x": 29.3, "z": 40, "y": 1.82, "rotationDegrees": 0}
   ],
   "packs": [],
   "surge": null,
