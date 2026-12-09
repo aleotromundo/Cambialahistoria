@@ -133,22 +133,26 @@ void test('buying takes the price in gold and puts the item in the first free sl
   assert.equal(world.player.gold, 3);
 });
 
-void test('a purchase is refused with a notice when gold or space is short, and nothing changes', (): void => {
+void test('a purchase is refused when gold is short, and a full bag expands to receive it', (): void => {
   const poor: World = atVendor(6);
-  const item: ItemInstance = must(stockOf(poor).stock[0], 'stock item');
-  poor.player.gold = buyPrice(content, item) - 1;
-  const before: (ItemInstance | null)[] = [...poor.player.inventory];
+  const poorItem: ItemInstance = must(stockOf(poor).stock[0], 'stock item');
+  poor.player.gold = buyPrice(content, poorItem) - 1;
+  const inventoryBefore: (ItemInstance | null)[] = [...poor.player.inventory];
   assert.deepEqual(notices(trade(poor, { type: 'buy', index: 0 })), ['no_gold']);
-  assert.equal(poor.player.gold, buyPrice(content, item) - 1);
-  assert.deepEqual(poor.player.inventory, before);
-  assert.deepEqual(stockOf(poor).stock[0], item);
+  assert.equal(poor.player.gold, buyPrice(content, poorItem) - 1);
+  assert.deepEqual(poor.player.inventory, inventoryBefore);
+  assert.deepEqual(stockOf(poor).stock[0], poorItem);
 
   const full: World = atVendor(7);
   fillInventory(full);
   full.player.gold = 1e6;
-  assert.deepEqual(notices(trade(full, { type: 'buy', index: 0 })), ['inventory_full']);
-  assert.equal(full.player.gold, 1e6);
-  assert.notEqual(stockOf(full).stock[0], null);
+  const purchased: ItemInstance = must(stockOf(full).stock[0], 'stock item');
+  const before: number = full.player.inventory.length;
+  assert.deepEqual(notices(trade(full, { type: 'buy', index: 0 })), []);
+  assert.equal(full.player.gold, 1e6 - buyPrice(content, purchased));
+  assert.equal(full.player.inventory.length, before + 1);
+  assert.equal(full.player.inventory[before]?.uid, purchased.uid);
+  assert.equal(stockOf(full).stock[0], null);
 });
 
 void test('an item bought from the trader is put on from the bag while the stall is still open, and no gold comes back', (): void => {
@@ -256,7 +260,7 @@ void test('clicking the stash chest walks the hero to it and opens the stash', (
   const station: Station = stashIn(world);
   assert.equal(stationNear(world, station.placed)?.index, station.index);
   assert.equal(world.stash.length, content.trade.stashSize);
-  assert.ok(content.trade.stashSize >= content.player.inventorySize * 3);
+  assert.equal(content.trade.stashSize, 96);
   stepWorld(world, [{ type: 'use', prop: station.index }], DT);
   for (let step: number = 0; step < 900 && world.service === null; step += 1) stepWorld(world, [], DT);
   assert.equal(world.service?.kind, 'stash');
@@ -271,8 +275,12 @@ void test('items move between the inventory and the stash, and a full side refus
   assert.equal(world.player.inventory[4], null);
   assert.deepEqual(world.stash[0], item);
   fillInventory(world);
-  assert.deepEqual(notices(trade(world, { type: 'unstash', index: 0 })), ['inventory_full']);
-  assert.deepEqual(world.stash[0], item);
+  const before: number = world.player.inventory.length;
+  assert.deepEqual(notices(trade(world, { type: 'unstash', index: 0 })), []);
+  assert.equal(world.player.inventory[before]?.uid, item.uid);
+  assert.equal(world.stash[0], null);
+  world.player.inventory[before] = null;
+  world.stash[0] = item;
   world.player.inventory[2] = null;
   trade(world, { type: 'unstash', index: 0 });
   assert.deepEqual(world.player.inventory[2], item);

@@ -219,14 +219,16 @@ void test('buying takes a second click on the same row, flushes the save first a
   assert.deepEqual(state.flow.state().line, AUCTION_LINES.bought);
 });
 
-void test('a buy with no room in the bags or stash is not sent', async (): Promise<void> => {
+void test('a buy is sent with the original bag and stash sizes full', async (): Promise<void> => {
   const state: Rig = await opened();
   state.world.player.inventory = state.world.player.inventory.map((_: ItemInstance | null, index: number): ItemInstance => ({ uid: 600 + index, base: 'rusted_blade', rarity: 'common', level: 1, affixes: [], ledger: null }));
   state.world.stash = state.world.stash.map((_: ItemInstance | null, index: number): ItemInstance => ({ uid: 700 + index, base: 'rusted_blade', rarity: 'common', level: 1, affixes: [], ledger: null }));
+  state.answers.buy = { kind: 'ok', value: [BOUGHT] };
   state.flow.ask(LISTING.id);
   await state.flow.buy(LISTING.id);
-  assert.equal(named(state.calls, 'buy').length, 0);
-  assert.deepEqual(state.flow.state().line, AUCTION_LINES.noRoom);
+  assert.equal(named(state.calls, 'buy').length, 1);
+  assert.deepEqual(state.sent.at(-1), { type: 'purse', entries: [BOUGHT], stripped: [], unverified: [] });
+  assert.deepEqual(state.flow.state().line, AUCTION_LINES.bought);
 });
 
 void test('a refused or failed buy changes nothing and says so', async (): Promise<void> => {

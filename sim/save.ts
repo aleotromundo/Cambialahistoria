@@ -193,7 +193,7 @@ function readEquipped(content: Content, value: unknown, inventory: (ItemInstance
       equipped[slot] = item;
       continue;
     }
-    const rest: ItemInstance | null = placeIn(content, inventory, item);
+    const rest: ItemInstance | null = placeIn(content, inventory, item, true);
     if (rest !== null) spilled.push(rest);
   }
   return { equipped, spilled };
@@ -367,7 +367,7 @@ export function readSave(content: Content, value: unknown): SaveData | null {
   if (!Array.isArray(allocated) || !Array.isArray(inventory)) return null;
   const allocatedList: readonly unknown[] = allocated;
   const inventoryList: readonly unknown[] = inventory;
-  const size: number = content.player.inventorySize;
+  const size: number = Math.max(content.player.inventorySize, inventoryList.length);
   const savedZone: unknown = value['zone'];
   const held: ReadonlySet<string> = withheldZones(content);
   const known: boolean = typeof savedZone === 'string' && content.zones.has(savedZone) && !held.has(savedZone);
@@ -395,12 +395,11 @@ export function readSave(content: Content, value: unknown): SaveData | null {
   const removed: number = Math.min(saved.size - listed.length, room);
   const learned: string[] = readLearned(content, savedLearned, taken);
   const dressed: Dressed = dressOnce(content, worn.equipped, { ...readFlags(content, value['flags'], legacy), ...retired?.flags }, Math.floor(nextItemUid));
-  const armed: Armed = armOnce(content, { level: reached, allocated: taken, owned: [...Object.values(worn.equipped), ...slots, ...stashed.stash, ...kept], flags: dressed.flags, nextItemUid: dressed.nextItemUid, room: slots.filter((slot: ItemInstance | null): boolean => slot === null).length });
+  const armed: Armed = armOnce(content, { level: reached, allocated: taken, owned: [...Object.values(worn.equipped), ...slots, ...stashed.stash, ...kept], flags: dressed.flags, nextItemUid: dressed.nextItemUid, room: Number.POSITIVE_INFINITY });
   const unplaced: ItemInstance[] = [];
   for (const item of armed.laid) {
-    const free: number = slots.indexOf(null);
-    if (free < 0) unplaced.push(item);
-    else slots[free] = item;
+    const rest: ItemInstance | null = placeIn(content, slots, item, true);
+    if (rest !== null) unplaced.push(rest);
   }
   const savedHero: unknown = value['hero'];
   const tiers: Record<string, number> = readFlaskTiers(content, value['flaskTiers']);

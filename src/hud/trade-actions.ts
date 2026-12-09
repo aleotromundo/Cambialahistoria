@@ -29,10 +29,10 @@ export const IDENTIFY_WORDS = {
 } as const;
 
 export const SALE_WORDS = {
-  offer: (price: number): string => `ofrecer por ${price} de oro`,
-  button: (price: number): string => `Vender · ${price} de oro`,
-  offerFromBag: 'ofrecer un objeto de tu bolsa',
-  touchEmpty: 'Mantén presionado un objeto de tu bolsa para ofrecerlo',
+  offer: (price: number): string => `seleccionar para vender por ${price} de oro`,
+  button: (price: number, count: number): string => count === 1 ? `Vender · ${price} de oro` : `Vender ${count} objetos · ${price} de oro`,
+  offerFromBag: 'seleccionar objetos de tu bolsa para vender',
+  touchEmpty: 'Mantén presionados objetos de tu bolsa para seleccionarlos',
 } as const;
 
 export function saleEmptyText(touch: boolean): string {
@@ -80,10 +80,22 @@ export function offeredItem(world: World, uid: number | null): ItemInstance | nu
   return item === null || !sellable(world, item) ? null : item;
 }
 
-export function saleCommand(world: World, uid: number | null): Command | null {
-  const item: ItemInstance | null = offeredItem(world, uid);
-  if (item === null) return null;
-  return { type: 'trade', action: { type: 'sell', inventoryIndex: world.player.inventory.indexOf(item) } };
+export function offeredItems(world: World, uids: readonly number[]): ItemInstance[] {
+  if (serviceOf(world) !== 'vendor') return [];
+  const items: Map<number, ItemInstance> = new Map<number, ItemInstance>();
+  for (const item of world.player.inventory) if (item !== null) items.set(item.uid, item);
+  return uids.flatMap((uid: number): ItemInstance[] => {
+    const item: ItemInstance | undefined = items.get(uid);
+    return item === undefined || !sellable(world, item) ? [] : [item];
+  });
+}
+
+export function saleCommand(world: World, uids: readonly number[]): Command | null {
+  if (uids.length === 0) return null;
+  const items: ItemInstance[] = offeredItems(world, uids);
+  if (items.length !== uids.length) return null;
+  const inventoryIndices: number[] = items.map((item: ItemInstance): number => world.player.inventory.indexOf(item));
+  return { type: 'trade', action: { type: 'sell_many', inventoryIndices } };
 }
 
 function wearPrompts(world: World, item: ItemInstance): readonly Prompt[] {

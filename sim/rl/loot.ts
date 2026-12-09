@@ -2,7 +2,6 @@ import type { Content } from '../content/types.ts';
 import type { RarityDef } from '../content/item-types.ts';
 import type { Vec2 } from '../math.ts';
 import type { Rng } from '../rng.ts';
-import { fits as fitsIn } from '../stacks.ts';
 import type { GroundItem, ItemInstance, PlayerState, World } from '../world/types.ts';
 import { RL } from './contract.ts';
 
@@ -28,14 +27,8 @@ export function rollRule(content: Content, rng: Rng): PickupRule {
   return { minRarity: rng.int(0, content.rarities.length) };
 }
 
-export function fits(world: World, hero: PlayerState, ground: GroundItem): boolean {
-  switch (ground.content.kind) {
-    case 'gold':
-      return true;
-    case 'item':
-      return fitsIn(world.content, hero.inventory, ground.content.item);
-  }
-  return false;
+export function fits(_world: World, _hero: PlayerState, _ground: GroundItem): boolean {
+  return true;
 }
 
 export function worth(content: Content, rule: PickupRule, ground: GroundItem): number {
@@ -69,7 +62,6 @@ export function nearestWanted(world: World, hero: PlayerState, rule: PickupRule)
   return best;
 }
 
-export function bagFree(hero: PlayerState): number {
-  const cells: readonly (ItemInstance | null)[] = hero.inventory;
-  return cells.filter((cell: ItemInstance | null): boolean => cell === null).length / Math.max(1, cells.length);
+export function bagFree(_hero: PlayerState): number {
+  return 1;
 }

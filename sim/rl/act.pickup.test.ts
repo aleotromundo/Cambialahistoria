@@ -3,7 +3,6 @@ import { test } from 'node:test';
 import { loadContent } from '../content/content.ts';
 import type { Content } from '../content/types.ts';
 import type { Vec2 } from '../math.ts';
-import { roomFor } from '../stacks.ts';
 import { dropOnGround } from '../world/ground.ts';
 import { makeItem } from '../world/ledger.ts';
 import { must } from '../../test/support.ts';
@@ -58,19 +57,19 @@ void test('pick up wins over a move or a skill chosen in the same decision', ():
   assert.deepEqual(commands.filter((command: Command): boolean => command.type !== 'hold'), [{ type: 'pickup', groundId: gold.id }]);
 });
 
-void test('with a full bag the pick up choice passes over an item for gold it can take', (): void => {
+void test('with a full legacy-size bag the pick up choice still selects an item', (): void => {
   const arena: Arena = quietArena();
   const world: World = arena.world;
   const level: number = world.player.level;
   world.player.inventory = world.player.inventory.map((): ItemInstance => must(makeItem(world, level, null, null, { kind: 'monster', monster: 'cave_rat', zone: world.zone.id }), 'an item to fill the bag'));
   const stuck: ItemInstance = must(makeItem(world, level, null, null, { kind: 'monster', monster: 'cave_rat', zone: world.zone.id }), 'an item that will not fit');
-  assert.equal(roomFor(world.content, world.player.inventory, stuck), 0);
-  dropOnGround(world, world.player.pos, { kind: 'item', item: stuck });
-  assert.equal(arenaObservation(arena).mask[PICKUP_MASK], 0);
+  const ground: GroundItem = dropOnGround(world, world.player.pos, { kind: 'item', item: stuck });
+  assert.equal(arenaObservation(arena).mask[PICKUP_MASK], 1);
   const gold: GroundItem = dropOnGround(world, { x: world.player.pos.x + FAR.gap, z: world.player.pos.z }, { kind: 'gold', amount: 7 });
   const seen: Observation = arenaObservation(arena);
   assert.equal(seen.mask[PICKUP_MASK], 1);
-  assert.deepEqual(commandsFor(world, { move: 0, skill: 0, target: 0, use: PICKUP_CHOICE }, seen.view), [{ type: 'pickup', groundId: gold.id }]);
+  assert.deepEqual(commandsFor(world, { move: 0, skill: 0, target: 0, use: PICKUP_CHOICE }, seen.view), [{ type: 'pickup', groundId: ground.id }]);
+  assert.notEqual(gold.id, ground.id);
 });
 
 void test('pick up lets go of a held skill even when the same skill is chosen', (): void => {

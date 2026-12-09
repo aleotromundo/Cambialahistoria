@@ -92,20 +92,17 @@ void test('an item in that is already held is not given twice', (): void => {
   assert.equal(world.purse, 1);
 });
 
-void test('an item in goes to the bags, then the stash, then the ground beside the hero', (): void => {
+void test('an item in always goes to the expanding bag even when the stash is full', (): void => {
   const world: World = worldAt(7);
   world.player.inventory = world.player.inventory.map((_: ItemInstance | null, index: number): ItemInstance => held(`itm_bag${String(index).padStart(19, '0')}`, 1000 + index));
   applyPurse(world, [entry(1, 0, rolled(LEDGER_A), 'in')]);
-  assert.deepEqual(findLedger(world, LEDGER_A), { place: 'stash', index: 0 });
+  assert.deepEqual(findLedger(world, LEDGER_A), { place: 'bag', index: content.player.inventorySize });
   world.stash = world.stash.map((item: ItemInstance | null, index: number): ItemInstance => item ?? held(`itm_sta${String(index).padStart(19, '0')}`, 2000 + index));
-  assert.equal(hasRoom(world), false);
+  assert.equal(hasRoom(world), true);
   applyPurse(world, [entry(2, 0, rolled(LEDGER_B), 'in')]);
-  const ground: GroundItem = must(
-    world.ground.find((candidate: GroundItem): boolean => candidate.content.kind === 'item' && candidate.content.item.ledger === LEDGER_B),
-    'ground',
-  );
-  assert.equal(ground.kept, true);
-  assert.equal(findLedger(world, LEDGER_B), null);
+  assert.deepEqual(findLedger(world, LEDGER_B), { place: 'bag', index: content.player.inventorySize + 1 });
+  assert.equal(world.ground.length, 0);
+  assert.equal(world.stash.length, content.trade.stashSize);
 });
 
 void test('an item in that the hero never wears is paid out at its sell price instead of given', (): void => {

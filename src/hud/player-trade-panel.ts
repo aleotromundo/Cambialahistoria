@@ -103,7 +103,9 @@ export function createPlayerTradePanel(parent: HTMLElement, context: HudContext,
   confirm.addEventListener('click', (): void => flow.confirmOffer());
   cancel.addEventListener('click', (): void => flow.cancel());
 
-  const bagCells: ItemCell[] = Array.from({ length: context.api.world.player.inventory.length }, (_: unknown, index: number): ItemCell => {
+  const bagCells: ItemCell[] = [];
+  let bagEntries: readonly BagEntry[] = [];
+  const createBagCell = (index: number): void => {
     const view: ItemCell = createItemCell(context, bagGrid, (): string => {
       const entry: BagEntry | undefined = bagEntries.find((each: BagEntry): boolean => each.index === index);
       if (entry === undefined) return '';
@@ -118,9 +120,12 @@ export function createPlayerTradePanel(parent: HTMLElement, context: HudContext,
       context.tooltip.hide();
       flow.toggle(entry.ledger);
     });
-    return view;
-  });
-  let bagEntries: readonly BagEntry[] = [];
+    bagCells.push(view);
+  };
+  const ensureBagCells = (length: number): void => {
+    while (bagCells.length < length) createBagCell(bagCells.length);
+  };
+  ensureBagCells(context.api.world.player.inventory.length);
 
   const ask: HTMLDivElement = el('div', 'swap-ask', parent);
   const askText: HTMLDivElement = label('swap-ask-text', '', ask);
@@ -212,6 +217,7 @@ export function createPlayerTradePanel(parent: HTMLElement, context: HudContext,
 
   const showBag = (): void => {
     bagEntries = flow.bag();
+    ensureBagCells(context.api.world.player.inventory.length);
     const byIndex: Map<number, BagEntry> = new Map<number, BagEntry>(bagEntries.map((entry: BagEntry): [number, BagEntry] => [entry.index, entry]));
     for (const [index, view] of bagCells.entries()) {
       const entry: BagEntry | undefined = byIndex.get(index);

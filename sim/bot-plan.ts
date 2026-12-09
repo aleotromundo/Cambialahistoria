@@ -230,23 +230,6 @@ export function upgradeIndex(world: World, plan: BotPlan): number | null {
   return best;
 }
 
-export function junkIndex(world: World, plan: BotPlan): number | null {
-  const player: PlayerState = world.player;
-  if (player.inventory.includes(null)) return null;
-  let worst: number | null = null;
-  let worstScore: number = Infinity;
-  for (const [index, item] of player.inventory.entries()) {
-    const slot: ItemSlot | null = item === null ? null : slotOf(world.content, item);
-    if (item === null || slot === null) continue;
-    const score: number = wanted(world.content, plan, item, slot) ? scoreOf(powerOf(world.content, player.level, { ...player.equipped, [slot]: item }, player.allocated, plan.focus, player.changes), plan.weights) : 0;
-    if (score < worstScore) {
-      worst = index;
-      worstScore = score;
-    }
-  }
-  return worst;
-}
-
 function wantsFlask(player: PlayerState, flask: FlaskState, plan: BotPlan): boolean {
   if (blockedFlask(player, flask) !== null || flask.doses.length > 0) return false;
   switch (flask.def.resource) {

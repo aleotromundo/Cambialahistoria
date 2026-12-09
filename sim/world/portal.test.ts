@@ -121,7 +121,7 @@ void test('threads bought one per click gather in one bag slot, and the twenty-f
   assert.equal(world.player.gold, 0);
 });
 
-void test('a full bag with a thread stack that has room still buys a thread, and refuses once the stack is full', (): void => {
+void test('a full legacy-size bag buys a thread into its existing stack and expands for another stack', (): void => {
   const world: World = atTrader();
   const good = must(content.trade.goods[0], 'good');
   const size: number = portalBase().stack;
@@ -133,9 +133,9 @@ void test('a full bag with a thread stack that has room still buys a thread, and
   assert.equal(world.player.gold, good.price);
   world.events = [];
   handleTrade(world, { type: 'buy_good', index: 0 });
-  assert.deepEqual(threadCounts(world), [size]);
-  assert.equal(world.player.gold, good.price);
-  assert.ok(world.events.some((event: WorldEvent): boolean => event.type === 'notice' && event.reason === 'inventory_full'));
+  assert.deepEqual(threadCounts(world), [size, 1]);
+  assert.equal(world.player.gold, 0);
+  assert.ok(!world.events.some((event: WorldEvent): boolean => event.type === 'notice' && event.reason === 'inventory_full'));
 });
 
 void test('a stack of threads is never bought back, and the trader sells them as before', (): void => {

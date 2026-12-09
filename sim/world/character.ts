@@ -9,7 +9,7 @@ import { computeStats, modTargets, resolveSkillBar, variantChain } from '../stat
 import { heldGroup } from '../weapons.ts';
 import { buffMods, heldPowers, wornVariants, wouldPassLimit } from '../powers.ts';
 import { heroStanceMods } from '../stances.ts';
-import { fits, placeIn } from '../stacks.ts';
+import { placeIn } from '../stacks.ts';
 import { dropOnGround } from './ground.ts';
 import { forget, learn } from './learn.ts';
 import type { EmpowerState, ItemInstance, PlayerState, World } from './types.ts';
@@ -68,8 +68,7 @@ export function grantXp(world: World, amount: number, reduced: XpReduction | nul
 }
 
 export function addToInventory(world: World, item: ItemInstance): boolean {
-  if (!fits(world.content, world.player.inventory, item)) return false;
-  placeIn(world.content, world.player.inventory, item);
+  placeIn(world.content, world.player.inventory, item, true);
   return true;
 }
 

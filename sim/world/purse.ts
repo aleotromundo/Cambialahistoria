@@ -2,8 +2,9 @@ import { ITEM_SLOTS } from '../content/types.ts';
 import { isUnidentified } from '../identify.ts';
 import { isStoryItem } from '../items.ts';
 import { heroCanWear } from '../save-retire.ts';
+import { placeIn } from '../stacks.ts';
 import { refreshPlayer } from './character.ts';
-import { dropOnGround, removeGround } from './ground.ts';
+import { removeGround } from './ground.ts';
 import type { LedgerItem, PurseCommand, PurseEntry } from './ledger.ts';
 import { sellPrice } from './trade.ts';
 import type { ItemPlace } from './service-types.ts';
@@ -43,16 +44,12 @@ export function findLedger(world: World, ledger: string): ItemSpot | null {
   return null;
 }
 
-function empty(item: ItemInstance | null): boolean {
-  return item === null;
+export function freeSlots(_world: World): number {
+  return Number.POSITIVE_INFINITY;
 }
 
-export function freeSlots(world: World): number {
-  return world.player.inventory.filter(empty).length + world.stash.filter(empty).length;
-}
-
-export function hasRoom(world: World): boolean {
-  return freeSlots(world) > 0;
+export function hasRoom(_world: World): boolean {
+  return true;
 }
 
 function groundHolds(ground: GroundItem, ledger: string): boolean {
@@ -167,17 +164,7 @@ function fromLedger(world: World, item: LedgerItem): ItemInstance {
 }
 
 function receive(world: World, item: ItemInstance): void {
-  const bag: number = world.player.inventory.indexOf(null);
-  if (bag >= 0) {
-    world.player.inventory[bag] = item;
-    return;
-  }
-  const stash: number = world.stash.indexOf(null);
-  if (stash >= 0) {
-    world.stash[stash] = item;
-    return;
-  }
-  dropOnGround(world, world.player.pos, { kind: 'item', item }).kept = true;
+  placeIn(world.content, world.player.inventory, item, true);
 }
 
 function applyItem(world: World, entry: PurseEntry): boolean {

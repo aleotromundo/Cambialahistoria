@@ -123,7 +123,7 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
         context.api.send(action.command);
         return;
       case 'offer':
-        context.sale.set(context.sale.uid() === action.uid ? null : action.uid);
+        context.sale.toggle(action.uid);
         return;
       case 'pick':
         if (context.api.auction === null) retrigger(view.cell, 'deny');
@@ -134,7 +134,7 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
         return;
     }
   };
-  for (let index: number = 0; index < context.api.world.content.player.inventorySize; index += 1) {
+  const createInventoryCell = (index: number): void => {
     const view: CellView = buildCell(grid, 'cell');
     label('cell-drop', INVENTORY.dropAsk, view.cell);
     inventoryCells.push(view);
@@ -213,10 +213,15 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
       disarm();
       act(index, view, action);
     });
-  }
+  };
+  const ensureInventoryCells = (length: number): void => {
+    while (inventoryCells.length < length) createInventoryCell(inventoryCells.length);
+  };
+  ensureInventoryCells(context.api.world.player.inventory.length);
 
-  const markOffered = (uid: number | null): void => {
-    for (const view of inventoryCells) view.cell.classList.toggle('offered', uid !== null && view.current !== null && view.current.uid === uid);
+  const markOffered = (uids: readonly number[]): void => {
+    const selected: Set<number> = new Set<number>(uids);
+    for (const view of inventoryCells) view.cell.classList.toggle('offered', view.current !== null && selected.has(view.current.uid));
   };
   context.sale.watch(markOffered);
 
@@ -229,10 +234,11 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
         const view: CellView | undefined = equipCells.get(slot);
         if (view !== undefined && setItem(view, player.equipped[slot])) changed = true;
       }
+      ensureInventoryCells(player.inventory.length);
       inventoryCells.forEach((view: CellView, index: number): void => {
         if (setItem(view, player.inventory[index] ?? null)) changed = true;
       });
-      markOffered(context.sale.uid());
+      markOffered(context.sale.uids());
       if (armed !== null && (player.inventory[armed.index]?.uid !== armed.uid || !element.classList.contains('open'))) disarm();
       if (changed) context.tooltip.hide();
     },

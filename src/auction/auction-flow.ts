@@ -1,5 +1,5 @@
 import type { ItemSpot, Listable, ListRefusal } from '../../sim/world/purse.ts';
-import { findLedger, freeSlots, hasRoom, itemAt, listable } from '../../sim/world/purse.ts';
+import { findLedger, itemAt, listable } from '../../sim/world/purse.ts';
 import type { PurseEntry } from '../../sim/world/ledger.ts';
 import type { Command, ItemInstance, World } from '../../sim/world/types.ts';
 import type { AuctionAnswer, AuctionFilters, AuctionRules, Listed, Listing, ListingPage, MyAuction, PriceBasis, PriceSuggestion, PublicSale, Sale } from '../backend/auction-api.ts';
@@ -338,11 +338,6 @@ export function createAuctionFlow(options: AuctionFlowOptions): AuctionFlow {
     async buy(id: string): Promise<void> {
       const listing: Listing | null = listingOf(id);
       if (listing === null || state.confirm !== id) return;
-      if (!hasRoom(options.world())) {
-        state.confirm = null;
-        say(AUCTION_LINES.noRoom);
-        return;
-      }
       await working(
         'buy',
         async (): Promise<AuctionAnswer<readonly PurseEntry[]>> => {
@@ -359,10 +354,6 @@ export function createAuctionFlow(options: AuctionFlowOptions): AuctionFlow {
       void browse();
     },
     async cancel(id: string): Promise<void> {
-      if (!hasRoom(options.world())) {
-        say(AUCTION_LINES.noRoom);
-        return;
-      }
       await working(
         'cancel',
         (): Promise<AuctionAnswer<readonly PurseEntry[]>> => house.cancel(id, purse()),
@@ -378,10 +369,6 @@ export function createAuctionFlow(options: AuctionFlowOptions): AuctionFlow {
       const waiting = state.mine?.waiting ?? null;
       if (waiting === null || (waiting.gold === 0 && waiting.items.length === 0)) {
         say(AUCTION_LINES.nothing);
-        return;
-      }
-      if (waiting.items.length > freeSlots(options.world())) {
-        say(AUCTION_LINES.noRoom);
         return;
       }
       await working(

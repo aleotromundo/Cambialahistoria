@@ -139,6 +139,7 @@ export interface OpenChest {
 export type TradeAction =
   | { readonly type: 'buy'; readonly index: number }
   | { readonly type: 'sell'; readonly inventoryIndex: number }
+  | { readonly type: 'sell_many'; readonly inventoryIndices: readonly number[] }
   | { readonly type: 'buy_back'; readonly index: number }
   | { readonly type: 'buy_good'; readonly index: number }
   | { readonly type: 'upgrade_flask'; readonly flask: string }

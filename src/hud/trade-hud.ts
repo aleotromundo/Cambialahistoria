@@ -51,7 +51,7 @@ export function createTradeHud(root: HTMLElement, context: HudContext, track: (e
     hide(): void {
       panels[kind].element.classList.remove('open');
       context.tooltip.hide();
-      context.sale.set(null);
+      context.sale.clear();
       if (kind === 'auction') context.api.auction?.close();
       if (context.api.world.service !== null) {
         closing = true;

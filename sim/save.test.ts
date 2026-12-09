@@ -163,7 +163,7 @@ void test('a version 1 save keeps the item from the removed armour slot', (): vo
   assert.deepEqual(roundTrip(world).equipped, save.equipped);
 });
 
-void test('an item whose slot is taken goes to the inventory, and to the ground only when that is full', (): void => {
+void test('an item whose slot is taken goes to the inventory even beyond its original size', (): void => {
   const sword: ItemInstance = made('stormsteel_sword', 'rare', 31);
   const spare: ItemInstance = made('rusted_blade', 'common', 32);
   const roomy: SaveData = must(readSave(content, versionOne({ weapon: sword, armour: spare }, [null, made('gale_charm', 'common', 33)])), 'roomy');
@@ -173,29 +173,22 @@ void test('an item whose slot is taken goes to the inventory, and to the ground 
 
   const packed: SaveData = must(readSave(content, versionOne({ weapon: sword, armour: spare }, full(40))), 'packed');
   assert.deepEqual(packed.equipped.weapon, sword);
-  assert.deepEqual(packed.spilled, [spare]);
-  assert.ok(packed.inventory.every((item: ItemInstance | null): boolean => item !== null && item.uid !== spare.uid));
+  assert.deepEqual(packed.spilled, []);
+  assert.equal(packed.inventory.length, content.player.inventorySize + 1);
+  assert.equal(packed.inventory.at(-1)?.uid, spare.uid);
 });
 
-void test('a spilled item lies at the hero and stays in every save until it is picked up', (): void => {
-  const sword: ItemInstance = made('stormsteel_sword', 'rare', 51);
-  const spare: ItemInstance = made('rusted_blade', 'common', 52);
-  const packed: SaveData = must(readSave(content, versionOne({ weapon: sword, armour: spare }, full(60))), 'packed');
-  const world: World = createWorld(content, { seed: 5, save: packed });
-  const dropped = must(world.ground[0], 'ground item');
-  assert.equal(world.ground.length, 1);
-  assert.equal(dropped.kept, true);
-  assert.deepEqual(dropped.content, { kind: 'item', item: spare });
-
-  const again: SaveData = roundTrip(world);
-  assert.deepEqual(again.spilled, [spare]);
-  const reloaded: World = createWorld(content, { seed: 6, save: again });
-  assert.equal(reloaded.ground.length, 1);
-  assert.deepEqual(must(reloaded.ground[0], 'ground item').content, { kind: 'item', item: spare });
-
-  reloaded.ground = [];
-  reloaded.player.inventory[0] = spare;
-  assert.deepEqual(roundTrip(reloaded).spilled, []);
+void test('a long saved backpack survives reading, world creation and another save while the stash stays fixed', (): void => {
+  const base: SaveData = toSave(played());
+  const inventory: ItemInstance[] = Array.from({ length: content.player.inventorySize + 17 }, (_: unknown, index: number): ItemInstance => made('gale_charm', 'common', 10000 + index));
+  const save: SaveData = must(readSave(content, { ...base, inventory }), 'long save');
+  assert.equal(save.inventory.length, inventory.length);
+  assert.deepEqual(save.inventory, inventory);
+  assert.deepEqual(save.spilled, []);
+  const world: World = createWorld(content, { seed: 5, save });
+  assert.deepEqual(world.player.inventory, inventory);
+  assert.equal(world.stash.length, 96);
+  assert.deepEqual(roundTrip(world).inventory, inventory);
 });
 
 void test('loot that was never part of a save is not carried by it', (): void => {

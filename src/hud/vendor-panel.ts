@@ -14,9 +14,9 @@ import { iconSvg } from './icons.ts';
 import type { ItemCell } from './item-cell.ts';
 import { createItemCell, showItem } from './item-cell.ts';
 import { promptText, use } from './prompts.ts';
-import { offeredItem, SALE_WORDS, saleCommand, saleEmptyText } from './trade-actions.ts';
+import { offeredItems, SALE_WORDS, saleCommand, saleEmptyText } from './trade-actions.ts';
 
-const SALE_HINT: string = 'take back';
+const SALE_HINT: string = 'quitar de la selección';
 
 interface PricedCell {
   readonly view: ItemCell;
@@ -122,16 +122,16 @@ export function createVendorPanel(parent: HTMLElement, context: HudContext): Pan
   saleCell.cell.addEventListener('click', (): void => {
     if (saleCell.current === null) return;
     context.tooltip.hide();
-    context.sale.set(null);
+    context.sale.clear();
   });
   sellButton.addEventListener('click', (event: MouseEvent): void => {
     event.stopPropagation();
-    const command: Command | null = saleCommand(context.api.world, context.sale.uid());
+    const command: Command | null = saleCommand(context.api.world, context.sale.uids());
     if (command === null) {
       retrigger(sellButton, 'deny');
       return;
     }
-    context.sale.set(null);
+    context.sale.clear();
     context.api.send(command);
   });
 
@@ -174,19 +174,23 @@ export function createVendorPanel(parent: HTMLElement, context: HudContext): Pan
         const item: ItemInstance | null = stock?.buyback[index] ?? null;
         if (showPriced(context, cell, item, item === null ? 0 : sellPrice(world.content, item), coins)) changed = true;
       }
-      const offered: ItemInstance | null = offeredItem(world, context.sale.uid());
-      if (offered === null) context.sale.set(null);
-      if (showItem(context, saleCell, offered)) changed = true;
+      const selected: readonly number[] = context.sale.uids();
+      const valid: ItemInstance[] = offeredItems(world, selected);
+      if (valid.length !== selected.length) context.sale.set(valid.map((item: ItemInstance): number => item.uid));
+      const offered: ItemInstance[] = offeredItems(world, context.sale.uids());
+      const first: ItemInstance | null = offered[0] ?? null;
+      if (showItem(context, saleCell, first)) changed = true;
       const wasShown: boolean = sellButton.classList.contains('shown');
-      sale.classList.toggle('offering', offered !== null);
-      sellButton.classList.toggle('shown', offered !== null);
-      if (offered === null) {
+      sale.classList.toggle('offering', offered.length > 0);
+      sellButton.classList.toggle('shown', offered.length > 0);
+      if (offered.length === 0) {
         setText(saleText, saleEmptyText(context.api.touch), true);
         saleText.style.removeProperty('--rarity');
       } else {
-        setText(saleText, itemName(world.content, offered), true);
-        saleText.style.setProperty('--rarity', rarityOf(world.content, offered).color);
-        setText(sellButton, SALE_WORDS.button(sellPrice(world.content, offered)), wasShown);
+        const total: number = offered.reduce((sum: number, item: ItemInstance): number => sum + sellPrice(world.content, item), 0);
+        setText(saleText, offered.length === 1 && first !== null ? itemName(world.content, first) : `${String(offered.length)} objetos seleccionados`, true);
+        if (first !== null) saleText.style.setProperty('--rarity', rarityOf(world.content, first).color);
+        setText(sellButton, SALE_WORDS.button(total, offered.length), wasShown);
       }
       if (changed) context.tooltip.hide();
     },

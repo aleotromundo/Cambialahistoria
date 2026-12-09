@@ -50,7 +50,8 @@ function freshPlayer(content: Content, save: SaveData | null, chosen: string | n
   const level: number = save?.level ?? 1;
   const bar: (string | null)[] = save === null ? defaultBar(content) : [...save.bar];
   const stats = computeStats(content, level, equipped, allocated);
-  const inventory: (ItemInstance | null)[] = Array.from({ length: content.player.inventorySize }, (_: unknown, index: number): ItemInstance | null => save?.inventory[index] ?? null);
+  const inventorySize: number = Math.max(content.player.inventorySize, save?.inventory.length ?? 0);
+  const inventory: (ItemInstance | null)[] = Array.from({ length: inventorySize }, (_: unknown, index: number): ItemInstance | null => save?.inventory[index] ?? null);
   return {
     kind: 'player',
     party: 0,

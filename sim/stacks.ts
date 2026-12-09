@@ -38,8 +38,8 @@ export function roomFor(content: Content, list: readonly (ItemInstance | null)[]
   return room;
 }
 
-export function fits(content: Content, list: readonly (ItemInstance | null)[], item: ItemInstance): boolean {
-  return roomFor(content, list, item) >= countOf(item);
+export function fits(content: Content, list: readonly (ItemInstance | null)[], item: ItemInstance, expand: boolean = false): boolean {
+  return expand || roomFor(content, list, item) >= countOf(item);
 }
 
 function topUp(content: Content, list: ItemList, item: ItemInstance, before: number): number {
@@ -56,20 +56,24 @@ function topUp(content: Content, list: ItemList, item: ItemInstance, before: num
   return left;
 }
 
-export function placeIn(content: Content, list: ItemList, item: ItemInstance): ItemInstance | null {
+export function placeIn(content: Content, list: ItemList, item: ItemInstance, expand: boolean = false): ItemInstance | null {
   const left: number = topUp(content, list, item, list.length);
   if (left === 0) return null;
   const rest: ItemInstance = withCount(item, left);
   const free: number = list.indexOf(null);
-  if (free < 0) return rest;
+  if (free < 0) {
+    if (!expand) return rest;
+    list.push(rest);
+    return null;
+  }
   list[free] = rest;
   return null;
 }
 
-export function moveStack(content: Content, from: ItemList, index: number, to: ItemList): boolean {
+export function moveStack(content: Content, from: ItemList, index: number, to: ItemList, expandTo: boolean = false): boolean {
   const item: ItemInstance | null = from[index] ?? null;
   if (item === null) return false;
-  const rest: ItemInstance | null = placeIn(content, to, item);
+  const rest: ItemInstance | null = placeIn(content, to, item, expandTo);
   if (rest !== null && countOf(rest) === countOf(item)) return false;
   from[index] = rest;
   restack(content, from);

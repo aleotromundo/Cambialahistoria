@@ -8,7 +8,7 @@ import { createRng } from '../../sim/rng.ts';
 import { sellPrice } from '../../sim/world/trade.ts';
 import type { ItemInstance, World } from '../../sim/world/types.ts';
 import { UNSELLABLE_HINT } from '../auction/auction-model.ts';
-import { bagAction, inventoryHint, offeredItem, picksForSale, SALE_WORDS, saleCommand, saleEmptyText, unsellable } from './trade-actions.ts';
+import { bagAction, inventoryHint, offeredItem, offeredItems, picksForSale, SALE_WORDS, saleCommand, saleEmptyText, unsellable } from './trade-actions.ts';
 
 const content: Content = loadContent();
 const CLICKS = ['click', 'ctrl', 'right'] as const;
@@ -45,33 +45,44 @@ void test('a bag click equips whether or not the trader is open, and never sells
   }
 });
 
-void test('at the trader a right click offers the item and shows its price before any sale', (): void => {
+void test('at the trader a right click selects an item and shows its price before any sale', (): void => {
   const item: ItemInstance = sword(4002);
   const world: World = atVendor(holding({ 1: item }));
   assert.deepEqual(bagAction(world, 1, 'right'), { kind: 'offer', uid: 4002 });
   const price: number = sellPrice(content, item);
-  assert.equal(inventoryHint(world, item, false, false), `Haz clic para equipar · Haz clic derecho para ofrecer por ${price} de oro`);
-  assert.equal(SALE_WORDS.button(price), `Vender · ${price} de oro`);
-  assert.equal(saleEmptyText(false), 'Haz clic derecho para ofrecer un objeto de tu bolsa');
-  assert.equal(saleEmptyText(true), 'Mantén presionado un objeto de tu bolsa para ofrecerlo');
+  assert.equal(inventoryHint(world, item, false, false), `Haz clic para equipar · Haz clic derecho para seleccionar para vender por ${price} de oro`);
+  assert.equal(SALE_WORDS.button(price, 1), `Vender · ${price} de oro`);
+  assert.equal(SALE_WORDS.button(price * 2, 2), `Vender 2 objetos · ${price * 2} de oro`);
+  assert.equal(saleEmptyText(false), 'Haz clic derecho para seleccionar objetos de tu bolsa para vender');
+  assert.equal(saleEmptyText(true), 'Mantén presionados objetos de tu bolsa para seleccionarlos');
 });
 
-void test('the sell button sells the offered item wherever it sits, and nothing once it has left the bag', (): void => {
+void test('the sell button sells the selected item wherever it sits, and nothing once it has left the bag', (): void => {
   const item: ItemInstance = sword(4003);
   const world: World = atVendor(holding({ 5: item }));
-  assert.deepEqual(saleCommand(world, 4003), { type: 'trade', action: { type: 'sell', inventoryIndex: 5 } });
+  assert.deepEqual(saleCommand(world, [4003]), { type: 'trade', action: { type: 'sell_many', inventoryIndices: [5] } });
   assert.equal(offeredItem(world, 4003), item);
-  assert.equal(saleCommand(world, null), null);
+  assert.equal(saleCommand(world, []), null);
   world.player.inventory[5] = null;
   world.player.inventory[2] = item;
-  assert.deepEqual(saleCommand(world, 4003), { type: 'trade', action: { type: 'sell', inventoryIndex: 2 } });
+  assert.deepEqual(saleCommand(world, [4003]), { type: 'trade', action: { type: 'sell_many', inventoryIndices: [2] } });
   world.player.inventory[2] = null;
   world.player.equipped.weapon = item;
   assert.equal(offeredItem(world, 4003), null);
-  assert.equal(saleCommand(world, 4003), null);
+  assert.equal(saleCommand(world, [4003]), null);
   world.player.inventory[2] = item;
   world.service = null;
-  assert.equal(saleCommand(world, 4003), null);
+  assert.equal(saleCommand(world, [4003]), null);
+});
+
+void test('the vendor sells several selected items together and rejects an invalid selection', (): void => {
+  const first: ItemInstance = sword(4010);
+  const second: ItemInstance = sword(4011);
+  const story: ItemInstance = { uid: 4012, base: 'worn_journal', rarity: 'common', level: 1, affixes: [], ledger: null };
+  const world: World = atVendor(holding({ 1: first, 4: second, 7: story }));
+  assert.deepEqual(offeredItems(world, [4010, 4011, 4012, 9999]), [first, second]);
+  assert.deepEqual(saleCommand(world, [4010, 4011]), { type: 'trade', action: { type: 'sell_many', inventoryIndices: [1, 4] } });
+  assert.equal(saleCommand(world, [4010, 4012]), null);
 });
 
 void test('a story item is never dropped, offered or sold from the bag, though it can be stashed', (): void => {
@@ -80,7 +91,7 @@ void test('a story item is never dropped, offered or sold from the bag, though i
   assert.deepEqual(bagAction(world, 0, 'right'), { kind: 'deny' });
   atVendor(world);
   assert.deepEqual(bagAction(world, 0, 'right'), { kind: 'deny' });
-  assert.equal(saleCommand(world, 5100), null);
+  assert.equal(saleCommand(world, [5100]), null);
   world.service = { kind: 'stash', owner: 'any', anchor: { x: 0, z: 0 } };
   assert.deepEqual(bagAction(world, 0, 'right'), { kind: 'send', command: { type: 'trade', action: { type: 'stash', inventoryIndex: 0 } } });
 });

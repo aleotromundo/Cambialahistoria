@@ -8,7 +8,7 @@ import type { TradeGood } from '../content/trade-types.ts';
 import type { Vec2 } from '../math.ts';
 import { distance, facingOf } from '../math.ts';
 import { createRng, pickWeighted } from '../rng.ts';
-import { countOf, fits, moveStack, placeIn } from '../stacks.ts';
+import { countOf, moveStack, placeIn } from '../stacks.ts';
 import { allHold } from './conditions.ts';
 import { hasNews, nextTalk, openDialogue } from './dialogue.ts';
 import type { FlaskDef } from '../content/flasks.ts';
@@ -132,11 +132,7 @@ function changed(world: World): void {
 }
 
 function receive(world: World, item: ItemInstance): boolean {
-  if (!fits(world.content, world.player.inventory, item)) {
-    notice(world, 'inventory_full');
-    return false;
-  }
-  placeIn(world.content, world.player.inventory, item);
+  placeIn(world.content, world.player.inventory, item, true);
   return true;
 }
 
@@ -218,6 +214,26 @@ function sell(world: World, vendor: VendorStock, inventoryIndex: number): void {
   changed(world);
 }
 
+function sellMany(world: World, vendor: VendorStock, inventoryIndices: readonly number[]): void {
+  if (inventoryIndices.length === 0 || new Set<number>(inventoryIndices).size !== inventoryIndices.length) return;
+  const items: ItemInstance[] = [];
+  let total: number = 0;
+  for (const index of inventoryIndices) {
+    if (!Number.isSafeInteger(index) || index < 0) return;
+    const item: ItemInstance | null = world.player.inventory[index] ?? null;
+    if (item === null || !buysBack(world, item)) return;
+    items.push(item);
+    total += sellPrice(world.content, item);
+    if (!Number.isSafeInteger(total)) return;
+  }
+  const gold: number = world.player.gold + total;
+  if (!Number.isSafeInteger(gold)) return;
+  for (const index of inventoryIndices) world.player.inventory[index] = null;
+  world.player.gold = gold;
+  vendor.buyback = [...items, ...vendor.buyback].slice(0, world.content.trade.buybackSize);
+  changed(world);
+}
+
 function buyBack(world: World, vendor: VendorStock, index: number): void {
   const item: ItemInstance | undefined = vendor.buyback[index];
   if (item === undefined) return;
@@ -240,7 +256,7 @@ function stash(world: World, inventoryIndex: number): void {
 
 function unstash(world: World, index: number): void {
   if ((world.stash[index] ?? null) === null) return;
-  if (!moveStack(world.content, world.stash, index, world.player.inventory)) {
+  if (!moveStack(world.content, world.stash, index, world.player.inventory, true)) {
     notice(world, 'inventory_full');
     return;
   }
@@ -313,6 +329,9 @@ export function handleTrade(world: World, action: TradeAction): void {
       return;
     case 'sell':
       if (vendor !== null) sell(world, vendor, action.inventoryIndex);
+      return;
+    case 'sell_many':
+      if (vendor !== null) sellMany(world, vendor, action.inventoryIndices);
       return;
     case 'buy_back':
       if (vendor !== null) buyBack(world, vendor, action.index);

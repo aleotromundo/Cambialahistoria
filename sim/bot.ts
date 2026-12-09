@@ -1,6 +1,6 @@
 import { isEmpty } from './world/press-buffer.ts';
 import type { BotPlan } from './bot-plan.ts';
-import { flaskCommands, junkIndex, letGoCommands, nextPlace, planAttack, releaseCommands, rollCommand, shopCommands, upgradeIndex } from './bot-plan.ts';
+import { flaskCommands, letGoCommands, nextPlace, planAttack, releaseCommands, rollCommand, shopCommands, upgradeIndex } from './bot-plan.ts';
 import type { ObjectiveDef, PathObjective, QuestDef, SkillDef, SkillTreeNodeDef, ZoneDef, ZoneExit } from './content/types.ts';
 import { revealCarried } from './identify.ts';
 import { canAllocate } from './progression.ts';
@@ -23,7 +23,7 @@ import { anyUpgradeReady } from './world/flask-tiers.ts';
 import { hotGround, worthTheBurn } from './bot-ground.ts';
 import { playerMayStrike } from './world/factions.ts';
 import { hostileFrom } from './world/heroes.ts';
-import type { ActionState, Actor, Command, EchoState, ItemInstance, HazardState, MomentState, MonsterState, NpcState, PlayerState, World, WorldEvent } from './world/types.ts';
+import type { ActionState, Actor, Command, EchoState, HazardState, MomentState, MonsterState, NpcState, PlayerState, World, WorldEvent } from './world/types.ts';
 
 export const BOT = {
   step: 1 / 30,
@@ -109,13 +109,7 @@ function planned(bot: Bot, commands: readonly Command[]): Command[] {
   if (place !== null) extra.push({ type: 'allocate', node: place });
   if (plan.loot && bot.bagChanged && world.player.action === null) {
     const upgrade: number | null = upgradeIndex(world, plan);
-    const junk: number | null = upgrade === null ? junkIndex(world, plan) : null;
     if (upgrade !== null) extra.push({ type: 'equip', inventoryIndex: upgrade });
-    else if (junk !== null) {
-      const item: ItemInstance | null = world.player.inventory[junk] ?? null;
-      if (item !== null) bot.discarded.add(item.uid);
-      extra.push({ type: 'drop', inventoryIndex: junk });
-    }
     else bot.bagChanged = false;
   }
   return [...commands, ...extra];
