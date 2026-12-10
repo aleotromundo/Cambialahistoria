@@ -7,7 +7,7 @@ import { wakeStage } from '../../sim/world/wake.ts';
 import type { GroundItem, ShoreState, World } from '../../sim/world/types.ts';
 import type { VoidShore } from '../../sim/content/story-types.ts';
 import type { QualityName } from '../mobile/quality.ts';
-import type { Eddy, MistDrive, MistField } from './mist-field.ts';
+import type { Eddy, MistCompanion, MistDrive, MistField } from './mist-field.ts';
 import { createMistDrive, createMistField, MIST, stepDrive, stepField, wakeRim } from './mist-field.ts';
 import type { WakeRim } from './mist-field.ts';
 import type { WakeStage } from '../../sim/world/wake.ts';
@@ -114,6 +114,7 @@ export const VOID_VIEW = {
   bank: { length: 220, height: 10, back: 2.5, color: 0xeef0f2, lit: 0xffffff, opacity: 0.8 },
   thinMist: 0.6,
   shadeScale: 0.5,
+  maljutGold: { mist: 0xffe9a8, storm: 0xe3c66d, deep: 0xb88432, flash: 0xfff1bd, scatter: 0xffd06c, light: 0xffdf8a, pale: 0xfff0c8, mote: 0xffdf8a },
 } as const;
 
 interface MistLayer {
@@ -204,6 +205,7 @@ export function voidNoiseTexture(): DataTexture {
 
 export function buildVoidView(zone: ZoneDef, quality: QualityName, rockSurface: SurfaceDef | null, glimpse: VoidGlimpses | null): ZoneView {
   const tier: VoidTier = VOID_VIEW.tiers[quality];
+  const maljut: boolean = zone.id === 'portal_world';
   const defines: Record<string, number | string> = { VOID_OCTAVES: tier.octaves, VOID_EDDIES: MIST.eddies, VOID_NOISE_SIZE: VOID_NOISE.size.toFixed(1) };
   const noiseTexture: DataTexture = voidNoiseTexture();
   const noise: IUniform<DataTexture> = { value: noiseTexture };
@@ -214,7 +216,7 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, rockSurface: 
   const flash: IUniform<number> = { value: 0 };
   const flashPos: IUniform<Vector2> = { value: new Vector2() };
   const flashReach: IUniform<number> = { value: VOID_VIEW.flashReach };
-  const flashColor: IUniform<Color> = color(VOID_VIEW.flashColor);
+  const flashColor: IUniform<Color> = color(maljut ? VOID_VIEW.maljutGold.flash : VOID_VIEW.flashColor);
   const dir: IUniform<Vector2> = { value: new Vector2(0, 1) };
   const eyeFade: IUniform<Vector3> = { value: new Vector3(VOID_VIEW.eyeFade.near, VOID_VIEW.eyeFade.far, VOID_VIEW.eyeFade.above) };
   const eddies: IUniform<Vector4[]> = { value: eddyUniforms() };
@@ -249,14 +251,14 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, rockSurface: 
 
   const bankSolid: IUniform<number> = { value: 0 };
   const land: IUniform<Vector3> = { value: new Vector3(VOID_VIEW.land.from, VOID_VIEW.land.to, VOID_VIEW.land.bank) };
-  const landFlash: DirectionalLight = new DirectionalLight(VOID_VIEW.flashColor, 0);
+  const landFlash: DirectionalLight = new DirectionalLight(maljut ? VOID_VIEW.maljutGold.flash : VOID_VIEW.flashColor, 0);
   group.add(landFlash, landFlash.target);
   const bank: MistWallView = buildMistWall({ from: { x: -VOID_VIEW.bank.length / 2, z: 0 }, to: { x: VOID_VIEW.bank.length / 2, z: 0 }, height: VOID_VIEW.bank.height }, { color: VOID_VIEW.bank.color, lit: VOID_VIEW.bank.lit, opacity: VOID_VIEW.bank.opacity });
   bank.group.visible = false;
   group.add(bank.group);
   const scatter: IUniform<Vector4> = { value: new Vector4(VOID_VIEW.scatter.reach, VOID_VIEW.scatter.width, VOID_VIEW.scatter.amount, VOID_VIEW.scatter.fog) };
   const groundUniforms: Uniforms = UniformsUtils.merge([UniformsLib.fog]);
-  Object.assign(groundUniforms, { uColor: color(VOID_VIEW.groundColor), uShade: color(VOID_VIEW.groundShade), uFlashColor: flashColor, uShift: shift, uHero: hero, uFlashPos: flashPos, uFlash: flash, uFlashReach: flashReach, uRipple: { value: VOID_VIEW.ripple }, uShadow: { value: VOID_VIEW.heroShadow }, uDither: dither, uHaze: { value: new Vector2(VOID_VIEW.haze.near, VOID_VIEW.haze.far) }, uMist: color(VOID_VIEW.mistColor), uShore: shoreLine, uShoreLook: shoreLook, uLand: land, uRock: color(VOID_VIEW.rockColor), uRockShade: color(VOID_VIEW.rockShade), uLight: light.uniform, uLightColor: color(VOID_LIGHT.color), uWarmCore: color(VOID_VIEW.lightColor), uWarmGround: { value: new Vector3(VOID_VIEW.warmGround.base, VOID_VIEW.warmGround.glint, VOID_VIEW.warmGround.ripple) }, uScatter: scatter, uScatterHalo: { value: VOID_VIEW.scatter.halo }, uScatterColor: color(VOID_VIEW.scatter.color), uLift: { value: new Vector4(VOID_VIEW.heroPool.radius, VOID_VIEW.heroPool.strength, VOID_VIEW.firePool.sharpness, VOID_VIEW.firePool.radius) }, uLiftColor: color(VOID_VIEW.heroPool.color), uNoise: noise, uBody: body, uBed: bed, uPale: color(VOID_VIEW.clearing.color), uClear: { value: new Vector4(VOID_VIEW.clearing.radius, VOID_VIEW.clearing.amount, VOID_VIEW.clearing.grain, VOID_VIEW.clearing.sheen) } });
+  Object.assign(groundUniforms, { uColor: color(VOID_VIEW.groundColor), uShade: color(VOID_VIEW.groundShade), uFlashColor: flashColor, uShift: shift, uHero: hero, uFlashPos: flashPos, uFlash: flash, uFlashReach: flashReach, uRipple: { value: VOID_VIEW.ripple }, uShadow: { value: VOID_VIEW.heroShadow }, uDither: dither, uHaze: { value: new Vector2(VOID_VIEW.haze.near, VOID_VIEW.haze.far) }, uMist: color(maljut ? VOID_VIEW.maljutGold.mist : VOID_VIEW.mistColor), uShore: shoreLine, uShoreLook: shoreLook, uLand: land, uRock: color(VOID_VIEW.rockColor), uRockShade: color(VOID_VIEW.rockShade), uLight: light.uniform, uLightColor: color(maljut ? VOID_VIEW.maljutGold.light : VOID_LIGHT.color), uWarmCore: color(maljut ? VOID_VIEW.maljutGold.light : VOID_VIEW.lightColor), uWarmGround: { value: new Vector3(VOID_VIEW.warmGround.base, VOID_VIEW.warmGround.glint, VOID_VIEW.warmGround.ripple) }, uScatter: scatter, uScatterHalo: { value: VOID_VIEW.scatter.halo }, uScatterColor: color(maljut ? VOID_VIEW.maljutGold.scatter : VOID_VIEW.scatter.color), uLift: { value: new Vector4(VOID_VIEW.heroPool.radius, VOID_VIEW.heroPool.strength, VOID_VIEW.firePool.sharpness, VOID_VIEW.firePool.radius) }, uLiftColor: color(VOID_VIEW.heroPool.color), uNoise: noise, uBody: body, uBed: bed, uPale: color(maljut ? VOID_VIEW.maljutGold.pale : VOID_VIEW.clearing.color), uClear: { value: new Vector4(VOID_VIEW.clearing.radius, VOID_VIEW.clearing.amount, VOID_VIEW.clearing.grain, VOID_VIEW.clearing.sheen) } });
   const groundMaterial: ShaderMaterial = new ShaderMaterial({ uniforms: groundUniforms, defines, vertexShader: GROUND_VERTEX, fragmentShader: GROUND_FRAGMENT, fog: true });
   const groundGeometry: PlaneGeometry = new PlaneGeometry(VOID_VIEW.groundSize, VOID_VIEW.groundSize);
   const ground: Mesh = new Mesh(groundGeometry, groundMaterial);
@@ -272,7 +274,7 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, rockSurface: 
     const height: IUniform<number> = { value: layer.height };
     const seed: IUniform<number> = { value: which * VOID_VIEW.seedStep };
     const shadeMaterial: ShaderMaterial = new ShaderMaterial({
-      uniforms: { uMist: color(VOID_VIEW.mistColor), uStorm: color(VOID_VIEW.stormColor), uDeep: color(VOID_VIEW.deepColor), uHero: hero, uNear: { value: new Vector2(VOID_VIEW.nearClear, VOID_VIEW.farStorm) }, uFlashColor: flashColor, uShift: shift, uEyeFade: eyeFade, uRim: rim, uBodyClear: { value: new Vector4(VOID_VIEW.bodyClear.inner, VOID_VIEW.bodyClear.outer, VOID_VIEW.bodyClear.low, VOID_VIEW.bodyClear.high) }, uThick: thick, uThickness: { value: new Vector4(VOID_VIEW.thick.floor, VOID_VIEW.thick.boost, VOID_VIEW.thick.near, VOID_VIEW.thick.far) }, uBody: body, uGraze: { value: new Vector2(VOID_VIEW.graze.flat, VOID_VIEW.graze.full) }, uFlashPos: flashPos, uFlash: flash, uFlashReach: flashReach, uTime: time, uHeight: height, uOpacity: { value: layer.opacity }, uSeed: seed, uScale: { value: layer.scale }, uDrift: { value: layer.drift }, uDir: dir, uSpan: { value: MIST.span }, uNeed: { value: layer.need }, uTear: { value: layer.tear }, uWarp: { value: layer.warp }, uFeather: { value: VOID_VIEW.edgeFeather }, uFray: { value: VOID_VIEW.fray }, uFigure: figure, uRest: { value: new Vector4(VOID_VIEW.rest.tear, VOID_VIEW.rest.feather, VOID_VIEW.rest.breathe, VOID_VIEW.rest.curl) }, uMotion: motion, uRestWall: { value: VOID_VIEW.restWall }, uFieldReach: { value: (MIST.span / 2) * MIST.edgeEnd }, uStreak: { value: layer.streak }, uWall: { value: VOID_VIEW.wallLight }, uEddyRadius: { value: MIST.eddyRadius }, uEddies: eddies, uField: fieldUniform, uFieldSize: fieldSize, uLight: light.uniform, uLightColor: color(VOID_VIEW.lightColor), uShore: shoreLine, uShoreLook: shoreLook, uLand: land, uBankSolid: bankSolid, uPoolClear: { value: new Vector2(VOID_VIEW.poolClear.inner, VOID_VIEW.poolClear.outer) }, uThinMist: { value: VOID_VIEW.thinMist }, uHalo: { value: new Vector3(VOID_VIEW.lightHalo.spare, VOID_VIEW.lightHalo.glow, VOID_VIEW.lightHalo.amount) }, uScatter: scatter, uScatterHalo: { value: VOID_VIEW.scatter.halo }, uScatterColor: color(VOID_VIEW.scatter.color), uLandGone: landGone, uNoise: noise },
+      uniforms: { uMist: color(maljut ? VOID_VIEW.maljutGold.mist : VOID_VIEW.mistColor), uStorm: color(maljut ? VOID_VIEW.maljutGold.storm : VOID_VIEW.stormColor), uDeep: color(maljut ? VOID_VIEW.maljutGold.deep : VOID_VIEW.deepColor), uHero: hero, uNear: { value: new Vector2(VOID_VIEW.nearClear, VOID_VIEW.farStorm) }, uFlashColor: flashColor, uShift: shift, uEyeFade: eyeFade, uRim: rim, uBodyClear: { value: new Vector4(VOID_VIEW.bodyClear.inner, VOID_VIEW.bodyClear.outer, VOID_VIEW.bodyClear.low, VOID_VIEW.bodyClear.high) }, uThick: thick, uThickness: { value: new Vector4(VOID_VIEW.thick.floor, VOID_VIEW.thick.boost, VOID_VIEW.thick.near, VOID_VIEW.thick.far) }, uBody: body, uGraze: { value: new Vector2(VOID_VIEW.graze.flat, VOID_VIEW.graze.full) }, uFlashPos: flashPos, uFlash: flash, uFlashReach: flashReach, uTime: time, uHeight: height, uOpacity: { value: layer.opacity }, uSeed: seed, uScale: { value: layer.scale }, uDrift: { value: layer.drift }, uDir: dir, uSpan: { value: MIST.span }, uNeed: { value: layer.need }, uTear: { value: layer.tear }, uWarp: { value: layer.warp }, uFeather: { value: VOID_VIEW.edgeFeather }, uFray: { value: VOID_VIEW.fray }, uFigure: figure, uRest: { value: new Vector4(VOID_VIEW.rest.tear, VOID_VIEW.rest.feather, VOID_VIEW.rest.breathe, VOID_VIEW.rest.curl) }, uMotion: motion, uRestWall: { value: VOID_VIEW.restWall }, uFieldReach: { value: (MIST.span / 2) * MIST.edgeEnd }, uStreak: { value: layer.streak }, uWall: { value: VOID_VIEW.wallLight }, uEddyRadius: { value: MIST.eddyRadius }, uEddies: eddies, uField: fieldUniform, uFieldSize: fieldSize, uLight: light.uniform, uLightColor: color(maljut ? VOID_VIEW.maljutGold.light : VOID_VIEW.lightColor), uShore: shoreLine, uShoreLook: shoreLook, uLand: land, uBankSolid: bankSolid, uPoolClear: { value: new Vector2(VOID_VIEW.poolClear.inner, VOID_VIEW.poolClear.outer) }, uThinMist: { value: VOID_VIEW.thinMist }, uHalo: { value: new Vector3(VOID_VIEW.lightHalo.spare, VOID_VIEW.lightHalo.glow, VOID_VIEW.lightHalo.amount) }, uScatter: scatter, uScatterHalo: { value: VOID_VIEW.scatter.halo }, uScatterColor: color(maljut ? VOID_VIEW.maljutGold.scatter : VOID_VIEW.scatter.color), uLandGone: landGone, uNoise: noise },
       defines,
       vertexShader: MIST_VERTEX,
       fragmentShader: MIST_FRAGMENT,
@@ -339,7 +341,7 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, rockSurface: 
 
   const moteOpacity: IUniform<number> = { value: VOID_VIEW.moteOpacity };
   const moteMaterial: ShaderMaterial = new ShaderMaterial({
-    uniforms: { uHero: hero, uShift: shift, uBox: { value: new Vector3(VOID_VIEW.moteBox.x, VOID_VIEW.moteBox.y, VOID_VIEW.moteBox.z) }, uTime: time, uSize: { value: VOID_VIEW.moteSize }, uPixelRatio: { value: Math.min(window.devicePixelRatio, VOID_VIEW.maxPixelRatio) }, uColor: color(VOID_VIEW.moteColor), uOpacity: moteOpacity },
+    uniforms: { uHero: hero, uShift: shift, uBox: { value: new Vector3(VOID_VIEW.moteBox.x, VOID_VIEW.moteBox.y, VOID_VIEW.moteBox.z) }, uTime: time, uSize: { value: VOID_VIEW.moteSize }, uPixelRatio: { value: Math.min(window.devicePixelRatio, VOID_VIEW.maxPixelRatio) }, uColor: color(maljut ? VOID_VIEW.maljutGold.mote : VOID_VIEW.moteColor), uOpacity: moteOpacity },
     vertexShader: MOTE_VERTEX,
     fragmentShader: MOTE_FRAGMENT,
     transparent: true,
@@ -399,7 +401,7 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, rockSurface: 
     shown.group.visible = shown.count > 0 && glimpseAlpha > 0.01;
   };
 
-  const follow = (world: World, dt: number, look: Vec2 | null): void => {
+  const follow = (world: World, dt: number, look: Vec2 | null, companions: readonly MistCompanion[] = []): void => {
     motion.value += (drive.momentum - motion.value) * Math.min(1, dt * VOID_VIEW.motionRate);
     const pos: Vec2 = world.player.pos;
     const before: Vec2 = lastShift ?? world.shift;
@@ -425,7 +427,7 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, rockSurface: 
     const wave: WakeRim | null = stage === null ? null : wakeRim(stage.stir, stage.front);
     rim.value.set(wave === null ? 0 : wave.radius, wave === null ? 0 : wave.strength, wave === null ? 1 : wave.width);
     stepDrive(drive, { hero: anchored, speed: lying ? 0 : speed, maxSpeed: world.player.stats.moveSpeed, moveDir: lying ? null : moveDir, look: lying ? null : lookDir, finds: findsIn(world), wake: front, dt, random: Math.random });
-    stepField(field, drive, anchored, dt);
+    stepField(field, drive, anchored, dt, companions);
     fieldTexture.needsUpdate = true;
     dir.value.set(drive.dir.x, drive.dir.z);
     shiftedEddies(drive.eddies, eddies.value);
@@ -467,7 +469,7 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, rockSurface: 
       thick.value = stage === null ? 0 : wakeThick(stage.front);
       const inner: number = Math.max(VOID_VIEW.figureClear.inner, focus.figure.reach + VOID_VIEW.figureClear.margin) * open;
       figure.value.set(focus.figure.height, inner, inner + (VOID_VIEW.figureClear.outer - VOID_VIEW.figureClear.inner) * open);
-      follow(world, dt, focus.look);
+      follow(world, dt, focus.look, focus.companions ?? []);
       const span: BodySpan | null = focus.figure.span;
       const pos: Vec2 = world.player.pos;
       body.value.set(span === null ? pos.x : span.head.x, span === null ? pos.z : span.head.z, span === null ? pos.x : span.feet.x, span === null ? pos.z : span.feet.z);

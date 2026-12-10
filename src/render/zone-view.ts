@@ -53,6 +53,7 @@ import { createLiddedProps } from './lidded-props.ts';
 import { flamePoint, lightLevel, lightPoint } from './prop-lights.ts';
 import type { SatanActor, SatanPlacement } from './satan-actor.ts';
 import { createSatanActor } from './satan-actor.ts';
+import type { MistCompanion } from './mist-field.ts';
 
 export const ZONE_VIEW = {
   abyssDepth: -1.06,
@@ -100,6 +101,7 @@ export interface ViewFocus {
   readonly look: Vec2 | null;
   readonly figure: FigureSize;
   readonly flash: number;
+  readonly companions?: readonly MistCompanion[];
 }
 
 export interface ZoneView {

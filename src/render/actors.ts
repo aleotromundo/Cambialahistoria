@@ -57,6 +57,9 @@ import type { StrikeHolds } from './strike-holds.ts';
 import { strikeHolds } from './strike-holds.ts';
 import { raiseBodies } from './body-raise.ts';
 import { isRivalDemon, withRivalDemon } from './rival-demon.ts';
+import type { MaljutHeraldo } from './maljut-heraldo.ts';
+import { createMaljutHeraldo, MALJUT_HERALDO } from './maljut-heraldo.ts';
+import type { MistCompanion } from './mist-field.ts';
 
 export const ACTORS = {
   monsterFlash: 1,
@@ -119,6 +122,7 @@ export interface Actors {
   boundsOf(actorId: number, out: Box3): boolean;
   hero(): Object3D;
   standIns(zone: ZoneDef): Object3D[];
+  maljutCompanions(): readonly MistCompanion[];
   raise(world: World): Promise<void>;
 }
 
@@ -234,6 +238,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
   let dressedWith: number = librarySize();
   const monsters: Map<number, MonsterEntry> = new Map<number, MonsterEntry>();
   const npcs: Map<number, NpcEntry> = new Map<number, NpcEntry>();
+  let heraldo: MaljutHeraldo | null = null;
   let npcZone: World['zone'] | null = null;
 
   const npcEntry = (npc: NpcState, arriving: boolean): NpcEntry | null => {
@@ -373,6 +378,16 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
       });
   };
 
+  const syncMaljutHeraldo = (current: World, dt: number): void => {
+    if (current.zone.id !== MALJUT_HERALDO.zone) {
+      heraldo?.dispose();
+      heraldo = null;
+      return;
+    }
+    heraldo ??= createMaljutHeraldo(scene, library, feather);
+    heraldo?.update(dt, current.player.pos);
+  };
+
   const viewOf = (actorId: number): ActorView | null => {
     if (actorId === world.player.id) return playerView;
     return rivals.view(actorId) ?? monsters.get(actorId)?.view ?? npcs.get(actorId)?.view ?? null;
@@ -410,6 +425,10 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
       for (const view of unwanted) view.dispose();
       return made.map((view: ActorView): Object3D => view.rig.root);
     },
+    maljutCompanions(): readonly MistCompanion[] {
+      if (heraldo === null) return [];
+      return [heraldo.companion()];
+    },
     raise(current: World): Promise<void> {
       const round: number = raiseRound;
       return raiseBodies(current, { body: (monster: MonsterState): Object3D | null => entryFor(current, monster)?.view.rig.root ?? null, pacer, live: (): boolean => round === raiseRound });
@@ -427,6 +446,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
       return viewOf(actorId)?.height ?? ACTORS.defaultHeight;
     },
     sync(dt: number, current: World, hoveredId: number | null): void {
+      syncMaljutHeraldo(current, dt);
       if (sparesDue !== null) {
         buildSpares(sparesDue, spareRound);
         sparesDue = null;

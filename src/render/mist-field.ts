@@ -103,6 +103,12 @@ export interface MistInput {
   readonly random: () => number;
 }
 
+export interface MistCompanion {
+  readonly at: Vec2;
+  readonly dir: Vec2;
+  readonly momentum?: number;
+}
+
 export function createMistField(cells: number): MistField {
   const count: number = cells * cells;
   return { cells, cell: MIST.span / cells, value: new Float32Array(count), speed: new Float32Array(count), held: new Float32Array(count), age: new Float32Array(count), bytes: new Uint8Array(count) };
@@ -298,8 +304,13 @@ function relax(field: MistField, index: number, goal: number, dt: number): void 
   field.bytes[index] = Math.round(next * 255);
 }
 
-export function stepField(field: MistField, drive: MistDrive, hero: Vec2, dt: number): void {
+export function stepField(field: MistField, drive: MistDrive, hero: Vec2, dt: number, companions: readonly MistCompanion[] = []): void {
   const basis: ClearingBasis = clearingBasis(drive);
+  const companionBases: readonly { readonly at: Vec2; readonly basis: ClearingBasis }[] = companions.map((companion: MistCompanion): { readonly at: Vec2; readonly basis: ClearingBasis } => {
+    const unitDir: Vec2 = unit(companion.dir.x, companion.dir.z) ?? { x: 0, z: 1 };
+    const momentum: number = Math.min(1, Math.max(0, companion.momentum ?? 1));
+    return { at: companion.at, basis: clearingBasis({ dir: unitDir, momentum, gust: null, wake: null }) };
+  });
   const half: number = MIST.span / 2;
   const steps: number = Math.max(1, Math.ceil(dt / MIST.springStep));
   const step: number = dt / steps;
@@ -316,7 +327,9 @@ export function stepField(field: MistField, drive: MistDrive, hero: Vec2, dt: nu
         field.bytes[index] = 0;
         continue;
       }
-      const stamp: number = clearingFrom(basis, dx, dz) * (1 - smooth(MIST.edgeStart, MIST.edgeEnd, edge));
+      let stamp: number = clearingFrom(basis, dx, dz);
+      for (const companion of companionBases) stamp = Math.max(stamp, clearingFrom(companion.basis, dx - companion.at.x, dz - companion.at.z));
+      stamp *= 1 - smooth(MIST.edgeStart, MIST.edgeEnd, edge);
       const held: number = field.held[index] ?? 0;
       const age: number = field.age[index] ?? 0;
       if (stamp >= held) {

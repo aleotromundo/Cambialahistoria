@@ -114,15 +114,15 @@
     ]
   },
   "ambience": {
-    "background": "#f8fbff",
-    "fogColor": "#6d4387",
-    "abyss": "#eaf2fa",
+    "background": "#fff6d8",
+    "fogColor": "#e6c86d",
+    "abyss": "#fff0c8",
     "fogNear": 28,
     "fogFar": 96,
-    "skyColor": "#ffffff",
-    "groundColor": "#e5eef7",
+    "skyColor": "#fffbe8",
+    "groundColor": "#efe2b8",
     "skyIntensity": 4.2,
-    "keyColor": "#ffffff",
+    "keyColor": "#fff4d0",
     "keyIntensity": 1.5
   }
 }

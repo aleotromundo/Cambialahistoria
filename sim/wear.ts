@@ -107,6 +107,7 @@ export function heldGear(content: Content, equipped: WornBases | null): string[]
 export function zoneCharacterNeeds(content: Content, zone: ZoneDef, equipped: WornBases | null, hero: string | null = null): CharacterNeeds {
   const rig: string = heroRig(content, hero);
   const rigs: Set<string> = new Set<string>([rig]);
+  if (zone.id === 'portal_world') rigs.add('warden');
   const look: Look = lookOf(content, rig, heroBase(content, rig), equipped);
   const heroFrame: string = frameOf(content, rig);
   const wearables: Set<string> = new Set<string>(look.wearables.map((id: string): string => wearKey(heroFrame, id)));
