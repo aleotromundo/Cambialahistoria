@@ -86,7 +86,11 @@ body.still .pause-card {
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
-  background: radial-gradient(ellipse at 50% 40%, rgb(22, 34, 52), rgb(13, 19, 29) 34%, rgb(4, 6, 10) 70%);
+  background:
+    linear-gradient(90deg, rgba(2, 5, 9, 0.18) 0%, rgba(2, 5, 9, 0.42) 52%, rgba(2, 5, 9, 0.2) 100%),
+    linear-gradient(180deg, rgba(2, 5, 9, 0.08), rgba(2, 5, 9, 0.46)),
+    url('/title-ambient-ai.webp') center / cover no-repeat,
+    radial-gradient(ellipse at 50% 40%, rgb(22, 34, 52), rgb(13, 19, 29) 34%, rgb(4, 6, 10) 70%);
   transition:
     opacity var(--spring-smooth-ms) var(--spring-smooth),
     visibility 0s linear 0s;
@@ -104,8 +108,19 @@ body.still .pause-card {
 .title-card {
   position: relative;
   width: min(440px, 86vw);
+  margin-left: 7vw;
   text-align: center;
   animation: title-rise var(--spring-smooth-ms) var(--spring-smooth) both;
+}
+
+@media (max-width: 700px), (max-height: 520px) {
+  #title {
+    background-position: center, center, 68% center, center;
+  }
+
+  .title-card {
+    margin-left: 0;
+  }
 }
 
 #title.gone .title-card {
