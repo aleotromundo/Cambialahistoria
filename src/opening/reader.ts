@@ -72,7 +72,7 @@ export function createReader(root: HTMLElement, touch: boolean, overlays: Overla
     sheet.className = 'reader-sheet';
     sheet.dataset['readerBook'] = book.id;
     veil.append(sheet);
-    line(sheet, 'reader-title', book.title);
+    if (book.id !== 'malhut_welcome') line(sheet, 'reader-title', book.title);
     const addresses: HTMLParagraphElement[] = [];
     for (const entry of pages) {
       for (const text of entry.page.lines) line(sheet, 'reader-line', text);

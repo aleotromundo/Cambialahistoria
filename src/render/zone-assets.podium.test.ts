@@ -26,7 +26,7 @@ void test('the hideout replaces the experimental Satan setup with the illuminate
   assert.equal(loco.z, 40);
   const locoDefinition = content.props.get('loco_podium');
   if (locoDefinition === undefined) throw new Error('El Loco prop is missing');
-  assert.equal(locoDefinition.model, 'models/local/loco.glb');
+  assert.equal(locoDefinition.model, 'models/creatures/loco.glb');
   assert.equal(hideout.props.find((prop): boolean => prop.prop === 'satan_rig_test'), undefined);
   assert.ok(hideout.props.some((prop): boolean => prop.prop === 'hideout_tall_grass' && prop.x === 29.3 && prop.z === 40));
   assert.ok(hideout.props.some((prop): boolean => prop.prop === 'hideout_amanita_small' && prop.x === 29.3 && prop.z === 40));
@@ -57,8 +57,8 @@ void test('Maljut opens a white cloud world with a return exit', (): void => {
   assert.equal(portalWorld.void.glimpses.length, 5);
   assert.ok(portalWorld.void.glimpses.some((glimpse): boolean => glimpse.pieces.some((piece): boolean => piece.prop === 'portal_gate')));
   assert.ok(portalWorld.void.glimpses.some((glimpse): boolean => glimpse.pieces.some((piece): boolean => piece.prop === 'castle_doorway')));
-  assert.equal(portalWorld.ambience.background, '#f8fbff');
-  assert.equal(portalWorld.ambience.skyColor, '#ffffff');
+  assert.equal(portalWorld.ambience.background, '#fff6d8');
+  assert.equal(portalWorld.ambience.skyColor, '#fffbe8');
 
   const returnExit = portalWorld.exits.find((candidate): boolean => candidate.id === 'hideout');
   if (returnExit === undefined) throw new Error('Maljut return exit is missing');
