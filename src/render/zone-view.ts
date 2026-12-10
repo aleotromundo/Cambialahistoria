@@ -233,7 +233,9 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   const latePlacements: Map<string, Batch> = new Map<string, Batch>();
   const group: Group = new Group();
   const satanPlacements: SatanPlacement[] = [];
+  const satanRigTestPlacements: SatanPlacement[] = [];
   let satan: SatanActor | null = null;
+  let satanRigTest: SatanActor | null = null;
   const sources: Source[] = [];
   const instances: InstancedMesh[] = [];
   const conditionals: Conditional[] = [];
@@ -299,8 +301,10 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   zone.props.forEach((prop: ZoneProp, index: number): void => {
     const def: PropDef | undefined = content.props.get(prop.prop);
     if (def === undefined) return;
-    if (prop.prop === 'satan_podium' && prop.when.length === 0 && def.cache === null) {
-      satanPlacements.push({ x: prop.x, y: prop.y + liftAt(zone, prop.x, prop.z), z: prop.z, yaw: prop.rotationDegrees * DEGREES, scale: def.scale });
+    if ((prop.prop === 'satan_podium' || prop.prop === 'satan_rig_test') && prop.when.length === 0 && def.cache === null) {
+      const placement: SatanPlacement = { model: def.model, x: prop.x, y: prop.y + liftAt(zone, prop.x, prop.z), z: prop.z, yaw: prop.rotationDegrees * DEGREES, scale: def.scale };
+      if (prop.prop === 'satan_rig_test') satanRigTestPlacements.push(placement);
+      else satanPlacements.push(placement);
       if (def.light !== null) sources.push(lightSource(def.light, prop.x, prop.y + liftAt(zone, prop.x, prop.z), prop.z, prop.rotationDegrees * DEGREES, null));
       return;
     }
@@ -367,6 +371,11 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   if (satanPlacement !== undefined) {
     satan = await createSatanActor(loader, satanPlacement);
     group.add(satan.object);
+  }
+  const satanRigTestPlacement: SatanPlacement | undefined = satanRigTestPlacements[0];
+  if (satanRigTestPlacement !== undefined) {
+    satanRigTest = await createSatanActor(loader, satanRigTestPlacement);
+    group.add(satanRigTest.object);
   }
   let live: boolean = true;
   const dressLate = async (): Promise<void> => {
@@ -468,6 +477,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       roofs.dispose();
       life.dispose();
       satan?.dispose();
+      satanRigTest?.dispose();
       group.removeFromParent();
       ground.dispose();
       falls.dispose();
@@ -491,6 +501,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       roofs.update(world.player.pos.x, world.player.pos.z, dt);
       lids.update(world.service, time, dt);
       satan?.update(dt);
+      satanRigTest?.update(dt);
       for (const conditional of conditionals) {
         const wanted: boolean = conditional.wanted(world);
         if (conditional.on === null) conditional.shown = wanted ? 1 : 0;
