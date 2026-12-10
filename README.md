@@ -1,8 +1,8 @@
 # La Tormenta Perdida
 
-## Play it now: [theloststorm.com](https://theloststorm.com)
+## Play it now: [cambialahistoria.vercel.app](https://cambialahistoria.vercel.app)
 
-Free, in your browser, on a computer or a phone. Nothing to install and no account needed: open [theloststorm.com](https://theloststorm.com) and press play.
+Free, in your browser, on a computer or a phone. Nothing to install and no account needed: open [cambialahistoria.vercel.app](https://cambialahistoria.vercel.app) and press play.
 
 [![Listed on Open Web Arcade](https://openwebarcade.com/badge.svg)](https://openwebarcade.com/games/the-lost-storm)
 
@@ -18,7 +18,7 @@ It is built with Three.js, TypeScript and Vite, with no game engine on top, and 
 
 ## Run it on your own machine
 
-You only need this to change the game or to look at how it works. To play, use [theloststorm.com](https://theloststorm.com).
+You only need this to change the game or to look at how it works. To play, use [cambialahistoria.vercel.app](https://cambialahistoria.vercel.app).
 
 ```bash
 npm install
@@ -101,9 +101,9 @@ npm run test:affected
 npm run build:portal
 ```
 
-This makes the offline build for game portals that host an uploaded HTML5 zip: the folder `dist-portal/` and the zip `the-lost-storm-portal.zip` at the repository root. The game page is `index.html` at the root of the zip, beside `assets/` (the bundle and fonts), `models/` and `textures/`, and every URL in it is relative, so it runs from any sub-path, inside a portal's iframe on its own domain. The landing page, the guide, `og.jpg`, the sitemap and `robots.txt`, and every `.html` file at the root of `public/` (`privacy.html`, `terms.html`, a search engine's verification file) are left out; the Guide, Privacy and Terms links on the title screen open those pages on theloststorm.com in a new tab.
+This makes the offline build for game portals that host an uploaded HTML5 zip: the folder `dist-portal/` and the zip `the-lost-storm-portal.zip` at the repository root. The game page is `index.html` at the root of the zip, beside `assets/` (the bundle and fonts), `models/` and `textures/`, and every URL in it is relative, so it runs from any sub-path, inside a portal's iframe on its own domain. The landing page, the guide, `og.jpg`, the sitemap and `robots.txt`, and every `.html` file at the root of `public/` (`privacy.html`, `terms.html`, a search engine's verification file) are left out; the Guide, Privacy and Terms links on the title screen open those pages on cambialahistoria.vercel.app in a new tab.
 
-It is always the offline build: it ignores `.env` files and stops if `VITE_SERVER_URL` or `VITE_ASSET_BASE` is set in the shell. It makes no network request, saves to the browser's `localStorage` (a portal's iframe keeps that save apart from the one on theloststorm.com), and plays without sound. The shared Hideout, chat, trading, the auction house, the ladder, sign-in and feedback are not in it. Local-only assets in `public/models/local/` and `public/audio/local/` never go in. The script prints the file count and total size, and fails if the build is over itch.io's limits: 1,000 files, 500 MB in all, 200 MB for one file.
+It is always the offline build: it ignores `.env` files and stops if `VITE_SERVER_URL` or `VITE_ASSET_BASE` is set in the shell. It makes no network request, saves to the browser's `localStorage` (a portal's iframe keeps that save apart from the one on cambialahistoria.vercel.app), and plays without sound. The shared Hideout, chat, trading, the auction house, the ladder, sign-in and feedback are not in it. Local-only assets in `public/models/local/` and `public/audio/local/` never go in. The script prints the file count and total size, and fails if the build is over itch.io's limits: 1,000 files, 500 MB in all, 200 MB for one file.
 
 ### GamePix build
 

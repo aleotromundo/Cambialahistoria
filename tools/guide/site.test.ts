@@ -108,7 +108,7 @@ void test('every page has its shell on disk, and the shell is filled with the pa
     const filled: string = fillShell(shell);
     assert.ok(!filled.includes('data-page='), page.key);
     assert.ok(filled.includes('<main class="page">'), page.key);
-    assert.ok(filled.includes(`href="https://theloststorm.com${page.href}"`), page.key);
+    assert.ok(filled.includes(`href="https://cambialahistoria.vercel.app${page.href}"`), page.key);
   }
 });
 

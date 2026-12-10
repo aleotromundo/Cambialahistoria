@@ -26,7 +26,7 @@ body:
     attributes:
       label: Where you played
       options:
-        - theloststorm.com
+        - cambialahistoria.vercel.app
         - A local clone
     validations:
       required: true

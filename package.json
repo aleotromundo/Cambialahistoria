@@ -4,13 +4,13 @@
   "license": "MIT",
   "type": "module",
   "description": "La Tormenta Perdida: a free isometric action RPG that runs in the browser, on Three.js and TypeScript.",
-  "homepage": "https://theloststorm.com",
+  "homepage": "https://cambialahistoria.vercel.app",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/marginsystems/the-lost-storm.git"
+    "url": "git+https://github.com/aleotromundo/Cambialahistoria.git"
   },
   "bugs": {
-    "url": "https://github.com/marginsystems/the-lost-storm/issues"
+    "url": "https://github.com/aleotromundo/Cambialahistoria/issues"
   },
   "scripts": {
     "dev": "vite",
