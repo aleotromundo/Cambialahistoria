@@ -20,10 +20,18 @@ void test('the hideout replaces the experimental Satan setup with the illuminate
   assert.equal(definition.model, 'models/world/doorway.glb');
   assert.equal(definition.scale, 1.1);
   assert.equal(definition.light?.form, 'glow');
-  const satan = hideout.props.find((prop): boolean => prop.prop === 'satan_rig_test');
-  if (satan === undefined) throw new Error('the experimental Satan is missing');
-  assert.equal(satan.x, 29.3);
-  assert.equal(satan.z, 40);
+  const loco = hideout.props.find((prop): boolean => prop.prop === 'loco_podium');
+  if (loco === undefined) throw new Error('El Loco podium figure is missing');
+  assert.equal(loco.x, 29.3);
+  assert.equal(loco.z, 40);
+  const locoDefinition = content.props.get('loco_podium');
+  if (locoDefinition === undefined) throw new Error('El Loco prop is missing');
+  assert.equal(locoDefinition.model, 'models/creatures/loco.glb');
+  assert.equal(hideout.props.find((prop): boolean => prop.prop === 'satan_rig_test'), undefined);
+  const satan = hideout.props.find((prop): boolean => prop.prop === 'satan_podium');
+  if (satan === undefined) throw new Error('the Satan podium figure is missing');
+  assert.equal(satan.x, 24);
+  assert.equal(satan.z, 20);
   assert.ok(hideout.props.some((prop): boolean => prop.prop === 'campfire_wide' && prop.x === 29.3 && prop.z === 40));
 
   const exit = hideout.exits.find((candidate): boolean => candidate.id === 'portal');
