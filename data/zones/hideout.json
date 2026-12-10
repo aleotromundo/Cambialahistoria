@@ -84,15 +84,15 @@
     {"prop": "stall_camp", "x": 29.5, "z": 11.5, "y": 0, "rotationDegrees": 200},
     {"prop": "stash_chest", "x": 20.5, "z": 26.5, "y": 0, "rotationDegrees": 160},
     {"prop": "shelter", "x": 31.0, "z": 28.5, "y": 0, "rotationDegrees": 270},
-    {"prop": "campfire_wide", "x": 29.3, "z": 40, "y": 0, "rotationDegrees": 0},
-    {"prop": "satan_rig_test", "x": 29.3, "z": 40, "y": 3.571, "rotationDegrees": 0},
+    {"prop": "portal_gate", "x": 29.3, "z": 40, "y": 0, "rotationDegrees": 0},
     {"prop": "satan_podium", "x": 24, "z": 20, "y": 3.571, "rotationDegrees": 0}
   ],
   "packs": [],
   "surge": null,
   "exits": [
     {"id": "west", "x": 1.6, "z": 20, "radius": 2.2, "to": "hall_of_time", "toExit": "east", "arrival": {"x": 11, "z": 20}, "requires": []},
-    {"id": "proving", "x": 46.4, "z": 20, "radius": 2.2, "to": "proving_ground", "toExit": "hideout", "arrival": {"x": 41.5, "z": 17.5}, "requires": [], "marker": "way_duel"}
+    {"id": "proving", "x": 46.4, "z": 20, "radius": 2.2, "to": "proving_ground", "toExit": "hideout", "arrival": {"x": 41.5, "z": 17.5}, "requires": [], "marker": "way_duel"},
+    {"id": "portal", "x": 29.3, "z": 40, "radius": 2.6, "to": "portal_world", "toExit": "hideout", "arrival": {"x": 29.3, "z": 43}, "requires": [], "look": "mist"}
   ],
   "checkpoints": [],
   "waypoint": {"x": 24, "z": 14.5, "radius": 1.8},
