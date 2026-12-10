@@ -51,6 +51,8 @@ import type { Hero } from './life-motion.ts';
 import type { LiddedPlacement, LiddedProps } from './lidded-props.ts';
 import { createLiddedProps } from './lidded-props.ts';
 import { flamePoint, lightLevel, lightPoint } from './prop-lights.ts';
+import type { SatanActor, SatanPlacement } from './satan-actor.ts';
+import { createSatanActor } from './satan-actor.ts';
 
 export const ZONE_VIEW = {
   abyssDepth: -1.06,
@@ -230,6 +232,8 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   const placements: Map<string, Batch> = new Map<string, Batch>();
   const latePlacements: Map<string, Batch> = new Map<string, Batch>();
   const group: Group = new Group();
+  const satanPlacements: SatanPlacement[] = [];
+  let satan: SatanActor | null = null;
   const sources: Source[] = [];
   const instances: InstancedMesh[] = [];
   const conditionals: Conditional[] = [];
@@ -295,6 +299,11 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   zone.props.forEach((prop: ZoneProp, index: number): void => {
     const def: PropDef | undefined = content.props.get(prop.prop);
     if (def === undefined) return;
+    if (prop.prop === 'satan_podium' && prop.when.length === 0 && def.cache === null) {
+      satanPlacements.push({ x: prop.x, y: prop.y + liftAt(zone, prop.x, prop.z), z: prop.z, yaw: prop.rotationDegrees * DEGREES, scale: def.scale });
+      if (def.light !== null) sources.push(lightSource(def.light, prop.x, prop.y + liftAt(zone, prop.x, prop.z), prop.z, prop.rotationDegrees * DEGREES, null));
+      return;
+    }
     const cache: PropCache | null = def.cache;
     if (prop.when.length === 0 && cache === null && def.lid !== null) {
       const lifted: number = prop.y + liftAt(zone, prop.x, prop.z);
@@ -355,6 +364,11 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     });
   };
   for (const [batch, gltf] of loaded) addBatch(batch, gltf);
+  const satanPlacement: SatanPlacement | undefined = satanPlacements[0];
+  if (satanPlacement !== undefined) {
+    satan = await createSatanActor(loader, satanPlacement);
+    group.add(satan.object);
+  }
   let live: boolean = true;
   const dressLate = async (): Promise<void> => {
     const batches: Batch[] = [...latePlacements.values()];
@@ -454,6 +468,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       lids.dispose();
       roofs.dispose();
       life.dispose();
+      satan?.dispose();
       group.removeFromParent();
       ground.dispose();
       falls.dispose();
@@ -476,6 +491,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       life.update(time, dt, world.player.pos, groundAt, fightsInto(world, fights));
       roofs.update(world.player.pos.x, world.player.pos.z, dt);
       lids.update(world.service, time, dt);
+      satan?.update(dt);
       for (const conditional of conditionals) {
         const wanted: boolean = conditional.wanted(world);
         if (conditional.on === null) conditional.shown = wanted ? 1 : 0;

@@ -16,7 +16,7 @@ void test('the hideout podium places Satan on its lower-right step', (): void =>
   assert.equal(satan.x, 29.3);
   assert.equal(satan.z, 40);
   assert.equal(satan.y, 3.571);
-  assert.equal(definition.model, 'models/creatures/satan.glb');
+  assert.equal(definition.model, 'models/creatures/satan-rigged.glb');
   assert.equal(definition.scale, 3.57);
   assert.ok(zoneModels(content, hideout).has(definition.model));
   assert.ok(hideout.props.some((prop): boolean => prop.prop === 'still_figure_podium' && prop.x === 18.7));
