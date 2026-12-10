@@ -10,7 +10,7 @@ export const PORTAL = {
   outDir: 'dist-portal',
   zip: 'the-lost-storm-portal.zip',
   page: { from: 'play/index.html', to: 'index.html' },
-  withheldEnv: ['VITE_SERVER_URL', 'VITE_ASSET_BASE'],
+  withheldEnv: ['VITE_SERVER_URL', 'VITE_ASSET_BASE', 'VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY'],
   privateFolders: ['models/local/', 'audio/local/'],
   siteOnly: ['privacy.html', 'terms.html', 'og.jpg', 'site.webmanifest', 'icon-512.png', 'icon-maskable-512.png'],
   siteOnlyPage: /^[^/]+\.html$/,

@@ -160,6 +160,7 @@ import type { ZoneView } from './render/zone-view.ts';
 import { buildZoneView, preloadZones, releaseOtherZones } from './render/zone-view.ts';
 import { cachedZones, neighbourZones } from './render/zone-assets.ts';
 import { createBrowserTimers } from './browser-timers.ts';
+import { startBrowserPresence } from './presence/start.ts';
 import { readServerUrl } from './backend/server-url.ts';
 import { followSync } from './title-sync.ts';
 import { TITLE_NOTICES } from './title-status.ts';
@@ -187,6 +188,8 @@ const GAME = {
 } as const;
 
 const titleLines: { current: StatusLine | null } = { current: null };
+
+startBrowserPresence(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY);
 
 function whenIdle(work: () => void): void {
   if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(work, { timeout: GAME.idleWaitMs });

@@ -5,6 +5,8 @@ import { createLobbyApi } from '../backend/lobby-api.ts';
 import { wireLeave } from './leave.ts';
 import { mountClips } from './clips.ts';
 import { mountHero } from './hero.ts';
+import { createOnlineApi, readOnlineConfig } from '../presence/online.ts';
+import type { OnlineApi, OnlineConfig } from '../presence/online.ts';
 import type { LobbyApi } from '../backend/lobby-api.ts';
 
 const LIVE: { readonly refreshMs: number; readonly rows: number; readonly timeoutMs: number } = { refreshMs: 30_000, rows: 10, timeoutMs: 4000 };
@@ -29,19 +31,22 @@ function row(entry: BoardRow): HTMLLIElement {
   return item;
 }
 
+function showNow(count: number): void {
+  const now: HTMLElement | null = element('live-now', HTMLElement);
+  const nowCount: HTMLElement | null = element('live-now-count', HTMLElement);
+  if (now === null || nowCount === null) return;
+  nowCount.textContent = String(count);
+  now.classList.toggle('is-online', count > 0);
+  now.classList.add('ready');
+}
+
 function show(panel: HTMLElement, ladder: Leaderboard): void {
   const online: HTMLElement | null = element('live-online', HTMLElement);
   const list: HTMLOListElement | null = element('live-top', HTMLOListElement);
   const empty: HTMLElement | null = element('live-empty', HTMLElement);
   if (online === null || list === null || empty === null) return;
   online.textContent = String(ladder.online);
-  const now: HTMLElement | null = element('live-now', HTMLElement);
-  const nowCount: HTMLElement | null = element('live-now-count', HTMLElement);
-  if (now !== null && nowCount !== null) {
-    nowCount.textContent = String(ladder.online);
-    now.classList.toggle('is-online', ladder.online > 0);
-    now.classList.add('ready');
-  }
+  showNow(ladder.online);
   list.replaceChildren(...ladder.top.slice(0, LIVE.rows).map(row));
   empty.hidden = ladder.top.length > 0;
   panel.classList.add('ready');
@@ -59,9 +64,26 @@ function watch(panel: HTMLElement, serverUrl: string): void {
   document.addEventListener('visibilitychange', (): void => void refresh());
 }
 
+function watchOnline(config: OnlineConfig): void {
+  const api: OnlineApi = createOnlineApi(config, (url: string, init: RequestInit): Promise<Response> => fetch(url, init));
+  const refresh = async (): Promise<void> => {
+    if (document.hidden) return;
+    const count: number | null = await api.count(AbortSignal.timeout(LIVE.timeoutMs));
+    if (count !== null) showNow(count);
+  };
+  void refresh();
+  window.setInterval((): void => void refresh(), LIVE.refreshMs);
+  document.addEventListener('visibilitychange', (): void => void refresh());
+}
+
 const server: ServerUrl = readServerUrl(import.meta.env.VITE_SERVER_URL);
 const panel: HTMLElement | null = element('live', HTMLElement);
+showNow(0);
 if (server.kind === 'ok' && panel !== null) watch(panel, server.url);
+else {
+  const online: OnlineConfig | null = readOnlineConfig(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY);
+  if (online !== null) watchOnline(online);
+}
 wireLeave();
 
 const stage: HTMLElement | null = element('hero-stage', HTMLElement);

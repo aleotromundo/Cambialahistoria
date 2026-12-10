@@ -42,7 +42,7 @@ void test('local-only assets and site-only pages stay out of the portal', (): vo
 void test('a server address or an asset base set for the build is reported', (): void => {
   assert.deepEqual(withheldSet({ VITE_SERVER_URL: 'https://api.example', VITE_ASSET_BASE: ' ', VITE_BUILD_ID: 'x' }), ['VITE_SERVER_URL']);
   assert.deepEqual(withheldSet({}), []);
-  assert.deepEqual(PORTAL.withheldEnv, ['VITE_SERVER_URL', 'VITE_ASSET_BASE']);
+  assert.deepEqual(PORTAL.withheldEnv, ['VITE_SERVER_URL', 'VITE_ASSET_BASE', 'VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY']);
 });
 
 void test('a build inside the limits passes with its count and size', (): void => {
