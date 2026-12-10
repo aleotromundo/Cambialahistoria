@@ -70,6 +70,7 @@ const PORTAL_PAGE: string = PORTAL.page.from;
 
 function siteConfig(): UserConfig {
   return {
+    base: process.env['VITE_BASE'] ?? '/',
     server: SERVER,
     plugins: [guidePages(), siteFiles(), pageLinks(true), assetVersions()],
     build: {
