@@ -47,12 +47,42 @@
     <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource/cinzel/files/cinzel-latin-700-normal.woff2" />
     <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource/alegreya-sans/files/alegreya-sans-latin-400-normal.woff2" />
     <link rel="preload" as="image" type="image/webp" href="/title-ambient-ai.webp" fetchpriority="high" />
+    <link rel="preload" as="image" type="image/avif" href="/landing/hero-man.avif" fetchpriority="high" />
     <link rel="stylesheet" href="/src/landing/landing.css" />
     <link rel="stylesheet" href="/src/landing/socials.css" />
   </head>
   <body>
     <header class="hero" id="top">
-      <div class="hero-stage" id="hero-stage" role="img" aria-label="Tormenta luminosa sobre un paisaje de fantasía"></div>
+      <div class="hero-stage" id="hero-stage" data-hero="man">
+        <picture class="hero-still" data-hero-still="man">
+          <source type="image/avif" srcset="/landing/hero-man.avif" />
+          <img src="/landing/hero-man.webp" width="840" height="1120" alt="El héroe está bajo un haz de luz sobre roca negra, mientras la niebla se arremolina a su alrededor." fetchpriority="high" decoding="async" />
+        </picture>
+        <picture class="hero-still" data-hero-still="woman">
+          <source type="image/avif" data-srcset="/landing/hero-woman.avif" />
+          <img data-src="/landing/hero-woman.webp" width="840" height="1120" alt="La heroína está bajo un haz de luz sobre roca negra, mientras la niebla se arremolina a su alrededor." decoding="async" />
+        </picture>
+        <video class="hero-loop" data-hero-loop="man" muted loop playsinline disablepictureinpicture preload="none" width="840" height="1120" aria-hidden="true">
+          <source data-src="/landing/hero-man.webm" type="video/webm; codecs=av01.0.05M.08" />
+          <source data-src="/landing/hero-man.mp4" type="video/mp4" />
+        </video>
+        <video class="hero-loop" data-hero-loop="woman" muted loop playsinline disablepictureinpicture preload="none" width="840" height="1120" aria-hidden="true">
+          <source data-src="/landing/hero-woman.webm" type="video/webm; codecs=av01.0.05M.08" />
+          <source data-src="/landing/hero-woman.mp4" type="video/mp4" />
+        </video>
+        <script>
+          (function () {
+            var art = document.querySelector('.hero-still img[src]');
+            if (!art || art.complete) return;
+            art.classList.add('waiting');
+            var show = function () {
+              art.classList.remove('waiting');
+            };
+            art.addEventListener('load', show);
+            art.addEventListener('error', show);
+          })();
+        </script>
+      </div>
       <div class="hero-shade" aria-hidden="true"></div>
       <div class="hero-body">
         <p class="kicker">Gratis <span class="alpha-tag">Alfa temprana</span></p>
@@ -63,6 +93,10 @@
         </div>
         <p class="fine">En tu navegador, en una computadora o un teléfono. Sin descargas ni cuenta.</p>
         <p class="live-now" id="live-now" aria-live="polite"><span class="live-dot" aria-hidden="true"></span><b id="live-now-count">0</b> jugando ahora</p>
+      </div>
+      <div class="hero-pick" role="group" aria-label="Quién despierta">
+        <button type="button" class="hero-pick-option" data-pick="man" aria-pressed="true">Hombre</button>
+        <button type="button" class="hero-pick-option" data-pick="woman" aria-pressed="false">Mujer</button>
       </div>
     </header>
 
