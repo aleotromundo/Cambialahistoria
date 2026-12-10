@@ -4,6 +4,8 @@
 
 Los héroes de la portada ahora se sirven como recortes PNG transparentes, sin las rocas, el suelo ni la sombra del escenario anterior. Se conserva el selector Hombre/Mujer y ambos personajes se integran directamente sobre el fondo de tormenta actual.
 
+Los recortes tienen ahora un movimiento idle continuo y sutil: una respiración, un balanceo lateral y una rotación 3D mínima hacia cada lado, sin mostrar la espalda. El movimiento respeta `prefers-reduced-motion`.
+
 La pantalla inicial mantiene el fondo ambiental durante la carga y lo desvanece de forma gradual al entrar al juego, en lugar de cambiarlo de golpe.
 
 ## 2026-12-10 — Fondo ambiental y llamada a la acción
