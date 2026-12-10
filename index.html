@@ -47,12 +47,32 @@
     <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource/cinzel/files/cinzel-latin-700-normal.woff2" />
     <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource/alegreya-sans/files/alegreya-sans-latin-400-normal.woff2" />
     <link rel="preload" as="image" type="image/webp" href="/title-ambient-ai.webp" fetchpriority="high" />
+    <link rel="preload" as="image" type="image/png" href="/landing/hero-man.png" fetchpriority="high" />
     <link rel="stylesheet" href="/src/landing/landing.css" />
     <link rel="stylesheet" href="/src/landing/socials.css" />
   </head>
   <body>
     <header class="hero" id="top">
-      <div class="hero-stage" id="hero-stage" role="img" aria-label="Tormenta luminosa sobre un paisaje de fantasía"></div>
+      <div class="hero-stage" id="hero-stage" data-hero="man">
+        <picture class="hero-still" data-hero-still="man">
+          <img src="/landing/hero-man.png" width="1776" height="2368" alt="El héroe está bajo un haz de luz en medio de la tormenta." fetchpriority="high" decoding="async" />
+        </picture>
+        <picture class="hero-still" data-hero-still="woman">
+          <img data-src="/landing/hero-woman.png" width="1776" height="2368" alt="La heroína está bajo un haz de luz en medio de la tormenta." decoding="async" />
+        </picture>
+        <script>
+          (function () {
+            var art = document.querySelector('.hero-still img[src]');
+            if (!art || art.complete) return;
+            art.classList.add('waiting');
+            var show = function () {
+              art.classList.remove('waiting');
+            };
+            art.addEventListener('load', show);
+            art.addEventListener('error', show);
+          })();
+        </script>
+      </div>
       <div class="hero-shade" aria-hidden="true"></div>
       <div class="hero-body">
         <p class="kicker">Gratis <span class="alpha-tag">Alfa temprana</span></p>
@@ -63,6 +83,10 @@
         </div>
         <p class="fine">En tu navegador, en una computadora o un teléfono. Sin descargas ni cuenta.</p>
         <p class="live-now" id="live-now" aria-live="polite"><span class="live-dot" aria-hidden="true"></span><b id="live-now-count">0</b> jugando ahora</p>
+      </div>
+      <div class="hero-pick" role="group" aria-label="Quién despierta">
+        <button type="button" class="hero-pick-option" data-pick="man" aria-pressed="true">Hombre</button>
+        <button type="button" class="hero-pick-option" data-pick="woman" aria-pressed="false">Mujer</button>
       </div>
     </header>
 
