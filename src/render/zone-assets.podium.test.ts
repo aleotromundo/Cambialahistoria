@@ -28,11 +28,14 @@ void test('the hideout replaces the experimental Satan setup with the illuminate
   if (locoDefinition === undefined) throw new Error('El Loco prop is missing');
   assert.equal(locoDefinition.model, 'models/local/loco.glb');
   assert.equal(hideout.props.find((prop): boolean => prop.prop === 'satan_rig_test'), undefined);
+  assert.ok(hideout.props.some((prop): boolean => prop.prop === 'hideout_tall_grass' && prop.x === 29.3 && prop.z === 40));
+  assert.ok(hideout.props.some((prop): boolean => prop.prop === 'hideout_amanita_small' && prop.x === 29.3 && prop.z === 40));
+  assert.equal(hideout.props.some((prop): boolean => prop.prop === 'campfire_wide' && prop.x === 29.3 && prop.z === 40), false);
   const satan = hideout.props.find((prop): boolean => prop.prop === 'satan_podium');
   if (satan === undefined) throw new Error('the Satan podium figure is missing');
   assert.equal(satan.x, 24);
   assert.equal(satan.z, 20);
-  assert.ok(hideout.props.some((prop): boolean => prop.prop === 'campfire_wide' && prop.x === 29.3 && prop.z === 40));
+  assert.ok(hideout.props.some((prop): boolean => prop.prop === 'campfire_wide' && prop.x === 24 && prop.z === 20));
 
   const exit = hideout.exits.find((candidate): boolean => candidate.id === 'portal');
   if (exit === undefined) throw new Error('the Maljut exit is missing');
