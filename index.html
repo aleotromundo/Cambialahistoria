@@ -54,24 +54,7 @@
   <body>
     <header class="hero" id="top">
       <div class="hero-stage" id="hero-stage" data-hero="man">
-        <picture class="hero-still" data-hero-still="man">
-          <img src="/landing/hero-man.png" width="1776" height="2368" alt="El héroe está bajo un haz de luz en medio de la tormenta." fetchpriority="high" decoding="async" />
-        </picture>
-        <picture class="hero-still" data-hero-still="woman">
-          <img data-src="/landing/hero-woman.png" width="1776" height="2368" alt="La heroína está bajo un haz de luz en medio de la tormenta." decoding="async" />
-        </picture>
-        <script>
-          (function () {
-            var art = document.querySelector('.hero-still img[src]');
-            if (!art || art.complete) return;
-            art.classList.add('waiting');
-            var show = function () {
-              art.classList.remove('waiting');
-            };
-            art.addEventListener('load', show);
-            art.addEventListener('error', show);
-          })();
-        </script>
+        <canvas class="hero-model" data-hero-canvas aria-label="Personaje 3D de la portada"></canvas>
       </div>
       <div class="hero-shade" aria-hidden="true"></div>
       <div class="hero-body">
