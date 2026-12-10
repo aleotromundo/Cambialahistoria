@@ -1,4 +1,4 @@
-# The Lost Storm
+# La Tormenta Perdida
 
 ## Play it now: [theloststorm.com](https://theloststorm.com)
 
@@ -6,7 +6,7 @@ Free, in your browser, on a computer or a phone. Nothing to install and no accou
 
 [![Listed on Open Web Arcade](https://openwebarcade.com/badge.svg)](https://openwebarcade.com/games/the-lost-storm)
 
-The Lost Storm is an isometric action RPG. You wake in a white mist with a worn journal lying nearby, and walk out into a hall under a night storm, where lightning leaves pockets of somewhere else on the black rock and what is inside them turns on you. Fight, find loot, level up, and shape your character on a skill tree of 125 places. You fight alone; the Hideout, the chat, trading and the auction house are shared with everyone else who is playing. The game is in alpha and changes daily.
+La Tormenta Perdida is an isometric action RPG. You wake in a white mist with a worn journal lying nearby, and walk out into a hall under a night storm, where lightning leaves pockets of somewhere else on the black rock and what is inside them turns on you. Fight, find loot, level up, and shape your character on a skill tree of 125 places. You fight alone; the Hideout, the chat, trading and the auction house are shared with everyone else who is playing. The game is in alpha and changes daily.
 
 It is built with Three.js, TypeScript and Vite, with no game engine on top, and all of it is in this repository.
 
@@ -235,4 +235,4 @@ The code, and the models made for this project, are under the MIT licence: see [
 
 The original production sounds are not in this repository, because their licence does not allow redistributing the files. The included replacement pack uses redistributable third-party audio; sources and attributions are listed in [public/audio/README.md](public/audio/README.md).
 
-The name "The Lost Storm" and its logo are not covered by the licence.
+The name "La Tormenta Perdida" and its logo are not covered by the licence.

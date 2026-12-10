@@ -102,7 +102,7 @@ void test('every page has one title, description and language, and no two pages 
   const titles: string[] = [];
   const descriptions: string[] = [];
   for (const page of crawledPages()) {
-    assert.match(page.html, /^<!doctype html>\s*<html lang="en">/, `${page.path} has no lang`);
+    assert.ok(page.html.startsWith(`<!doctype html>\n<html lang="${SITE.language}">`), `${page.path} has no lang`);
     const top: string = head(page.html);
     const title: string = one(top, /<title>([\s\S]*?)<\/title>/g, `${page.path} title`);
     const description: string = one(top, metaPattern('name', 'description'), `${page.path} description`);
@@ -113,6 +113,15 @@ void test('every page has one title, description and language, and no two pages 
   }
   assert.equal(new Set(titles).size, titles.length, 'two pages share a title');
   assert.equal(new Set(descriptions).size, descriptions.length, 'two pages share a description');
+});
+
+void test('every public page uses the Spanish game title', (): void => {
+  assert.equal(SITE.name, 'La Tormenta Perdida');
+  const home: string = readFileSync('index.html', 'utf8');
+  const play: string = readFileSync('play/index.html', 'utf8');
+  assert.match(home, /<h1>La Tormenta Perdida<\/h1>/);
+  assert.match(play, /<h1>La Tormenta Perdida<\/h1>/);
+  for (const page of crawledPages()) assert.doesNotMatch(page.html, /The Lost Storm/i, `${page.path} still shows the old title`);
 });
 
 void test('every indexed page names one canonical address and shares itself with the site image', (): void => {

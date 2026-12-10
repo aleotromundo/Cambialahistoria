@@ -58,7 +58,7 @@ export function treePage(data: GuideData): PageBody {
     kicker: 'Guía',
     title: 'Árbol de habilidades',
     lede: 'A dónde van tus puntos, cómo encajan los cinco caminos y cuánto cuesta cambiar de opinión.',
-    description: 'Cómo funciona el árbol de habilidades de The Lost Storm: puntos por nivel, los cinco caminos, los nodos notables y las piedras angulares, la única regla para cambiar una habilidad y cuánto cuesta redistribuir los puntos.',
+    description: 'Árbol de habilidades de La Tormenta Perdida: puntos por nivel, cinco caminos, nodos clave y reglas y costo para redistribuir puntos.',
     body: [
       section(
         'whole',

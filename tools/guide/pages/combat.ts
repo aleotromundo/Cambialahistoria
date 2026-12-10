@@ -111,7 +111,7 @@ export function combatPage(data: GuideData): PageBody {
     kicker: 'Guía',
     title: 'Cómo funciona el combate',
     lede: 'Qué determina cuánto daño infliges, cuánto recibes y por qué algunas peleas salen mal.',
-    description: 'Cómo funciona el combate en The Lost Storm: daño, golpes críticos, armadura, resistencias, maná, aturdimiento, experiencia, magia y grupos raros, además del primer jefe.',
+    description: 'Combate en La Tormenta Perdida: daño, críticos, armadura, resistencias, maná, aturdimiento, experiencia, magia, grupos raros y primer jefe.',
     body: [
       section(
         'damage',

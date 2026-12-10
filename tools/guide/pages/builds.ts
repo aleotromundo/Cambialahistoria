@@ -25,7 +25,7 @@ export function buildsPage(data: GuideData): PageBody {
     kicker: 'Guía',
     title: 'Configuraciones',
     lede: 'Cinco formas de hacer crecer a un personaje: una para cada tipo de arma y otra que se adapta a lo que tengas equipado. Cada una tiene una ruta por el árbol de habilidades y estadísticas medidas en el propio juego.',
-    description: 'Cinco configuraciones para The Lost Storm: bastón, arma pesada, espada, ballesta y el eco para cualquier arma. Para quién es cada una, su ruta y estadísticas medidas de velocidad, muertes y combates contra jefes.',
+    description: 'Cinco configuraciones de La Tormenta Perdida: bastón, arma pesada, espada, ballesta y cualquier arma; rutas, velocidad y combates contra jefes.',
     body: [
       section(
         'pick',

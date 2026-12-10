@@ -75,7 +75,7 @@ export function startPage(data: GuideData): PageBody {
     kicker: 'Guía',
     title: 'Primeros pasos',
     lede: 'Las teclas, tus primeros diez minutos y unas cuantas cosas que nadie te cuenta.',
-    description: 'Cómo empezar en The Lost Storm: controles en computadora y teléfono, los primeros diez minutos, frascos, El Refugio, el comerciante, la casa de subastas, el punto de ruta y el mapa.',
+    description: 'Primeros pasos en La Tormenta Perdida: controles, primeros minutos, frascos, Refugio, comerciante, subastas, punto de ruta y mapa.',
     body: [
       section(
         'controls',

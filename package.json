@@ -3,7 +3,7 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "description": "The Lost Storm: a free isometric action RPG that runs in the browser, on Three.js and TypeScript.",
+  "description": "La Tormenta Perdida: a free isometric action RPG that runs in the browser, on Three.js and TypeScript.",
   "homepage": "https://theloststorm.com",
   "repository": {
     "type": "git",

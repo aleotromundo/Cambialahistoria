@@ -25,14 +25,14 @@ function topicCard(topic: GuideTopic): string {
 
 export function homePage(data: GuideData): PageBody {
   return {
-    kicker: 'The Lost Storm',
+    kicker: 'La Tormenta Perdida',
     title: 'Guía del jugador',
     lede: 'Todo lo que el juego no se detiene a explicar y cinco formas de configurar un personaje, medidas dentro del propio juego.',
-    description: 'La guía del jugador de The Lost Storm: cómo empezar, cómo funciona el combate, todas las habilidades, el árbol de habilidades, objetos y cinco configuraciones medidas.',
+    description: 'Guía de La Tormenta Perdida: primeros pasos, combate, habilidades, árbol, objetos y cinco configuraciones medidas en el juego.',
     body: [
       section('contents', 'En esta guía', `<ul class="cards">${GUIDE_TOPICS.map(topicCard).join('')}</ul>`),
       section('builds', 'Configuraciones', [para(`¿No sabes dónde poner tus puntos? Elige la configuración que más te guste y sigue su ruta. ${link('/guide/builds/', 'Compara las cinco')}.`), buildCards(data, BUILD_NOTES)].join('\n')),
-      section('alpha', 'Acerca de esta guía', para('The Lost Storm está en alfa y cambia con frecuencia. Esta guía solo describe lo que hay en el juego hoy. Cada número, nombre, costo y ruta se consulta directamente en el juego cuando se genera el sitio; así que, cuando el juego cambia, la guía también.')),
+      section('alpha', 'Acerca de esta guía', para('La Tormenta Perdida está en alfa y cambia con frecuencia. Esta guía solo describe lo que hay en el juego hoy. Cada número, nombre, costo y ruta se consulta directamente en el juego cuando se genera el sitio; así que, cuando el juego cambia, la guía también.')),
     ].join('\n'),
   };
 }
