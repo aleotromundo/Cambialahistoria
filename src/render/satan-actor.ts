@@ -8,6 +8,7 @@ const SATAN_YAW_OFFSET = Math.PI / 2;
 const FIRST_GESTURE_AT = 7.5;
 const GESTURE_INTERVAL = 11.5;
 const GESTURE_DURATION = 2.2;
+const SATAN_SPIN_RATE = -0.16;
 
 export interface SatanPlacement {
   readonly x: number;
@@ -67,7 +68,7 @@ export async function createSatanActor(loader: GLTFLoader, placement: SatanPlace
         if (phase < GESTURE_DURATION) gesture = Math.sin((Math.PI * phase) / GESTURE_DURATION);
       }
       object.position.y = placement.y + breath * 0.018 + gesture * 0.022;
-      object.rotation.set(gesture * 0.025, baseYaw + direction * gesture * 0.13, direction * gesture * 0.055);
+      object.rotation.set(gesture * 0.025, baseYaw + age * SATAN_SPIN_RATE + direction * gesture * 0.13, direction * gesture * 0.055);
     },
     dispose(): void {
       object.removeFromParent();

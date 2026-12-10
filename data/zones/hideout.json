@@ -84,8 +84,7 @@
     {"prop": "stall_camp", "x": 29.5, "z": 11.5, "y": 0, "rotationDegrees": 200},
     {"prop": "stash_chest", "x": 20.5, "z": 26.5, "y": 0, "rotationDegrees": 160},
     {"prop": "shelter", "x": 31.0, "z": 28.5, "y": 0, "rotationDegrees": 270},
-    {"prop": "campfire_wide", "x": 29.3, "z": 40, "y": 3.25, "rotationDegrees": 0},
-    {"prop": "satan_podium", "x": 29.3, "z": 40, "y": 3.571, "rotationDegrees": 0}
+    {"prop": "satan_podium", "x": 24, "z": 20, "y": 3.571, "rotationDegrees": 0}
   ],
   "packs": [],
   "surge": null,
