@@ -131,10 +131,10 @@ body {
 
 #title.gone {
   mask-image: radial-gradient(ellipse 70% 64% at 50% 48%, transparent calc(var(--title-open) - 46%), #000 var(--title-open));
-  animation: title-open var(--spring-smooth-ms) var(--spring-smooth) var(--leave-lead) both;
+  animation: title-open 1100ms var(--spring-smooth) var(--leave-lead) both;
   transition:
-    opacity var(--spring-smooth-ms) var(--spring-smooth) var(--leave-lead),
-    visibility 0s linear calc(var(--spring-smooth-ms) + var(--leave-lead));
+    opacity 1100ms var(--spring-smooth) var(--leave-lead),
+    visibility 0s linear calc(1100ms + var(--leave-lead));
 }
 
 @keyframes title-open {

@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## 2026-12-10 — Héroes integrados al fondo ambiental
+
+Los héroes de la portada ahora se sirven como recortes PNG transparentes, sin las rocas, el suelo ni la sombra del escenario anterior. Se conserva el selector Hombre/Mujer y ambos personajes se integran directamente sobre el fondo de tormenta actual.
+
+La pantalla inicial mantiene el fondo ambiental durante la carga y lo desvanece de forma gradual al entrar al juego, en lugar de cambiarlo de golpe.
+
 ## 2026-12-10 — Fondo ambiental y llamada a la acción
 
 Se incorporó un fondo ambiental original generado con inteligencia artificial, con tormenta, niebla y una paleta azul, turquesa, violeta y ámbar. La portada pública conserva encima el personaje 3D animado original y su selector Hombre/Mujer; la pantalla inicial del juego usa únicamente el fondo ambiental, sin duplicar personajes sobre la escena 3D.
