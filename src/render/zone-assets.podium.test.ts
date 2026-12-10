@@ -15,7 +15,7 @@ void test('the hideout keeps only Satan above the three fire circles', (): void 
   if (definition === undefined) throw new Error('Satan podium prop is missing');
   assert.equal(satan.x, 29.3);
   assert.equal(satan.z, 40);
-  assert.equal(satan.y, 0);
+  assert.equal(satan.y, 3.571);
   assert.equal(definition.model, 'models/creatures/satan.glb');
   assert.equal(definition.scale, 3.57);
   assert.ok(zoneModels(content, hideout).has(definition.model));

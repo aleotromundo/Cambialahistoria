@@ -3,7 +3,7 @@ import type { FigureSize } from './figure-gauge.ts';
 import { propCell } from './prop-cells.ts';
 import { claimCutaway, isTall, resetCutaway, withCutaway } from './prop-cutaway.ts';
 import type { Material, Object3D, Scene, WebGLRenderer } from 'three';
-import { BufferGeometry, CatmullRomCurve3, Color, ConeGeometry, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, PlaneGeometry, PointLight, Quaternion, TorusGeometry, TubeGeometry, Vector3 } from 'three';
+import { BufferGeometry, Color, ConeGeometry, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, PlaneGeometry, PointLight, Quaternion, TorusGeometry, Vector3 } from 'three';
 import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Content, PropCache, PropDef, PropLight, ZoneDef, ZoneProp, ZoneScatter, ZoneWalls } from '../../sim/content/types.ts';
 import { wallCorners, wallEdges, zoneColumns, zoneRows } from '../../sim/nav/layout.ts';
@@ -121,36 +121,25 @@ interface FireStage {
   readonly light: PointLight;
 }
 
-function fireStage(group: Group, x: number, y: number, z: number, pentagram: boolean): FireStage {
+function fireStage(group: Group, x: number, y: number, z: number): FireStage {
   const root: Group = new Group();
-  root.position.set(x, y + 0.04, z);
-  const material: MeshStandardMaterial = new MeshStandardMaterial({ color: 0xff6b24, emissive: 0xff2600, emissiveIntensity: 2.8, roughness: 0.38 });
-  const ring: Mesh = new Mesh(new TorusGeometry(1.16, 0.075, 8, 40), material);
+  root.position.set(x, y, z);
+  const material: MeshStandardMaterial = new MeshStandardMaterial({ color: 0x8b2d0e, emissive: 0x641500, emissiveIntensity: 0.75, roughness: 0.62 });
+  const ring: Mesh = new Mesh(new TorusGeometry(1.55, 0.11, 8, 48), material);
   ring.rotation.x = Math.PI / 2;
   root.add(ring);
-  if (pentagram) {
-    const points: Vector3[] = [];
-    for (let index: number = 0; index < 10; index += 1) {
-      const angle: number = -Math.PI / 2 + (index * Math.PI) / 5;
-      const radius: number = index % 2 === 0 ? 0.9 : 0.36;
-      points.push(new Vector3(Math.cos(angle) * radius, 0.09, Math.sin(angle) * radius));
-    }
-    points.push(points[0]?.clone() ?? new Vector3());
-    const star: Mesh = new Mesh(new TubeGeometry(new CatmullRomCurve3(points, false, 'centripetal'), 48, 0.065, 6, false), material);
-    root.add(star);
-  }
   const flameGeometry: ConeGeometry = new ConeGeometry(0.12, 0.42, 6);
   const flames: { readonly mesh: Mesh; readonly phase: number; readonly height: number }[] = [];
   for (let index: number = 0; index < 9; index += 1) {
     const angle: number = (index / 9) * Math.PI * 2;
     const height: number = 0.78 + (index % 3) * 0.12;
     const flame: Mesh = new Mesh(flameGeometry, material);
-    flame.position.set(Math.cos(angle) * 1.12, 0.22, Math.sin(angle) * 1.12);
+    flame.position.set(Math.cos(angle) * 1.5, 0.22, Math.sin(angle) * 1.5);
     flame.scale.set(0.7 + (index % 2) * 0.18, height, 0.7 + ((index + 1) % 2) * 0.18);
     root.add(flame);
     flames.push({ mesh: flame, phase: index * 0.7, height });
   }
-  const light: PointLight = new PointLight(0xff6b24, pentagram ? 22 : 15, 7, 1.7);
+  const light: PointLight = new PointLight(0xff7a32, 10, 8, 1.7);
   light.position.set(x, y + 0.75, z);
   group.add(root, light);
   return { flames, light };
@@ -361,9 +350,10 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     if (opened !== undefined) showWhen({ ...prop, prop: opened.id }, opened, (world: World): boolean => allHold(world, prop.when) && world.cachesOpened.includes(index));
   });
   if (zone.id === 'hideout') {
-    fireStages.push(fireStage(group, 18.7, liftAt(zone, 18.7, 40), 40, false));
-    fireStages.push(fireStage(group, 24, liftAt(zone, 24, 40), 40, false));
-    fireStages.push(fireStage(group, 29.3, liftAt(zone, 29.3, 40), 40, true));
+    const fireY: number = 3.25 + liftAt(zone, 24, 40);
+    fireStages.push(fireStage(group, 18.7, fireY, 40));
+    fireStages.push(fireStage(group, 24, fireY, 40));
+    fireStages.push(fireStage(group, 29.3, fireY, 40));
   }
 
   const pool: PointLight[] = [];
@@ -544,7 +534,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       satan?.update(dt);
       for (const stage of fireStages) {
         for (const flame of stage.flames) flame.mesh.scale.y = flame.height * (0.86 + 0.16 * Math.sin(time * 5.5 + flame.phase));
-        stage.light.intensity = 15 + 4 * Math.sin(time * 4.2);
+        stage.light.intensity = 10 + 2.5 * Math.sin(time * 4.2);
       }
       for (const conditional of conditionals) {
         const wanted: boolean = conditional.wanted(world);
