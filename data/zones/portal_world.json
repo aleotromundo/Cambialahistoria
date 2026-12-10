@@ -63,7 +63,7 @@
   "packs": [],
   "surge": null,
   "exits": [
-    {"id": "hideout", "x": 80, "z": 52, "radius": 5, "to": "hideout", "toExit": "portal", "arrival": {"x": 36, "z": 43}, "requires": [], "look": "mist"}
+    {"id": "hideout", "x": 80, "z": 52, "radius": 5, "to": "hideout", "toExit": "portal", "arrival": {"x": 36, "z": 43}, "requires": [{"type": "flag", "flag": "portal_crown_found", "is": "yes"}, {"type": "flag", "flag": "portal_groundbreaker_found", "is": "yes"}, {"type": "flag", "flag": "portal_rainmaker_found", "is": "yes"}, {"type": "flag", "flag": "portal_quietshot_found", "is": "yes"}, {"type": "flag", "flag": "portal_mist_treader_found", "is": "yes"}], "look": "mist", "hiddenWhenLocked": true, "lockedHint": "Encuentra los cinco objetos de la niebla."}
   ],
   "checkpoints": [],
   "waypoint": null,
@@ -104,7 +104,13 @@
       ]}
     ],
     "shore": null,
-    "encounters": []
+    "encounters": [
+      {"id": "portal_crown", "when": [], "after": 12, "ahead": 9, "nearing": 0.5, "find": {"type": "item", "item": "rusted_blade", "marker": "bolt", "sets": {"portal_crown_found": "yes"}, "equip": false}},
+      {"id": "portal_groundbreaker", "when": [], "after": 24, "ahead": 11, "nearing": 0.5, "find": {"type": "item", "item": "worn_crossbow", "marker": "bolt", "sets": {"portal_groundbreaker_found": "yes"}, "equip": false}},
+      {"id": "portal_rainmaker", "when": [], "after": 38, "ahead": 13, "nearing": 0.5, "find": {"type": "item", "item": "traveller_trousers", "marker": "bolt", "sets": {"portal_rainmaker_found": "yes"}, "equip": false}},
+      {"id": "portal_quietshot", "when": [], "after": 54, "ahead": 15, "nearing": 0.5, "find": {"type": "item", "item": "traveller_coat", "marker": "bolt", "sets": {"portal_quietshot_found": "yes"}, "equip": false}},
+      {"id": "portal_mist_treader", "when": [], "after": 72, "ahead": 17, "nearing": 0.5, "find": {"type": "item", "item": "traveller_boots", "marker": "bolt", "sets": {"portal_mist_treader_found": "yes"}, "equip": false}}
+    ]
   },
   "ambience": {
     "background": "#f8fbff",
