@@ -26,7 +26,7 @@ void test('the hideout replaces the experimental Satan setup with the illuminate
   assert.equal(loco.z, 40);
   const locoDefinition = content.props.get('loco_podium');
   if (locoDefinition === undefined) throw new Error('El Loco prop is missing');
-  assert.equal(locoDefinition.model, 'models/creatures/loco.glb');
+  assert.equal(locoDefinition.model, 'models/local/loco.glb');
   assert.equal(hideout.props.find((prop): boolean => prop.prop === 'satan_rig_test'), undefined);
   const satan = hideout.props.find((prop): boolean => prop.prop === 'satan_podium');
   if (satan === undefined) throw new Error('the Satan podium figure is missing');

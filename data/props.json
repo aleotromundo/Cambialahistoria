@@ -154,7 +154,7 @@
   {"id": "still_figure_bowed_podium", "model": "models/world/still_figure_bowed.glb", "scale": 2, "blockRadius": 0.7, "solid": false, "light": null, "surfaces": {"cloth": "burlap_pale", "skin": "plaster"}},
   {"id": "satan_podium", "model": "models/creatures/satan.glb", "scale": 3.57, "blockRadius": 0.7, "solid": false, "light": null, "surfaces": {}},
   {"id": "satan_rig_test", "model": "models/creatures/satan-rig-test.glb", "scale": 3.57, "blockRadius": 0.7, "solid": false, "light": null, "surfaces": {}},
-  {"id": "loco_podium", "model": "models/creatures/loco.glb", "scale": 3.57, "blockRadius": 0.7, "solid": false, "light": null, "surfaces": {}},
+  {"id": "loco_podium", "model": "models/local/loco.glb", "scale": 3.57, "blockRadius": 0.7, "solid": false, "light": null, "surfaces": {}},
   {"id": "hideout_podium", "model": "models/world/hideout_podium.glb", "scale": 2, "blockRadius": 8.6, "light": null, "surfaces": {"stone": "hall_dark", "bronze": "bronze"}},
   {"id": "stool", "model": "models/props/stool.glb", "scale": 1.15, "blockRadius": 0.3, "light": null, "surfaces": {}},
   {"id": "stump", "model": "models/props/stump.glb", "scale": 1, "blockRadius": 0.7, "light": null, "surfaces": {}},
