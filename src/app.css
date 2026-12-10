@@ -1,6 +1,7 @@
 @import "@fontsource/alegreya-sans/latin-400.css";
 @import "@fontsource/alegreya-sans/latin-500.css";
 @import "@fontsource/alegreya-sans/latin-700.css";
+@import "@fontsource/unifrakturcook/latin-400.css";
 
 @import "./tokens.css";
 
@@ -683,4 +684,3 @@ body.zone-banner .exit-label span {
   background: rgba(30, 40, 58, 0.92);
   scale: 1.06;
 }
-

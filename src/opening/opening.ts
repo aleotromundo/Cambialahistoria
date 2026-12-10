@@ -25,6 +25,7 @@ import { createReader } from './reader.ts';
 import type { OverlayManager } from '../hud/overlays.ts';
 import type { PageVoice, PageVoiceDeps } from './page-voice.ts';
 import { createPageVoice, pageLine } from './page-voice.ts';
+import { enteredMalhut, MALHUT_WELCOME } from './malhut-welcome.ts';
 
 const LIDS = { className: 'wake-lids', hostId: WAKE_STYLE.veilId } as const;
 
@@ -89,6 +90,7 @@ export function createOpening(deps: OpeningDeps): Opening {
   const wakeStyle: WakeStyle = createWakeStyle(document.getElementById(WAKE_STYLE.veilId), document.getElementById(WAKE_STYLE.sceneId));
   let held: WakeState | null = null;
   const reader: Reader = createReader(hud, deps.touch, deps.overlays);
+  let malhutWelcomePending: boolean = false;
   const pageVoice: PageVoice = createPageVoice(deps.pageVoice);
   const echo: NameEcho = createNameEcho({ root: hud, fetchVoice: (): Promise<SpokenName | null> => deps.fetchVoice(), play: (audio: ArrayBuffer): Promise<void> => deps.playVoice(audio), nameOf: (): string | null => deps.nameOf(), refreshName: (): Promise<void> => deps.refreshName() });
   let books: Set<number> = carriedBooks(world);
@@ -135,7 +137,12 @@ export function createOpening(deps: OpeningDeps): Opening {
         if (world.zone.id === shiftZone) camera.shift(world.shift.x - shift.x, world.shift.z - shift.z);
         shift = { x: world.shift.x, z: world.shift.z };
       }
+      const arrivedInMalhut: boolean = enteredMalhut(shiftZone, world.zone.id);
       shiftZone = world.zone.id;
+      if (arrivedInMalhut) malhutWelcomePending = true;
+      if (world.zone.id !== 'portal_world') malhutWelcomePending = false;
+      const malhutPage: PageDef | undefined = MALHUT_WELCOME.pages[0];
+      if (malhutPage !== undefined && malhutWelcomePending && !reader.isOpen() && reader.open(MALHUT_WELCOME, [{ page: malhutPage, name: null }], (): void => {}, (): void => {}, (): void => {})) malhutWelcomePending = false;
       const wake: WakeState | null = world.wake;
       if (wake !== null && wake !== held) {
         held = wake;
