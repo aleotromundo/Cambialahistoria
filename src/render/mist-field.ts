@@ -304,7 +304,7 @@ function relax(field: MistField, index: number, goal: number, dt: number): void 
   field.bytes[index] = Math.round(next * 255);
 }
 
-export function stepField(field: MistField, drive: MistDrive, hero: Vec2, dt: number, companions: readonly MistCompanion[] = []): void {
+export function stepField(field: MistField, drive: MistDrive, hero: Vec2, dt: number, companions: readonly MistCompanion[] = [], linger: number = MIST.linger): void {
   const basis: ClearingBasis = clearingBasis(drive);
   const companionBases: readonly { readonly at: Vec2; readonly basis: ClearingBasis }[] = companions.map((companion: MistCompanion): { readonly at: Vec2; readonly basis: ClearingBasis } => {
     const unitDir: Vec2 = unit(companion.dir.x, companion.dir.z) ?? { x: 0, z: 1 };
@@ -337,7 +337,7 @@ export function stepField(field: MistField, drive: MistDrive, hero: Vec2, dt: nu
         field.age[index] = 0;
       } else {
         field.age[index] = age + dt;
-        if (age + dt > MIST.linger) field.held[index] = stamp;
+        if (age + dt > linger) field.held[index] = stamp;
       }
       const goal: number = field.held[index] ?? stamp;
       for (let sub: number = 0; sub < steps; sub += 1) relax(field, index, goal, step);

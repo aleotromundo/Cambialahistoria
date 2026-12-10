@@ -85,6 +85,7 @@ export const VOID_VIEW = {
   glimpseRate: 2.4,
   glimpseShare: 0.86,
   stillBelow: 0.4,
+  trail: { linger: 3.2 },
   seedStep: 17.3,
   moteRise: 0.5,
   moteLift: 0.3,
@@ -114,7 +115,10 @@ export const VOID_VIEW = {
   bank: { length: 220, height: 10, back: 2.5, color: 0xeef0f2, lit: 0xffffff, opacity: 0.8 },
   thinMist: 0.6,
   shadeScale: 0.5,
-  maljutGold: { mist: 0xfff2c8, storm: 0xcf9d3f, deep: 0x6b4718, mistLow: 0xf7d24e, mistHigh: 0xfff7d6, stormLow: 0xa86a12, stormHigh: 0xe0b23a, deepLow: 0x3f2606, deepHigh: 0x6b4718, flash: 0xffe7a0, scatter: 0xffc861, light: 0xffd27a, pale: 0xf3dfa6, mote: 0xffd98a, ground: 0xe6d2a0, groundShade: 0xc2a469, pool: 0xf0cf78 },
+  // Maljut clouds keep the shipped depth model (shadow -> body -> highlight per layer,
+  // with a bottom-to-top ramp of darker/more saturated gold under lighter cream).
+  // Only swap the hues here: keep the luminance gaps, or the smoke loses its volume.
+  maljutGold: { mist: 0xfff2c8, mistLow: 0xf7d24e, mistHigh: 0xfff7d6, stormLow: 0x9a5e0f, stormHigh: 0xd9a63a, deepLow: 0x301c03, deepHigh: 0x5c3d10, flash: 0xffe7a0, scatter: 0xffc861, light: 0xffd27a, pale: 0xf3dfa6, mote: 0xffd98a, ground: 0xe6d2a0, groundShade: 0xc2a469, pool: 0xf0cf78 },
 } as const;
 
 interface MistLayer {
@@ -432,7 +436,7 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, rockSurface: 
     const wave: WakeRim | null = stage === null ? null : wakeRim(stage.stir, stage.front);
     rim.value.set(wave === null ? 0 : wave.radius, wave === null ? 0 : wave.strength, wave === null ? 1 : wave.width);
     stepDrive(drive, { hero: anchored, speed: lying ? 0 : speed, maxSpeed: world.player.stats.moveSpeed, moveDir: lying ? null : moveDir, look: lying ? null : lookDir, finds: findsIn(world), wake: front, dt, random: Math.random });
-    stepField(field, drive, anchored, dt, companions);
+    stepField(field, drive, anchored, dt, companions, maljut ? VOID_VIEW.trail.linger : MIST.linger);
     fieldTexture.needsUpdate = true;
     dir.value.set(drive.dir.x, drive.dir.z);
     shiftedEddies(drive.eddies, eddies.value);
