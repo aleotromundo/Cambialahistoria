@@ -1,27 +1,25 @@
-import type { Scene } from 'three';
+import type { Material, Object3D, Scene } from 'three';
+import { Group, Mesh } from 'three';
+import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { GLTFLoader as ThreeGLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import type { ReadonlyVec2, Vec2 } from '../../sim/math.ts';
-import type { Content } from '../../sim/content/types.ts';
-import type { Look } from '../../sim/wear.ts';
-import { lookOf, MALJUT_HERALDO_RIG, MALJUT_HERALDO_WEAR } from '../../sim/wear.ts';
-import type { ActorPose, ActorView } from './actor-view.ts';
-import { ACTOR, createActorView } from './actor-view.ts';
-import type { CharacterLibrary, LoadedRig } from './character-loader.ts';
-import { instantiateRig } from './character-loader.ts';
+import { assetUrl } from './asset-url.ts';
 import type { MistCompanion } from './mist-field.ts';
+import { loadKeptModel } from './character-loader.ts';
 
 export const MALJUT_HERALDO = {
   zone: 'portal_world',
-  rig: MALJUT_HERALDO_RIG,
-  wear: MALJUT_HERALDO_WEAR,
+  model: 'models/creatures/loco.glb',
   speed: 5.8,
   radius: 15,
   nearRadius: 2.4,
   reach: 0.75,
-  scale: 1,
+  scale: 1.1,
   crossingShare: 0.22,
   maxStep: 0.1,
-  tint: '#f2e2d0',
-  glow: '#f0c070',
+  runBob: 0.045,
+  runTilt: 0.08,
 } as const;
 
 export interface MaljutHeraldo {
@@ -36,6 +34,7 @@ interface HeraldoState {
   targetX: number;
   targetZ: number;
   facing: number;
+  age: number;
 }
 
 function pickTarget(state: HeraldoState, random: () => number): void {
@@ -46,24 +45,51 @@ function pickTarget(state: HeraldoState, random: () => number): void {
 }
 
 function makeState(random: () => number): HeraldoState {
-  const state: HeraldoState = { x: MALJUT_HERALDO.radius * 0.45, z: 0, targetX: -MALJUT_HERALDO.radius * 0.35, targetZ: MALJUT_HERALDO.radius * 0.25, facing: Math.PI };
+  const state: HeraldoState = { x: MALJUT_HERALDO.radius * 0.45, z: 0, targetX: -MALJUT_HERALDO.radius * 0.35, targetZ: MALJUT_HERALDO.radius * 0.25, facing: Math.PI, age: 0 };
   pickTarget(state, random);
   return state;
 }
 
-export function createMaljutHeraldo(scene: Scene, library: CharacterLibrary, content: Content, feather: boolean, random: () => number = Math.random): MaljutHeraldo | null {
-  const loaded: LoadedRig | undefined = library.rigs.get(MALJUT_HERALDO.rig);
-  if (loaded === undefined) return null;
-  const view: ActorView = createActorView(instantiateRig(loaded, library, { tint: MALJUT_HERALDO.tint, glow: MALJUT_HERALDO.glow, ghost: null, feather }, 'together', true), MALJUT_HERALDO.scale, Math.PI, ACTOR.friendlyHover);
-  const look: Look = lookOf(content, MALJUT_HERALDO.rig, MALJUT_HERALDO.wear, null);
-  view.rig.setWear(look.wearables, look.hidden);
-  view.prime();
-  scene.add(view.rig.root);
+function prepareModel(root: Object3D): void {
+  root.traverse((object: Object3D): void => {
+    if (!(object instanceof Mesh)) return;
+    object.castShadow = true;
+    object.receiveShadow = true;
+    object.frustumCulled = false;
+  });
+}
+
+function disposeMaterials(root: Object3D): void {
+  const materials: Set<Material> = new Set<Material>();
+  root.traverse((object: Object3D): void => {
+    if (!(object instanceof Mesh)) return;
+    const entries: readonly Material[] = Array.isArray(object.material) ? object.material : [object.material];
+    for (const material of entries) materials.add(material);
+  });
+  for (const material of materials) material.dispose();
+}
+
+function loadModel(root: Group): void {
+  const loader: GLTFLoader = new ThreeGLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  void loadKeptModel(loader, assetUrl(MALJUT_HERALDO.model)).then((gltf: GLTF): GLTF => {
+    const visual: Object3D = gltf.scene.clone(true);
+    prepareModel(visual);
+    root.add(visual);
+    return gltf;
+  }).catch((): void => undefined);
+}
+
+export function createMaljutHeraldo(scene: Scene, random: () => number = Math.random): MaljutHeraldo {
+  const root: Group = new Group();
+  root.scale.setScalar(MALJUT_HERALDO.scale);
+  scene.add(root);
+  loadModel(root);
   const state: HeraldoState = makeState(random);
 
   return {
     update(dt: number, hero: ReadonlyVec2): void {
       const step: number = Math.min(MALJUT_HERALDO.maxStep, Math.max(0, dt));
+      state.age += step;
       let dx: number = state.targetX - state.x;
       let dz: number = state.targetZ - state.z;
       let distance: number = Math.hypot(dx, dz);
@@ -83,15 +109,18 @@ export function createMaljutHeraldo(scene: Scene, library: CharacterLibrary, con
         state.z += movedZ;
         state.facing = Math.atan2(movedX, movedZ);
       }
-      const pose: ActorPose = { pos: { x: hero.x + state.x, z: hero.z + state.z }, facing: state.facing, motion: step > 0 && Math.hypot(movedX, movedZ) > 1e-5 ? 'stride' : 'still', gait: step > 0 ? Math.hypot(movedX, movedZ) / step : 0, knockTime: 0, busy: false, held: false, beat: null, deadTime: 0 };
-      view.sync(step, pose, { rise: 1, floor: 0, turnRate: ACTOR.turnRate, seen: true });
+      const moving: boolean = step > 0 && Math.hypot(movedX, movedZ) > 1e-5;
+      const cadence: number = moving ? state.age * 18 : 0;
+      root.position.set(hero.x + state.x, moving ? Math.abs(Math.sin(cadence)) * MALJUT_HERALDO.runBob : 0, hero.z + state.z);
+      root.rotation.set(moving ? Math.sin(cadence) * MALJUT_HERALDO.runTilt : 0, state.facing + Math.PI, moving ? Math.cos(cadence) * MALJUT_HERALDO.runTilt : 0);
     },
     companion(): MistCompanion {
       const dir: Vec2 = { x: Math.sin(state.facing), z: Math.cos(state.facing) };
       return { at: { x: state.x, z: state.z }, dir, momentum: 1 };
     },
     dispose(): void {
-      view.dispose();
+      root.removeFromParent();
+      disposeMaterials(root);
     },
   };
 }
