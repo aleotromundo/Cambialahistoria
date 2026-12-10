@@ -3632,6 +3632,20 @@
       "implicit": []
     },
     {
+      "id": "malhut_scroll",
+      "name": "Pergamino de Maljut",
+      "slot": null,
+      "book": "malhut_welcome",
+      "story": true,
+      "material": null,
+      "icon": "book",
+      "dropWeight": 0,
+      "minLevel": 1,
+      "visual": null,
+      "wear": [],
+      "implicit": []
+    },
+    {
       "id": "folded_hour",
       "name": "Hilo de retorno",
       "slot": null,
