@@ -330,6 +330,21 @@ export interface ChaseState {
   still: number;
 }
 
+export interface PortalTrialState {
+  readonly hero: string;
+  readonly zone: string;
+  readonly inventory: (ItemInstance | null)[];
+  readonly equipped: Equipment;
+  readonly spilled: ItemInstance[];
+  readonly life: number;
+  readonly mana: number;
+  readonly respawn: RespawnPoint;
+  readonly flags: Record<string, string>;
+  readonly visited: string[];
+  readonly explored: Record<string, Uint8Array>;
+  readonly nextItemUid: number;
+}
+
 export type MomentPhase = 'mark' | 'dormant' | 'awake' | 'fading';
 export type MomentOutcome = 'faded' | 'played' | 'resolved' | 'expired' | 'left' | 'opened';
 export type ChestState = 'none' | 'closed' | 'opening' | 'opened';
@@ -500,6 +515,7 @@ export interface World {
   time: number;
   readonly player: PlayerState;
   readonly heroes: PlayerState[];
+  portalTrial: PortalTrialState | null;
   setAside: Equipment | null;
   monsters: MonsterState[];
   spawnedPacks: ZonePack[];

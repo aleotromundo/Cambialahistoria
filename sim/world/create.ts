@@ -169,6 +169,7 @@ export function createWorld(content: Content, options: WorldOptions): World {
     time: 0,
     player,
     heroes: [player],
+    portalTrial: null,
     setAside: null,
     monsters: [],
     spawnedPacks: [],
