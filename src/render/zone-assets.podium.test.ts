@@ -6,7 +6,7 @@ import { zoneModels } from './zone-assets.ts';
 
 const content: Content = loadContent();
 
-void test('the hideout keeps only Satan above the three fire circles', (): void => {
+void test('the hideout keeps Satan above one native campfire', (): void => {
   const hideout: ZoneDef | undefined = content.zones.get('hideout');
   if (hideout === undefined) throw new Error('hideout zone is missing');
   const satan = hideout.props.find((prop): boolean => prop.prop === 'satan_podium');
@@ -18,7 +18,10 @@ void test('the hideout keeps only Satan above the three fire circles', (): void 
   assert.equal(satan.y, 3.571);
   assert.equal(definition.model, 'models/creatures/satan.glb');
   assert.equal(definition.scale, 3.57);
+  const campfires = hideout.props.filter((prop): boolean => prop.prop === 'campfire_wide');
+  assert.equal(campfires.filter((prop): boolean => prop.x === 29.3 && prop.z === 40 && prop.y === 3.25).length, 1);
   assert.ok(zoneModels(content, hideout).has(definition.model));
+  assert.ok(zoneModels(content, hideout).has('models/props/fire_pit.glb'));
   assert.equal(hideout.props.some((prop): boolean => prop.prop === 'hideout_podium'), false);
   assert.equal(hideout.props.some((prop): boolean => prop.prop === 'still_figure_podium'), false);
   assert.equal(hideout.props.some((prop): boolean => prop.prop === 'still_figure_bowed_podium'), false);

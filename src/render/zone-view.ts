@@ -3,7 +3,7 @@ import type { FigureSize } from './figure-gauge.ts';
 import { propCell } from './prop-cells.ts';
 import { claimCutaway, isTall, resetCutaway, withCutaway } from './prop-cutaway.ts';
 import type { Material, Object3D, Scene, WebGLRenderer } from 'three';
-import { BufferGeometry, Color, ConeGeometry, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, PlaneGeometry, PointLight, Quaternion, TorusGeometry, Vector3 } from 'three';
+import { BufferGeometry, Color, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, PlaneGeometry, PointLight, Quaternion, Vector3 } from 'three';
 import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Content, PropCache, PropDef, PropLight, ZoneDef, ZoneProp, ZoneScatter, ZoneWalls } from '../../sim/content/types.ts';
 import { wallCorners, wallEdges, zoneColumns, zoneRows } from '../../sim/nav/layout.ts';
@@ -115,35 +115,6 @@ export interface ZoneView {
 }
 
 const DEGREES: number = Math.PI / 180;
-
-interface FireStage {
-  readonly flames: readonly { readonly mesh: Mesh; readonly phase: number; readonly height: number }[];
-  readonly light: PointLight;
-}
-
-function fireStage(group: Group, x: number, y: number, z: number): FireStage {
-  const root: Group = new Group();
-  root.position.set(x, y, z);
-  const material: MeshStandardMaterial = new MeshStandardMaterial({ color: 0x8b2d0e, emissive: 0x641500, emissiveIntensity: 0.75, roughness: 0.62 });
-  const ring: Mesh = new Mesh(new TorusGeometry(1.55, 0.11, 8, 48), material);
-  ring.rotation.x = Math.PI / 2;
-  root.add(ring);
-  const flameGeometry: ConeGeometry = new ConeGeometry(0.12, 0.42, 6);
-  const flames: { readonly mesh: Mesh; readonly phase: number; readonly height: number }[] = [];
-  for (let index: number = 0; index < 9; index += 1) {
-    const angle: number = (index / 9) * Math.PI * 2;
-    const height: number = 0.78 + (index % 3) * 0.12;
-    const flame: Mesh = new Mesh(flameGeometry, material);
-    flame.position.set(Math.cos(angle) * 1.5, 0.22, Math.sin(angle) * 1.5);
-    flame.scale.set(0.7 + (index % 2) * 0.18, height, 0.7 + ((index + 1) % 2) * 0.18);
-    root.add(flame);
-    flames.push({ mesh: flame, phase: index * 0.7, height });
-  }
-  const light: PointLight = new PointLight(0xff7a32, 10, 8, 1.7);
-  light.position.set(x, y + 0.75, z);
-  group.add(root, light);
-  return { flames, light };
-}
 
 function loosePlacement(def: PropDef): boolean {
   return def.footprints.length === 0 && def.blockRadius === 0 && !def.shadow && def.light === null && !isTall(def.height);
@@ -262,7 +233,6 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   const latePlacements: Map<string, Batch> = new Map<string, Batch>();
   const group: Group = new Group();
   const satanPlacements: SatanPlacement[] = [];
-  const fireStages: FireStage[] = [];
   let satan: SatanActor | null = null;
   const sources: Source[] = [];
   const instances: InstancedMesh[] = [];
@@ -349,13 +319,6 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     const opened: PropDef | undefined = cache?.opened === null || cache?.opened === undefined ? undefined : content.props.get(cache.opened);
     if (opened !== undefined) showWhen({ ...prop, prop: opened.id }, opened, (world: World): boolean => allHold(world, prop.when) && world.cachesOpened.includes(index));
   });
-  if (zone.id === 'hideout') {
-    const fireY: number = 3.25 + liftAt(zone, 24, 40);
-    fireStages.push(fireStage(group, 18.7, fireY, 40));
-    fireStages.push(fireStage(group, 24, fireY, 40));
-    fireStages.push(fireStage(group, 29.3, fireY, 40));
-  }
-
   const pool: PointLight[] = [];
   for (let index: number = 0; index < Math.min(ZONE_VIEW.lightBudget, renderBudget().zoneLights); index += 1) {
     const light: PointLight = new PointLight(0xffffff, 0, 1);
@@ -505,10 +468,6 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       roofs.dispose();
       life.dispose();
       satan?.dispose();
-      for (const stage of fireStages) {
-        for (const flame of stage.flames) flame.mesh.geometry.dispose();
-        stage.light.dispose();
-      }
       group.removeFromParent();
       ground.dispose();
       falls.dispose();
@@ -532,10 +491,6 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       roofs.update(world.player.pos.x, world.player.pos.z, dt);
       lids.update(world.service, time, dt);
       satan?.update(dt);
-      for (const stage of fireStages) {
-        for (const flame of stage.flames) flame.mesh.scale.y = flame.height * (0.86 + 0.16 * Math.sin(time * 5.5 + flame.phase));
-        stage.light.intensity = 10 + 2.5 * Math.sin(time * 4.2);
-      }
       for (const conditional of conditionals) {
         const wanted: boolean = conditional.wanted(world);
         if (conditional.on === null) conditional.shown = wanted ? 1 : 0;
