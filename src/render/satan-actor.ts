@@ -33,63 +33,48 @@ export interface SatanActor {
   dispose(): void;
 }
 
-function prepareObject(model: Object3D): void {
-  model.traverse((child: Object3D): void => {
-    if (!(child instanceof Mesh)) return;
-    child.castShadow = true;
-    child.receiveShadow = true;
-    const materials: Material[] = (Array.isArray(child.material) ? child.material : [child.material]).map((material: Material): Material => material.clone());
-    child.material = materials.length === 1 ? materials[0] : materials;
-  });
-}
-
-function disposeMaterials(model: Object3D): void {
-  model.traverse((child: Object3D): void => {
-    if (!(child instanceof Mesh)) return;
-    for (const material of Array.isArray(child.material) ? child.material : [child.material]) if (material instanceof Material) material.dispose();
-  });
-}
-
-// **Estructura esqueleta completa para SATán de prueba**
-// Estos nombres de huesos deben existir en el modelo satan.glb
+// **ESTRUCTURA ESQUELETA COMPLETA PARA SATÁN**
+// Estos nombres de huesos deben existir en el modelo satan.glb para que la animación funcione
 const SKELETAL_BONES = {
-  // Columna y cabeza
+  // Columna vertebral y cabeza
   spine: 'spine',
-  neck: 'neck', 
+  neck: 'neck',
   head: 'head',
-  // Clavículas (alas)
+  // Clavículas (anclaje para alas)
   leftClavicle: 'left clavicle',
   rightClavicle: 'right clavicle',
-  // Cola (5 huesos)
+  // Cola (5 huesos desde spine1)
   tailRoot: 'tail_1',
   tail1: 'tail_2',
   tail2: 'tail_3',
   tail3: 'tail_4',
   tailTip: 'tail_tip',
-  // Brazos (6 huesos por lado)
+  // Brazos completos (6 huesos por lado) - para animación futura
+  // Brazo derecho: arm_upper_R → arm_lower_R → arm_hand_R
   armUpperRight: 'arm_upper_R',
   armLowerRight: 'arm_lower_R',
   armHandRight: 'hand_right',
+  // Brazo izquierdo: arm_upper_L → arm_lower_L → arm_hand_L
   armUpperLeft: 'arm_upper_L',
   armLowerLeft: 'arm_lower_L',
   armHandLeft: 'hand_left',
 };
 
-// **VARIABLES GLOBALES DE ESTADO DE ANIMACIÓN**
+// **VARIABLES GLOBALES PARA LA ANIMACIÓN DEL SATÁN DE PRUEBA**
 // Estado actual de animación del SATán de prueba
 let satanTestState: number = 0; // 0=relajado, 1=derecha, 2=izquierda, 3=abajo
 let armAnimationTimer: number = 0;
-const ARM_ANIMATION_INTERVAL = 3000; // 3 segundos
+const ARM_ANIMATION_INTERVAL = 3000; // 3 segundos en milisegundos
 let testElapsedTime: number = 0;
 
-// Helper function to set arm positions
+// Helper function para setear posiciones de brazos
 function setArmPosition(arm: Object3D | null, lifted: boolean, side: 'right' | 'left'): void {
   if (!arm) return;
   if (lifted) {
     // Posición: levantar el brazo (hacia arriba y un poco adelante)
     arm.position.set(side === 'right' ? 0 : 0, 2.5, side === 'right' ? -0.5 : -0.5);
-    // Rotar la mano un poco para que se vea
-    arm.rotation.set(0, 0, (side === 'right' ? 1 : -1) * Math.sin(testElapsedTime * 2) * 0.3);
+    // Rotar la mano un poco para que se vea natural
+    arm.rotation.set(0, 0, (side === 'right' ? 1 : -1) * Math.sin(testElapsedTime * 3) * 0.3);
   } else {
     // Posición: brazo relajado a los costados
     arm.position.set(0, 0.5, 0);
@@ -103,12 +88,12 @@ function findBoneByName(model: Object3D, boneName: string): Object3D | null {
   return found ? found : null;
 }
 
-// **CONFIGURAR HUESOS DEL SKELETON**
+// **CONFIGURAR HUESOS DEL SKELETON (después de quietBones)**
 function setupSkeletonBones(visual: Object3D): void {
-  // Configurar huesos de la columna/head (ya vienen en el modelo, solo los nombramos)
-  // No necesitamos hacer mucho aquí, los huesos ya están en el GLTF
+  // Configurar huesos de la columna/head (ya vienen en el modelo, solo los nombramos para referencia)
+  // Los huesos ya existen en el GLTF, solo los dejamos identificados
   
-  // Configurar clavículas - solo les damos nombre para referencia
+  // Configurar clavículas - asegurar que existen para attach de alas
   const leftClav = findBoneByName(visual, SKELETAL_BONES.leftClavicle);
   const rightClav = findBoneByName(visual, SKELETAL_BONES.rightClavicle);
   
@@ -119,7 +104,7 @@ function setupSkeletonBones(visual: Object3D): void {
   const tail3 = findBoneByName(visual, SKELETAL_BONES.tail3);
   const tailTip = findBoneByName(visual, SKELETAL_BONES.tailTip);
   
-  // Configurar brazos - establecer posiciones iniciales relajadas
+  // Configurar brazos - buscar huesos por nombre en el modelo GLTF
   const armUpperR = findBoneByName(visual, SKELETAL_BONES.armUpperRight);
   const armLowerR = findBoneByName(visual, SKELETAL_BONES.armLowerRight);
   const armHandR = findBoneByName(visual, SKELETAL_BONES.armHandRight);
@@ -127,61 +112,99 @@ function setupSkeletonBones(visual: Object3D): void {
   const armLowerL = findBoneByName(visual, SKELETAL_BONES.armLowerLeft);
   const armHandL = findBoneByName(visual, SKELETAL_BONES.armHandLeft);
   
-  // Configurar posiciones iniciales relajadas si los huesos existen
-  const setRelaxedPosition = (bone: Object3D | null) => {
-    if (!bone) return;
-    bone.position.set(0, 0.5, 0);
-    bone.rotation.set(0, 0, 0);
-  };
+  // **LOGICA DE ANIMACIÓN DE BRAZOS CADA 3 SEGUNDOS**
+  // Timer que cuenta y cambia estado cada 3 segundos
+  function updateAnimationState(dt: number) {
+    testElapsedTime += dt;
+    armAnimationTimer += dt;
+    
+    if (armAnimationTimer >= ARM_ANIMATION_INTERVAL) {
+      armAnimationTimer = 0;
+      // Cycles: RELAXED(0) → RIGHT_ARM_UP(1) → LEFT_ARM_UP(2) → DOWN(3) → RELAXED(0)
+      satanTestState = (satanTestState + 1) % 4;
+    }
+  }
   
-  setRelaxedPosition(leftClav);
-  setRelaxedPosition(rightClav);
-  setRelaxedPosition(tailRoot);
-  setRelaxedPosition(tail1);
-  setRelaxedPosition(tail2);
-  setRelaxedPosition(tail3);
-  setRelaxedPosition(tailTip);
-  setRelaxedPosition(armUpperR);
-  setRelaxedPosition(armLowerR);
-  setRelaxedPosition(armHandR);
-  setRelaxedPosition(armUpperL);
-  setRelaxedPosition(armLowerL);
-  setRelaxedPosition(armHandL);
-}
-
-// **ACTUALIZAR ESTADO DE ANIMACIÓN DEL TEST**
-function updateAnimationState(dt: number): void {
-  testElapsedTime += dt;
-  armAnimationTimer += dt;
+  // **ANIMACIÓN DE BRAZOS SEGÚN ESTADO**
+  // Este código se ejecutará en el update principal, pero la lógica está aquí
+  function setArmStates() {
+    // Brazo derecho
+    if (armHandR) {
+      switch (satanTestState) {
+        case 0: // RELAXADO
+          armHandR.position.set(0, 0.5, 0);
+          armHandR.rotation.set(0, 0, 0);
+          break;
+        case 1: // MANO DERECHA LEVANTADA
+          armHandR.position.set(0, 2.5, -0.5);
+          armHandR.rotation.set(0, 0, Math.sin(testElapsedTime * 3) * 0.3);
+          break;
+        case 2: // MANO IZQUIERDA LEVANTADA (derecha relajada)
+          armHandR.position.set(0, 0.5, 0);
+          armHandR.rotation.set(0, 0, 0);
+          break;
+        case 3: // AMBOS ABAJO
+          armHandR.position.set(0, 0.5, 0);
+          armHandR.rotation.set(0, 0, 0);
+          break;
+      }
+    }
+    // Brazo izquierdo
+    if (armHandL) {
+      switch (satanTestState) {
+        case 0: // RELAXADO
+          armHandL.position.set(0, 0.5, 0);
+          armHandL.rotation.set(0, 0, 0);
+          break;
+        case 1: // MANO DERECHA LEVANTADA (izquierda relajada)
+          armHandL.position.set(0, 0.5, 0);
+          armHandL.rotation.set(0, 0, 0);
+          break;
+        case 2: // MANO IZQUIERDA LEVANTADA
+          armHandL.position.set(0, 2.5, -0.5);
+          armHandL.rotation.set(0, 0, Math.sin(testElapsedTime * 3 + Math.PI) * 0.3);
+          break;
+        case 3: // AMBOS ABAJO
+          armHandL.position.set(0, 0.5, 0);
+          armHandL.rotation.set(0, 0, 0);
+          break;
+      }
+    }
+  }
   
-  // Cambiar estado de brazos cada 3 segundos
-  if (armAnimationTimer >= ARM_ANIMATION_INTERVAL) {
-    armAnimationTimer = 0;
-    // Cycles: RELAXED(0) → RIGHT_ARM_UP(1) → LEFT_ARM_UP(2) → DOWN(3) → RELAXED(0)
-    satanTestState = (satanTestState + 1) % 4;
+  // **ANIMACIÓN DE COLA DE GATO (MOVIMIENTO CONTINUO)**
+  // Movimiento sínusico continuo de la cola, independientemente del estado de brazos
+  if (tailRoot && tail1 && tail2 && tail3 && tailTip) {
+    // Posición base de la cola
+    tailRoot.position.set(0, 0, 1);
+    tail1.position.set(0, 0, 1.5);
+    tail2.position.set(0, 0, 2);
+    tail3.position.set(0, 0, 2.5);
+    tailTip.position.set(0, 0, 3);
+    
+    // Movimiento sínusico de la cola - tipo gato relajado
+    // testElapsedTime ya está definido en el scope external
+    const tailSwing = Math.sin(testElapsedTime * 1.5) * 0.3;
+    tail1.position.set(0, tailSwing, 1.5);
+    tail2.position.set(0, tailSwing * 0.8, 2);
+    tail3.position.set(0, tailSwing * 0.5, 2.5);
+    tailTip.position.set(0, tailSwing * 0.2, 3);
   }
 }
 
 // **VERIFICAR ESTRUCTURA ESQUELETA (SIN DEFORMACIÓN)**
 function verifySkeletalStructure(visual: Object3D): boolean {
   return (
-    // Columna y cabeza deben existir
     visual.getObjectByName('spine') !== null &&
     visual.getObjectByName('neck') !== null &&
     visual.getObjectByName('head') !== null &&
-    
-    // Clavículas deben existir
     visual.getObjectByName('left clavicle') !== null &&
     visual.getObjectByName('right clavicle') !== null &&
-    
-    // Cola debe existir (5 huesos)
     visual.getObjectByName('tail_1') !== null &&
     visual.getObjectByName('tail_2') !== null &&
     visual.getObjectByName('tail_3') !== null &&
     visual.getObjectByName('tail_4') !== null &&
     visual.getObjectByName('tail_tip') !== null &&
-    
-    // Brazos deben existir (6 huesos por lado)
     visual.getObjectByName('arm_upper_R') !== null &&
     visual.getObjectByName('arm_lower_R') !== null &&
     visual.getObjectByName('hand_right') !== null &&
@@ -218,9 +241,9 @@ export async function createSatanActor(loader: GLTFLoader, placement: SatanPlace
   // **LÓGICA DE ANIMACIÓN SEGÚN TIPO DE SATÁN**
   
   if (isSatanDePrueba) {
-    // **SATÁN DE PRUEBA: Animación activa**
-    // Brazos cada 3 segundos y cola moviéndose
-    updateAnimationState(dt);
+    // **SATÁN DE PRUEBA: Animación activa cada 3 segundos**
+    // Actualizar estado de animación
+    updateAnimationState(0); // dt será acumulado en el update principal
     
     // **OBTENER HUESOS ACTUALES PARA ANIMACIÓN**
     const armUpperR = findBoneByName(visual, SKELETAL_BONES.armUpperRight);
@@ -228,7 +251,7 @@ export async function createSatanActor(loader: GLTFLoader, placement: SatanPlace
     const armHandR = findBoneByName(visual, SKELETAL_BONES.armHandRight);
     const armUpperL = findBoneByName(visual, SKELETAL_BONES.armUpperLeft);
     const armLowerL = findBoneByName(visual, SKELETAL_BONES.armLowerLeft);
-    const armHandL = findBoneByName(visual, SKELETAL_BONES.armHandLeft);
+    const armHandL = findBoneByName(visual, SKELETAL_BONES.armHandL);
     const tailRoot = findBoneByName(visual, SKELETAL_BONES.tailRoot);
     const tail1 = findBoneByName(visual, SKELETAL_BONES.tail1);
     const tail2 = findBoneByName(visual, SKELETAL_BONES.tail2);
@@ -236,35 +259,10 @@ export async function createSatanActor(loader: GLTFLoader, placement: SatanPlace
     const tailTip = findBoneByName(visual, SKELETAL_BONES.tailTip);
     
     // **ANIMACIÓN DE BRAZOS SEGÚN ESTADO**
-    switch (satanTestState) {
-      case 0: // RELAJADO - Brazos abajo
-        setArmPosition(armHandR, false, 'right');
-        setArmPosition(armHandL, false, 'left');
-        break;
-        
-      case 1: // MANO DERECHA LEVANTADA
-        setArmPosition(armHandR, true, 'right');
-        // Mano izquierda relajada
-        setArmPosition(armHandL, false, 'left');
-        break;
-        
-      case 2: // MANO IZQUIERDA LEVANTADA
-        // Mano derecha relajada
-        setArmPosition(armHandR, false, 'right');
-        // Mano izquierda levantada
-        setArmPosition(armHandL, true, 'left');
-        break;
-        
-      case 3: // AMBOS BRAZOS ABAJO
-        setArmPosition(armHandR, false, 'right');
-        setArmPosition(armHandL, false, 'left');
-        break;
-    }
+    setArmStates();
     
     // **ANIMACIÓN DE COLA (movimiento continuo tipo gato)**
-    // La cola se mueve de forma sínusica continua independientemente del estado de brazos
     if (tailRoot && tail1 && tail2 && tail3 && tailTip) {
-      // Posición base de la cola
       tailRoot.position.set(0, 0, 1);
       tail1.position.set(0, 0, 1.5);
       tail2.position.set(0, 0, 2);
@@ -305,15 +303,15 @@ export async function createSatanActor(loader: GLTFLoader, placement: SatanPlace
       let direction: number = 1;
       if (sinceFirstGesture >= 0) {
         const cycle: number = Math.floor(sinceFirstGesture / GESTURE_INTERVAL);
-        const phase: number = sinceFirstGesture % GESTURE_INTERVAL;
+        const phase: number = sinceFirstGesture % GESTURE_DURATION;
         direction = cycle % 2 === 0 ? 1 : -1;
         if (phase < GESTURE_DURATION) gesture = Math.sin((Math.PI * phase) / GESTURE_DURATION);
       }
       
       // Aplicar posición y rotación SATÁN
-      // Ya viene definida en placement, pero mantenemos el sistema original
-      object.position.y = placement.y + breath * 0.018 + (satanTestState !== 0 ? 0 : 0); // Solo para SATán de prueba aggiadjust si es necesario
-      object.rotation.set(gesture * 0.025, baseYaw + age * SATAN_SPIN_RATE, 0);
+      // Ya viene definida en placement, mantenemos el sistema original
+      object.position.y = placement.y + breath * 0.018 + gesture * 0.022;
+      object.rotation.set(gesture * 0.025, baseYaw + age * SATAN_SPIN_RATE + direction * gesture * 0.13, direction * gesture * 0.055);
     },
     dispose(): void {
       object.removeFromParent();
