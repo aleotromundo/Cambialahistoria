@@ -49,3 +49,5 @@ revoke all on function public.online_now() from public, anon, authenticated;
 grant execute on function public.touch_presence(text) to anon, authenticated;
 grant execute on function public.leave_presence(text) to anon, authenticated;
 grant execute on function public.online_now() to anon, authenticated;
+
+notify pgrst, 'reload schema';
