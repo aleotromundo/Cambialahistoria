@@ -75,7 +75,34 @@
     "wander": {"degrees": 78, "seconds": 3.8, "farther": 1.8},
     "sets": {},
     "emptyHanded": false,
-    "glimpses": [],
+    "glimpses": [
+      {"pieces": [
+        {"prop": "castle_doorway", "x": 0, "z": 0, "rotationDegrees": 0, "scale": 1.8},
+        {"prop": "castle_pier", "x": -4.5, "z": -0.5, "rotationDegrees": 8, "scale": 1.4},
+        {"prop": "castle_column_broken", "x": 4.2, "z": 0.5, "rotationDegrees": 170, "scale": 1.4}
+      ]},
+      {"pieces": [
+        {"prop": "great_doors", "x": 0, "z": -1.5, "rotationDegrees": 0, "scale": 1.05},
+        {"prop": "wide_stair", "x": 0, "z": 2.8, "rotationDegrees": 0, "scale": 1.2},
+        {"prop": "castle_column", "x": -4.2, "z": 0, "rotationDegrees": 0, "scale": 1.5},
+        {"prop": "castle_column", "x": 4.2, "z": 0, "rotationDegrees": 0, "scale": 1.5}
+      ]},
+      {"pieces": [
+        {"prop": "portal_gate", "x": 0, "z": 0, "rotationDegrees": 0, "scale": 1.35},
+        {"prop": "pale_column", "x": -3.7, "z": -0.6, "rotationDegrees": 0, "scale": 1.3},
+        {"prop": "pale_column", "x": 3.7, "z": -0.6, "rotationDegrees": 0, "scale": 1.3}
+      ]},
+      {"pieces": [
+        {"prop": "castle_wall_ruin", "x": 0, "z": 0, "rotationDegrees": 0, "scale": 1.7},
+        {"prop": "castle_wall_window", "x": -5.5, "z": -0.8, "rotationDegrees": 12, "scale": 1.35},
+        {"prop": "castle_loose_blocks", "x": 4.2, "z": 1.2, "rotationDegrees": 35, "scale": 1.2}
+      ]},
+      {"pieces": [
+        {"prop": "hall_doors", "x": 0, "z": 0, "rotationDegrees": 180, "scale": 1.15},
+        {"prop": "hall_pier", "x": -4.4, "z": 0, "rotationDegrees": 0, "scale": 1.3},
+        {"prop": "hall_pier", "x": 4.4, "z": 0, "rotationDegrees": 0, "scale": 1.3}
+      ]}
+    ],
     "shore": null,
     "encounters": []
   },

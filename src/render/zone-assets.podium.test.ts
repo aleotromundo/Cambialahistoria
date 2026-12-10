@@ -43,6 +43,9 @@ void test('the Portal opens a white cloud world with a return exit', (): void =>
   assert.equal(portalWorld.kind, 'void');
   assert.equal(portalWorld.void?.wake !== null, true);
   assert.equal(portalWorld.void?.shore, null);
+  assert.equal(portalWorld.void.glimpses.length, 5);
+  assert.ok(portalWorld.void.glimpses.some((glimpse): boolean => glimpse.pieces.some((piece): boolean => piece.prop === 'portal_gate')));
+  assert.ok(portalWorld.void.glimpses.some((glimpse): boolean => glimpse.pieces.some((piece): boolean => piece.prop === 'castle_doorway')));
   assert.equal(portalWorld.ambience.background, '#f8fbff');
   assert.equal(portalWorld.ambience.skyColor, '#ffffff');
 
