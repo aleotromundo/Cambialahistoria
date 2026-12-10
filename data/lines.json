@@ -28,5 +28,6 @@
   {"id": "timekeeper_gatekeeper_slower", "speaker": "timekeeper_gatekeeper", "text": "Otra vez. Más despacio esta vez."},
   {"id": "timekeeper_gatekeeper_count", "speaker": "timekeeper_gatekeeper", "text": "No te muevas. Deja que te cuente."},
   {"id": "timekeeper_gatekeeper_yours", "speaker": "timekeeper_gatekeeper", "text": "Entonces la hora es tuya."},
-  {"id": "journal_do_not", "speaker": "journal", "text": "No lo hagas."}
+  {"id": "journal_do_not", "speaker": "journal", "text": "No lo hagas."},
+  {"id": "malhut_welcome", "speaker": "malhut_welcome", "text": "Por mí se va hasta la ciudad doliente."}
 ]

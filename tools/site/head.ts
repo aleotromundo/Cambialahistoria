@@ -66,9 +66,9 @@ export interface SiteFacts {
 }
 
 export const SITE: SiteFacts = {
-  origin: 'https://theloststorm.com',
+  origin: 'https://cambialahistoria.vercel.app',
   name: 'La Tormenta Perdida',
-  alternateNames: ['theloststorm.com'],
+  alternateNames: ['cambialahistoria.vercel.app'],
   language: 'es-419',
   description: 'La Tormenta Perdida es un RPG de acción gratuito en tu navegador: pelea bajo una tormenta nocturna, encuentra botín y sube de nivel. Alfa, sin descargas.',
   genres: ['Action role-playing game', 'Hack and slash'],

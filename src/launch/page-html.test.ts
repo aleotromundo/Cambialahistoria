@@ -11,7 +11,7 @@ void test('server-only controls are dropped without a server and kept, unmarked,
 });
 
 void test('a page gets both passes', (): void => {
-  const links = readLinks({ site: 'https://theloststorm.com', play: 'https://theloststorm.com/play/', github: 'https://github.com/marginsystems/the-lost-storm', discord: '', x: '' });
+  const links = readLinks({ site: 'https://cambialahistoria.vercel.app', play: 'https://cambialahistoria.vercel.app/play/', github: 'https://github.com/aleotromundo/Cambialahistoria', discord: '', x: '' });
   const page: string = buildPage(`${HTML}<a data-link="discord">Discord</a>`, links, false, '');
   assert.equal(page, '<p class="title-legal"><a href="/terms.html">Terms</a></p>');
 });
@@ -22,7 +22,7 @@ void test('the desktop key list is filled from the generated rows and the touch 
 });
 
 void test('icon links keep their drawing, and an icon button that needs a server goes without one', (): void => {
-  const links = readLinks({ site: 'https://theloststorm.com', play: 'https://theloststorm.com/play/', github: 'https://github.com/marginsystems/the-lost-storm', discord: 'https://discord.gg/abc', x: '' });
+  const links = readLinks({ site: 'https://cambialahistoria.vercel.app', play: 'https://cambialahistoria.vercel.app/play/', github: 'https://github.com/aleotromundo/Cambialahistoria', discord: 'https://discord.gg/abc', x: '' });
   const icon: string = '<svg viewBox="0 0 24 24"><path d="M0 0h1"/></svg>';
   const html: string = `<p><button id="title-feedback" type="button" data-server>${icon}</button><a class="i" data-link="discord" aria-label="Discord">${icon}</a><a class="i" data-link="x" aria-label="X">${icon}</a></p>`;
   assert.equal(buildPage(html, links, false, ''), `<p><a class="i" href="https://discord.gg/abc" target="_blank" rel="noopener" aria-label="Discord">${icon}</a></p>`);

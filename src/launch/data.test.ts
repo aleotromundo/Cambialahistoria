@@ -77,7 +77,7 @@ class FakeScript {
   }
 }
 
-const ORIGIN: string = 'https://theloststorm.com';
+const ORIGIN: string = 'https://cambialahistoria.vercel.app';
 
 function classes(held: Set<string>): { add: (name: string) => void; remove: (name: string) => void; contains: (name: string) => boolean } {
   return { add: (name: string): void => void held.add(name), remove: (name: string): void => void held.delete(name), contains: (name: string): boolean => held.has(name) };
