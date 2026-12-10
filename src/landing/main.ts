@@ -37,8 +37,9 @@ function show(panel: HTMLElement, ladder: Leaderboard): void {
   online.textContent = String(ladder.online);
   const now: HTMLElement | null = element('live-now', HTMLElement);
   const nowCount: HTMLElement | null = element('live-now-count', HTMLElement);
-  if (now !== null && nowCount !== null && ladder.online > 0) {
+  if (now !== null && nowCount !== null) {
     nowCount.textContent = String(ladder.online);
+    now.classList.toggle('is-online', ladder.online > 0);
     now.classList.add('ready');
   }
   list.replaceChildren(...ladder.top.slice(0, LIVE.rows).map(row));

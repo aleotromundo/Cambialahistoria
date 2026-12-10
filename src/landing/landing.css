@@ -300,6 +300,16 @@ h1 {
   box-shadow: 0 0 10px rgba(125, 220, 138, 0.7);
 }
 
+.live-now .live-dot {
+  background: #e06a5f;
+  box-shadow: 0 0 10px rgba(224, 106, 95, 0.7);
+}
+
+.live-now.is-online .live-dot {
+  background: #7ddc8a;
+  box-shadow: 0 0 10px rgba(125, 220, 138, 0.7);
+}
+
 .hero-pick {
   position: absolute;
   bottom: clamp(28px, 6vh, 56px);
