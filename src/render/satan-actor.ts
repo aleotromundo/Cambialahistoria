@@ -3,7 +3,6 @@ import { Group, Material, Mesh } from 'three';
 import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { loadKeptModel } from './character-loader.ts';
 
-const SATAN_MODEL = 'models/creatures/satan.glb';
 const SATAN_YAW_OFFSET = Math.PI / 2;
 const FIRST_GESTURE_AT = 7.5;
 const GESTURE_INTERVAL = 11.5;
@@ -11,6 +10,7 @@ const GESTURE_DURATION = 2.2;
 const SATAN_SPIN_RATE = -0.16;
 
 export interface SatanPlacement {
+  readonly model: string;
   readonly x: number;
   readonly y: number;
   readonly z: number;
@@ -42,7 +42,7 @@ function disposeMaterials(model: Object3D): void {
 }
 
 export async function createSatanActor(loader: GLTFLoader, placement: SatanPlacement): Promise<SatanActor> {
-  const modelFile: GLTF = await loadKeptModel(loader, SATAN_MODEL);
+  const modelFile: GLTF = await loadKeptModel(loader, placement.model);
   const visual: Object3D = modelFile.scene.clone(true);
   prepareObject(visual);
   const object: Group = new Group();
