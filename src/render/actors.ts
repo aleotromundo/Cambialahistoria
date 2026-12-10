@@ -384,7 +384,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
       heraldo = null;
       return;
     }
-    heraldo ??= createMaljutHeraldo(scene, library, feather);
+    heraldo ??= createMaljutHeraldo(scene, library, content, feather);
     heraldo?.update(dt, current.player.pos);
   };
 

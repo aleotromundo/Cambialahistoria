@@ -98,6 +98,12 @@ export interface CharacterNeeds {
   readonly attachments: ReadonlySet<string>;
 }
 
+// The Heraldo that crosses Maljut is a render-side actor, not a zone NPC, so its
+// rig and clothes never show up in the zone data. Queue them here so the
+// character loader dresses him instead of spawning a bare head.
+export const MALJUT_HERALDO_RIG: string = 'warden';
+export const MALJUT_HERALDO_WEAR: readonly string[] = ['warden_jerkin', 'warden_breeches', 'warden_boots', 'warden_hood'];
+
 export function heldGear(content: Content, equipped: WornBases | null): string[] {
   const weapon = equipped?.weapon ?? null;
   const held: string | null = weapon === null ? content.player.unarmedVisual : (content.itemBases.get(weapon.base)?.visual ?? content.player.unarmedVisual);
@@ -107,7 +113,6 @@ export function heldGear(content: Content, equipped: WornBases | null): string[]
 export function zoneCharacterNeeds(content: Content, zone: ZoneDef, equipped: WornBases | null, hero: string | null = null): CharacterNeeds {
   const rig: string = heroRig(content, hero);
   const rigs: Set<string> = new Set<string>([rig]);
-  if (zone.id === 'portal_world') rigs.add('warden');
   const look: Look = lookOf(content, rig, heroBase(content, rig), equipped);
   const heroFrame: string = frameOf(content, rig);
   const wearables: Set<string> = new Set<string>(look.wearables.map((id: string): string => wearKey(heroFrame, id)));
@@ -117,6 +122,7 @@ export function zoneCharacterNeeds(content: Content, zone: ZoneDef, equipped: Wo
     for (const id of wornWearables(content, other, wear, null)) wearables.add(wearKey(frameOf(content, other), id));
     for (const id of gear) attachments.add(id);
   };
+  if (zone.id === 'portal_world') add(MALJUT_HERALDO_RIG, MALJUT_HERALDO_WEAR, []);
   for (const placed of zone.npcs) {
     const npc: NpcDef | undefined = content.npcs.get(placed.npc);
     if (npc !== undefined) add(npc.rig, npc.wear, npc.gear);

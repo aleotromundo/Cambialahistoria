@@ -105,16 +105,32 @@ h3 {
   -webkit-mask-composite: source-in;
   mask-image: linear-gradient(90deg, transparent 0%, #000 24%, #000 80%, transparent 100%), linear-gradient(180deg, #000 0%, #000 74%, transparent 100%);
   mask-composite: intersect;
-  perspective: 1200px;
 }
 
-.hero-model {
+.hero-still img,
+.hero-loop {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  display: block;
-  pointer-events: none;
+  object-fit: cover;
+  object-position: 50% 0%;
+  opacity: 0;
+  transition: opacity var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.hero-stage[data-hero="man"] [data-hero-still="man"] img,
+.hero-stage[data-hero="woman"] [data-hero-still="woman"] img {
+  opacity: 1;
+}
+
+.hero-stage[data-hero="man"] [data-hero-loop="man"].on,
+.hero-stage[data-hero="woman"] [data-hero-loop="woman"].on {
+  opacity: 1;
+}
+
+.hero-still img.waiting {
+  opacity: 0.02;
 }
 
 .hero-shade {
@@ -365,6 +381,11 @@ h1 {
     mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%), linear-gradient(180deg, #000 0%, #000 56%, transparent 100%);
   }
 
+  .hero-still img,
+  .hero-loop {
+    object-position: 50% 0%;
+  }
+
   .hero-shade {
     background: var(--dither), linear-gradient(0deg, var(--ink) 0%, var(--ink) calc(100% - min(78svh, 136vw) - 40px), rgba(5, 7, 11, 0) calc(100% - min(78svh, 136vw) + 120px));
     background-size: var(--dither-size), auto;
@@ -416,5 +437,4 @@ h1 {
   .hero-pick {
     animation: none;
   }
-
 }

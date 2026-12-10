@@ -1,5 +1,8 @@
 import type { Scene } from 'three';
 import type { ReadonlyVec2, Vec2 } from '../../sim/math.ts';
+import type { Content } from '../../sim/content/types.ts';
+import type { Look } from '../../sim/wear.ts';
+import { lookOf, MALJUT_HERALDO_RIG, MALJUT_HERALDO_WEAR } from '../../sim/wear.ts';
 import type { ActorPose, ActorView } from './actor-view.ts';
 import { ACTOR, createActorView } from './actor-view.ts';
 import type { CharacterLibrary, LoadedRig } from './character-loader.ts';
@@ -8,7 +11,8 @@ import type { MistCompanion } from './mist-field.ts';
 
 export const MALJUT_HERALDO = {
   zone: 'portal_world',
-  rig: 'warden',
+  rig: MALJUT_HERALDO_RIG,
+  wear: MALJUT_HERALDO_WEAR,
   speed: 5.8,
   radius: 15,
   nearRadius: 2.4,
@@ -47,10 +51,12 @@ function makeState(random: () => number): HeraldoState {
   return state;
 }
 
-export function createMaljutHeraldo(scene: Scene, library: CharacterLibrary, feather: boolean, random: () => number = Math.random): MaljutHeraldo | null {
+export function createMaljutHeraldo(scene: Scene, library: CharacterLibrary, content: Content, feather: boolean, random: () => number = Math.random): MaljutHeraldo | null {
   const loaded: LoadedRig | undefined = library.rigs.get(MALJUT_HERALDO.rig);
   if (loaded === undefined) return null;
   const view: ActorView = createActorView(instantiateRig(loaded, library, { tint: MALJUT_HERALDO.tint, glow: MALJUT_HERALDO.glow, ghost: null, feather }, 'together', true), MALJUT_HERALDO.scale, Math.PI, ACTOR.friendlyHover);
+  const look: Look = lookOf(content, MALJUT_HERALDO.rig, MALJUT_HERALDO.wear, null);
+  view.rig.setWear(look.wearables, look.hidden);
   view.prime();
   scene.add(view.rig.root);
   const state: HeraldoState = makeState(random);
