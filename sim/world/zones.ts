@@ -24,6 +24,7 @@ import { leavingWith } from './scene.ts';
 import { freshRun } from './packs.ts';
 import { parkZone, restoreKept } from './portal-keep.ts';
 import { settleRunZone } from './run-state.ts';
+import { enterPortalTrial, leavePortalTrial, PORTAL_TRIAL_ZONE } from './portal-trial.ts';
 
 export function startZone(content: Content): ZoneDef {
   const zone: ZoneDef | undefined = content.zones.get(content.world.start);
@@ -169,8 +170,12 @@ export function travelThrough(world: World, exit: ZoneExit): void {
   const target: ZoneDef | undefined = world.content.zones.get(exit.to);
   if (target === undefined) return;
   const from: string = world.zone.id;
+  const enteringPortalTrial: boolean = target.id === PORTAL_TRIAL_ZONE && world.portalTrial === null;
+  const leavingPortalTrial: boolean = world.zone.id === PORTAL_TRIAL_ZONE && world.portalTrial !== null && target.id === world.content.world.town;
+  if (enteringPortalTrial) enterPortalTrial(world);
   world.escort = leavingWith(world, exit.id);
   enterZone(world, target, { type: 'exit', exit: exit.toExit });
+  if (leavingPortalTrial) leavePortalTrial(world);
   world.events.push({ type: 'zone_changed', from, to: target.id });
 }
 
