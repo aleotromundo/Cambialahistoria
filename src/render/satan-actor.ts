@@ -1,6 +1,7 @@
 import type { AnimationAction, Object3D } from 'three';
 import { AnimationClip, AnimationMixer, BufferGeometry, LoopOnce, LoopRepeat, Material, Mesh, MeshStandardMaterial, PropertyBinding } from 'three';
 import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { loadKeptModel } from './character-loader.ts';
 
 const SATAN_MODEL = 'models/creatures/satan-rigged.glb';
@@ -85,7 +86,7 @@ export async function createSatanActor(loader: GLTFLoader, placement: SatanPlace
     loadKeptModel(loader, SATAN_MODEL),
     ...HUMAN_CLIPS.map((path: string): Promise<GLTF> => loadKeptModel(loader, path)),
   ]);
-  const object: Object3D = modelFile.scene.clone(true);
+  const object: Object3D = cloneSkinned(modelFile.scene);
   object.position.set(placement.x, placement.y, placement.z);
   object.rotation.y = placement.yaw;
   object.scale.setScalar(placement.scale);
