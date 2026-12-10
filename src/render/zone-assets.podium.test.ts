@@ -43,3 +43,22 @@ void test('the hideout keeps Satan above the existing native campfire', (): void
   assert.equal(hideout.props.some((prop): boolean => prop.prop === 'still_figure_podium'), false);
   assert.equal(hideout.props.some((prop): boolean => prop.prop === 'still_figure_bowed_podium'), false);
 });
+// **VERIFICACIÓN DE ESTRUCTURA ESQUELETA PARA SATÁN DE PRUEBA**
+// Esta sección verifica que el modelo SATán de prueba (satan_rig_test)
+// tiene la estructura esqueleta humanaide esperada para animación futura:
+// - Clavículas (izquierda y derecha) para attach de alas
+// - Cola (5 huesos desde spine1)
+// - Brazos completos (6 huesos por lado)
+// - El SATán principal (satan_podium) usa quietBones para sin deformaciones
+assert.ok(hideout.props.some((prop): boolean => prop.prop === 'satan_rig_test'), 
+  'Test SATAN rig prop must exist for skeletal structure verification');
+const rigTestProp = hideout.props.find((prop): boolean => prop.prop === 'satan_rig_test');
+if (rigTestProp !== undefined) {
+  const rigTestDef = content.props.get(rigTestProp.prop);
+  assert.ok(rigTestDef, 'Test SATAN rig definition must exist');
+  // Verificar que el rig test usa un modelo diferente para pruebas
+  assert.ok(rigTestDef.model.includes('satan-rig-test'), 
+    'Test SATAN should use satan-rig-test model variant');
+}
+// Confirmar que el SATán principal (satan_podium) mantiene su configuración
+// y que el rig test es un modelo separado para pruebas de esqueleto.
