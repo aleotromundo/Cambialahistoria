@@ -86,6 +86,56 @@
   translate: 0 0;
 }
 
+.reader-sheet[data-reader-book="malhut_welcome"] {
+  width: min(620px, 100%);
+  padding: 42px 46px 32px;
+  border: 1px solid rgba(79, 54, 29, 0.26);
+  rotate: -0.35deg;
+  font-family: 'UnifrakturCook', 'Old English Text MT', var(--serif);
+}
+
+.reader-sheet[data-reader-book="malhut_welcome"] .reader-title {
+  margin-bottom: 30px;
+  font-size: clamp(24px, 5vw, 38px);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: none;
+  color: #302215;
+}
+
+.reader-sheet[data-reader-book="malhut_welcome"] .reader-line {
+  font-size: clamp(18px, 3.2vw, 28px);
+  line-height: 1.22;
+  letter-spacing: 0.015em;
+}
+
+.reader-sheet[data-reader-book="malhut_welcome"] .reader-line:empty {
+  height: 0.48em;
+}
+
+.reader-sheet[data-reader-book="malhut_welcome"] .reader-address,
+.reader-sheet[data-reader-book="malhut_welcome"] .reader-hint {
+  font-family: var(--serif);
+}
+
+.reader-sheet[data-reader-book="malhut_welcome"] .reader-address {
+  font-size: 13px;
+}
+
+@media (max-width: 520px) {
+  .reader-sheet[data-reader-book="malhut_welcome"] {
+    padding: 28px 20px 24px;
+  }
+
+  .reader-sheet[data-reader-book="malhut_welcome"] .reader-title {
+    margin-bottom: 22px;
+  }
+
+  .reader-sheet[data-reader-book="malhut_welcome"] .reader-line {
+    font-size: clamp(15px, 4.25vw, 21px);
+  }
+}
+
 @keyframes reader-veil-in {
   from {
     opacity: 0;

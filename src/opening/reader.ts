@@ -70,6 +70,7 @@ export function createReader(root: HTMLElement, touch: boolean, overlays: Overla
     veil.className = 'reader-veil';
     const sheet: HTMLDivElement = document.createElement('div');
     sheet.className = 'reader-sheet';
+    sheet.dataset['readerBook'] = book.id;
     veil.append(sheet);
     line(sheet, 'reader-title', book.title);
     const addresses: HTMLParagraphElement[] = [];

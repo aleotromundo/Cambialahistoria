@@ -1,4 +1,5 @@
 import type { RarityDef } from '../../sim/content/types.ts';
+import type { ZoneExit } from '../../sim/content/types.ts';
 import { allHold } from '../../sim/world/conditions.ts';
 import { exitShown } from '../../sim/world/exits.ts';
 import { isExplored } from '../../sim/world/exploration.ts';
@@ -216,6 +217,10 @@ export function placeShown(at: MapPoint, options: MarkOptions, radius: number): 
   return visible(at, options, options.labels ? -radius : radius);
 }
 
+export function activatedReturnPortal(world: World, exit: ZoneExit): boolean {
+  return world.zone.id === 'portal_world' && exit.to === 'hideout' && exitShown(world, exit) && allHold(world, exit.requires);
+}
+
 export function drawMarks(context: CanvasRenderingContext2D, matrix: MapMatrix, world: World, options: MarkOptions): void {
   const unit: number = options.unit;
   context.lineWidth = MARKS.outline * unit;
@@ -227,9 +232,9 @@ export function drawMarks(context: CanvasRenderingContext2D, matrix: MapMatrix, 
   const foundGround: ReadonlySet<number | null> = new Set<number | null>(found.map((mark: EncounterMark): number | null => mark.ground));
   for (const exit of zone.exits) {
     if (foundExits.has(exit.id)) continue;
-    if (!isExplored(world, exit.x, exit.z)) continue;
     if (!exitShown(world, exit)) continue;
     const open: boolean = allHold(world, exit.requires);
+    if (!activatedReturnPortal(world, exit) && !isExplored(world, exit.x, exit.z)) continue;
     const at: MapPoint = toMap(matrix, exit.x, exit.z);
     if (!placeShown(at, options, MARKS.exit * unit)) {
       if (options.labels) pointTo(context, at, options, open ? MARKS.exitColour : MARKS.lockedExitColour);

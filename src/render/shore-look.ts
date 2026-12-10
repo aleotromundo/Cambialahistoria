@@ -15,6 +15,7 @@ export function shoreEase(depth: number): number {
 }
 
 export function blendAmbience(from: ZoneAmbience, to: ZoneAmbience, t: number): ZoneAmbience {
+  const fogColor: string = mixColor(from.fogColor ?? from.background, to.fogColor ?? to.background, t);
   return {
     background: mixColor(from.background, to.background, t),
     abyss: mixColor(from.abyss, to.abyss, t),
@@ -25,5 +26,6 @@ export function blendAmbience(from: ZoneAmbience, to: ZoneAmbience, t: number): 
     skyIntensity: mixNumber(from.skyIntensity, to.skyIntensity, t),
     keyColor: mixColor(from.keyColor, to.keyColor, t),
     keyIntensity: mixNumber(from.keyIntensity, to.keyIntensity, t),
+    ...(from.fogColor === undefined && to.fogColor === undefined ? {} : { fogColor }),
   };
 }

@@ -181,8 +181,10 @@ function zoneVoice(value: unknown, where: string): ZoneVoice {
 
 function zoneAmbience(value: unknown, where: string): ZoneAmbience {
   const source: Fields = fields(value, where);
+  const background: string = text(source, 'background', where);
   return {
-    background: text(source, 'background', where),
+    background,
+    fogColor: source['fogColor'] === undefined ? background : text(source, 'fogColor', where),
     abyss: text(source, 'abyss', where),
     fogNear: numeric(source, 'fogNear', where),
     fogFar: numeric(source, 'fogFar', where),
