@@ -4,6 +4,7 @@ import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { loadKeptModel } from './character-loader.ts';
 
 const SATAN_MODEL = 'models/creatures/satan.glb';
+const SATAN_YAW_OFFSET = Math.PI / 2;
 const FIRST_GESTURE_AT = 7.5;
 const GESTURE_INTERVAL = 11.5;
 const GESTURE_DURATION = 2.2;
@@ -46,7 +47,8 @@ export async function createSatanActor(loader: GLTFLoader, placement: SatanPlace
   const object: Group = new Group();
   object.add(visual);
   object.position.set(placement.x, placement.y, placement.z);
-  object.rotation.y = placement.yaw;
+  const baseYaw: number = placement.yaw + SATAN_YAW_OFFSET;
+  object.rotation.y = baseYaw;
   object.scale.setScalar(placement.scale);
   let age: number = 0;
 
@@ -65,7 +67,7 @@ export async function createSatanActor(loader: GLTFLoader, placement: SatanPlace
         if (phase < GESTURE_DURATION) gesture = Math.sin((Math.PI * phase) / GESTURE_DURATION);
       }
       object.position.y = placement.y + breath * 0.018 + gesture * 0.022;
-      object.rotation.set(gesture * 0.025, placement.yaw + direction * gesture * 0.13, direction * gesture * 0.055);
+      object.rotation.set(gesture * 0.025, baseYaw + direction * gesture * 0.13, direction * gesture * 0.055);
     },
     dispose(): void {
       object.removeFromParent();
