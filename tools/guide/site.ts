@@ -31,7 +31,7 @@ function buildEntry(notes: BuildNotes): GuidePage {
     href: buildHref(notes.id),
     label: notes.name,
     measured: true,
-    render: (data: GuideData): PageBody => ({ kicker: `Configuración · ${notes.kind}`, title: notes.name, lede: notes.forWho, description: `${notes.name}: configuración de ${notes.kind.toLowerCase()} para La Tormenta Perdida. Incluye ruta, habilidad principal, equipo y cifras medidas.`, body: buildPage(data, notes) }),
+    render: (data: GuideData): PageBody => ({ kicker: `Configuración · ${notes.kind}`, title: notes.name, lede: notes.forWho, description: `${notes.name}: configuración de ${notes.kind.toLowerCase()} para Tormenta Perdida. Incluye ruta, habilidad principal, equipo y cifras medidas.`, body: buildPage(data, notes) }),
   };
 }
 
@@ -88,7 +88,7 @@ export function shellHtml(key: string): string {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>La Tormenta Perdida · Guía</title>
+    <title>Tormenta Perdida · Guía</title>
     <meta name="theme-color" content="#05070b" />
     <meta name="color-scheme" content="dark" />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />

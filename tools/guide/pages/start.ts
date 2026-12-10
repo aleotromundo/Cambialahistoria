@@ -75,7 +75,7 @@ export function startPage(data: GuideData): PageBody {
     kicker: 'Guía',
     title: 'Primeros pasos',
     lede: 'Las teclas, tus primeros diez minutos y unas cuantas cosas que nadie te cuenta.',
-    description: 'Primeros pasos en La Tormenta Perdida: controles, primeros minutos, frascos, Refugio, comerciante, subastas, punto de ruta y mapa.',
+    description: 'Primeros pasos en Tormenta Perdida: controles, primeros minutos, frascos, Refugio, comerciante, subastas, punto de ruta y mapa.',
     body: [
       section(
         'controls',

@@ -138,7 +138,7 @@ export function itemsPage(data: GuideData): PageBody {
     kicker: 'Guía',
     title: 'Objetos',
     lede: 'Qué puedes usar, qué tan raros son los objetos y qué hace cada línea de un objeto por ti.',
-    description: 'Objetos de La Tormenta Perdida: espacios, rarezas, probabilidades, afijos, armas, legendarios por familia y estadísticas.',
+    description: 'Objetos de Tormenta Perdida: espacios, rarezas, probabilidades, afijos, armas, legendarios por familia y estadísticas.',
     body: [
       section(
         'slots',

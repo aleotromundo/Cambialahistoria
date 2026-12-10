@@ -33,7 +33,7 @@ export function frame(page: PageFrame): string {
   const next: string = page.next === null ? '' : `<nav class="next" aria-label="Página siguiente"><a href="${esc(page.next.href)}"><span>Siguiente</span>${esc(page.next.label)}</a></nav>`;
   return `<header class="bar">
 <div class="bar-inner">
-<a class="brand" href="/">La Tormenta Perdida</a>
+<a class="brand" href="/">Tormenta Perdida</a>
 <a class="play" href="/play/">Jugar</a>
 </div>
 <nav class="pages" aria-label="Guía">${page.nav.map((entry: NavEntry): string => navLink(entry, page.current)).join('')}</nav>

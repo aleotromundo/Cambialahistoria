@@ -116,11 +116,11 @@ void test('every page has one title, description and language, and no two pages 
 });
 
 void test('every public page uses the Spanish game title', (): void => {
-  assert.equal(SITE.name, 'La Tormenta Perdida');
+  assert.equal(SITE.name, 'Tormenta Perdida');
   const home: string = readFileSync('index.html', 'utf8');
   const play: string = readFileSync('play/index.html', 'utf8');
-  assert.match(home, /<h1>La Tormenta Perdida<\/h1>/);
-  assert.match(play, /<h1>La Tormenta Perdida<\/h1>/);
+  assert.match(home, /<h1>Tormenta Perdida<\/h1>/);
+  assert.match(play, /<h1>Tormenta Perdida<\/h1>/);
   for (const page of crawledPages()) assert.doesNotMatch(page.html, /The Lost Storm/i, `${page.path} still shows the old title`);
 });
 

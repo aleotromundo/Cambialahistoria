@@ -97,7 +97,7 @@ export function skillsPage(data: GuideData): PageBody {
     kicker: 'Guía',
     title: 'Habilidades',
     lede: 'Todas las habilidades que puedes usar hoy: qué hacen, cuánto cuestan, cómo las consigues y qué puede modificarlas.',
-    description: 'Habilidades de La Tormenta Perdida: efectos, costo de maná, recargas, dónde desbloquearlas y qué objetos las modifican.',
+    description: 'Habilidades de Tormenta Perdida: efectos, costo de maná, recargas, dónde desbloquearlas y qué objetos las modifican.',
     body: [
       section(
         'how',
