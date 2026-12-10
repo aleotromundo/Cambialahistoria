@@ -63,7 +63,7 @@
   "packs": [],
   "surge": null,
   "exits": [
-    {"id": "hideout", "x": 80, "z": 52, "radius": 5, "to": "hideout", "toExit": "portal", "arrival": {"x": 29.3, "z": 43}, "requires": [], "look": "mist"}
+    {"id": "hideout", "x": 80, "z": 52, "radius": 5, "to": "hideout", "toExit": "portal", "arrival": {"x": 36, "z": 43}, "requires": [], "look": "mist"}
   ],
   "checkpoints": [],
   "waypoint": null,

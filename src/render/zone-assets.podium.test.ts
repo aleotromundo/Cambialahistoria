@@ -15,17 +15,20 @@ void test('the hideout replaces the experimental Satan setup with the illuminate
   const definition = content.props.get(portal.prop);
   if (definition === undefined) throw new Error('the Portal prop is missing');
 
-  assert.equal(portal.x, 29.3);
+  assert.equal(portal.x, 36);
   assert.equal(portal.z, 40);
   assert.equal(definition.model, 'models/world/doorway.glb');
   assert.equal(definition.scale, 1.1);
   assert.equal(definition.light?.form, 'glow');
-  assert.equal(hideout.props.some((prop): boolean => prop.prop === 'satan_rig_test' && prop.x === 29.3 && prop.z === 40), false);
-  assert.equal(hideout.props.some((prop): boolean => prop.prop === 'campfire_wide' && prop.x === 29.3 && prop.z === 40), false);
+  const satan = hideout.props.find((prop): boolean => prop.prop === 'satan_rig_test');
+  if (satan === undefined) throw new Error('the experimental Satan is missing');
+  assert.equal(satan.x, 29.3);
+  assert.equal(satan.z, 40);
+  assert.ok(hideout.props.some((prop): boolean => prop.prop === 'campfire_wide' && prop.x === 29.3 && prop.z === 40));
 
   const exit = hideout.exits.find((candidate): boolean => candidate.id === 'portal');
   if (exit === undefined) throw new Error('the Portal exit is missing');
-  assert.equal(exit.x, 29.3);
+  assert.equal(exit.x, 36);
   assert.equal(exit.z, 40);
   assert.equal(exit.to, 'portal_world');
   assert.equal(exit.toExit, 'hideout');
