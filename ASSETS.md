@@ -4,6 +4,14 @@ Every file under `public/models` and `public/textures` is listed here with its s
 
 Shipped models are CC0 (public domain), CC BY 4.0 with the credit below, or made for this project. The two fonts are SIL Open Font License 1.1. Nothing here is Mixamo, Splice, or any other licence that forbids redistributing the file.
 
+## Size budget for new characters
+
+The shipped game lives in a narrow band. Measured 2026-12-10: player bodies are 0.35-0.45 MB (man 4,596 tris, woman 5,586 tris), the skeleton is 0.45 MB, the heaviest wear pieces are 0.72 MB (ranger, about 14,900 tris), combat and humanoid clip bundles are 0.71 MB, and ordinary creatures are 0.02-0.14 MB. Textures on shipped characters total about 0.3 MB per body and ship as WebP through `tools/compress-models.ts` (quality 84, meshopt, dedup, prune, reorder, quantize joints and normals), which is the same pipeline that built the wearables.
+
+Five oversized files break that band, all from raw Tripo exports shipped without retopology: `satan.glb` and `satan-rig-test.glb` at 9.80 MB each (99,816 tris, 8.72 MB of textures), `satan-rigged.glb` at 13.80 MB (99,774 tris, 8.72 MB of textures, retained but unused), `demon_blind.glb` at 11.02 MB (17,244 tris but 10.40 MB of PNG textures), and the local-only `loco.glb` at 22.94 MB (4,972,452 tris, 3.64 MB of WebP textures). Together the creatures folder is 45.29 MB. The CrazyGames portal budget is 50 MB total with 8 MB reserved for the bundle, so `public/` must stay under about 42 MB; at measurement time shipped public files were already 111.1 MB, over that budget before the Loco was added.
+
+For the next character, work from the heaviest shipped character instead of from a raw export. Copy the Quaternius universal skeleton and its joint names from `public/models/characters/` (man, woman, skeleton, wight), fit the new mesh to that skeleton, and target the shipped band before adding any detail: at most about twice the heaviest shipped character, roughly 30,000 tris and under 1.5 MB on disk, with textures at most 1024-2048 and shipped as WebP. Keep held gear as attachments in `data/attachments.json` and clothes as wear pieces under `public/models/wear/<frame>/`; never bake either into the body file. Ship only after `node tools/compress-models.ts <model.glb>` and a check against the band above. A raw Tripo mesh at millions of triangles is a reference for look, not a shippable body: retopologize it to the band, rebind it to the copied skeleton, and rebake textures at the smaller size. Until a character meets the band, keep it local-only under `public/models/local/` (git-ignored), as `loco.glb` is.
+
 ## Sources
 
 | Source | Author | Link | Licence | Licence text |

@@ -11,6 +11,7 @@
   {"id": "warden_appraiser_read", "speaker": "warden_appraiser", "text": "Tráeme lo que no puedas leer."},
   {"id": "warden_appraiser_short", "speaker": "warden_appraiser", "text": "No tienes suficiente oro para eso."},
   {"id": "warden_appraiser_good", "speaker": "warden_appraiser", "text": "Ese sí valió la espera."},
+  {"id": "warden_herald_gate", "speaker": "warden_herald", "text": "El que gira sobre el fuego no es un hombre. El portal tampoco perdona a los que miran demasiado."},
   {"id": "warden_guide_lesson", "speaker": "warden_guide", "text": "Llevas la tormenta contigo y la blandes como un palo. No la blandas. Lánzala. Va adonde mires."},
   {"id": "warden_guide_fell", "speaker": "warden_guide", "text": "Te saliste de tu línea. Yo también."},
   {"id": "warden_guide_counted", "speaker": "warden_guide", "text": "Entre dos momentos no debería haber nada. Ahora estás tú. Vendrán por ti."},
