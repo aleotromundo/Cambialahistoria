@@ -12,15 +12,15 @@ Open the Supabase SQL editor for the project and run [`presence.sql`](presence.s
 
 ## 2. Set the build variables
 
-Use the project URL and the **publishable** key (the one that starts with `sb_publishable_`). Never use a secret key, the database password, or a `service_role` key in this repository or in a `VITE_` variable.
+The production build reads the public project URL and the **publishable** key (the one that starts with `sb_publishable_`) from [`.env.production`](../.env.production), so Vercel needs no extra setup. To point at another project, override both variables in the host's environment.
 
 Local: copy `.env.example` to `.env.local` and fill both values.
-
-Vercel: Project Settings → Environment Variables, then redeploy:
 
 ```text
 VITE_SUPABASE_URL=https://<project-ref>.supabase.co
 VITE_SUPABASE_ANON_KEY=sb_publishable_...
 ```
+
+Never use a secret key, the database password, or a `service_role` key in this repository or in a `VITE_` variable. A publishable key is meant to be public; it only reaches the three presence functions, and the table keeps row level security on.
 
 The counter shows red at 0 and green from 1, under “Jugar ya”.
