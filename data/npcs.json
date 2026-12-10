@@ -237,37 +237,5 @@
       "no_gold": "warden_appraiser_short",
       "good_find": "warden_appraiser_good"
     }
-  },
-  {
-    "id": "warden_herald",
-    "name": "Heraldo",
-    "title": "Heraldo del Portal",
-    "faction": "wardens",
-    "rig": "warden",
-    "scale": 1.0,
-    "tint": "#f2e2d0",
-    "color": "#f0c070",
-    "gear": [
-      "warden_staff",
-      "warden_lantern"
-    ],
-    "wear": [
-      "warden_jerkin",
-      "warden_breeches",
-      "warden_boots",
-      "warden_gloves"
-    ],
-    "talks": [
-      {
-        "id": "warden_herald_talk",
-        "once": false,
-        "when": [],
-        "lines": [
-          "warden_herald_gate"
-        ]
-      }
-    ],
-    "service": null,
-    "remarks": {}
   }
 ]
