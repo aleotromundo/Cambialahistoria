@@ -114,6 +114,7 @@
   },
   "ambience": {
     "background": "#f8fbff",
+    "fogColor": "#6d4387",
     "abyss": "#eaf2fa",
     "fogNear": 28,
     "fogFar": 96,

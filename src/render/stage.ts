@@ -273,7 +273,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
     setAmbience(ambience: ZoneAmbience): void {
       background.set(ambience.background);
       shownBackground.copy(background);
-      fog.color.copy(background);
+      fog.color.set(ambience.fogColor ?? ambience.background);
       fogNear = ambience.fogNear;
       fogFar = ambience.fogFar;
       fog.near = fogNear + fogPush;
