@@ -4,7 +4,6 @@ import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GLTFLoader as ThreeGLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import type { ReadonlyVec2, Vec2 } from '../../sim/math.ts';
-import { assetUrl } from './asset-url.ts';
 import type { MistCompanion } from './mist-field.ts';
 import { loadKeptModel } from './character-loader.ts';
 
@@ -71,12 +70,14 @@ function disposeMaterials(root: Object3D): void {
 
 function loadModel(root: Group): void {
   const loader: GLTFLoader = new ThreeGLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  void loadKeptModel(loader, assetUrl(MALJUT_HERALDO.model)).then((gltf: GLTF): GLTF => {
+  void loadKeptModel(loader, MALJUT_HERALDO.model).then((gltf: GLTF): GLTF => {
     const visual: Object3D = gltf.scene.clone(true);
     prepareModel(visual);
     root.add(visual);
     return gltf;
-  }).catch((): void => undefined);
+  }).catch((error: unknown): void => {
+    console.warn('[Maljut] no se pudo cargar el Loco corredor', error);
+  });
 }
 
 export function createMaljutHeraldo(scene: Scene, random: () => number = Math.random): MaljutHeraldo {
