@@ -149,11 +149,12 @@ node tools/compress-models.ts public/models/wear/man/charms.glb public/models/we
 
 Three texture references in the pack's Superhero glTF files point at `*_png.png` names that the pack does not ship. Put a copy of `T_Hair_1_Normal.png`, `T_Hair_2_Normal.png` and `T_Eye_Normal.png` under those names beside them before assembling.
 
-The creatures, each a body and its own clips on its own skeleton:
+The creatures and their animation assets; some have their own skeleton and clips, while the original Satan mesh uses rigid actor motion:
 
 | File | What it is | Source | Licence |
 |---|---|---|---|
-| `public/models/creatures/satan-rigged.glb` | Satan, a bipedal skinned character mesh used with the shared human animation clips | Original model supplied by Ale OtroMundo in this repository and rigged for the biped animation path | MIT |
+| `public/models/creatures/satan.glb` | Satan's original static mesh, used on the podium with rigid whole-model motion and no skinned deformation | Original model supplied by Ale OtroMundo in this repository | MIT |
+| `public/models/creatures/satan-rigged.glb` | Experimental biped-rigged variant, retained but not used because its human-bone weights deform the wings | Original model supplied by Ale OtroMundo in this repository and rigged for the biped animation path | MIT |
 | `public/models/creatures/wolf.glb` | The Wolf body, its four colour materials and its skeleton, with no clips | `glTF/Wolf.gltf` of Ultimate Animated Animals by Quaternius, built by the commands below | CC0 1.0 |
 | `public/models/animations/wolf/Death.glb`, `public/models/animations/wolf/Gallop.glb`, `public/models/animations/wolf/Gallop_Jump.glb`, `public/models/animations/wolf/Idle.glb`, `public/models/animations/wolf/Idle_HitReact1.glb`, `public/models/animations/wolf/Idle_HitReact2.glb`, `public/models/animations/wolf/Walk.glb` | The Wolf's clips, one clip per file | `glTF/Wolf.gltf` of Ultimate Animated Animals by Quaternius, built by the commands below | CC0 1.0 |
 | `public/models/creatures/rat.glb` | The Rat body, its two colour materials and its skeleton, with no clips | `FBX/Rat.fbx` of the Easy Enemy Pack by Quaternius, converted to GLB in Blender and built by the commands below | CC0 1.0 |
