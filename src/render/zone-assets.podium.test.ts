@@ -24,7 +24,10 @@ void test('the hideout replaces the experimental Satan setup with the illuminate
   if (satan === undefined) throw new Error('the experimental Satan is missing');
   assert.equal(satan.x, 29.3);
   assert.equal(satan.z, 40);
-  assert.ok(hideout.props.some((prop): boolean => prop.prop === 'campfire_wide' && prop.x === 29.3 && prop.z === 40));
+  assert.ok(hideout.props.some((prop): boolean => prop.prop === 'hideout_tall_grass' && prop.x === 29.3 && prop.z === 40));
+  assert.ok(hideout.props.some((prop): boolean => prop.prop === 'hideout_amanita_small' && prop.x === 29.3 && prop.z === 40));
+  assert.equal(hideout.props.some((prop): boolean => prop.prop === 'campfire_wide' && prop.x === 29.3 && prop.z === 40), false);
+  assert.ok(hideout.props.some((prop): boolean => prop.prop === 'campfire_wide' && prop.x === 24 && prop.z === 20));
 
   const exit = hideout.exits.find((candidate): boolean => candidate.id === 'portal');
   if (exit === undefined) throw new Error('the Maljut exit is missing');
