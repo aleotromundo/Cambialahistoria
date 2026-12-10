@@ -3,6 +3,7 @@ import { AnimationClip, AnimationMixer, BufferGeometry, LoopOnce, LoopRepeat, Ma
 import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { loadKeptModel } from './character-loader.ts';
+import { fitClip } from './clip-fit.ts';
 
 const SATAN_MODEL = 'models/creatures/satan-rigged.glb';
 const HUMAN_CLIPS = [
@@ -60,7 +61,12 @@ function mappedTrackName(name: string): string | null {
   return node === undefined ? null : `${PropertyBinding.sanitizeNodeName(node)}.${parsed.propertyName}`;
 }
 
-function retargetClip(source: AnimationClip): AnimationClip {
+function retargetClip(source: AnimationClip, sourceRig: Object3D, targetRig: Object3D): AnimationClip {
+  const alignedSource: Object3D = cloneSkinned(sourceRig);
+  alignedSource.traverse((node: Object3D): void => {
+    const mapped: string | undefined = HUMAN_TO_SATAN[node.name];
+    if (mapped !== undefined) node.name = mapped;
+  });
   const tracks = source.tracks.flatMap((track) => {
     const name = mappedTrackName(track.name);
     if (name === null) return [];
@@ -68,7 +74,8 @@ function retargetClip(source: AnimationClip): AnimationClip {
     copy.name = name;
     return [copy];
   });
-  return new AnimationClip(source.name, source.duration, tracks, source.blendMode);
+  const retargeted: AnimationClip = new AnimationClip(source.name, source.duration, tracks, source.blendMode);
+  return fitClip(retargeted, alignedSource, targetRig);
 }
 
 function prepareObject(model: Object3D): void {
@@ -93,7 +100,7 @@ export async function createSatanActor(loader: GLTFLoader, placement: SatanPlace
   prepareObject(object);
 
   const mixer: AnimationMixer = new AnimationMixer(object);
-  const clips: AnimationClip[] = clipFiles.flatMap((file: GLTF): AnimationClip[] => file.animations.map(retargetClip));
+  const clips: AnimationClip[] = clipFiles.flatMap((file: GLTF): AnimationClip[] => file.animations.map((clip: AnimationClip): AnimationClip => retargetClip(clip, file.scene, modelFile.scene)));
   const idle: AnimationClip | undefined = clips.find((clip: AnimationClip): boolean => clip.name === 'Idle_Loop');
   if (idle === undefined) throw new Error('Satan idle clip is missing');
   const actions: AnimationAction[] = clips.map((clip: AnimationClip): AnimationAction => mixer.clipAction(clip));
