@@ -57,8 +57,8 @@ import type { StrikeHolds } from './strike-holds.ts';
 import { strikeHolds } from './strike-holds.ts';
 import { raiseBodies } from './body-raise.ts';
 import { isRivalDemon, withRivalDemon } from './rival-demon.ts';
-import type { MaljutHeraldo } from './maljut-heraldo.ts';
-import { createMaljutHeraldo, MALJUT_HERALDO } from './maljut-heraldo.ts';
+import type { MaljutCompanions } from './maljut-companions.ts';
+import { createMaljutCompanions } from './maljut-companions.ts';
 import type { MistCompanion } from './mist-field.ts';
 
 export const ACTORS = {
@@ -238,7 +238,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
   let dressedWith: number = librarySize();
   const monsters: Map<number, MonsterEntry> = new Map<number, MonsterEntry>();
   const npcs: Map<number, NpcEntry> = new Map<number, NpcEntry>();
-  let heraldo: MaljutHeraldo | null = null;
+  const maljut = createMaljutCompanions(scene, library, content, feather);
   let npcZone: World['zone'] | null = null;
 
   const npcEntry = (npc: NpcState, arriving: boolean): NpcEntry | null => {
@@ -379,13 +379,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
   };
 
   const syncMaljutHeraldo = (current: World, dt: number): void => {
-    if (current.zone.id !== MALJUT_HERALDO.zone) {
-      heraldo?.dispose();
-      heraldo = null;
-      return;
-    }
-    if (heraldo === null) heraldo = createMaljutHeraldo(scene, library, content, feather, current.player.pos);
-    heraldo?.update(dt, current.player.pos);
+    maljut.sync(current, dt);
   };
 
   const viewOf = (actorId: number): ActorView | null => {
@@ -426,8 +420,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
       return made.map((view: ActorView): Object3D => view.rig.root);
     },
     maljutCompanions(): readonly MistCompanion[] {
-      if (heraldo === null) return [];
-      return [heraldo.companion()];
+      return maljut.list();
     },
     raise(current: World): Promise<void> {
       const round: number = raiseRound;

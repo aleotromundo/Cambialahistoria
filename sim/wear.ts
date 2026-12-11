@@ -122,7 +122,11 @@ export function zoneCharacterNeeds(content: Content, zone: ZoneDef, equipped: Wo
     for (const id of wornWearables(content, other, wear, null)) wearables.add(wearKey(frameOf(content, other), id));
     for (const id of gear) attachments.add(id);
   };
-  if (zone.id === 'portal_world') add(MALJUT_HERALDO_RIG, MALJUT_HERALDO_WEAR, []);
+  if (zone.id === 'portal_world') {
+    add(MALJUT_HERALDO_RIG, MALJUT_HERALDO_WEAR, []);
+    add('loco', [], []);
+    add('satan', [], []);
+  }
   for (const placed of zone.npcs) {
     const npc: NpcDef | undefined = content.npcs.get(placed.npc);
     if (npc !== undefined) add(npc.rig, npc.wear, npc.gear);

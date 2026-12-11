@@ -4372,5 +4372,206 @@
         "FootFingerC2.R"
       ]
     }
+  },
+  {
+    "id": "loco",
+    "url": "models/creatures/loco-rigged.glb",
+    "clipFolder": "models/animations/universal",
+    "frame": "",
+    "scale": 2.15,
+    "yawOffsetDegrees": 0,
+    "height": 0.98,
+    "rootMotionBone": null,
+    "gaits": [
+      {
+        "clip": "Walk_Loop",
+        "groundSpeed": 1.14
+      },
+      {
+        "clip": "Jog_Fwd_Loop",
+        "groundSpeed": 7.08
+      }
+    ],
+    "clips": {
+      "idle": "Idle_Loop",
+      "run": "Walk_Loop",
+      "hit": [
+        "Hit_Head",
+        "Hit_Chest"
+      ],
+      "death": [
+        "Death_Knockback",
+        "Death_Collapse"
+      ],
+      "actions": {
+        "attack": {
+          "clip": "Sword_Attack",
+          "impactFraction": 0.3
+        }
+      }
+    },
+    "sockets": {},
+    "hiddenNodes": [],
+    "bodyParts": {
+      "head": [
+        "Head",
+        "neck_01",
+        "feather_01",
+        "feather_02"
+      ],
+      "torso": [
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "clavicle_l",
+        "clavicle_r"
+      ],
+      "arms": [
+        "upperarm_l",
+        "lowerarm_l",
+        "upperarm_r",
+        "lowerarm_r"
+      ],
+      "hands": [
+        "hand_l",
+        "hand_r"
+      ],
+      "legs": [
+        "pelvis",
+        "thigh_l",
+        "calf_l",
+        "thigh_r",
+        "calf_r"
+      ],
+      "feet": [
+        "foot_l",
+        "ball_l",
+        "foot_r",
+        "ball_r"
+      ]
+    },
+    "base": [],
+    "contacts": [
+      {
+        "bone": "foot_l",
+        "radius": 0.1
+      },
+      {
+        "bone": "foot_r",
+        "radius": 0.1
+      },
+      {
+        "bone": "hand_l",
+        "radius": 0.08
+      },
+      {
+        "bone": "hand_r",
+        "radius": 0.08
+      }
+    ],
+    "lift": 0,
+    "idleRate": 0.85,
+    "skin": "#ffffff"
+  },
+  {
+    "id": "satan",
+    "url": "models/creatures/satan-full-rigged.glb",
+    "clipFolder": "models/animations/universal",
+    "frame": "",
+    "scale": 1.9,
+    "yawOffsetDegrees": 0,
+    "height": 0.98,
+    "rootMotionBone": null,
+    "gaits": [
+      {
+        "clip": "Walk_Loop",
+        "groundSpeed": 1.14
+      },
+      {
+        "clip": "Jog_Fwd_Loop",
+        "groundSpeed": 7.08
+      }
+    ],
+    "clips": {
+      "idle": "Idle_Loop",
+      "run": "Walk_Loop",
+      "hit": [
+        "Hit_Head",
+        "Hit_Chest"
+      ],
+      "death": [
+        "Death_Knockback",
+        "Death_Collapse"
+      ],
+      "actions": {
+        "attack": {
+          "clip": "Sword_Attack",
+          "impactFraction": 0.3
+        }
+      }
+    },
+    "sockets": {},
+    "hiddenNodes": [],
+    "bodyParts": {
+      "head": [
+        "Head",
+        "neck_01"
+      ],
+      "torso": [
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "clavicle_l",
+        "clavicle_r",
+        "wing_01_l",
+        "wing_01_r"
+      ],
+      "arms": [
+        "upperarm_l",
+        "lowerarm_l",
+        "upperarm_r",
+        "lowerarm_r"
+      ],
+      "hands": [
+        "hand_l",
+        "hand_r"
+      ],
+      "legs": [
+        "pelvis",
+        "thigh_l",
+        "calf_l",
+        "thigh_r",
+        "calf_r",
+        "tail_01"
+      ],
+      "feet": [
+        "foot_l",
+        "ball_l",
+        "foot_r",
+        "ball_r"
+      ]
+    },
+    "base": [],
+    "contacts": [
+      {
+        "bone": "foot_l",
+        "radius": 0.1
+      },
+      {
+        "bone": "foot_r",
+        "radius": 0.1
+      },
+      {
+        "bone": "hand_l",
+        "radius": 0.08
+      },
+      {
+        "bone": "hand_r",
+        "radius": 0.08
+      }
+    ],
+    "lift": 0,
+    "idleRate": 0.9,
+    "skin": "#ffffff"
   }
 ]
