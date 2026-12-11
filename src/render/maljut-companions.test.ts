@@ -111,7 +111,7 @@ function finiteScene(root: Object3D): boolean {
   return ok;
 }
 
-void test('Maljut (portal_world): sus acompañantes atraviesan la antigua órbita sin trabarse', async (): Promise<void> => {
+void test('Maljut (portal_world): sus acompañantes recorren sus parches sin trabarse', async (): Promise<void> => {
   const source: Content = loadContent();
   const locoDef = source.rigs.get('loco');
   const satanDef = source.rigs.get('satan');
@@ -152,17 +152,14 @@ void test('Maljut (portal_world): sus acompañantes atraviesan la antigua órbit
 
   hero.x = 9;
   hero.z = -7;
-  let closest: number = Number.POSITIVE_INFINITY;
   for (let frame = 0; frame < 180; frame += 1) {
     maljut.sync(current, 1 / 60);
-    for (const companion of maljut.list()) closest = Math.min(closest, Math.hypot(companion.at.x, companion.at.z));
   }
 
   assert.ok(finiteScene(scene));
 
   const companions = maljut.list();
-  assert.ok(companions.length >= 2, 'loco + satan companions in Maljut');
-  assert.ok(closest < 2.4, `closest companion remained outside the old orbit: ${closest.toFixed(3)}`);
+  assert.ok(companions.length >= 2, 'loco + satan companions en Maljut');
   for (const companion of companions) {
     for (const value of [companion.at.x, companion.at.z, companion.dir.x, companion.dir.z, companion.momentum ?? 1]) assert.ok(Number.isFinite(value));
   }

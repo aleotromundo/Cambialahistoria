@@ -8,14 +8,13 @@ import { findNode, instantiateRig } from './character-loader.ts';
 import type { MistCompanion } from './mist-field.ts';
 import type { ExtraBonesMode } from './maljut-extra-bones.ts';
 import { extraBonesPose, extraRate } from './maljut-extra-bones.ts';
+import { maljutStepAroundHero } from './maljut-avoidance.ts';
 
 export const MALJUT_RIGGED = {
   zone: 'portal_world',
   speed: 4.6,
   radius: 12,
-  nearRadius: 4,
   reach: 0.75,
-  crossingShare: 0.3,
   maxStep: 0.1,
   restBeat: [0.4, 2.4] as const,
 } as const;
@@ -26,7 +25,6 @@ export interface MaljutRiggedActorConfig {
   readonly scale?: number;
   readonly speed?: number;
   readonly radius?: number;
-  readonly nearRadius?: number;
   readonly reach?: number;
   readonly homeOffset: ReadonlyVec2;
   readonly tint?: string;
@@ -61,11 +59,9 @@ export function additiveSwing(rest: Quaternion, angles: readonly [number, number
   return out.normalize();
 }
 
-function pickTarget(state: WanderState, center: ReadonlyVec2, random: () => number, radius: number, nearRadius: number): void {
+function pickTarget(state: WanderState, center: ReadonlyVec2, random: () => number, radius: number): void {
   const angle: number = random() * Math.PI * 2;
-  const near: number = random() * nearRadius;
-  const far: number = nearRadius + random() * Math.max(0, radius - nearRadius);
-  const pick: number = random() < MALJUT_RIGGED.crossingShare ? near : far;
+  const pick: number = Math.sqrt(random()) * radius;
   state.targetX = center.x + Math.cos(angle) * pick;
   state.targetZ = center.z + Math.sin(angle) * pick;
 }
@@ -84,7 +80,6 @@ export function createMaljutRiggedActor(
   const scale: number = config.scale ?? 1;
   const speed: number = config.speed ?? MALJUT_RIGGED.speed;
   const radius: number = config.radius ?? MALJUT_RIGGED.radius;
-  const nearRadius: number = config.nearRadius ?? MALJUT_RIGGED.nearRadius;
   const reach: number = config.reach ?? MALJUT_RIGGED.reach;
   const homeOffset: ReadonlyVec2 = config.homeOffset;
 
@@ -100,7 +95,7 @@ export function createMaljutRiggedActor(
 
   const center: Vec2 = { x: origin.x + homeOffset.x, z: origin.z + homeOffset.z };
   const state: WanderState = { x: center.x + radius * 0.35, z: center.z, targetX: center.x - radius * 0.3, targetZ: center.z + radius * 0.25, facing: Math.PI, wait: 0 };
-  pickTarget(state, center, random, radius, nearRadius);
+  pickTarget(state, center, random, radius);
 
   const mode: ExtraBonesMode = config.mode;
   const extraNames: readonly string[] = mode === 'loco' ? ['feather_01', 'feather_02'] : ['wing_01_l', 'wing_01_r', 'wing_02_l', 'wing_02_r', 'wing_03_l', 'wing_03_r', 'tail_01', 'tail_02', 'tail_03'];
@@ -143,15 +138,16 @@ export function createMaljutRiggedActor(
         let distance: number = Math.hypot(dx, dz);
         if (distance <= reach) {
           state.wait = random() < 0.4 ? 0.4 + random() * 2.2 : 0;
-          pickTarget(state, center, random, radius, nearRadius);
+          pickTarget(state, center, random, radius);
           dx = state.targetX - state.x;
           dz = state.targetZ - state.z;
           distance = Math.hypot(dx, dz);
         }
         if (state.wait <= 0 && distance > 1e-6) {
           const travel: number = Math.min(speed * step, distance);
-          const nextX: number = state.x + (dx / distance) * travel;
-          const nextZ: number = state.z + (dz / distance) * travel;
+          const next = maljutStepAroundHero(state, { x: state.targetX, z: state.targetZ }, hero, travel);
+          const nextX: number = next.x;
+          const nextZ: number = next.z;
           movedX = nextX - state.x;
           movedZ = nextZ - state.z;
           state.x = nextX;

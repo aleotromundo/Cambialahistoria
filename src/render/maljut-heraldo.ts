@@ -8,6 +8,7 @@ import { ACTOR, createActorView } from './actor-view.ts';
 import type { CharacterLibrary, LoadedRig } from './character-loader.ts';
 import { instantiateRig } from './character-loader.ts';
 import type { MistCompanion } from './mist-field.ts';
+import { maljutStepAroundHero } from './maljut-avoidance.ts';
 
 export const MALJUT_HERALDO = {
   zone: 'portal_world',
@@ -15,10 +16,9 @@ export const MALJUT_HERALDO = {
   wear: MALJUT_HERALDO_WEAR,
   speed: 5.8,
   radius: 15,
-  nearRadius: 4,
+  restShare: 0.27,
   reach: 0.75,
   scale: 1,
-  crossingShare: 0.3,
   maxStep: 0.1,
   tint: '#f2e2d0',
   glow: '#f0c070',
@@ -41,9 +41,7 @@ interface HeraldoState {
 
 function pickTarget(state: HeraldoState, center: ReadonlyVec2, random: () => number): void {
   const angle: number = random() * Math.PI * 2;
-  const near: number = random() * MALJUT_HERALDO.nearRadius;
-  const far: number = MALJUT_HERALDO.nearRadius + random() * (MALJUT_HERALDO.radius - MALJUT_HERALDO.nearRadius);
-  const radius: number = random() < MALJUT_HERALDO.crossingShare ? near : far;
+  const radius: number = Math.sqrt(random()) * MALJUT_HERALDO.radius;
   state.targetX = center.x + Math.cos(angle) * radius;
   state.targetZ = center.z + Math.sin(angle) * radius;
 }
@@ -83,7 +81,7 @@ export function createMaljutHeraldo(scene: Scene, library: CharacterLibrary, con
         let dz: number = state.targetZ - state.z;
         let distance: number = Math.hypot(dx, dz);
         if (distance <= MALJUT_HERALDO.reach) {
-          state.wait = Math.hypot(state.x - center.x, state.z - center.z) > MALJUT_HERALDO.nearRadius ? 0.8 + random() * 2.2 : 0;
+          state.wait = Math.hypot(state.x - center.x, state.z - center.z) > MALJUT_HERALDO.radius * MALJUT_HERALDO.restShare ? 0.8 + random() * 2.2 : 0;
           pickTarget(state, center, random);
           dx = state.targetX - state.x;
           dz = state.targetZ - state.z;
@@ -91,8 +89,9 @@ export function createMaljutHeraldo(scene: Scene, library: CharacterLibrary, con
         }
         if (state.wait <= 0 && distance > 1e-6) {
           const travel: number = Math.min(MALJUT_HERALDO.speed * step, distance);
-          const nextX: number = state.x + (dx / distance) * travel;
-          const nextZ: number = state.z + (dz / distance) * travel;
+          const next = maljutStepAroundHero(state, { x: state.targetX, z: state.targetZ }, hero, travel);
+          const nextX: number = next.x;
+          const nextZ: number = next.z;
           movedX = nextX - state.x;
           movedZ = nextZ - state.z;
           state.x = nextX;

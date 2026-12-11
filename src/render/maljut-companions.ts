@@ -41,7 +41,7 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
         loco = createMaljutRiggedActor(
           scene,
           library,
-          { rig: 'loco', mode: 'loco', tint: '#ffffff', glow: '#f0c070', homeOffset: { x: 9, z: -7 }, radius: MALJUT_RIGGED.radius, nearRadius: MALJUT_RIGGED.nearRadius },
+          { rig: 'loco', mode: 'loco', tint: '#ffffff', glow: '#f0c070', homeOffset: { x: 9, z: -7 }, radius: MALJUT_RIGGED.radius },
           hero,
         );
       }
@@ -50,7 +50,7 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
         satan = createMaljutRiggedActor(
           scene,
           library,
-          { rig: 'satan', mode: 'satan', tint: '#ffffff', glow: '#c870f0', homeOffset: { x: -11, z: 10 }, radius: MALJUT_RIGGED.radius, nearRadius: MALJUT_RIGGED.nearRadius },
+          { rig: 'satan', mode: 'satan', tint: '#ffffff', glow: '#c870f0', homeOffset: { x: -11, z: 10 }, radius: MALJUT_RIGGED.radius },
           hero,
         );
       }
