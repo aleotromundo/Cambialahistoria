@@ -1,7 +1,7 @@
 export const LEAVE = {
   linkSelector: 'a.play',
   leavingClass: 'leaving',
-  durationToken: '--spring-snappy-ms',
+  durationToken: '--page-leave-ms',
   fallbackMs: 260,
   msPerSecond: 1000,
   abandonKey: 'Escape',

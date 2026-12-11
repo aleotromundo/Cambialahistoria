@@ -37,6 +37,7 @@
   --hero-top: max(100svh, 620px);
   --rise: 14px;
   --stagger: 70ms;
+  --page-leave-ms: 560ms;
 }
 
 * {
@@ -92,6 +93,138 @@ h3 {
   overflow: hidden;
   isolation: isolate;
   background: url('/title-ambient-abstract.webp') center / cover no-repeat;
+}
+
+.hero::before,
+.hero::after {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  content: "";
+}
+
+.hero::before {
+  background:
+    repeating-linear-gradient(0deg, rgba(124, 201, 255, 0.10) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, transparent 0%, rgba(50, 151, 255, 0.32) 46%, rgba(133, 219, 255, 0.18) 50%, transparent 57%);
+  background-size: auto, 100% 240%;
+  opacity: 0;
+  animation: hero-sync-in 900ms steps(18, end) 90ms both;
+}
+
+.hero::after {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 27px, rgba(72, 170, 255, 0.12) 28px 29px, transparent 30px 61px),
+    linear-gradient(90deg, transparent 0%, rgba(108, 201, 255, 0.16) 48%, transparent 54%);
+  background-size: auto, 220% 100%;
+  opacity: 0;
+  animation: hero-sync-in-x 720ms steps(12, end) 140ms both;
+}
+
+.hero-body,
+.hero-pick {
+  z-index: 2;
+}
+
+@keyframes hero-sync-in {
+  0% {
+    opacity: 0.72;
+    background-position: 0 0, 0 100%;
+  }
+
+  22% {
+    opacity: 0.56;
+  }
+
+  48% {
+    opacity: 0.28;
+    background-position: 0 0, 0 0;
+  }
+
+  68% {
+    opacity: 0.16;
+  }
+
+  100% {
+    opacity: 0;
+    background-position: 0 0, 0 -100%;
+  }
+}
+
+@keyframes hero-sync-out {
+  0% {
+    opacity: 0;
+    background-position: 0 0, 0 -100%;
+  }
+
+  24% {
+    opacity: 0.64;
+  }
+
+  52% {
+    opacity: 0.42;
+    background-position: 0 0, 0 0;
+  }
+
+  78% {
+    opacity: 0.24;
+  }
+
+  100% {
+    opacity: 0;
+    background-position: 0 0, 0 100%;
+  }
+}
+
+@keyframes hero-sync-in-x {
+  0% {
+    opacity: 0.54;
+    background-position: 0 0, 100% 0;
+  }
+
+  38% {
+    opacity: 0.32;
+    background-position: 0 0, 0 0;
+  }
+
+  72% {
+    opacity: 0.14;
+  }
+
+  100% {
+    opacity: 0;
+    background-position: 0 0, -100% 0;
+  }
+}
+
+@keyframes hero-sync-out-x {
+  0% {
+    opacity: 0;
+    background-position: 0 0, -100% 0;
+  }
+
+  28% {
+    opacity: 0.62;
+    background-position: 0 0, 0 0;
+  }
+
+  66% {
+    opacity: 0.34;
+  }
+
+  100% {
+    opacity: 0;
+    background-position: 0 0, 100% 0;
+  }
+}
+
+body.leaving .hero::before {
+  animation: hero-sync-out 560ms steps(14, end) both;
+}
+
+body.leaving .hero::after {
+  animation: hero-sync-out-x 500ms steps(11, end) 35ms both;
 }
 
 .hero-stage {
@@ -437,6 +570,15 @@ h1 {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  :root {
+    --page-leave-ms: 0ms;
+  }
+
+  .hero::before,
+  .hero::after {
+    animation: none;
+  }
+
   .hero-body > *,
   .live-now {
     animation: none;

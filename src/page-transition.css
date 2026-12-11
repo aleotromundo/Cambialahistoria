@@ -2,6 +2,10 @@
   navigation: auto;
 }
 
+:root {
+  --page-leave-ms: var(--spring-snappy-ms, 260ms);
+}
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
@@ -14,7 +18,7 @@
 }
 
 body {
-  transition: opacity var(--spring-snappy-ms) var(--spring-smooth);
+  transition: opacity var(--page-leave-ms) var(--spring-smooth);
 }
 
 body.leaving {
