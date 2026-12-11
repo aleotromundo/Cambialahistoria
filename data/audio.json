@@ -379,8 +379,7 @@
   "ambience": {
     "between": {
       "loops": [
-        { "sound": "ambience_mist_wind", "volume": 1 },
-        { "sound": "music_psychedelic", "volume": 0.48 }
+        { "sound": "ambience_mist_wind", "volume": 1 }
       ],
       "stingers": [
         { "sound": "thunder_rumble", "volume": 0.35, "minDelay": 40, "maxDelay": 90 },
@@ -500,6 +499,14 @@
       "loops": [
         { "sound": "ambience_hall_1", "volume": 0.4 },
         { "sound": "ambience_hall_air", "volume": 0.3 }
+      ],
+      "stingers": []
+    },
+    "portal_world": {
+      "loops": [
+        { "sound": "music_psychedelic", "volume": 0.62 },
+        { "sound": "ambience_mist_drone", "volume": 0.42 },
+        { "sound": "ambience_mist_wind", "volume": 0.26 }
       ],
       "stingers": []
     },

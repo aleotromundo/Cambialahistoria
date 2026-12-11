@@ -112,6 +112,7 @@ export interface Stage {
   readonly scene: Scene;
   readonly camera: PerspectiveCamera;
   setAmbience(ambience: ZoneAmbience): void;
+  setPsychedelic(visible: boolean): void;
   setHeroLight(light: ZoneHeroLight): void;
   follow(x: number, z: number, floor: number, dt: number): void;
   pushFog(by: number): void;
@@ -147,7 +148,6 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
   const gpu: GpuQueue = createGpuQueue(context instanceof WebGL2RenderingContext ? context : null);
   const scene: Scene = new Scene();
   const psychedelicMist = createPsychedelicMist();
-  scene.add(psychedelicMist.object);
   const background: Color = new Color(0x000000);
   const flashBackground: Color = new Color(STAGE.flashBackground);
   const flashCool: Color = new Color(STAGE.flashCool);
@@ -175,6 +175,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
   let fogNear: number = 1;
   let fogFar: number = 2;
   let fogPush: number = 0;
+  let psychedelicEnabled: boolean = false;
   const rimBase: Color = new Color(0x000000);
 
   const camera: PerspectiveCamera = new PerspectiveCamera(30, 1, 1, 220);
@@ -296,6 +297,17 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
       rimBase.copy(rimFor(ambience));
       RIM_LIGHT.value.copy(rimBase);
     },
+    setPsychedelic(visible: boolean): void {
+      psychedelicEnabled = visible;
+      if (visible) {
+        if (psychedelicMist.object.parent === null) scene.add(psychedelicMist.object);
+        psychedelicMist.setVisible(true);
+      } else {
+        psychedelicMist.setVisible(false);
+        scene.remove(psychedelicMist.object);
+        fog.color.copy(baseFogColor);
+      }
+    },
     setHeroLight(light: ZoneHeroLight): void {
       springTo(heroStrength, light.strength);
       springTo(heroRadius, light.radius);
@@ -376,11 +388,13 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
       drawnAt = now;
       if (renderer.shadowMap.enabled) steadyShadows.sweep(scene);
       const time: number = now / 1000;
-      const hue: number = (time * 0.018) % 1;
-      const pulse: number = (Math.sin(time * 0.22) + 1) * 0.5;
-      psychedelicTint.setHSL(hue, 0.68, 0.48);
-      fog.color.copy(baseFogColor).lerp(psychedelicTint, 0.14 + pulse * 0.05);
-      psychedelicMist.update(time, heroAt.x, heroAt.y, heroFloor);
+      if (psychedelicEnabled) {
+        const hue: number = (time * 0.018) % 1;
+        const pulse: number = (Math.sin(time * 0.22) + 1) * 0.5;
+        psychedelicTint.setHSL(hue, 0.68, 0.48);
+        fog.color.copy(baseFogColor).lerp(psychedelicTint, 0.14 + pulse * 0.05);
+        psychedelicMist.update(time);
+      }
       if (composer === null) renderer.render(scene, camera);
       else composer.render();
       gpu.mark();

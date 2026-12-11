@@ -252,6 +252,7 @@ async function start(): Promise<void> {
   let markers: PlaceMarkers = createPlaceMarkers(stage.scene, loader, content, world.zone, world);
   const placeRay: Raycaster = new Raycaster();
   stage.setAmbience(world.zone.ambience);
+  stage.setPsychedelic(world.zone.id === 'portal_world');
   stage.setHeroLight(world.zone.heroLight);
   placeLine.show(world.zone.name);
   const { audioDef, controls, audio, sounds, voice, playCues, playEvent, releaseHeld, playUi, startZoneAmbience, lobbyBed, quietBeds, hushBeds, unlockAudio, speakAt }: GameAudio = createGameAudio({ content, world, camera, canvas, assetBase, logSounds: import.meta.env.DEV });
@@ -458,6 +459,7 @@ async function start(): Promise<void> {
     markers = createPlaceMarkers(stage.scene, loader, content, world.zone, world);
     const markersReady: Promise<void> = settledMarkers(markers, warnInConsole);
     stage.setAmbience(world.zone.ambience);
+    stage.setPsychedelic(world.zone.id === 'portal_world');
     stage.setHeroLight(world.zone.heroLight);
     applyWeather(world.zone);
     zoneView.setGraphics(gameSettings.preset());

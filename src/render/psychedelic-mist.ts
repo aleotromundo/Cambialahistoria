@@ -1,6 +1,8 @@
 import { AdditiveBlending, BufferGeometry, Color, Float32BufferAttribute, Group, IcosahedronGeometry, Mesh, MeshStandardMaterial, OctahedronGeometry, Points, PointsMaterial } from 'three';
 
 const MIST = {
+  anchorX: 80,
+  anchorZ: 80,
   particleCount: 88,
   particleRadius: 23,
   particleHeight: 7,
@@ -20,7 +22,8 @@ interface MistObject {
 
 export interface PsychedelicMist {
   readonly object: Group;
-  update(time: number, x: number, z: number, floor: number): void;
+  setVisible(visible: boolean): void;
+  update(time: number): void;
 }
 
 function hueColor(hue: number): Color {
@@ -29,13 +32,14 @@ function hueColor(hue: number): Color {
 
 export function createPsychedelicMist(): PsychedelicMist {
   const object: Group = new Group();
+  object.visible = false;
   const particleGeometry: BufferGeometry = new BufferGeometry();
   const positions: number[] = [];
   const colors: number[] = [];
   for (let index = 0; index < MIST.particleCount; index += 1) {
     const angle: number = index * 2.399963229728653;
     const radius: number = 4 + (index % 11) * (MIST.particleRadius - 4) / 10;
-    positions.push(Math.cos(angle) * radius, 0.4 + (index % 9) * MIST.particleHeight / 8, Math.sin(angle) * radius);
+    positions.push(MIST.anchorX + Math.cos(angle) * radius, 0.4 + (index % 9) * MIST.particleHeight / 8, MIST.anchorZ + Math.sin(angle) * radius);
     const color: Color = hueColor(index / MIST.particleCount + 0.04);
     colors.push(color.r, color.g, color.b);
   }
@@ -57,19 +61,22 @@ export function createPsychedelicMist(): PsychedelicMist {
 
   return {
     object,
-    update(time: number, x: number, z: number, floor: number): void {
+    setVisible(visible: boolean): void {
+      object.visible = visible;
+    },
+    update(time: number): void {
       const position = particles.geometry.getAttribute('position');
       for (let index = 0; index < MIST.particleCount; index += 1) {
         const angle: number = index * 2.399963229728653 + time * (0.035 + (index % 5) * 0.006);
         const radius: number = 4 + (index % 11) * (MIST.particleRadius - 4) / 10;
-        position.setX(index, x + Math.cos(angle) * radius);
-        position.setY(index, floor + 0.4 + (index % 9) * MIST.particleHeight / 8 + Math.sin(time * 0.24 + index) * 0.45);
-        position.setZ(index, z + Math.sin(angle) * radius);
+        position.setX(index, MIST.anchorX + Math.cos(angle) * radius);
+        position.setY(index, 0.4 + (index % 9) * MIST.particleHeight / 8 + Math.sin(time * 0.24 + index) * 0.45);
+        position.setZ(index, MIST.anchorZ + Math.sin(angle) * radius);
       }
       position.needsUpdate = true;
       for (const mistObject of objects) {
         const angle: number = time * mistObject.speed + mistObject.phase;
-        mistObject.mesh.position.set(x + Math.cos(angle) * mistObject.radius, floor + mistObject.height + Math.sin(time * 0.8 + mistObject.phase) * 0.55, z + Math.sin(angle) * mistObject.radius);
+        mistObject.mesh.position.set(MIST.anchorX + Math.cos(angle) * mistObject.radius, mistObject.height + Math.sin(time * 0.8 + mistObject.phase) * 0.55, MIST.anchorZ + Math.sin(angle) * mistObject.radius);
         mistObject.mesh.rotation.set(time * 0.45 + mistObject.phase, time * 0.7 + mistObject.phase, time * 0.3);
         const pulse: number = 1 + Math.sin(time * 1.1 + mistObject.phase) * 0.12;
         mistObject.mesh.scale.setScalar(pulse);
