@@ -1,5 +1,5 @@
-import type { Material, Object3D, Scene } from 'three';
-import { Group, Mesh } from 'three';
+import type { Object3D, Scene } from 'three';
+import { Box3, Group, Mesh } from 'three';
 import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GLTFLoader as ThreeGLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -14,7 +14,7 @@ export const MALJUT_HERALDO = {
   radius: 15,
   nearRadius: 2.4,
   reach: 0.75,
-  scale: 1.1,
+  height: 1.8,
   crossingShare: 0.22,
   maxStep: 0.1,
   runBob: 0.045,
@@ -58,21 +58,27 @@ function prepareModel(root: Object3D): void {
   });
 }
 
-function disposeMaterials(root: Object3D): void {
-  const materials: Set<Material> = new Set<Material>();
-  root.traverse((object: Object3D): void => {
-    if (!(object instanceof Mesh)) return;
-    const entries: readonly Material[] = Array.isArray(object.material) ? object.material : [object.material];
-    for (const material of entries) materials.add(material);
-  });
-  for (const material of materials) material.dispose();
+// The Loco comes out of Tripo as one static mesh centred on the origin, so its
+// feet sit half a body under y = 0. Lift and size it from its own bounds: the
+// robe, leggings and boots are the clothes and every one of them has to stand
+// on the floor instead of sinking into it.
+function standOnFloor(visual: Object3D): void {
+  const box: Box3 = new Box3().setFromObject(visual);
+  const height: number = box.max.y - box.min.y;
+  if (height > 1e-6) visual.scale.multiplyScalar(MALJUT_HERALDO.height / height);
+  const fitted: Box3 = new Box3().setFromObject(visual);
+  visual.position.x -= (fitted.min.x + fitted.max.x) / 2;
+  visual.position.z -= (fitted.min.z + fitted.max.z) / 2;
+  visual.position.y -= fitted.min.y;
 }
 
-function loadModel(root: Group): void {
+function loadModel(root: Group, current: () => boolean): void {
   const loader: GLTFLoader = new ThreeGLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   void loadKeptModel(loader, MALJUT_HERALDO.model).then((gltf: GLTF): GLTF => {
+    if (!current()) return gltf;
     const visual: Object3D = gltf.scene.clone(true);
     prepareModel(visual);
+    standOnFloor(visual);
     root.add(visual);
     return gltf;
   }).catch((error: unknown): void => {
@@ -82,9 +88,9 @@ function loadModel(root: Group): void {
 
 export function createMaljutHeraldo(scene: Scene, random: () => number = Math.random): MaljutHeraldo {
   const root: Group = new Group();
-  root.scale.setScalar(MALJUT_HERALDO.scale);
   scene.add(root);
-  loadModel(root);
+  let disposed: boolean = false;
+  loadModel(root, (): boolean => !disposed);
   const state: HeraldoState = makeState(random);
 
   return {
@@ -120,8 +126,8 @@ export function createMaljutHeraldo(scene: Scene, random: () => number = Math.ra
       return { at: { x: state.x, z: state.z }, dir, momentum: 1 };
     },
     dispose(): void {
+      disposed = true;
       root.removeFromParent();
-      disposeMaterials(root);
     },
   };
 }
