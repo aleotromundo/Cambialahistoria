@@ -87,9 +87,9 @@ add('wing_02_r', (-0.135, 0.02, 0.855), (-0.20, 0.005, 0.77), 'wing_01_r')
 add('wing_03_r', (-0.20, 0.005, 0.77), (-0.245, 0.0, 0.59), 'wing_02_r')
 
 # tail
-add('tail_01', (0.0, 0.09, hip_z - 0.02), (-0.04, 0.12, 0.34), 'pelvis')
-add('tail_02', (-0.04, 0.12, 0.34), (-0.13, 0.15, 0.24), 'tail_01')
-add('tail_03', (-0.13, 0.15, 0.24), (-0.216, 0.163, 0.245), 'tail_02')
+add('tail_01', (0.0, 0.10, 0.30), (-0.045, 0.108, 0.232), 'pelvis')
+add('tail_02', (-0.045, 0.108, 0.232), (-0.130, 0.140, 0.190), 'tail_01')
+add('tail_03', (-0.130, 0.140, 0.190), (-0.216, 0.165, 0.225), 'tail_02')
 
 BNAMES = [b[0] for b in B]
 BHEAD = {b[0]: b[1] for b in B}
@@ -121,6 +121,10 @@ def seg_dist(P, a, b):
     proj = a + t[:, None] * ab
     return np.linalg.norm(P - proj, axis=1)
 
+def smoothstep(edge0, edge1, v):
+    t = np.clip((v - edge0) / (edge1 - edge0), 0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
 WING_L = ['wing_01_l', 'wing_02_l', 'wing_03_l']
 WING_R = ['wing_01_r', 'wing_02_r', 'wing_03_r']
 TAIL = ['tail_01', 'tail_02', 'tail_03']
@@ -131,14 +135,7 @@ nb = len(BNAMES)
 idx_of = {nm: i for i, nm in enumerate(BNAMES)}
 W = np.zeros((n, nb), dtype=np.float64)
 
-wing_l_mask = (x > 0.11) & (y > -0.03) & (z > 0.49) & (z < 0.92)
-wing_r_mask = (x < -0.11) & (y > -0.03) & (z > 0.49) & (z < 0.92)
-tail_mask = (y > 0.11) & (z < 0.50) & (x < 0.02)
-# don't let tail steal wing-tip area
-tail_mask = tail_mask & (x > -0.24)
-special = wing_l_mask | wing_r_mask | tail_mask
-
-def topk_weights(P, names, k=3, sharp=2.0, eps=0.006):
+def topk_weights(P, names, k=4, sharp=1.7, eps=0.008):
     m = len(P)
     out = np.zeros((m, len(names)), dtype=np.float64)
     if m == 0:
@@ -156,38 +153,126 @@ def topk_weights(P, names, k=3, sharp=2.0, eps=0.006):
         out[rows[:, 0], top[:, j]] = vals[:, j]
     return out
 
-def assign(mask, names, sharp=2.0, eps=0.006, k=3, exclusive=True):
-    m = int(mask.sum())
-    print('assign', names[0].split('_')[0], 'mask verts', m)
-    if m == 0:
-        return
-    sub = P[mask]
-    Ws = topk_weights(sub, names, k=k, sharp=sharp, eps=eps)
-    if exclusive:
-        # clear existing weights on these verts
-        W[mask, :] = 0.0
-    for j, nm in enumerate(names):
-        col_idx = idx_of[nm]
-        vals = Ws[:, j]
-        W[mask, col_idx] = vals
-    # renormalize per vertex at the end
+def chain_param(P, names):
+    pts = [BHEAD[names[0]], BTAIL[names[0]], BTAIL[names[1]], BTAIL[names[2]]]
+    best_d = np.full(len(P), np.inf)
+    best_s = np.zeros(len(P))
+    for i in range(3):
+        a = np.array(pts[i], dtype=float)
+        b = np.array(pts[i + 1], dtype=float)
+        ab = b - a
+        ab2 = float(ab @ ab)
+        t = np.clip(((P - a) @ ab) / ab2, 0.0, 1.0)
+        proj = a + t[:, None] * ab
+        d = np.linalg.norm(P - proj, axis=1)
+        better = d < best_d
+        best_d[better] = d[better]
+        best_s[better] = (i + t[better]) / 3.0
+    return best_s
 
-# body first on all verts not in special regions
-body_mask = ~special
-Wb = topk_weights(P[body_mask], BODY, k=3)
+def chain_weights(P, names, band=0.14):
+    s = chain_param(P, names)
+    w0 = 1.0 - smoothstep(1.0 / 3.0 - band, 1.0 / 3.0 + band, s)
+    w2 = smoothstep(2.0 / 3.0 - band, 2.0 / 3.0 + band, s)
+    w1 = np.clip(1.0 - w0 - w2, 0.0, 1.0)
+    out = np.stack([w0, w1, w2], axis=1)
+    return out / np.maximum(out.sum(axis=1, keepdims=True), 1e-9)
+
+# Body weights on every vertex: smooth capsule falloff, then welded across seams.
+Wb = topk_weights(P, BODY, k=4, sharp=1.7, eps=0.008)
 for j, nm in enumerate(BODY):
-    col = np.zeros(n, dtype=np.float64)
-    col[body_mask] = Wb[:, j]
-    W[:, idx_of[nm]] = col
+    W[:, idx_of[nm]] = Wb[:, j]
 
-# but if special verts got body weights... they weren't; assign specials
-assign(wing_l_mask, WING_L + ['spine_03'], sharp=2.5, k=3, exclusive=True) if False else None
-# wings: weights only on wing bones (plus small blend at root)
-assign(wing_l_mask, WING_L, sharp=2.5, k=3, exclusive=True)
-assign(wing_r_mask, WING_R, sharp=2.5, k=3, exclusive=True)
-assign(tail_mask, TAIL, sharp=2.5, k=3, exclusive=True)
-# blend tail base: verts at pelvis back, z<0.50,y>0.08 x~0, not in tail_mask: keep body
-# renormalize
+# Connected shells of the decimated mesh. Fur tufts and props are many small
+# islands, so whole-island weights keep them from shearing into fins.
+edges_n = len(me.edges)
+ev = np.empty(edges_n * 2, dtype=np.int32)
+me.edges.foreach_get('vertices', ev)
+ev = ev.reshape(edges_n, 2)
+parent = np.arange(n, dtype=np.int64)
+def find(a):
+    root = a
+    while parent[root] != root:
+        root = parent[root]
+    while parent[a] != root:
+        parent[a], a = root, parent[a]
+    return root
+for a, b in ev:
+    ra, rb = find(int(a)), find(int(b))
+    if ra != rb:
+        parent[rb] = ra
+roots = np.fromiter((find(i) for i in range(n)), dtype=np.int64, count=n)
+uniq, inv, counts = np.unique(roots, return_inverse=True, return_counts=True)
+S = len(uniq)
+shell_c = np.zeros((S, 3))
+shell_lo = np.zeros((S, 3))
+shell_hi = np.zeros((S, 3))
+for k in range(S):
+    sel = P[inv == k]
+    shell_c[k] = sel.mean(axis=0)
+    shell_lo[k] = sel.min(axis=0)
+    shell_hi[k] = sel.max(axis=0)
+print('shells', S)
+
+# Wings are whole islands whose centre sits well outside the back and low
+# enough to reach the membrane tip at z~0.40. That lower tip used to stay on
+# the body and stretched into a long spike when the wing moved.
+wing_shell_l = (shell_c[:, 0] > 0.115) & (shell_c[:, 1] > -0.03) & (shell_c[:, 2] > 0.40) & (shell_c[:, 2] < 0.93)
+wing_shell_r = (shell_c[:, 0] < -0.115) & (shell_c[:, 1] > -0.03) & (shell_c[:, 2] > 0.40) & (shell_c[:, 2] < 0.93)
+wing_l = np.isin(inv, np.nonzero(wing_shell_l)[0])
+wing_r = np.isin(inv, np.nonzero(wing_shell_r)[0])
+print('wing shells L/R', int(wing_shell_l.sum()), int(wing_shell_r.sum()), 'verts', int(wing_l.sum()), int(wing_r.sum()))
+
+spine_idx = idx_of['spine_03']
+for mask, names in [(wing_l, WING_L), (wing_r, WING_R)]:
+    if not mask.any():
+        continue
+    s = np.linalg.norm(P[mask, 0])
+    root = smoothstep(0.095, 0.16, s)
+    wchain = chain_weights(P[mask], names)
+    W[mask, :] = 0.0
+    W[mask, spine_idx] = 1.0 - root
+    for j, nm in enumerate(names):
+        W[mask, idx_of[nm]] = root * wchain[:, j]
+
+# Tail islands: chain weights along the three tail bones.
+tail_shell = (shell_c[:, 1] > 0.09) & (shell_c[:, 2] < 0.31) & (np.abs(shell_c[:, 0]) < 0.25)
+tail = np.isin(inv, np.nonzero(tail_shell)[0])
+print('tail shells', int(tail_shell.sum()), 'verts', int(tail.sum()))
+if tail.any():
+    wchain = chain_weights(P[tail], TAIL)
+    W[tail, :] = 0.0
+    for j, nm in enumerate(TAIL):
+        W[tail, idx_of[nm]] = wchain[:, j]
+
+# Weld weights across edges so no single vertex is left behind by its
+# neighbours.
+for _ in range(4):
+    acc = W.copy()
+    cnt = np.ones(n, dtype=np.float64)
+    np.add.at(acc, ev[:, 0], W[ev[:, 1]])
+    np.add.at(acc, ev[:, 1], W[ev[:, 0]])
+    np.add.at(cnt, ev[:, 0], 1.0)
+    np.add.at(cnt, ev[:, 1], 1.0)
+    W = 0.5 * W + 0.5 * (acc / cnt[:, None])
+
+# Small islands (fur tufts, claws, tiny fragments) move as one piece. Hanging
+# waist fur takes the weights of its highest point, where it is attached, so
+# a stride cannot drag it out sideways.
+diag = np.linalg.norm(shell_hi - shell_lo, axis=1)
+small = (counts <= 400) & (diag <= 0.11)
+for k in np.nonzero(small)[0]:
+    sel = np.nonzero(inv == k)[0]
+    if len(sel) == 0:
+        continue
+    c = shell_c[k]
+    fringe = abs(c[0]) < 0.20 and 0.30 < c[2] < 0.56 and abs(c[1]) < 0.15
+    if fringe:
+        top = sel[np.argmax(P[sel, 2])]
+        W[sel] = W[top]
+    else:
+        W[sel] = W[sel].mean(axis=0)
+
 sums = W.sum(axis=1)
 zero = sums < 1e-12
 print('verts with no weights:', int(zero.sum()))
