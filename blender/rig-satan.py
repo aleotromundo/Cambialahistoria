@@ -264,8 +264,9 @@ if tail.any():
         W[tail, idx_of[nm]] = (1.0 - root) * wchain[:, j]
 
 # Weld weights across edges so no single vertex is left behind by its
-# neighbours.
-for _ in range(4):
+# neighbours. The heavier smoothing matters at the crotch and joints, where
+# the raw capsule falloff switches bones abruptly and the skin tears open.
+for _ in range(10):
     acc = W.copy()
     cnt = np.ones(n, dtype=np.float64)
     np.add.at(acc, ev[:, 0], W[ev[:, 1]])
@@ -274,26 +275,73 @@ for _ in range(4):
     np.add.at(cnt, ev[:, 1], 1.0)
     W = 0.5 * W + 0.5 * (acc / cnt[:, None])
 
-# Small islands (fur cards, tufts, claws) sit on top of the skin. Per-vertex
-# body weights kept them glued down but stretched each card into a sheet when
-# two bones pulled its ends apart. Instead, make the whole card rigid with the
-# weights of its root: the vertex most strongly bound to the card's dominant
-# body bone. The card then rides the body part where it is rooted and hangs
-# from there without shearing.
+# Small islands (fur cards, tufts, claws) are most of this mesh: the legs and
+# skirt are fur geometry with no large core shell underneath, so there is no
+# body surface to project onto. Keep their per-vertex capsule weights (already
+# smoothed by the weld above) so each card stays glued to the body part it
+# sits on. The exception is the hanging loincloth: its lower verts sit between
+# the thighs, so capsule weights split them between pelvis and both thighs and
+# a stride twists the panel into a diagonal ribbon. Pin loincloth shells --
+# front and back panels centred near the midline whose mean weights mix pelvis
+# with thighs -- wholly to the pelvis, where the cloth is rooted.
 diag = np.linalg.norm(shell_hi - shell_lo, axis=1)
 small = (counts <= 400) & (diag <= 0.11)
 props = wing_l | wing_r | tail
-for k in np.nonzero(small)[0]:
+thigh_l_j = BODY.index('thigh_l')
+thigh_r_j = BODY.index('thigh_r')
+pelvis_j = BODY.index('pelvis')
+panel_shells = []
+for k in range(S):
+    c = shell_c[k]
+    if abs(c[0]) >= 0.065 or not (0.27 < c[2] < 0.50):
+        continue
     sel = np.nonzero(inv == k)[0]
     sel = sel[~props[sel]]
     if len(sel) == 0:
         continue
-    mean_w = Wb[sel].mean(axis=0)
-    anchor_bone = int(np.argmax(mean_w))
-    anchor = sel[np.argmax(Wb[sel, anchor_bone])]
-    W[sel] = 0.0
-    for j, nm in enumerate(BODY):
-        W[sel, idx_of[nm]] = Wb[anchor, j]
+    front_panel = c[1] < -0.085
+    back_panel = c[1] > 0.055
+    if not (front_panel or back_panel):
+        continue
+    if shell_hi[k, 2] > 0.56:
+        continue
+    panel_shells.append(k)
+panel = np.isin(inv, np.array(panel_shells, dtype=np.int64)) & (~props) if panel_shells else np.zeros(n, dtype=bool)
+print('panel shells', len(panel_shells), 'verts', int(panel.sum()))
+for k in panel_shells[:12]:
+    c = shell_c[k]
+    print(f'  panel shell k={k} verts={counts[k]} c=({c[0]:+.3f},{c[1]:+.3f},{c[2]:+.3f})')
+if panel.any():
+    W[panel, :] = 0.0
+    W[panel, idx_of['pelvis']] = 1.0
+
+# Leg fur cards: their capsule weights mix pelvis with thigh (or thigh with
+# calf), so a stride shears each card diagonally -- the long twisted ribbon
+# down the front of the thigh. Snap each small leg card wholly to the leg
+# bone nearest its centroid (thigh/calf/foot/ball). A card locked to a single
+# bone moves rigidly with the surface it sits on; joints are covered by the
+# neighbouring cards of the next segment. Buttock/back cards stay blended.
+leg_bones = ['thigh_l', 'calf_l', 'foot_l', 'ball_l', 'thigh_r', 'calf_r', 'foot_r', 'ball_r']
+panel_set = set(int(k) for k in panel_shells)
+leg_snapped = []
+for k in range(S):
+    if k in panel_set or counts[k] > 400:
+        continue
+    c = shell_c[k]
+    if c[2] >= 0.48 or c[1] > 0.06 or abs(c[0]) < 0.025:
+        continue
+    sel = np.nonzero(inv == k)[0]
+    sel = sel[~props[sel]]
+    if len(sel) == 0:
+        continue
+    dists = [float(seg_dist(c[None, :], BHEAD[nm], BTAIL[nm])[0]) for nm in leg_bones]
+    nm = leg_bones[int(np.argmin(dists))]
+    W[sel, :] = 0.0
+    W[sel, idx_of[nm]] = 1.0
+    leg_snapped.append(k)
+print('leg snapped shells', len(leg_snapped))
+
+
 
 sums = W.sum(axis=1)
 zero = sums < 1e-12
