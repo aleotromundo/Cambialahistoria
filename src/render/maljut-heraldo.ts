@@ -1,24 +1,28 @@
-import type { Object3D, Scene } from 'three';
-import { Box3, Group, Mesh } from 'three';
-import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { GLTFLoader as ThreeGLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import type { Scene } from 'three';
 import type { ReadonlyVec2, Vec2 } from '../../sim/math.ts';
+import type { Content } from '../../sim/content/types.ts';
+import type { Look } from '../../sim/wear.ts';
+import { frameOf, lookOf, MALJUT_HERALDO_RIG, MALJUT_HERALDO_WEAR, wearKey } from '../../sim/wear.ts';
+import type { ActorPose, ActorView } from './actor-view.ts';
+import { ACTOR, createActorView } from './actor-view.ts';
+import type { CharacterLibrary, LoadedRig } from './character-loader.ts';
+import { instantiateRig } from './character-loader.ts';
 import type { MistCompanion } from './mist-field.ts';
-import { loadKeptModel } from './character-loader.ts';
 
 export const MALJUT_HERALDO = {
   zone: 'portal_world',
-  model: 'models/creatures/loco.glb',
+  rig: MALJUT_HERALDO_RIG,
+  wear: MALJUT_HERALDO_WEAR,
   speed: 5.8,
   radius: 15,
-  nearRadius: 2.4,
+  nearRadius: 4,
+  clearance: 2.4,
   reach: 0.75,
-  height: 1.8,
-  crossingShare: 0.22,
+  scale: 1,
+  crossingShare: 0.3,
   maxStep: 0.1,
-  runBob: 0.045,
-  runTilt: 0.08,
+  tint: '#f2e2d0',
+  glow: '#f0c070',
 } as const;
 
 export interface MaljutHeraldo {
@@ -33,101 +37,91 @@ interface HeraldoState {
   targetX: number;
   targetZ: number;
   facing: number;
-  age: number;
+  wait: number;
 }
 
 function pickTarget(state: HeraldoState, random: () => number): void {
   const angle: number = random() * Math.PI * 2;
-  const radius: number = random() < MALJUT_HERALDO.crossingShare ? random() * MALJUT_HERALDO.nearRadius : MALJUT_HERALDO.nearRadius + random() * (MALJUT_HERALDO.radius - MALJUT_HERALDO.nearRadius);
+  const near: number = MALJUT_HERALDO.clearance + random() * (MALJUT_HERALDO.nearRadius - MALJUT_HERALDO.clearance);
+  const far: number = MALJUT_HERALDO.nearRadius + random() * (MALJUT_HERALDO.radius - MALJUT_HERALDO.nearRadius);
+  const radius: number = random() < MALJUT_HERALDO.crossingShare ? near : far;
   state.targetX = Math.cos(angle) * radius;
   state.targetZ = Math.sin(angle) * radius;
 }
 
 function makeState(random: () => number): HeraldoState {
-  const state: HeraldoState = { x: MALJUT_HERALDO.radius * 0.45, z: 0, targetX: -MALJUT_HERALDO.radius * 0.35, targetZ: MALJUT_HERALDO.radius * 0.25, facing: Math.PI, age: 0 };
+  const state: HeraldoState = { x: MALJUT_HERALDO.radius * 0.45, z: 0, targetX: -MALJUT_HERALDO.radius * 0.35, targetZ: MALJUT_HERALDO.radius * 0.25, facing: Math.PI, wait: 0 };
   pickTarget(state, random);
   return state;
 }
 
-function prepareModel(root: Object3D): void {
-  root.traverse((object: Object3D): void => {
-    if (!(object instanceof Mesh)) return;
-    object.castShadow = true;
-    object.receiveShadow = true;
-    object.frustumCulled = false;
-  });
-}
-
-// The Loco comes out of Tripo as one static mesh centred on the origin, so its
-// feet sit half a body under y = 0. Lift and size it from its own bounds: the
-// robe, leggings and boots are the clothes and every one of them has to stand
-// on the floor instead of sinking into it.
-function standOnFloor(visual: Object3D): void {
-  const box: Box3 = new Box3().setFromObject(visual);
-  const height: number = box.max.y - box.min.y;
-  if (height > 1e-6) visual.scale.multiplyScalar(MALJUT_HERALDO.height / height);
-  const fitted: Box3 = new Box3().setFromObject(visual);
-  visual.position.x -= (fitted.min.x + fitted.max.x) / 2;
-  visual.position.z -= (fitted.min.z + fitted.max.z) / 2;
-  visual.position.y -= fitted.min.y;
-}
-
-function loadModel(root: Group, current: () => boolean): void {
-  const loader: GLTFLoader = new ThreeGLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  void loadKeptModel(loader, MALJUT_HERALDO.model).then((gltf: GLTF): GLTF => {
-    if (!current()) return gltf;
-    const visual: Object3D = gltf.scene.clone(true);
-    prepareModel(visual);
-    standOnFloor(visual);
-    root.add(visual);
-    return gltf;
-  }).catch((error: unknown): void => {
-    console.warn('[Maljut] no se pudo cargar el Loco corredor', error);
-  });
-}
-
-export function createMaljutHeraldo(scene: Scene, random: () => number = Math.random): MaljutHeraldo {
-  const root: Group = new Group();
-  scene.add(root);
-  let disposed: boolean = false;
-  loadModel(root, (): boolean => !disposed);
+export function createMaljutHeraldo(scene: Scene, library: CharacterLibrary, content: Content, feather: boolean, random: () => number = Math.random): MaljutHeraldo | null {
+  const loaded: LoadedRig | undefined = library.rigs.get(MALJUT_HERALDO.rig);
+  if (loaded === undefined) return null;
+  const look: Look = lookOf(content, MALJUT_HERALDO.rig, MALJUT_HERALDO.wear, null);
+  const frame: string = frameOf(content, MALJUT_HERALDO.rig);
+  // Wait until the whole outfit is in the library: setWear keeps its first key,
+  // so a piece that is still loading would stay missing for the life of the actor.
+  if (!look.wearables.every((id: string): boolean => library.wearables.has(wearKey(frame, id)))) return null;
+  const view: ActorView = createActorView(instantiateRig(loaded, library, { tint: MALJUT_HERALDO.tint, glow: MALJUT_HERALDO.glow, ghost: null, feather }, 'together', true), MALJUT_HERALDO.scale, Math.PI, ACTOR.friendlyHover);
+  view.rig.setWear(look.wearables, look.hidden);
+  view.prime();
+  scene.add(view.rig.root);
   const state: HeraldoState = makeState(random);
 
   return {
     update(dt: number, hero: ReadonlyVec2): void {
       const step: number = Math.min(MALJUT_HERALDO.maxStep, Math.max(0, dt));
-      state.age += step;
-      let dx: number = state.targetX - state.x;
-      let dz: number = state.targetZ - state.z;
-      let distance: number = Math.hypot(dx, dz);
-      if (distance <= MALJUT_HERALDO.reach) {
-        pickTarget(state, random);
-        dx = state.targetX - state.x;
-        dz = state.targetZ - state.z;
-        distance = Math.hypot(dx, dz);
-      }
       let movedX: number = 0;
       let movedZ: number = 0;
-      if (distance > 1e-6) {
-        const travel: number = Math.min(MALJUT_HERALDO.speed * step, distance);
-        movedX = (dx / distance) * travel;
-        movedZ = (dz / distance) * travel;
-        state.x += movedX;
-        state.z += movedZ;
-        state.facing = Math.atan2(movedX, movedZ);
+      if (state.wait > 0) {
+        state.wait = Math.max(0, state.wait - step);
+      } else {
+        let dx: number = state.targetX - state.x;
+        let dz: number = state.targetZ - state.z;
+        let distance: number = Math.hypot(dx, dz);
+        if (distance <= MALJUT_HERALDO.reach) {
+          // Rest a beat when the run took him far, then head back.
+          state.wait = Math.hypot(state.x, state.z) > MALJUT_HERALDO.nearRadius ? 0.8 + random() * 2.2 : 0;
+          pickTarget(state, random);
+          dx = state.targetX - state.x;
+          dz = state.targetZ - state.z;
+          distance = Math.hypot(dx, dz);
+        }
+        if (state.wait <= 0 && distance > 1e-6) {
+          const travel: number = Math.min(MALJUT_HERALDO.speed * step, distance);
+          let nextX: number = state.x + (dx / distance) * travel;
+          let nextZ: number = state.z + (dz / distance) * travel;
+          if (Math.hypot(nextX, nextZ) < MALJUT_HERALDO.clearance) {
+            // Glide around the hero instead of walking over him, keeping the
+            // current ring so the body does not pop when it meets the clearance.
+            const here: number = Math.atan2(state.z, state.x);
+            const ring: number = Math.max(MALJUT_HERALDO.clearance, Math.hypot(state.x, state.z));
+            let sweep: number = Math.atan2(state.targetZ, state.targetX) - here;
+            while (sweep > Math.PI) sweep -= Math.PI * 2;
+            while (sweep < -Math.PI) sweep += Math.PI * 2;
+            const way: number = sweep >= 0 ? 1 : -1;
+            const along: number = here + way * (travel / ring);
+            nextX = Math.cos(along) * ring;
+            nextZ = Math.sin(along) * ring;
+          }
+          movedX = nextX - state.x;
+          movedZ = nextZ - state.z;
+          state.x = nextX;
+          state.z = nextZ;
+          state.facing = Math.atan2(movedX, movedZ);
+        }
       }
       const moving: boolean = step > 0 && Math.hypot(movedX, movedZ) > 1e-5;
-      const cadence: number = moving ? state.age * 18 : 0;
-      root.position.set(hero.x + state.x, moving ? Math.abs(Math.sin(cadence)) * MALJUT_HERALDO.runBob : 0, hero.z + state.z);
-      root.rotation.set(moving ? Math.sin(cadence) * MALJUT_HERALDO.runTilt : 0, state.facing + Math.PI, moving ? Math.cos(cadence) * MALJUT_HERALDO.runTilt : 0);
+      const pose: ActorPose = { pos: { x: hero.x + state.x, z: hero.z + state.z }, facing: state.facing, motion: moving ? 'stride' : 'still', gait: moving ? Math.hypot(movedX, movedZ) / step : 0, knockTime: 0, busy: false, held: false, beat: null, deadTime: 0 };
+      view.sync(step, pose, { rise: 1, floor: 0, turnRate: ACTOR.turnRate, seen: true });
     },
     companion(): MistCompanion {
       const dir: Vec2 = { x: Math.sin(state.facing), z: Math.cos(state.facing) };
       return { at: { x: state.x, z: state.z }, dir, momentum: 1 };
     },
     dispose(): void {
-      disposed = true;
-      root.removeFromParent();
+      view.dispose();
     },
   };
 }
