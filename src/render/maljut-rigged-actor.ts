@@ -14,7 +14,6 @@ export const MALJUT_RIGGED = {
   speed: 4.6,
   radius: 12,
   nearRadius: 4,
-  clearance: 2.6,
   reach: 0.75,
   crossingShare: 0.3,
   maxStep: 0.1,
@@ -28,7 +27,6 @@ export interface MaljutRiggedActorConfig {
   readonly speed?: number;
   readonly radius?: number;
   readonly nearRadius?: number;
-  readonly clearance?: number;
   readonly reach?: number;
   readonly homeOffset: ReadonlyVec2;
   readonly tint?: string;
@@ -63,9 +61,9 @@ export function additiveSwing(rest: Quaternion, angles: readonly [number, number
   return out.normalize();
 }
 
-function pickTarget(state: WanderState, center: ReadonlyVec2, random: () => number, radius: number, nearRadius: number, clearance: number): void {
+function pickTarget(state: WanderState, center: ReadonlyVec2, random: () => number, radius: number, nearRadius: number): void {
   const angle: number = random() * Math.PI * 2;
-  const near: number = clearance + random() * Math.max(0, nearRadius - clearance);
+  const near: number = random() * nearRadius;
   const far: number = nearRadius + random() * Math.max(0, radius - nearRadius);
   const pick: number = random() < MALJUT_RIGGED.crossingShare ? near : far;
   state.targetX = center.x + Math.cos(angle) * pick;
@@ -87,7 +85,6 @@ export function createMaljutRiggedActor(
   const speed: number = config.speed ?? MALJUT_RIGGED.speed;
   const radius: number = config.radius ?? MALJUT_RIGGED.radius;
   const nearRadius: number = config.nearRadius ?? MALJUT_RIGGED.nearRadius;
-  const clearance: number = config.clearance ?? MALJUT_RIGGED.clearance;
   const reach: number = config.reach ?? MALJUT_RIGGED.reach;
   const homeOffset: ReadonlyVec2 = config.homeOffset;
 
@@ -103,7 +100,7 @@ export function createMaljutRiggedActor(
 
   const center: Vec2 = { x: origin.x + homeOffset.x, z: origin.z + homeOffset.z };
   const state: WanderState = { x: center.x + radius * 0.35, z: center.z, targetX: center.x - radius * 0.3, targetZ: center.z + radius * 0.25, facing: Math.PI, wait: 0 };
-  pickTarget(state, center, random, radius, nearRadius, clearance);
+  pickTarget(state, center, random, radius, nearRadius);
 
   const mode: ExtraBonesMode = config.mode;
   const extraNames: readonly string[] = mode === 'loco' ? ['feather_01', 'feather_02'] : ['wing_01_l', 'wing_01_r', 'wing_02_l', 'wing_02_r', 'wing_03_l', 'wing_03_r', 'tail_01', 'tail_02', 'tail_03'];
@@ -146,47 +143,21 @@ export function createMaljutRiggedActor(
         let distance: number = Math.hypot(dx, dz);
         if (distance <= reach) {
           state.wait = random() < 0.4 ? 0.4 + random() * 2.2 : 0;
-          pickTarget(state, center, random, radius, nearRadius, clearance);
+          pickTarget(state, center, random, radius, nearRadius);
           dx = state.targetX - state.x;
           dz = state.targetZ - state.z;
           distance = Math.hypot(dx, dz);
         }
         if (state.wait <= 0 && distance > 1e-6) {
           const travel: number = Math.min(speed * step, distance);
-          let nextX: number = state.x + (dx / distance) * travel;
-          let nextZ: number = state.z + (dz / distance) * travel;
-          if (Math.hypot(nextX - hero.x, nextZ - hero.z) < clearance) {
-            const relX: number = state.x - hero.x;
-            const relZ: number = state.z - hero.z;
-            const here: number = Math.atan2(relZ, relX);
-            const ring: number = Math.max(clearance, Math.hypot(relX, relZ));
-            let sweep: number = Math.atan2(state.targetZ - hero.z, state.targetX - hero.x) - here;
-            while (sweep > Math.PI) sweep -= Math.PI * 2;
-            while (sweep < -Math.PI) sweep += Math.PI * 2;
-            const way: number = sweep >= 0 ? 1 : -1;
-            const along: number = here + way * (travel / ring);
-            nextX = hero.x + Math.cos(along) * ring;
-            nextZ = hero.z + Math.sin(along) * ring;
-          }
+          const nextX: number = state.x + (dx / distance) * travel;
+          const nextZ: number = state.z + (dz / distance) * travel;
           movedX = nextX - state.x;
           movedZ = nextZ - state.z;
           state.x = nextX;
           state.z = nextZ;
           state.facing = Math.atan2(movedX, movedZ);
         }
-      }
-      const relX: number = state.x - hero.x;
-      const relZ: number = state.z - hero.z;
-      const apart: number = Math.hypot(relX, relZ);
-      if (apart < clearance) {
-        const angle: number = apart > 1e-6 ? Math.atan2(relZ, relX) : state.facing;
-        const shovedX: number = hero.x + Math.cos(angle) * clearance;
-        const shovedZ: number = hero.z + Math.sin(angle) * clearance;
-        movedX += shovedX - state.x;
-        movedZ += shovedZ - state.z;
-        state.x = shovedX;
-        state.z = shovedZ;
-        state.facing = Math.atan2(movedX, movedZ);
       }
       const moving: boolean = step > 0 && Math.hypot(movedX, movedZ) > 1e-5;
       const pose: ActorPose = { pos: { x: state.x, z: state.z }, facing: state.facing, motion: moving ? 'stride' : 'still', gait: moving ? Math.hypot(movedX, movedZ) / step : 0, knockTime: 0, busy: false, held: false, beat: null, deadTime: 0 };

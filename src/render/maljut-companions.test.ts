@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import type { Object3D, Scene } from 'three';
-import { AnimationClip, Bone, Quaternion, Scene as ThreeScene } from 'three';
+import { AnimationClip, Bone, Scene as ThreeScene } from 'three';
+import type { Quaternion } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { PropertyBinding } from 'three';
@@ -11,7 +12,6 @@ import type { Content, RigDef } from '../../sim/content/types.ts';
 import type { World } from '../../sim/world/types.ts';
 import type { CharacterLibrary, LoadedRig } from './character-loader.ts';
 import { createMaljutCompanions } from './maljut-companions.ts';
-import { MALJUT_RIGGED } from './maljut-rigged-actor.ts';
 
 function stripTextures(buf: Buffer): Buffer {
   const jsonLength = buf.readUInt32LE(12);
@@ -111,7 +111,7 @@ function finiteScene(root: Object3D): boolean {
   return ok;
 }
 
-void test('Maljut (portal_world): Loco y Satán corren, animan huesos extra, mantienen clearance y alimentan la niebla', async (): Promise<void> => {
+void test('Maljut (portal_world): sus acompañantes atraviesan la antigua órbita sin trabarse', async (): Promise<void> => {
   const source: Content = loadContent();
   const locoDef = source.rigs.get('loco');
   const satanDef = source.rigs.get('satan');
@@ -150,14 +150,21 @@ void test('Maljut (portal_world): Loco y Satán corren, animan huesos extra, man
     }
   }
 
+  hero.x = 9;
+  hero.z = -7;
+  let closest: number = Number.POSITIVE_INFINITY;
+  for (let frame = 0; frame < 180; frame += 1) {
+    maljut.sync(current, 1 / 60);
+    for (const companion of maljut.list()) closest = Math.min(closest, Math.hypot(companion.at.x, companion.at.z));
+  }
+
   assert.ok(finiteScene(scene));
 
   const companions = maljut.list();
   assert.ok(companions.length >= 2, 'loco + satan companions in Maljut');
+  assert.ok(closest < 2.4, `closest companion remained outside the old orbit: ${closest.toFixed(3)}`);
   for (const companion of companions) {
     for (const value of [companion.at.x, companion.at.z, companion.dir.x, companion.dir.z, companion.momentum ?? 1]) assert.ok(Number.isFinite(value));
-    const apart = Math.hypot(companion.at.x, companion.at.z);
-    assert.ok(apart >= MALJUT_RIGGED.clearance - 1e-6, `clearance ${apart}`);
   }
 
   for (const name of ['feather_01', 'wing_01_l', 'wing_01_r', 'wing_02_l', 'wing_02_r', 'wing_03_l', 'wing_03_r', 'tail_01', 'tail_02', 'tail_03']) {
