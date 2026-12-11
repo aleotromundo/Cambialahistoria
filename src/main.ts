@@ -198,7 +198,7 @@ function whenIdle(work: () => void): void {
 async function start(): Promise<void> {
   const watchAsked: WatchRequest | null = import.meta.env.DEV ? watchRequest(window.location.search, window.location.origin) : null;
   const serverUrl: string | undefined = watchAsked === null ? import.meta.env.VITE_SERVER_URL : undefined;
-  const { canvas, title, status, enter, reset, vignette, statusLine, placeLine, mobile, overlayManager, launch }: TitleBoot = bootTitle({ lines: titleLines, serverUrl, build: import.meta.env.VITE_BUILD_ID, inPlay: (): boolean => playing });
+  const { canvas, title, status, enter, reset, vignette, statusLine, placeLine, mobile, overlayManager, launch, hudLoading }: TitleBoot = bootTitle({ lines: titleLines, serverUrl, build: import.meta.env.VITE_BUILD_ID, inPlay: (): boolean => playing });
   const hurtVignette: HurtVignette = createHurtVignette(vignette);
   statusLine.show('Cargando…');
   const portalSdk: Promise<PortalSdk> = startPortalSdk();
@@ -628,11 +628,17 @@ async function start(): Promise<void> {
   const inVisiblePlay = (): boolean => playing && !transition.blocking && lobbyFlow?.active !== true;
   const backgroundPacer: FramePacer = mobile.quality.tier.backgroundInPlay ? browserPacer() : heldWhile(browserPacer(), inVisiblePlay);
   const backgroundGate: TurnGate = mobile.quality.tier.backgroundInPlay ? loadGate : turnGate(backgroundPacer);
+  let restLoaded: boolean = false;
   const loadTheRest = async (): Promise<void> => {
-    await loadRemainingCharacters(loader, content, dresser, library, { timers: createBrowserTimers(), warn: warnInConsole }, backgroundGate);
-    actors.refreshWear(world);
-    await warmUp(stage, stage.scene, stage.camera, [...loot.standIns(world), ...(await loot.dropStandIns(world, backgroundPacer))], null, backgroundPacer);
-    hud.warm();
+    try {
+      await loadRemainingCharacters(loader, content, dresser, library, { timers: createBrowserTimers(), warn: warnInConsole }, backgroundGate);
+      actors.refreshWear(world);
+      await warmUp(stage, stage.scene, stage.camera, [...loot.standIns(world), ...(await loot.dropStandIns(world, backgroundPacer))], null, backgroundPacer);
+      hud.warm();
+    } finally {
+      restLoaded = true;
+      hudLoading?.finish();
+    }
   };
   wantCarried();
 
@@ -664,6 +670,7 @@ async function start(): Promise<void> {
   portal.ready();
   const begin = (): void => {
     dirty = true;
+    if (!restLoaded) hudLoading?.start();
     title.classList.add('gone');
     launch.note('pressed_enter');
     tracker.entered();

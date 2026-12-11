@@ -5,6 +5,7 @@ import type { Launch } from './launch/launch.ts';
 import type { MobileBoot } from './mobile/mobile.ts';
 import { bootMobile } from './mobile/mobile.ts';
 import { mountBackdrops } from './dither/mount.ts';
+import type { LoadingBackdrop } from './dither/mount.ts';
 import { createBrowserTimers } from './browser-timers.ts';
 import { createOverlayManager, cssMotionMs } from './hud/overlays.ts';
 import type { OverlayManager } from './hud/overlays.ts';
@@ -30,10 +31,11 @@ export interface TitleBoot {
   readonly mobile: MobileBoot;
   readonly overlayManager: OverlayManager;
   readonly launch: Launch;
+  readonly hudLoading: LoadingBackdrop | null;
 }
 
 export function bootTitle(deps: TitleBootDeps): TitleBoot {
-  mountBackdrops();
+  const hudLoading: LoadingBackdrop | null = mountBackdrops();
   const canvas: HTMLCanvasElement = element('scene', HTMLCanvasElement);
   const title: HTMLDivElement = element('title', HTMLDivElement);
   const status: HTMLParagraphElement = element('title-status', HTMLParagraphElement);
@@ -50,5 +52,5 @@ export function bootTitle(deps: TitleBootDeps): TitleBoot {
   wireFolds([{ button: element('title-controls-open', HTMLButtonElement), panel: element('title-controls', HTMLDivElement) }, { button: element('title-credits-open', HTMLButtonElement), panel: element('title-credits', HTMLDivElement) }], element('title-foot', HTMLElement));
   const overlayManager: OverlayManager = createOverlayManager({ body: document.body, timers: createBrowserTimers(), motionMs: (): number => cssMotionMs(document.documentElement), inPlay: deps.inPlay });
   const launch: Launch = startLaunch({ serverUrl: deps.serverUrl, build: deps.build, device: mobile.touch ? 'phone' : 'desktop', hud: element('hud', HTMLDivElement), title: element('title', HTMLDivElement), onEnd: (): void => void overlayManager.send({ type: 'interrupt', cause: 'endcard' }), quiet: (): boolean => !overlayManager.hasTop() });
-  return { canvas, title, status, enter, reset, vignette, statusLine, placeLine, mobile, overlayManager, launch };
+  return { canvas, title, status, enter, reset, vignette, statusLine, placeLine, mobile, overlayManager, launch, hudLoading };
 }
