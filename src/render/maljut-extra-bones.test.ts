@@ -27,7 +27,7 @@ void test('Satán anima dos puntos por ala y tres huesos de cola, con simetría 
   const tail1 = pose['tail_01'];
   const tail3 = pose['tail_03'];
   assert.ok(tail1 !== undefined && tail3 !== undefined);
-  assert.notEqual(tail1[0], 0);
+  assert.notEqual(tail1[2], 0);
 });
 
 void test('la amplitud cambia entre quieto y andando, y la fase siempre es segura', (): void => {

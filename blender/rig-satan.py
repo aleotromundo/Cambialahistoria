@@ -66,15 +66,18 @@ add('upperarm_r', (-shoulder_x, 0, shoulder_z), (-0.195, -0.01, 0.55), 'clavicle
 add('lowerarm_r', (-0.195, -0.01, 0.55), (-0.205, -0.03, 0.41), 'upperarm_r')
 add('hand_r', (-0.205, -0.03, 0.41), (-0.19, -0.07, 0.35), 'lowerarm_r')
 
-add('thigh_l', (hip_x, 0, hip_z), (0.055, -0.005, knee_z), 'pelvis')
-add('calf_l', (0.055, -0.005, knee_z), (0.055, -0.01, ankle_z), 'thigh_l')
-add('foot_l', (0.055, -0.01, ankle_z), (0.055, -0.11, 0.04), 'calf_l')
-add('ball_l', (0.055, -0.11, 0.04), (0.055, -0.17, 0.04), 'foot_l')
+# The legs are wider apart than the old rig assumed: the thigh, calf and foot
+# meshes sit at x ~0.07/0.08/0.09. Keep the hip joint near the pelvis, but
+# follow the real leg axis down so a stride does not swing the mesh off-axis.
+add('thigh_l', (hip_x, 0, hip_z), (0.072, -0.012, knee_z), 'pelvis')
+add('calf_l', (0.072, -0.012, knee_z), (0.084, -0.018, ankle_z), 'thigh_l')
+add('foot_l', (0.084, -0.018, ankle_z), (0.084, -0.105, 0.035), 'calf_l')
+add('ball_l', (0.084, -0.105, 0.035), (0.084, -0.165, 0.035), 'foot_l')
 
-add('thigh_r', (-hip_x, 0, hip_z), (-0.055, -0.005, knee_z), 'pelvis')
-add('calf_r', (-0.055, -0.005, knee_z), (-0.055, -0.01, ankle_z), 'thigh_r')
-add('foot_r', (-0.055, -0.01, ankle_z), (-0.055, -0.11, 0.04), 'calf_r')
-add('ball_r', (-0.055, -0.11, 0.04), (-0.055, -0.17, 0.04), 'foot_r')
+add('thigh_r', (-hip_x, 0, hip_z), (-0.072, -0.012, knee_z), 'pelvis')
+add('calf_r', (-0.072, -0.012, knee_z), (-0.084, -0.018, ankle_z), 'thigh_r')
+add('foot_r', (-0.084, -0.018, ankle_z), (-0.084, -0.105, 0.035), 'calf_r')
+add('ball_r', (-0.084, -0.105, 0.035), (-0.084, -0.165, 0.035), 'foot_r')
 
 # wings, rooted on the back shoulders
 wing_z = shoulder_z - 0.02
@@ -86,10 +89,10 @@ add('wing_01_r', (-0.045, 0.035, wing_z), (-0.135, 0.02, 0.855), 'spine_03')
 add('wing_02_r', (-0.135, 0.02, 0.855), (-0.20, 0.005, 0.77), 'wing_01_r')
 add('wing_03_r', (-0.20, 0.005, 0.77), (-0.245, 0.0, 0.59), 'wing_02_r')
 
-# tail
-add('tail_01', (0.0, 0.10, 0.30), (-0.045, 0.108, 0.232), 'pelvis')
-add('tail_02', (-0.045, 0.108, 0.232), (-0.130, 0.140, 0.190), 'tail_01')
-add('tail_03', (-0.130, 0.140, 0.190), (-0.216, 0.165, 0.225), 'tail_02')
+# tail, from the base under the pelvis down the visible curve
+add('tail_01', (0.0, 0.03, 0.46), (0.0, 0.055, 0.36), 'pelvis')
+add('tail_02', (0.0, 0.055, 0.36), (-0.055, 0.10, 0.25), 'tail_01')
+add('tail_03', (-0.055, 0.10, 0.25), (-0.216, 0.165, 0.225), 'tail_02')
 
 BNAMES = [b[0] for b in B]
 BHEAD = {b[0]: b[1] for b in B}
@@ -110,6 +113,15 @@ for name, head, tail, parent in B:
     if parent is not None:
         eb.parent = edit_bones[parent]
     edit_bones[name] = eb
+
+# The wing chain bends down along the membrane, so Blender's default roll
+# points each bone's local Z in a different direction. The procedural flap
+# rotates around local Z; aligning all three wings' Z to the same world axis
+# makes the whole wing beat up and down instead of folding over the back.
+for name in ('wing_01_l', 'wing_02_l', 'wing_03_l', 'wing_01_r', 'wing_02_r', 'wing_03_r',
+             'tail_01', 'tail_02', 'tail_03'):
+    edit_bones[name].align_roll(Vector((0, 1, 0)))
+
 bpy.ops.object.mode_set(mode='OBJECT')
 
 def seg_dist(P, a, b):
@@ -235,15 +247,21 @@ for mask, names in [(wing_l, WING_L), (wing_r, WING_R)]:
     for j, nm in enumerate(names):
         W[mask, idx_of[nm]] = root * wchain[:, j]
 
-# Tail islands: chain weights along the three tail bones.
-tail_shell = (shell_c[:, 1] > 0.09) & (shell_c[:, 2] < 0.31) & (np.abs(shell_c[:, 0]) < 0.25)
+# Tail islands: the visible tail starts under the pelvis between the legs, so
+# its upper tufts used to be caught by the thighs. Select the whole curve and
+# keep the very top blended to the pelvis so the base does not tear.
+upper_tail = (shell_c[:, 1] > 0.025) & (shell_c[:, 2] >= 0.29) & (shell_c[:, 2] < 0.45) & (np.abs(shell_c[:, 0]) < 0.10)
+lower_tail = (shell_c[:, 1] > 0.06) & (shell_c[:, 2] < 0.31) & (np.abs(shell_c[:, 0]) < 0.25)
+tail_shell = upper_tail | lower_tail
 tail = np.isin(inv, np.nonzero(tail_shell)[0])
 print('tail shells', int(tail_shell.sum()), 'verts', int(tail.sum()))
 if tail.any():
     wchain = chain_weights(P[tail], TAIL)
+    root = smoothstep(0.34, 0.43, P[tail, 2])
     W[tail, :] = 0.0
+    W[tail, idx_of['pelvis']] = root
     for j, nm in enumerate(TAIL):
-        W[tail, idx_of[nm]] = wchain[:, j]
+        W[tail, idx_of[nm]] = (1.0 - root) * wchain[:, j]
 
 # Weld weights across edges so no single vertex is left behind by its
 # neighbours.
@@ -256,22 +274,26 @@ for _ in range(4):
     np.add.at(cnt, ev[:, 1], 1.0)
     W = 0.5 * W + 0.5 * (acc / cnt[:, None])
 
-# Small islands (fur tufts, claws, tiny fragments) move as one piece. Hanging
-# waist fur takes the weights of its highest point, where it is attached, so
-# a stride cannot drag it out sideways.
+# Small islands (fur cards, tufts, claws) sit on top of the skin. Per-vertex
+# body weights kept them glued down but stretched each card into a sheet when
+# two bones pulled its ends apart. Instead, make the whole card rigid with the
+# weights of its root: the vertex most strongly bound to the card's dominant
+# body bone. The card then rides the body part where it is rooted and hangs
+# from there without shearing.
 diag = np.linalg.norm(shell_hi - shell_lo, axis=1)
 small = (counts <= 400) & (diag <= 0.11)
+props = wing_l | wing_r | tail
 for k in np.nonzero(small)[0]:
     sel = np.nonzero(inv == k)[0]
+    sel = sel[~props[sel]]
     if len(sel) == 0:
         continue
-    c = shell_c[k]
-    fringe = abs(c[0]) < 0.20 and 0.30 < c[2] < 0.56 and abs(c[1]) < 0.15
-    if fringe:
-        top = sel[np.argmax(P[sel, 2])]
-        W[sel] = W[top]
-    else:
-        W[sel] = W[sel].mean(axis=0)
+    mean_w = Wb[sel].mean(axis=0)
+    anchor_bone = int(np.argmax(mean_w))
+    anchor = sel[np.argmax(Wb[sel, anchor_bone])]
+    W[sel] = 0.0
+    for j, nm in enumerate(BODY):
+        W[sel, idx_of[nm]] = Wb[anchor, j]
 
 sums = W.sum(axis=1)
 zero = sums < 1e-12

@@ -13,10 +13,10 @@ export const EXTRA_BONES_RATE = {
   satanIdleRate: 2.4,
   featherAmpMoving: 0.55,
   featherAmpIdle: 0.22,
-  wingAmpMoving: 0.42,
-  wingAmpIdle: 0.14,
-  tailAmpMoving: 0.3,
-  tailAmpIdle: 0.12,
+  wingAmpMoving: 0.05,
+  wingAmpIdle: 0.03,
+  tailAmpMoving: 0.26,
+  tailAmpIdle: 0.1,
 } as const;
 
 function zero(): BoneAngles {
@@ -35,19 +35,19 @@ export function extraBonesPose(mode: ExtraBonesMode, phase: number, moving: bool
   }
   const amp: number = moving ? EXTRA_BONES_RATE.wingAmpMoving : EXTRA_BONES_RATE.wingAmpIdle;
   const flap: number = amp * Math.sin(phase);
-  const lag1: number = amp * 0.55 * Math.sin(phase - 0.45);
-  const lag2: number = amp * 0.3 * Math.sin(phase - 0.9);
+  const lag1: number = amp * 0.45 * Math.sin(phase - 0.45);
+  const lag2: number = amp * 0.25 * Math.sin(phase - 0.9);
   pose['wing_01_l'] = [0, 0, flap];
   pose['wing_01_r'] = [0, 0, -flap];
-  pose['wing_02_l'] = [0, 0, -lag1];
-  pose['wing_02_r'] = [0, 0, lag1];
+  pose['wing_02_l'] = [0, 0, lag1];
+  pose['wing_02_r'] = [0, 0, -lag1];
   pose['wing_03_l'] = [0, 0, lag2];
   pose['wing_03_r'] = [0, 0, -lag2];
   const tailAmp: number = moving ? EXTRA_BONES_RATE.tailAmpMoving : EXTRA_BONES_RATE.tailAmpIdle;
   const tailPhase: number = phase * 0.55;
-  pose['tail_01'] = [tailAmp * Math.sin(tailPhase), 0, tailAmp * 0.55 * Math.sin(tailPhase * 0.5 + 0.3)];
-  pose['tail_02'] = [tailAmp * 0.75 * Math.sin(tailPhase - 0.4), 0, tailAmp * 0.4 * Math.sin(tailPhase * 0.5 - 0.1)];
-  pose['tail_03'] = [tailAmp * 0.55 * Math.sin(tailPhase - 0.8), 0, tailAmp * 0.3 * Math.sin(tailPhase * 0.5 - 0.4)];
+  pose['tail_01'] = [0, 0, tailAmp * Math.sin(tailPhase)];
+  pose['tail_02'] = [0, 0, tailAmp * 0.75 * Math.sin(tailPhase - 0.4)];
+  pose['tail_03'] = [0, 0, tailAmp * 0.55 * Math.sin(tailPhase - 0.8)];
   for (const name of EXTRA_BONES.satan) if (pose[name] === undefined) pose[name] = zero();
   return pose;
 }
