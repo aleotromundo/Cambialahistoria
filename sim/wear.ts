@@ -99,9 +99,8 @@ export interface CharacterNeeds {
 }
 
 // The Heraldo that crosses Maljut is a render-side actor, not a zone NPC, so its
-// rig and clothes never show up in the zone data. Queue them here so the
-// character loader dresses him instead of spawning a bare head.
-export const MALJUT_HERALDO_RIG: string = 'warden';
+// clothes never show up in the zone data. The body rig follows the active hero;
+// queue the clothes here for that hero's frame instead of loading a fixed male body.
 export const MALJUT_HERALDO_WEAR: readonly string[] = ['warden_jerkin', 'warden_breeches', 'warden_boots', 'warden_hood'];
 
 export function heldGear(content: Content, equipped: WornBases | null): string[] {
@@ -123,7 +122,7 @@ export function zoneCharacterNeeds(content: Content, zone: ZoneDef, equipped: Wo
     for (const id of gear) attachments.add(id);
   };
   if (zone.id === 'portal_world') {
-    add(MALJUT_HERALDO_RIG, MALJUT_HERALDO_WEAR, []);
+    add(rig, MALJUT_HERALDO_WEAR, []);
     add('loco', [], []);
     add('satan', [], []);
   }

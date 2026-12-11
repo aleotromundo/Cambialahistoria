@@ -1,8 +1,9 @@
 import type { Scene } from 'three';
 import type { ReadonlyVec2, Vec2 } from '../../sim/math.ts';
 import type { Content } from '../../sim/content/types.ts';
+import { heroRig } from '../../sim/hero.ts';
 import type { Look } from '../../sim/wear.ts';
-import { frameOf, lookOf, MALJUT_HERALDO_RIG, MALJUT_HERALDO_WEAR, wearKey } from '../../sim/wear.ts';
+import { frameOf, lookOf, MALJUT_HERALDO_WEAR, wearKey } from '../../sim/wear.ts';
 import type { ActorPose, ActorView } from './actor-view.ts';
 import { ACTOR, createActorView } from './actor-view.ts';
 import type { CharacterLibrary, LoadedRig } from './character-loader.ts';
@@ -12,7 +13,6 @@ import { maljutStepAroundHero } from './maljut-avoidance.ts';
 
 export const MALJUT_HERALDO = {
   zone: 'portal_world',
-  rig: MALJUT_HERALDO_RIG,
   wear: MALJUT_HERALDO_WEAR,
   speed: 5.8,
   radius: 15,
@@ -52,11 +52,12 @@ function makeState(center: ReadonlyVec2, random: () => number): HeraldoState {
   return state;
 }
 
-export function createMaljutHeraldo(scene: Scene, library: CharacterLibrary, content: Content, feather: boolean, origin: ReadonlyVec2, random: () => number = Math.random): MaljutHeraldo | null {
-  const loaded: LoadedRig | undefined = library.rigs.get(MALJUT_HERALDO.rig);
+export function createMaljutHeraldo(scene: Scene, library: CharacterLibrary, content: Content, feather: boolean, origin: ReadonlyVec2, heroId: string | null, random: () => number = Math.random): MaljutHeraldo | null {
+  const rig: string = heroRig(content, heroId);
+  const loaded: LoadedRig | undefined = library.rigs.get(rig);
   if (loaded === undefined) return null;
-  const look: Look = lookOf(content, MALJUT_HERALDO.rig, MALJUT_HERALDO.wear, null);
-  const frame: string = frameOf(content, MALJUT_HERALDO.rig);
+  const look: Look = lookOf(content, rig, MALJUT_HERALDO.wear, null);
+  const frame: string = frameOf(content, rig);
   if (!look.wearables.every((id: string): boolean => library.wearables.has(wearKey(frame, id)))) return null;
   const view: ActorView = createActorView(instantiateRig(loaded, library, { tint: MALJUT_HERALDO.tint, glow: MALJUT_HERALDO.glow, ghost: null, feather }, 'together', true), MALJUT_HERALDO.scale, Math.PI, ACTOR.friendlyHover);
   view.rig.setWear(look.wearables, look.hidden);

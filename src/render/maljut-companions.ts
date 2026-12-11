@@ -16,12 +16,14 @@ export interface MaljutCompanions {
 
 export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, content: Content, feather: boolean): MaljutCompanions {
   let heraldo: MaljutHeraldo | null = null;
+  let heraldoHero: string | null = null;
   let loco: MaljutRiggedActor | null = null;
   let satan: MaljutRiggedActor | null = null;
 
   const dispose = (): void => {
     heraldo?.dispose();
     heraldo = null;
+    heraldoHero = null;
     loco?.dispose();
     loco = null;
     satan?.dispose();
@@ -35,7 +37,11 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
         return;
       }
       const hero = current.player.pos;
-      if (heraldo === null) heraldo = createMaljutHeraldo(scene, library, content, feather, hero);
+      if (heraldo === null || heraldoHero !== current.player.hero) {
+        heraldo?.dispose();
+        heraldo = createMaljutHeraldo(scene, library, content, feather, hero, current.player.hero);
+        heraldoHero = current.player.hero;
+      }
       heraldo?.update(dt, hero);
       if (loco === null) {
         loco = createMaljutRiggedActor(
