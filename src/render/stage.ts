@@ -26,6 +26,7 @@ import { createGpuQueue } from './gpu-fence.ts';
 import { nextPoseTick } from '../three-kit/pose-once.ts';
 import type { SteadyShadows } from '../three-kit/steady-shadows.ts';
 import { createSteadyShadows } from '../three-kit/steady-shadows.ts';
+import { createPsychedelicMist } from './psychedelic-mist.ts';
 
 export const STAGE = {
   exposure: 1.22,
@@ -145,6 +146,8 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
   const context: WebGLRenderingContext | WebGL2RenderingContext = renderer.getContext();
   const gpu: GpuQueue = createGpuQueue(context instanceof WebGL2RenderingContext ? context : null);
   const scene: Scene = new Scene();
+  const psychedelicMist = createPsychedelicMist();
+  scene.add(psychedelicMist.object);
   const background: Color = new Color(0x000000);
   const flashBackground: Color = new Color(STAGE.flashBackground);
   const flashCool: Color = new Color(STAGE.flashCool);
@@ -152,6 +155,8 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
   const keyColor: Color = new Color(0xffffff);
   const skyColor: Color = new Color(0xffffff);
   const flashTint: Color = new Color(0xffffff);
+  const baseFogColor: Color = new Color(0xffffff);
+  const psychedelicTint: Color = new Color(0xffffff);
   let swing: number = 0;
   let swingX: number = 0;
   let swingZ: number = 0;
@@ -273,7 +278,8 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
     setAmbience(ambience: ZoneAmbience): void {
       background.set(ambience.background);
       shownBackground.copy(background);
-      fog.color.set(ambience.fogColor ?? ambience.background);
+      baseFogColor.set(ambience.fogColor ?? ambience.background);
+      fog.color.copy(baseFogColor);
       fogNear = ambience.fogNear;
       fogFar = ambience.fogFar;
       fog.near = fogNear + fogPush;
@@ -369,6 +375,12 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
       aimCutaway(camera, { x: heroAt.x, z: heroAt.y, floor: heroFloor }, drawing.x, drawing.y, drawnAt === null ? 0 : (now - drawnAt) / 1000);
       drawnAt = now;
       if (renderer.shadowMap.enabled) steadyShadows.sweep(scene);
+      const time: number = now / 1000;
+      const hue: number = (time * 0.018) % 1;
+      const pulse: number = (Math.sin(time * 0.22) + 1) * 0.5;
+      psychedelicTint.setHSL(hue, 0.68, 0.48);
+      fog.color.copy(baseFogColor).lerp(psychedelicTint, 0.14 + pulse * 0.05);
+      psychedelicMist.update(time, heroAt.x, heroAt.y, heroFloor);
       if (composer === null) renderer.render(scene, camera);
       else composer.render();
       gpu.mark();

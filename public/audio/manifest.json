@@ -1209,6 +1209,9 @@
     ],
     "music_exploration": [
       "assets/opengameart/aspecty_dark_ambience.mp3"
+    ],
+    "music_psychedelic": [
+      "generated/psychedelic_exploration.mp3"
     ]
   },
   "voice": {}

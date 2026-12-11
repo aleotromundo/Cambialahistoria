@@ -379,7 +379,8 @@
   "ambience": {
     "between": {
       "loops": [
-        { "sound": "ambience_mist_wind", "volume": 1 }
+        { "sound": "ambience_mist_wind", "volume": 1 },
+        { "sound": "music_psychedelic", "volume": 0.48 }
       ],
       "stingers": [
         { "sound": "thunder_rumble", "volume": 0.35, "minDelay": 40, "maxDelay": 90 },
@@ -512,8 +513,22 @@
   },
   "lobby": {
     "loops": [
-      { "sound": "music_exploration", "volume": 0.72 }
+      { "sound": "ambience_lobby_wind", "volume": 0.32 },
+      { "sound": "ambience_lobby_drone", "volume": 0.28 },
+      { "sound": "music_exploration", "volume": 0.42 }
     ],
-    "stingers": []
+    "stingers": [],
+    "score": {
+      "length": 120,
+      "notes": [
+        { "sound": "music_pad_am", "at": 0, "volume": 0.42 },
+        { "sound": "music_pad_c", "at": 18, "volume": 0.36 },
+        { "sound": "music_pad_em", "at": 36, "volume": 0.4 },
+        { "sound": "music_pad_fmaj7", "at": 54, "volume": 0.38 },
+        { "sound": "music_pad_g", "at": 72, "volume": 0.4 },
+        { "sound": "music_pad_high", "at": 90, "volume": 0.24 },
+        { "sound": "music_pad_am", "at": 108, "volume": 0.42 }
+      ]
+    }
   }
 }
