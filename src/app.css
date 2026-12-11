@@ -87,13 +87,35 @@ body.still .pause-card {
   overscroll-behavior: contain;
   touch-action: pan-y;
   background:
-    linear-gradient(90deg, rgba(2, 5, 9, 0.18) 0%, rgba(2, 5, 9, 0.42) 52%, rgba(2, 5, 9, 0.2) 100%),
-    linear-gradient(180deg, rgba(2, 5, 9, 0.08), rgba(2, 5, 9, 0.46)),
-    url('/title-ambient-ai.webp') center / cover no-repeat,
     radial-gradient(ellipse at 50% 40%, rgb(22, 34, 52), rgb(13, 19, 29) 34%, rgb(4, 6, 10) 70%);
   transition:
     opacity var(--spring-smooth-ms) var(--spring-smooth),
     visibility 0s linear 0s;
+}
+
+#title::before,
+#title::after {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+#title::before {
+  z-index: 0;
+  content: '';
+  background: radial-gradient(ellipse at 50% 40%, rgb(22, 34, 52), rgb(13, 19, 29) 34%, rgb(4, 6, 10) 70%);
+}
+
+#title::after {
+  z-index: 1;
+  content: '';
+  background:
+    linear-gradient(180deg, transparent 0%, transparent 44%, rgba(127, 212, 255, 0.16) 48%, rgba(215, 244, 255, 0.82) 50%, rgba(66, 178, 255, 0.28) 52%, transparent 58%, transparent 100%),
+    repeating-linear-gradient(0deg, rgba(127, 212, 255, 0.12) 0 1px, transparent 1px 5px),
+    linear-gradient(90deg, rgba(2, 5, 9, 0.18) 0%, rgba(2, 5, 9, 0.42) 52%, rgba(2, 5, 9, 0.2) 100%),
+    linear-gradient(180deg, rgba(2, 5, 9, 0.08), rgba(2, 5, 9, 0.46)),
+    url('/title-ambient-ai.webp') center / cover no-repeat;
+  opacity: 1;
 }
 
 #title.gone {
@@ -107,6 +129,7 @@ body.still .pause-card {
 
 .title-card {
   position: relative;
+  z-index: 2;
   width: min(440px, 86vw);
   margin-left: 7vw;
   text-align: center;
@@ -114,8 +137,8 @@ body.still .pause-card {
 }
 
 @media (max-width: 700px), (max-height: 520px) {
-  #title {
-    background-position: center, center, 68% center, center;
+  #title::after {
+    background-position: center, center, center, center, 68% center;
   }
 
   .title-card {

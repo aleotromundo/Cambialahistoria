@@ -105,6 +105,48 @@ body {
   animation: arrive var(--spring-smooth-ms) var(--spring-smooth) backwards;
 }
 
+#title.ready::after {
+  animation: title-matrix-out 820ms steps(1, end) both;
+}
+
+@keyframes title-matrix-out {
+  0% {
+    clip-path: inset(0 0 0 0);
+    filter: brightness(1);
+    opacity: 1;
+  }
+  12% {
+    clip-path: inset(0 0 12% 0);
+    filter: brightness(1.8);
+    opacity: 1;
+  }
+  26% {
+    clip-path: inset(18% 0 12% 0);
+    filter: brightness(0.8);
+    opacity: 1;
+  }
+  43% {
+    clip-path: inset(18% 0 44% 0);
+    filter: brightness(1.6);
+    opacity: 1;
+  }
+  59% {
+    clip-path: inset(52% 0 44% 0);
+    filter: brightness(0.9);
+    opacity: 1;
+  }
+  76% {
+    clip-path: inset(52% 0 78% 0);
+    filter: brightness(1.5);
+    opacity: 0.9;
+  }
+  100% {
+    clip-path: inset(100% 0 100% 0);
+    filter: brightness(1);
+    opacity: 0;
+  }
+}
+
 #title.ready #title-reset {
   animation-delay: var(--arrive-step);
 }
@@ -177,5 +219,11 @@ body.playing .tc {
   .title-card,
   #title.ready .title-lobby {
     animation-name: line-fade;
+  }
+
+  #title.ready::after {
+    animation: none;
+    clip-path: inset(100% 0 100% 0);
+    opacity: 0;
   }
 }
