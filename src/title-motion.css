@@ -105,43 +105,91 @@ body {
   animation: arrive var(--spring-smooth-ms) var(--spring-smooth) backwards;
 }
 
+#title:not(.ready)::before {
+  animation: signal-line-in 720ms steps(6, end) both;
+}
+
 #title:not(.ready)::after {
-  animation: title-matrix-in 720ms steps(1, end) both;
+  animation: signal-screen-in 720ms steps(6, end) both;
 }
 
-#title.ready::after {
-  animation: title-matrix-out 820ms steps(1, end) both;
+#title.gone::before {
+  animation: signal-line-out 820ms steps(6, end) both;
 }
 
-@keyframes title-matrix-in {
+#title.gone::after {
+  animation: signal-screen-out 820ms steps(6, end) both;
+}
+
+@keyframes signal-line-in {
+  0%,
+  18% {
+    opacity: 1;
+  }
+  35% {
+    opacity: 0.78;
+  }
+  60% {
+    opacity: 0.3;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes signal-line-out {
   0% {
-    clip-path: inset(100% 0 100% 0);
-    filter: brightness(2);
     opacity: 0;
   }
   12% {
-    clip-path: inset(52% 0 22% 0);
-    filter: brightness(1.8);
-    opacity: 1;
+    opacity: 0.28;
   }
   26% {
-    clip-path: inset(18% 0 22% 0);
-    filter: brightness(0.8);
-    opacity: 1;
+    opacity: 0.72;
   }
   43% {
-    clip-path: inset(18% 0 12% 0);
-    filter: brightness(1.6);
     opacity: 1;
   }
   59% {
-    clip-path: inset(0 0 12% 0);
-    filter: brightness(0.9);
+    opacity: 0.76;
+  }
+  76% {
+    opacity: 0.3;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes signal-screen-in {
+  0% {
+    clip-path: inset(50% 0 50% 0);
+    filter: brightness(2.1) contrast(1.15);
+    opacity: 0;
+  }
+  12% {
+    clip-path: inset(49.4% 0 49.4% 0);
+    filter: brightness(1.9) contrast(1.12);
+    opacity: 1;
+  }
+  26% {
+    clip-path: inset(46% 0 46% 0);
+    filter: brightness(1.45) contrast(1.08);
+    opacity: 1;
+  }
+  43% {
+    clip-path: inset(32% 0 32% 0);
+    filter: brightness(1.22) contrast(1.04);
+    opacity: 1;
+  }
+  59% {
+    clip-path: inset(12% 0 12% 0);
+    filter: brightness(1.08) contrast(1.02);
     opacity: 1;
   }
   76% {
-    clip-path: inset(0 0 0 0);
-    filter: brightness(1.5);
+    clip-path: inset(2% 0 2% 0);
+    filter: brightness(1.35) contrast(1.04);
     opacity: 1;
   }
   100% {
@@ -151,40 +199,40 @@ body {
   }
 }
 
-@keyframes title-matrix-out {
+@keyframes signal-screen-out {
   0% {
     clip-path: inset(0 0 0 0);
     filter: brightness(1);
     opacity: 1;
   }
   12% {
-    clip-path: inset(0 0 12% 0);
-    filter: brightness(1.8);
+    clip-path: inset(2% 0 2% 0);
+    filter: brightness(1.35) contrast(1.04);
     opacity: 1;
   }
   26% {
-    clip-path: inset(18% 0 12% 0);
-    filter: brightness(0.8);
+    clip-path: inset(12% 0 12% 0);
+    filter: brightness(1.08) contrast(1.02);
     opacity: 1;
   }
   43% {
-    clip-path: inset(18% 0 44% 0);
-    filter: brightness(1.6);
+    clip-path: inset(32% 0 32% 0);
+    filter: brightness(1.22) contrast(1.04);
     opacity: 1;
   }
   59% {
-    clip-path: inset(52% 0 44% 0);
-    filter: brightness(0.9);
+    clip-path: inset(46% 0 46% 0);
+    filter: brightness(1.45) contrast(1.08);
     opacity: 1;
   }
   76% {
-    clip-path: inset(52% 0 78% 0);
-    filter: brightness(1.5);
-    opacity: 0.9;
+    clip-path: inset(49.4% 0 49.4% 0);
+    filter: brightness(1.9) contrast(1.12);
+    opacity: 1;
   }
   100% {
-    clip-path: inset(100% 0 100% 0);
-    filter: brightness(1);
+    clip-path: inset(50% 0 50% 0);
+    filter: brightness(2.1) contrast(1.15);
     opacity: 0;
   }
 }
@@ -214,7 +262,7 @@ body {
 }
 
 #title.gone {
-  mask-image: radial-gradient(ellipse 70% 64% at 50% 48%, transparent calc(var(--title-open) - 46%), #000 var(--title-open));
+  clip-path: inset(0 0 0 0);
   animation: title-open 1100ms var(--spring-smooth) var(--leave-lead) both;
   transition:
     opacity 1100ms var(--spring-smooth) var(--leave-lead),
@@ -223,7 +271,7 @@ body {
 
 @keyframes title-open {
   to {
-    --title-open: 150%;
+    clip-path: inset(50% 0 50% 0);
   }
 }
 
