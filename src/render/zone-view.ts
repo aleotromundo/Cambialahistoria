@@ -36,6 +36,9 @@ import { scatterStones } from './zone-scatter.ts';
 import { momentSurfaces, zoneModels, zoneSurfaces } from './zone-assets.ts';
 import { renderBudget } from '../mobile/quality.ts';
 import type { GraphicsPreset } from '../settings/settings.ts';
+import { createBrowserTimers } from '../browser-timers.ts';
+import { warnInConsole } from '../backend/console-log.ts';
+import { STALL, withStallLimit } from './stall-limit.ts';
 import type { LifeEvent, LifeView } from './life-view.ts';
 import { createLifeView, lifeDensity } from './life-view.ts';
 import { LIFE } from './life-data.ts';
@@ -280,7 +283,11 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   useTerrain(zone, content.props);
   const ground: Ground = buildGround(content, zone);
   for (const mesh of ground.meshes) group.add(mesh);
-  if (renderer !== null) await ground.prepare(renderer);
+  if (renderer !== null) {
+    await withStallLimit((_progress: () => void): Promise<void> => ground.prepare(renderer), createBrowserTimers(), STALL.limitMs, `Preparing the ground of ${zone.id}`).catch((error: unknown): void => {
+      warnInConsole(`Preparing the ground of ${zone.id} failed: ${String(error)}`);
+    });
+  }
   const falls: LavaFalls = buildLavaFalls(content, zone);
   group.add(falls.group);
   const terrainSight: TerrainSight | null = createTerrainSight(zone);
