@@ -288,6 +288,14 @@ W[:, body_cols] = Wf
 # mostly spine_03 by the root blend below, which is what clamped it shut.
 wing_shell_l = (shell_c[:, 0] > 0.085) & (shell_c[:, 1] > 0.0) & (shell_c[:, 2] > 0.38) & (shell_c[:, 2] < 0.93)
 wing_shell_r = (shell_c[:, 0] < -0.085) & (shell_c[:, 1] > 0.0) & (shell_c[:, 2] > 0.38) & (shell_c[:, 2] < 0.93)
+# Root membrane shells hugging the shoulder line can sit just below the
+# centre plane; claim whatever upper-back shells are closer to a wing bone
+# than to any arm bone.
+d_wing = np.min(np.stack([seg_dist(shell_c, BHEAD[nm], BTAIL[nm]) for nm in WING_L + WING_R], axis=1), axis=1)
+d_arm = np.min(np.stack([seg_dist(shell_c, BHEAD[nm], BTAIL[nm]) for nm in ['clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l', 'clavicle_r', 'upperarm_r', 'lowerarm_r', 'hand_r']], axis=1), axis=1)
+wing_extra = (d_wing < d_arm) & (d_wing < 0.055) & (shell_c[:, 2] > 0.50) & (shell_c[:, 2] < 0.93) & (np.abs(shell_c[:, 0]) > 0.07) & (shell_c[:, 1] > -0.04)
+wing_shell_l |= wing_extra & (shell_c[:, 0] > 0)
+wing_shell_r |= wing_extra & (shell_c[:, 0] < 0)
 wing_l = np.isin(inv, np.nonzero(wing_shell_l)[0])
 wing_r = np.isin(inv, np.nonzero(wing_shell_r)[0])
 print('wing shells L/R', int(wing_shell_l.sum()), int(wing_shell_r.sum()), 'verts', int(wing_l.sum()), int(wing_r.sum()))
@@ -330,17 +338,22 @@ for k in range(S):
     if counts[k] > 400:
         continue
     c = shell_c[k]
-    if c[1] >= -0.07 or not (0.27 < c[2] < 0.48) or abs(c[0]) < 0.06 or abs(c[0]) > 0.12:
+    if c[1] >= -0.03 or not (0.18 < c[2] < 0.48) or abs(c[0]) < 0.06 or abs(c[0]) > 0.14:
         continue
     sel = np.nonzero(inv == k)[0]
     sel = sel[~props_now[sel]]
     if len(sel) == 0:
         continue
-    f = float(smoothstep(0.48, 0.38, c[2]))
-    nm = 'thigh_l' if c[0] > 0 else 'thigh_r'
+    side = 'l' if c[0] > 0 else 'r'
     W[sel, :] = 0.0
-    W[sel, idx_of['pelvis']] = 1.0 - f
-    W[sel, idx_of[nm]] = f
+    if c[2] > 0.34:
+        f = float(smoothstep(0.48, 0.38, c[2]))
+        W[sel, idx_of['pelvis']] = 1.0 - f
+        W[sel, idx_of[f'thigh_{side}']] = f
+    else:
+        f = float(smoothstep(0.30, 0.20, c[2]))
+        W[sel, idx_of[f'thigh_{side}']] = 1.0 - f
+        W[sel, idx_of[f'calf_{side}']] = f
     front_thigh_snapped += 1
 print('front thigh shells blended', front_thigh_snapped)
 
