@@ -226,11 +226,68 @@ for k in range(S):
     shell_hi[k] = sel.max(axis=0)
 print('shells', S)
 
+# Whole-body weights, from scratch: Satán's mesh is thousands of fur islands
+# over a core, so per-vertex capsule weights tear at every island boundary.
+# Instead, seed the vertices whose nearest body segment is unambiguous
+# (plus the loincloth panel, seeded to pelvis), then diffuse those seeds
+# harmonically over mesh edges plus proximity edges between neighbouring
+# shells, so every island inherits the weights of the skin it sits on.
+# Wings and tail keep their explicit chain weights further below.
+wing_l_pre = np.isin(inv, np.nonzero((shell_c[:, 0] > 0.085) & (shell_c[:, 1] > 0.0) & (shell_c[:, 2] > 0.38) & (shell_c[:, 2] < 0.93))[0])
+wing_r_pre = np.isin(inv, np.nonzero((shell_c[:, 0] < -0.085) & (shell_c[:, 1] > 0.0) & (shell_c[:, 2] > 0.38) & (shell_c[:, 2] < 0.93))[0])
+upper_tail_pre = (shell_c[:, 1] > 0.025) & (shell_c[:, 2] >= 0.29) & (shell_c[:, 2] < 0.45) & (np.abs(shell_c[:, 0]) < 0.10)
+lower_tail_pre = (shell_c[:, 1] > 0.06) & (shell_c[:, 2] < 0.31) & (np.abs(shell_c[:, 0]) < 0.25)
+tail_pre = np.isin(inv, np.nonzero(upper_tail_pre | lower_tail_pre)[0])
+props_pre = wing_l_pre | wing_r_pre | tail_pre
+
+d_body = np.stack([seg_dist(P, BHEAD[nm], BTAIL[nm]) for nm in BODY], axis=1)
+sd = np.sort(d_body, axis=1)
+seed_mask = (sd[:, 0] < 0.055) & (sd[:, 1] > 1.35 * sd[:, 0]) & (~props_pre)
+panel_zone = ((~props_pre) & (np.abs(P[:, 0]) < 0.065) & (P[:, 2] > 0.27) & (P[:, 2] < 0.50)
+              & ((P[:, 1] < -0.085) | (P[:, 1] > 0.055)))
+seed_mask |= panel_zone
+seed_W = Wb.copy()
+seed_W[panel_zone] = 0.0
+seed_W[panel_zone, BODY.index('pelvis')] = 1.0
+
+from mathutils import kdtree
+tree = kdtree.KDTree(n)
+for i in range(n):
+    tree.insert(Vector(P[i]), int(i))
+tree.balance()
+prox = set()
+for i in range(n):
+    for _co, jx, dx in tree.find_n(Vector(P[i]), 6):
+        j = int(jx)
+        if j != i and dx <= 0.014 and inv[j] != inv[i]:
+            prox.add((i, j) if i < j else (j, i))
+edges_all = np.vstack([ev, np.array(sorted(prox), dtype=np.int64)]) if prox else ev
+print('diffusion: edges', len(edges_all), 'seeds', int(seed_mask.sum()), 'panel seeds', int(panel_zone.sum()))
+
+body_cols = [idx_of[nm] for nm in BODY]
+Wf = W[:, body_cols].astype(np.float32)
+seed_f = seed_W.astype(np.float32)
+cnt = np.bincount(edges_all.ravel(), minlength=n).astype(np.float32) + 1.0
+ea0 = edges_all[:, 0]
+ea1 = edges_all[:, 1]
+upd = ~props_pre
+for _ in range(80):
+    acc = Wf.copy()
+    np.add.at(acc, ea0, Wf[ea1])
+    np.add.at(acc, ea1, Wf[ea0])
+    blended = 0.5 * Wf + 0.5 * (acc / cnt[:, None])
+    Wf[upd] = blended[upd]
+    Wf[seed_mask] = seed_f[seed_mask]
+W[:, body_cols] = Wf
+
 # Wings are whole islands whose centre sits well outside the back and low
 # enough to reach the membrane tip at z~0.40. That lower tip used to stay on
-# the body and stretched into a long spike when the wing moved.
-wing_shell_l = (shell_c[:, 0] > 0.115) & (shell_c[:, 1] > -0.03) & (shell_c[:, 2] > 0.40) & (shell_c[:, 2] < 0.93)
-wing_shell_r = (shell_c[:, 0] < -0.115) & (shell_c[:, 1] > -0.03) & (shell_c[:, 2] > 0.40) & (shell_c[:, 2] < 0.93)
+# the body and stretched into a long spike when the wing moved. The root
+# membrane between shoulder and wing also counts (back of the centre plane
+# only, so arm shells at the sides are never swallowed); its weights are
+# mostly spine_03 by the root blend below, which is what clamped it shut.
+wing_shell_l = (shell_c[:, 0] > 0.085) & (shell_c[:, 1] > 0.0) & (shell_c[:, 2] > 0.38) & (shell_c[:, 2] < 0.93)
+wing_shell_r = (shell_c[:, 0] < -0.085) & (shell_c[:, 1] > 0.0) & (shell_c[:, 2] > 0.38) & (shell_c[:, 2] < 0.93)
 wing_l = np.isin(inv, np.nonzero(wing_shell_l)[0])
 wing_r = np.isin(inv, np.nonzero(wing_shell_r)[0])
 print('wing shells L/R', int(wing_shell_l.sum()), int(wing_shell_r.sum()), 'verts', int(wing_l.sum()), int(wing_r.sum()))
@@ -263,10 +320,32 @@ if tail.any():
     for j, nm in enumerate(TAIL):
         W[tail, idx_of[nm]] = (1.0 - root) * wchain[:, j]
 
-# Weld weights across edges so no single vertex is left behind by its
-# neighbours. The heavier smoothing matters at the crotch and joints, where
-# the raw capsule falloff switches bones abruptly and the skin tears open.
-for _ in range(10):
+# Front-thigh fur cards still shear under diffusion: their seeds span the hip
+# crease. Give those shells one rigid pelvis->thigh blend by centroid height
+# (pure thigh low, pure pelvis at the waistband), so each card moves as a
+# unit and the gradient is spread between neighbouring cards, not inside them.
+props_now = wing_l | wing_r | tail
+front_thigh_snapped = 0
+for k in range(S):
+    if counts[k] > 400:
+        continue
+    c = shell_c[k]
+    if c[1] >= -0.07 or not (0.27 < c[2] < 0.48) or abs(c[0]) < 0.06 or abs(c[0]) > 0.12:
+        continue
+    sel = np.nonzero(inv == k)[0]
+    sel = sel[~props_now[sel]]
+    if len(sel) == 0:
+        continue
+    f = float(smoothstep(0.48, 0.38, c[2]))
+    nm = 'thigh_l' if c[0] > 0 else 'thigh_r'
+    W[sel, :] = 0.0
+    W[sel, idx_of['pelvis']] = 1.0 - f
+    W[sel, idx_of[nm]] = f
+    front_thigh_snapped += 1
+print('front thigh shells blended', front_thigh_snapped)
+
+# Final light weld so wing/tail seams blend into the diffused body weights.
+for _ in range(4):
     acc = W.copy()
     cnt = np.ones(n, dtype=np.float64)
     np.add.at(acc, ev[:, 0], W[ev[:, 1]])
@@ -274,72 +353,6 @@ for _ in range(10):
     np.add.at(cnt, ev[:, 0], 1.0)
     np.add.at(cnt, ev[:, 1], 1.0)
     W = 0.5 * W + 0.5 * (acc / cnt[:, None])
-
-# Small islands (fur cards, tufts, claws) are most of this mesh: the legs and
-# skirt are fur geometry with no large core shell underneath, so there is no
-# body surface to project onto. Keep their per-vertex capsule weights (already
-# smoothed by the weld above) so each card stays glued to the body part it
-# sits on. The exception is the hanging loincloth: its lower verts sit between
-# the thighs, so capsule weights split them between pelvis and both thighs and
-# a stride twists the panel into a diagonal ribbon. Pin loincloth shells --
-# front and back panels centred near the midline whose mean weights mix pelvis
-# with thighs -- wholly to the pelvis, where the cloth is rooted.
-diag = np.linalg.norm(shell_hi - shell_lo, axis=1)
-small = (counts <= 400) & (diag <= 0.11)
-props = wing_l | wing_r | tail
-thigh_l_j = BODY.index('thigh_l')
-thigh_r_j = BODY.index('thigh_r')
-pelvis_j = BODY.index('pelvis')
-panel_shells = []
-for k in range(S):
-    c = shell_c[k]
-    if abs(c[0]) >= 0.065 or not (0.27 < c[2] < 0.50):
-        continue
-    sel = np.nonzero(inv == k)[0]
-    sel = sel[~props[sel]]
-    if len(sel) == 0:
-        continue
-    front_panel = c[1] < -0.085
-    back_panel = c[1] > 0.055
-    if not (front_panel or back_panel):
-        continue
-    if shell_hi[k, 2] > 0.56:
-        continue
-    panel_shells.append(k)
-panel = np.isin(inv, np.array(panel_shells, dtype=np.int64)) & (~props) if panel_shells else np.zeros(n, dtype=bool)
-print('panel shells', len(panel_shells), 'verts', int(panel.sum()))
-for k in panel_shells[:12]:
-    c = shell_c[k]
-    print(f'  panel shell k={k} verts={counts[k]} c=({c[0]:+.3f},{c[1]:+.3f},{c[2]:+.3f})')
-if panel.any():
-    W[panel, :] = 0.0
-    W[panel, idx_of['pelvis']] = 1.0
-
-# Leg fur cards: their capsule weights mix pelvis with thigh (or thigh with
-# calf), so a stride shears each card diagonally -- the long twisted ribbon
-# down the front of the thigh. Snap each small leg card wholly to the leg
-# bone nearest its centroid (thigh/calf/foot/ball). A card locked to a single
-# bone moves rigidly with the surface it sits on; joints are covered by the
-# neighbouring cards of the next segment. Buttock/back cards stay blended.
-leg_bones = ['thigh_l', 'calf_l', 'foot_l', 'ball_l', 'thigh_r', 'calf_r', 'foot_r', 'ball_r']
-panel_set = set(int(k) for k in panel_shells)
-leg_snapped = []
-for k in range(S):
-    if k in panel_set or counts[k] > 400:
-        continue
-    c = shell_c[k]
-    if c[2] >= 0.48 or c[1] > 0.06 or abs(c[0]) < 0.025:
-        continue
-    sel = np.nonzero(inv == k)[0]
-    sel = sel[~props[sel]]
-    if len(sel) == 0:
-        continue
-    dists = [float(seg_dist(c[None, :], BHEAD[nm], BTAIL[nm])[0]) for nm in leg_bones]
-    nm = leg_bones[int(np.argmin(dists))]
-    W[sel, :] = 0.0
-    W[sel, idx_of[nm]] = 1.0
-    leg_snapped.append(k)
-print('leg snapped shells', len(leg_snapped))
 
 
 
