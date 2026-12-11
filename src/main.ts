@@ -105,7 +105,6 @@ import type { NameVoiceClient, SpokenName } from './backend/name-voice.ts';
 import { createBrowserNameVoice } from './opening/browser-voice.ts';
 import type { Opening } from './opening/opening.ts';
 import { createOpening } from './opening/opening.ts';
-import { MALHUT_SCROLL_ITEM } from './opening/malhut-welcome.ts';
 import { createBrowserJournalCountClient } from './journal-count/browser-journal-count.ts';
 import type { JournalCountClient } from './backend/journal-count-api.ts';
 import { loadCountLines } from './journal-count/count-lines.ts';
@@ -429,11 +428,6 @@ async function start(): Promise<void> {
   const present = (events: readonly WorldEvent[]): void => {
     presentScene(events);
     hud.handleEvents(events);
-    if (world.zone.id === 'portal_world') {
-      for (const event of events) {
-        if (event.type === 'pickup' && event.ground.content.kind === 'item' && event.ground.content.item.base === MALHUT_SCROLL_ITEM) opening.readBook(event.ground.content.item);
-      }
-    }
   };
 
   const preloadNearZones = (): void => {

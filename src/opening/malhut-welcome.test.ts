@@ -17,6 +17,13 @@ void test('the content book keeps the complete nine-line inscription', async ():
   assert.match(lines.at(-1) ?? '', /toda esperanza/);
 });
 
+void test('the Maljut inscription has no attribution line', async (): Promise<void> => {
+  const { loadContent } = await import('../../sim/content/content.ts');
+  const book = loadContent().books.get(MALHUT_WELCOME_ID);
+  assert.equal(book?.pages[0]?.address, '');
+  assert.equal(book?.pages[0]?.unnamed, '');
+});
+
 void test('the scroll is the first Maljut encounter followed by five objects', async (): Promise<void> => {
   const { loadContent } = await import('../../sim/content/content.ts');
   const zone = loadContent().zones.get('portal_world');

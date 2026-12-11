@@ -76,7 +76,8 @@ export function createReader(root: HTMLElement, touch: boolean, overlays: Overla
     const addresses: HTMLParagraphElement[] = [];
     for (const entry of pages) {
       for (const text of entry.page.lines) line(sheet, 'reader-line', text);
-      addresses.push(line(sheet, 'reader-address', addressLine(entry.page, entry.name)));
+      const address: string = addressLine(entry.page, entry.name);
+      if (address !== '') addresses.push(line(sheet, 'reader-address', address));
     }
     const hint: HTMLParagraphElement = line(sheet, 'reader-hint', promptText(touch, use(READER.hint, READER.hintKey)));
     veil.style.zIndex = surface.style.zIndex;
