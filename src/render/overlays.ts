@@ -16,6 +16,7 @@ import { createHealthBars } from './health-bars.ts';
 import type { HealthBars } from './health-bars.ts';
 import type { IsoCamera } from './iso-camera.ts';
 import { floorUp } from './terrain-lift.ts';
+import { createPodiumLabels } from './podium-label.ts';
 import { createLootTip } from './loot-tip.ts';
 import type { LootTip, TipCheck } from './loot-tip.ts';
 import { anchorInView, heldReach, keepApart, keepTagInView, LABEL_EDGE, placeTag, squaredDistance, stackAtEdges } from './label-edge.ts';
@@ -241,6 +242,7 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
     layer.className = 'world-layer';
     root.append(layer);
   }
+  const podiumLabels = createPodiumLabels(root, labelLayer, camera);
   const itemNames: ItemNames = createItemNames((): readonly string[] => hooks.nameKeys(), sessionFlag(ITEM_NAMES.sessionKey));
   watchItemNames(itemNames, window);
   const healthBars: HealthBars = createHealthBars(root, camera);
@@ -294,6 +296,7 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
 
   const showExits = (world: World): void => {
     for (const label of exits) label.element.remove();
+    podiumLabels.show(world);
     exitsOf = world.zone;
     aimed = null;
     const lifts: Map<string, number> = new Map<string, number>();
@@ -570,6 +573,7 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
         label.element.classList.toggle('edge', edge);
         settleTag(label.element, label.glide, label.stack, dt, !edge && (open || !label.secret));
       }
+      podiumLabels.update();
       if (peopleOf !== world.npcs) showPeople(world);
       const upgradeReady: boolean = anyUpgradeReady(world.content, world.player);
       for (const label of people) {
