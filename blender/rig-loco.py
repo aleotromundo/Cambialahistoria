@@ -125,6 +125,10 @@ def seg_dist(P, a, b):
     d = np.linalg.norm(P - proj, axis=1)
     return d
 
+def smoothstep(edge0: float, edge1: float, value: np.ndarray) -> np.ndarray:
+    t = np.clip((value - edge0) / (edge1 - edge0), 0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
 PROP_BONES = {'feather_01', 'feather_02'}
 FEATHER = ['feather_01', 'feather_02', 'Head']
 BODY = [nm for nm in BNAMES if nm != 'root' and nm not in PROP_BONES]
@@ -263,6 +267,17 @@ for _ in range(4):
     np.add.at(cnt_w, ev[:, 0], 1.0)
     np.add.at(cnt_w, ev[:, 1], 1.0)
     W = 0.5 * W + 0.5 * (acc / cnt_w[:, None])
+
+for side, sign in [('l', 1.0), ('r', -1.0)]:
+    arm_names = [f'clavicle_{side}', f'upperarm_{side}', f'lowerarm_{side}', f'hand_{side}']
+    arm_distance = np.min(np.stack([seg_dist(P, BHEAD[nm], BTAIL[nm]) for nm in arm_names[1:]], axis=1), axis=1)
+    arm_mask = (x * sign > 0.085) & (z > 0.34) & (z < 0.83) & (arm_distance < 0.075)
+    if arm_mask.any():
+        arm_weights = topk_weights(P[arm_mask], arm_names, k=2, sharp=3.0, eps=0.006)
+        blend = smoothstep(0.09, 0.14, np.abs(x[arm_mask])) * (1.0 - smoothstep(0.045, 0.075, arm_distance[arm_mask]))
+        W[arm_mask, :] = W[arm_mask, :] * (1.0 - blend[:, None])
+        for j, nm in enumerate(arm_names):
+            W[arm_mask, idx_of[nm]] += arm_weights[:, j] * blend
 
 # renormalize
 sums = W.sum(axis=1)

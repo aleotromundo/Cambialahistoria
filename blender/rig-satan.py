@@ -217,14 +217,18 @@ roots = np.fromiter((find(i) for i in range(n)), dtype=np.int64, count=n)
 uniq, inv, counts = np.unique(roots, return_inverse=True, return_counts=True)
 S = len(uniq)
 shell_c = np.zeros((S, 3))
-shell_lo = np.zeros((S, 3))
-shell_hi = np.zeros((S, 3))
-for k in range(S):
-    sel = P[inv == k]
-    shell_c[k] = sel.mean(axis=0)
-    shell_lo[k] = sel.min(axis=0)
-    shell_hi[k] = sel.max(axis=0)
+shell_lo = np.full((S, 3), np.inf)
+shell_hi = np.full((S, 3), -np.inf)
+np.add.at(shell_c, inv, P)
+np.minimum.at(shell_lo, inv, P)
+np.maximum.at(shell_hi, inv, P)
+shell_c /= counts[:, None]
 print('shells', S)
+
+d_body_shell = np.min(np.stack([seg_dist(shell_c, BHEAD[nm], BTAIL[nm]) for nm in BODY], axis=1), axis=1)
+d_wing_l = np.min(np.stack([seg_dist(shell_c, BHEAD[nm], BTAIL[nm]) for nm in WING_L], axis=1), axis=1)
+d_wing_r = np.min(np.stack([seg_dist(shell_c, BHEAD[nm], BTAIL[nm]) for nm in WING_R], axis=1), axis=1)
+d_tail_shell = np.min(np.stack([seg_dist(shell_c, BHEAD[nm], BTAIL[nm]) for nm in TAIL], axis=1), axis=1)
 
 # Whole-body weights, from scratch: Satán's mesh is thousands of fur islands
 # over a core, so per-vertex capsule weights tear at every island boundary.
@@ -233,10 +237,10 @@ print('shells', S)
 # harmonically over mesh edges plus proximity edges between neighbouring
 # shells, so every island inherits the weights of the skin it sits on.
 # Wings and tail keep their explicit chain weights further below.
-wing_l_pre = np.isin(inv, np.nonzero((shell_c[:, 0] > 0.085) & (shell_c[:, 1] > 0.0) & (shell_c[:, 2] > 0.38) & (shell_c[:, 2] < 0.93))[0])
-wing_r_pre = np.isin(inv, np.nonzero((shell_c[:, 0] < -0.085) & (shell_c[:, 1] > 0.0) & (shell_c[:, 2] > 0.38) & (shell_c[:, 2] < 0.93))[0])
-upper_tail_pre = (shell_c[:, 1] > 0.025) & (shell_c[:, 2] >= 0.29) & (shell_c[:, 2] < 0.45) & (np.abs(shell_c[:, 0]) < 0.10)
-lower_tail_pre = (shell_c[:, 1] > 0.06) & (shell_c[:, 2] < 0.31) & (np.abs(shell_c[:, 0]) < 0.25)
+wing_l_pre = np.isin(inv, np.nonzero((shell_c[:, 0] > 0.085) & (shell_c[:, 1] > 0.0) & (shell_c[:, 2] > 0.38) & (shell_c[:, 2] < 0.93) & (d_wing_l + 0.015 < d_body_shell))[0])
+wing_r_pre = np.isin(inv, np.nonzero((shell_c[:, 0] < -0.085) & (shell_c[:, 1] > 0.0) & (shell_c[:, 2] > 0.38) & (shell_c[:, 2] < 0.93) & (d_wing_r + 0.015 < d_body_shell))[0])
+upper_tail_pre = (shell_c[:, 1] > 0.025) & (shell_c[:, 2] >= 0.29) & (shell_c[:, 2] < 0.45) & (np.abs(shell_c[:, 0]) < 0.10) & (d_tail_shell + 0.015 < d_body_shell)
+lower_tail_pre = (shell_c[:, 1] > 0.06) & (shell_c[:, 2] < 0.31) & (np.abs(shell_c[:, 0]) < 0.25) & (d_tail_shell + 0.015 < d_body_shell)
 tail_pre = np.isin(inv, np.nonzero(upper_tail_pre | lower_tail_pre)[0])
 props_pre = wing_l_pre | wing_r_pre | tail_pre
 
@@ -286,14 +290,13 @@ W[:, body_cols] = Wf
 # membrane between shoulder and wing also counts (back of the centre plane
 # only, so arm shells at the sides are never swallowed); its weights are
 # mostly spine_03 by the root blend below, which is what clamped it shut.
-wing_shell_l = (shell_c[:, 0] > 0.085) & (shell_c[:, 1] > 0.0) & (shell_c[:, 2] > 0.38) & (shell_c[:, 2] < 0.93)
-wing_shell_r = (shell_c[:, 0] < -0.085) & (shell_c[:, 1] > 0.0) & (shell_c[:, 2] > 0.38) & (shell_c[:, 2] < 0.93)
-# Root membrane shells hugging the shoulder line can sit just below the
-# centre plane; claim whatever upper-back shells are closer to a wing bone
-# than to any arm bone.
-d_wing = np.min(np.stack([seg_dist(shell_c, BHEAD[nm], BTAIL[nm]) for nm in WING_L + WING_R], axis=1), axis=1)
+d_wing = np.minimum(d_wing_l, d_wing_r)
 d_arm = np.min(np.stack([seg_dist(shell_c, BHEAD[nm], BTAIL[nm]) for nm in ['clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l', 'clavicle_r', 'upperarm_r', 'lowerarm_r', 'hand_r']], axis=1), axis=1)
-wing_extra = (d_wing < d_arm) & (d_wing < 0.055) & (shell_c[:, 2] > 0.50) & (shell_c[:, 2] < 0.93) & (np.abs(shell_c[:, 0]) > 0.07) & (shell_c[:, 1] > -0.04)
+wing_shell_l = ((shell_c[:, 0] > 0.085) & (shell_c[:, 1] > 0.0) & (shell_c[:, 2] > 0.38) & (shell_c[:, 2] < 0.93)
+                & (d_wing_l + 0.015 < d_body_shell))
+wing_shell_r = ((shell_c[:, 0] < -0.085) & (shell_c[:, 1] > 0.0) & (shell_c[:, 2] > 0.38) & (shell_c[:, 2] < 0.93)
+                & (d_wing_r + 0.015 < d_body_shell))
+wing_extra = (d_wing + 0.015 < d_body_shell) & (d_wing < d_arm) & (d_wing < 0.055) & (shell_c[:, 2] > 0.50) & (shell_c[:, 2] < 0.93) & (np.abs(shell_c[:, 0]) > 0.07) & (shell_c[:, 1] > -0.04)
 wing_shell_l |= wing_extra & (shell_c[:, 0] > 0)
 wing_shell_r |= wing_extra & (shell_c[:, 0] < 0)
 wing_l = np.isin(inv, np.nonzero(wing_shell_l)[0])
@@ -315,8 +318,8 @@ for mask, names in [(wing_l, WING_L), (wing_r, WING_R)]:
 # Tail islands: the visible tail starts under the pelvis between the legs, so
 # its upper tufts used to be caught by the thighs. Select the whole curve and
 # keep the very top blended to the pelvis so the base does not tear.
-upper_tail = (shell_c[:, 1] > 0.025) & (shell_c[:, 2] >= 0.29) & (shell_c[:, 2] < 0.45) & (np.abs(shell_c[:, 0]) < 0.10)
-lower_tail = (shell_c[:, 1] > 0.06) & (shell_c[:, 2] < 0.31) & (np.abs(shell_c[:, 0]) < 0.25)
+upper_tail = (shell_c[:, 1] > 0.025) & (shell_c[:, 2] >= 0.29) & (shell_c[:, 2] < 0.45) & (np.abs(shell_c[:, 0]) < 0.10) & (d_tail_shell + 0.015 < d_body_shell)
+lower_tail = (shell_c[:, 1] > 0.06) & (shell_c[:, 2] < 0.31) & (np.abs(shell_c[:, 0]) < 0.25) & (d_tail_shell + 0.015 < d_body_shell)
 tail_shell = upper_tail | lower_tail
 tail = np.isin(inv, np.nonzero(tail_shell)[0])
 print('tail shells', int(tail_shell.sum()), 'verts', int(tail.sum()))
@@ -367,7 +370,19 @@ for _ in range(4):
     np.add.at(cnt, ev[:, 1], 1.0)
     W = 0.5 * W + 0.5 * (acc / cnt[:, None])
 
-
+for side, sign in [('l', 1.0), ('r', -1.0)]:
+    arm_names = [f'clavicle_{side}', f'upperarm_{side}', f'lowerarm_{side}', f'hand_{side}']
+    wing_names = WING_L if side == 'l' else WING_R
+    arm_distance = np.min(np.stack([seg_dist(P, BHEAD[nm], BTAIL[nm]) for nm in arm_names[1:]], axis=1), axis=1)
+    wing_distance = np.min(np.stack([seg_dist(P, BHEAD[nm], BTAIL[nm]) for nm in wing_names], axis=1), axis=1)
+    arm_mask = ((P[:, 0] * sign > 0.09) & (P[:, 1] < 0.055) & (P[:, 2] > 0.30) & (P[:, 2] < 0.78)
+                & (arm_distance < 0.075) & (arm_distance < wing_distance + 0.015))
+    if arm_mask.any():
+        arm_weights = topk_weights(P[arm_mask], arm_names, k=2, sharp=3.0, eps=0.006)
+        blend = smoothstep(0.09, 0.14, np.abs(P[arm_mask, 0])) * (1.0 - smoothstep(0.045, 0.075, arm_distance[arm_mask]))
+        W[arm_mask, :] = W[arm_mask, :] * (1.0 - blend[:, None])
+        for j, nm in enumerate(arm_names):
+            W[arm_mask, idx_of[nm]] += arm_weights[:, j] * blend
 
 sums = W.sum(axis=1)
 zero = sums < 1e-12

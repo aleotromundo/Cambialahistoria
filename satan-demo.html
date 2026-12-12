@@ -159,7 +159,7 @@ try {
   const load = (url) => loader.loadAsync(new URL(url, location.href.split('?')[0]).href);
 
   setStatus('cargando Satán…');
-  const satan = await load('public/models/creatures/satan-full-rigged.glb?v=16');
+  const satan = await load('public/models/creatures/satan-full-rigged.glb?v=17');
   setStatus('cargando caminata…');
   const walk = await load('public/models/animations/universal/Walk_Loop.glb');
   const fitted = fitClip(walk.animations[0], walk.scene, satan.scene);
