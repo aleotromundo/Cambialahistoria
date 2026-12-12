@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>El Loco caminando — demo del rig</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #17171c; }
+  #app { position: fixed; inset: 0; }
+  #hud {
+    position: fixed; left: 12px; top: 12px; color: #e8e2d8;
+    font: 13px/1.5 system-ui, sans-serif; background: rgba(0,0,0,.5);
+    padding: 10px 14px; border-radius: 8px; max-width: 360px; z-index: 2;
+  }
+  #hud b { font-size: 15px; }
+  #hud button { margin-top: 6px; }
+  #status { color: #ffd9a0; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "/node_modules/three/build/three.module.js",
+    "three/addons/": "/node_modules/three/examples/jsm/",
+    "meshoptimizer": "/node_modules/meshoptimizer/meshopt_decoder.mjs"
+  }
+}
+</script>
+</head>
+<body>
+<div id="app"></div>
+<div id="hud">
+  <b>El Loco — pose real del juego</b><br>
+  GLB riggeado + clip <code>Walk_Loop</code> con el mismo
+  <code>fitClip</code> del juego, en cámara lenta. Arrastrá para orbitar.<br>
+  <span id="status">cargando…</span><br>
+  <button id="pause">Pausar</button>
+  <button id="speed">Velocidad x0.30</button>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { MeshoptDecoder } from 'meshoptimizer';
+
+const statusEl = document.getElementById('status');
+const setStatus = (text) => { statusEl.textContent = text; };
+const params = new URLSearchParams(location.search);
+addEventListener('error', (e) => setStatus(`error: ${e.message}`));
+
+// --- fitClip mínimo: misma lógica que src/render/clip-fit.ts del juego ---
+const sameTurn = 1e-6, sameMetres = 1e-5;
+function worldTurn(node) { return node === null ? new THREE.Quaternion() : node.getWorldQuaternion(new THREE.Quaternion()); }
+function worldLinear(node) { return node === null ? new THREE.Matrix3() : new THREE.Matrix3().setFromMatrix4(node.matrixWorld); }
+function isIdentity(q) { return 1 - Math.abs(q.w) < sameTurn; }
+function fitTurns(track, from, to) {
+  const before = worldTurn(to.parent).invert().multiply(worldTurn(from.parent));
+  const after = worldTurn(from).invert().multiply(worldTurn(to));
+  if ((isIdentity(before) && isIdentity(after)) || track.values.length !== track.times.length * 4) return track;
+  const values = new Float32Array(track.values.length);
+  const turn = new THREE.Quaternion();
+  for (let k = 0; k < track.times.length; k += 1) {
+    turn.fromArray(track.values, k * 4).premultiply(before).multiply(after).normalize().toArray(values, k * 4);
+  }
+  const t = new THREE.QuaternionKeyframeTrack(track.name, track.times, values);
+  t.setInterpolation(track.getInterpolation());
+  return t;
+}
+function carriedRatio(from, to) {
+  const a = from.getWorldPosition(new THREE.Vector3()).y;
+  const b = to.getWorldPosition(new THREE.Vector3()).y;
+  return a > 0.25 && b > 0.25 ? b / a : 1;
+}
+function fitMoves(track, from, to) {
+  if (track.values.length !== track.times.length * 3) return track;
+  const outward = worldLinear(from.parent);
+  const inward = worldLinear(to.parent).invert();
+  const ratio = carriedRatio(from, to);
+  const values = new Float32Array(track.values.length);
+  const move = new THREE.Vector3();
+  let changed = false;
+  for (let k = 0; k < track.times.length; k += 1) {
+    move.fromArray(track.values, k * 3).sub(from.position).applyMatrix3(outward)
+      .multiplyScalar(ratio).applyMatrix3(inward).add(to.position).toArray(values, k * 3);
+    for (let axis = 0; axis < 3; axis += 1) {
+      if (Math.abs(values[k * 3 + axis] - track.values[k * 3 + axis]) > sameMetres) changed = true;
+    }
+  }
+  if (!changed) return track;
+  const t = new THREE.VectorKeyframeTrack(track.name, track.times, values);
+  t.setInterpolation(track.getInterpolation());
+  return t;
+}
+function fitClip(clip, source, target) {
+  source.updateWorldMatrix(true, true);
+  target.updateWorldMatrix(true, true);
+  let changed = false;
+  const tracks = [];
+  for (const track of clip.tracks) {
+    const parsed = THREE.PropertyBinding.parseTrackName(track.name);
+    const from = source.getObjectByName(parsed.nodeName);
+    const to = target.getObjectByName(parsed.nodeName);
+    if (to === undefined) { changed = true; continue; }
+    if (from === undefined || (parsed.propertyName !== 'quaternion' && parsed.propertyName !== 'position')) {
+      tracks.push(track); continue;
+    }
+    const fitted = parsed.propertyName === 'quaternion' ? fitTurns(track, from, to) : fitMoves(track, from, to);
+    if (fitted !== track) changed = true;
+    tracks.push(fitted);
+  }
+  return changed ? new THREE.AnimationClip(clip.name, clip.duration, tracks, clip.blendMode) : clip;
+}
+
+// --- escena ---
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.getElementById('app').appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x2a2a33);
+const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.05, 100);
+camera.position.set(1.9, 1.35, 3.2);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.0, 0);
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.9;
+if (params.get('view') === 'front') {
+  controls.autoRotate = false;
+  camera.position.set(0, 1.15, 3.6);
+  controls.target.set(0, 1.0, 0);
+}
+
+scene.add(new THREE.HemisphereLight(0xfff2e0, 0x33222a, 1.8));
+const key = new THREE.DirectionalLight(0xffe6c8, 2.4);
+key.position.set(2.5, 4, 2.5);
+scene.add(key);
+const rim = new THREE.DirectionalLight(0xff9a7a, 1.4);
+rim.position.set(-2, 2, -2.5);
+scene.add(rim);
+const ground = new THREE.Mesh(
+  new THREE.CircleGeometry(6, 48),
+  new THREE.MeshStandardMaterial({ color: 0x33303a, roughness: 1 })
+);
+ground.rotation.x = -Math.PI / 2;
+scene.add(ground);
+const grid = new THREE.GridHelper(12, 24, 0x77664a, 0x45424e);
+grid.position.y = 0.001;
+scene.add(grid);
+
+// --- cargar El Loco + Walk_Loop real ---
+try {
+  if (MeshoptDecoder.ready) await MeshoptDecoder.ready;
+  const loader = new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
+  const load = (url) => loader.loadAsync(new URL(url, location.href.split('?')[0]).href);
+
+  setStatus('cargando al Loco…');
+  const loco = await load('public/models/creatures/loco-rigged.glb?v=2');
+  setStatus('cargando caminata…');
+  const walk = await load('public/models/animations/universal/Walk_Loop.glb');
+  const fitted = fitClip(walk.animations[0], walk.scene, loco.scene);
+
+  loco.scene.scale.setScalar(2.15);
+  scene.add(loco.scene);
+  const mixer = new THREE.AnimationMixer(loco.scene);
+  const action = mixer.clipAction(fitted);
+  action.setLoop(THREE.LoopRepeat);
+  action.timeScale = 0.3;
+  if (!params.has('rest')) action.play();
+  setStatus('caminando — arrastrá para orbitar');
+
+  let paused = false;
+  const freezeAt = params.get('t');
+  if (freezeAt !== null && !params.has('rest')) {
+    mixer.setTime(Number(freezeAt));
+    paused = true;
+    document.getElementById('pause').textContent = 'Seguir';
+  }
+  const speeds = [0.3, 0.6, 1.0];
+  let speedAt = 0;
+  document.getElementById('pause').addEventListener('click', (e) => {
+    paused = !paused;
+    e.target.textContent = paused ? 'Seguir' : 'Pausar';
+  });
+  document.getElementById('speed').addEventListener('click', (e) => {
+    speedAt = (speedAt + 1) % speeds.length;
+    action.timeScale = speeds[speedAt];
+    e.target.textContent = `Velocidad x${speeds[speedAt].toFixed(2)}`;
+  });
+
+  const clock = new THREE.Clock();
+  renderer.setAnimationLoop(() => {
+    if (!paused) mixer.update(clock.getDelta());
+    controls.update();
+    renderer.render(scene, camera);
+  });
+} catch (err) {
+  setStatus(`error al cargar: ${err.message}`);
+  console.error(err);
+}
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+renderer.render(scene, camera);
+</script>
+</body>
+</html>
