@@ -135,6 +135,27 @@ W = np.zeros((n, nb), dtype=np.float64)
 
 feather_mask = (x < -0.118) & (z > 0.86)
 
+# Connected shells, for proximity edges during diffusion below.
+edges_n = len(me.edges)
+ev = np.empty(edges_n * 2, dtype=np.int32)
+me.edges.foreach_get('vertices', ev)
+ev = ev.reshape(edges_n, 2)
+parent = np.arange(n, dtype=np.int64)
+def find(a):
+    r = a
+    while parent[r] != r:
+        r = parent[r]
+    while parent[a] != r:
+        parent[a], a = r, parent[a]
+    return r
+for a, b in ev:
+    ra, rb = find(int(a)), find(int(b))
+    if ra != rb:
+        parent[rb] = ra
+roots = np.fromiter((find(i) for i in range(n)), dtype=np.int64, count=n)
+uniq, inv, counts = np.unique(roots, return_inverse=True, return_counts=True)
+print('loco shells', len(uniq))
+
 def topk_weights(P, names, k=3, sharp=2.0, eps=0.006):
     m = len(P)
     out = np.zeros((m, len(names)), dtype=np.float64)
@@ -172,6 +193,76 @@ for j, nm in enumerate(FEATHER):
     W[:, idx_of[nm]] = col
 for nm in BODY:
     W[feather_mask, idx_of[nm]] = 0.0
+
+# Whole-body diffusion: capsule weights alone tear where the coat panel
+# between the legs splits between both thighs, and where held props (staff,
+# bag) pick up mixed weights along their length. Seed the vertices whose
+# nearest body segment is unambiguous -- plus the coat panel front/back,
+# seeded to pelvis -- then diffuse harmonically over mesh edges plus
+# proximity edges between neighbouring shells, so props and coat inherit
+# the weights of what they touch. Feather verts stay frozen here and are
+# welded among themselves below.
+d_body = np.stack([seg_dist(P, BHEAD[nm], BTAIL[nm]) for nm in BODY], axis=1)
+sd = np.sort(d_body, axis=1)
+seed_mask = (sd[:, 0] < 0.055) & (sd[:, 1] > 1.35 * sd[:, 0]) & (~feather_mask)
+panel_zone = ((~feather_mask) & (np.abs(P[:, 0]) < 0.06) & (P[:, 2] > 0.28) & (P[:, 2] < 0.50)
+              & ((P[:, 1] < -0.08) | (P[:, 1] > 0.05)))
+seed_mask |= panel_zone
+body_cols = [idx_of[nm] for nm in BODY]
+Wf = W[:, body_cols].astype(np.float32)
+seed_f = Wf.copy()
+seed_f[panel_zone] = 0.0
+seed_f[panel_zone, BODY.index('pelvis')] = 1.0
+
+from mathutils import kdtree
+tree = kdtree.KDTree(n)
+for i in range(n):
+    tree.insert(Vector(P[i]), int(i))
+tree.balance()
+prox = set()
+for i in range(n):
+    for _co, jx, dx in tree.find_n(Vector(P[i]), 6):
+        j = int(jx)
+        if j != i and dx <= 0.014 and inv[j] != inv[i]:
+            prox.add((i, j) if i < j else (j, i))
+edges_all = np.vstack([ev, np.array(sorted(prox), dtype=np.int64)]) if prox else ev
+print('loco diffusion: edges', len(edges_all), 'seeds', int(seed_mask.sum()), 'panel seeds', int(panel_zone.sum()))
+
+cnt = np.bincount(edges_all.ravel(), minlength=n).astype(np.float32) + 1.0
+ea0 = edges_all[:, 0]
+ea1 = edges_all[:, 1]
+upd = ~feather_mask
+for _ in range(80):
+    acc = Wf.copy()
+    np.add.at(acc, ea0, Wf[ea1])
+    np.add.at(acc, ea1, Wf[ea0])
+    blended = 0.5 * Wf + 0.5 * (acc / cnt[:, None])
+    Wf[upd] = blended[upd]
+    Wf[seed_mask] = seed_f[seed_mask]
+W[:, body_cols] = Wf
+
+# Weld the plume among itself so its sharp capsule falloff does not shear.
+ev_f = ev[feather_mask[ev[:, 0]] & feather_mask[ev[:, 1]]]
+if len(ev_f):
+    cnt_f = np.ones(n, dtype=np.float64)
+    np.add.at(cnt_f, ev_f[:, 0], 1.0)
+    np.add.at(cnt_f, ev_f[:, 1], 1.0)
+    for _ in range(6):
+        acc = W.copy()
+        np.add.at(acc, ev_f[:, 0], W[ev_f[:, 1]])
+        np.add.at(acc, ev_f[:, 1], W[ev_f[:, 0]])
+        blended = 0.5 * W + 0.5 * (acc / cnt_f[:, None])
+        W[feather_mask] = blended[feather_mask]
+
+# Final light weld over mesh edges.
+for _ in range(4):
+    acc = W.copy()
+    cnt_w = np.ones(n, dtype=np.float64)
+    np.add.at(acc, ev[:, 0], W[ev[:, 1]])
+    np.add.at(acc, ev[:, 1], W[ev[:, 0]])
+    np.add.at(cnt_w, ev[:, 0], 1.0)
+    np.add.at(cnt_w, ev[:, 1], 1.0)
+    W = 0.5 * W + 0.5 * (acc / cnt_w[:, None])
 
 # renormalize
 sums = W.sum(axis=1)
