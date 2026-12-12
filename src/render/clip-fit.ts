@@ -93,7 +93,11 @@ export function fitClip(clip: AnimationClip, source: Object3D, target: Object3D)
       changed = true;
       continue;
     }
-    if (from === undefined || (aim.property !== 'quaternion' && aim.property !== 'position')) {
+    // A same-named target bone is not enough to make a source track safe:
+    // without the source rest pose we cannot retarget its motion correctly.
+    // Bone-scale animation is also not portable between differently proportioned rigs.
+    if (from === undefined || aim.property === 'scale') continue;
+    if (aim.property !== 'quaternion' && aim.property !== 'position') {
       tracks.push(track);
       continue;
     }

@@ -117,3 +117,18 @@ void test('a clip made for the same skeleton comes back untouched, and a track f
   const fitted: AnimationClip = fitClip(clip, source.root, same.root);
   assert.deepEqual(fitted.tracks.map((track): string => track.name), ['arm.quaternion', 'hips.position']);
 });
+
+void test('retargeting drops tracks whose source bone is missing and bone-scale tracks', (): void => {
+  const source: Skeleton = skeleton(RIG.hipsHeight, new Quaternion(), new Quaternion());
+  const target: Skeleton = skeleton(RIG.hipsHeight, new Quaternion(), new Quaternion());
+  const targetOnly: Bone = new Bone();
+  targetOnly.name = 'targetOnly';
+  target.root.add(targetOnly);
+  const clip: AnimationClip = new AnimationClip('unsafe', 1, [
+    new QuaternionKeyframeTrack('targetOnly.quaternion', [0, 1], [0, 0, 0, 1, 0, 0, 0, 1]),
+    new VectorKeyframeTrack('arm.scale', [0, 1], [1, 1, 1, 1.2, 0.8, 1]),
+    new QuaternionKeyframeTrack('arm.quaternion', [0, 1], [0, 0, 0, 1, 0, 0, 0, 1]),
+  ]);
+  const fitted: AnimationClip = fitClip(clip, source.root, target.root);
+  assert.deepEqual(fitted.tracks.map((track): string => track.name), ['arm.quaternion']);
+});
