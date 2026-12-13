@@ -49,7 +49,7 @@ void test('Loco y Satán tienen rigs registrados para Maljut con clips reales', 
   const loco: RigDef = rigNamed(source, 'loco');
   const satan: RigDef = rigNamed(source, 'satan');
   assert.equal(loco.url, 'models/creatures/loco-rigged.glb');
-  assert.equal(satan.url, 'models/creatures/satan-full-rigged.glb');
+  assert.equal(satan.url, 'models/creatures/satan-meshy-rigged.glb');
   for (const rig of [loco, satan]) {
     assert.ok(existsSync(modelPath(rig.url)), `${rig.url} exists`);
     assert.equal(rig.clipFolder, 'models/animations/universal');
@@ -76,7 +76,7 @@ void test('los GLB riggeados traen esqueleto, pesos y los huesos extra del Loco'
   };
 
   check(locoDoc, ['root', 'feather_01', 'feather_02'], 'loco-rigged');
-  check(satanDoc, [], 'satan-full-rigged');
+  check(satanDoc, [], 'satan-meshy-rigged');
 });
 
 void test('Maljut (portal_world) pide cargar los rigs Loco y Satán además del Heraldo', (): void => {

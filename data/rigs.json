@@ -4475,7 +4475,7 @@
   },
   {
     "id": "satan",
-    "url": "models/creatures/satan-full-rigged.glb",
+    "url": "models/creatures/satan-meshy-rigged.glb",
     "clipFolder": "models/animations/universal",
     "frame": "",
     "scale": 3.8,
