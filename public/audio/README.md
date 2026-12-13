@@ -7,6 +7,7 @@ Este directorio contiene el paquete redistribuible usado por las builds locales 
 - Los efectos de interfaz, impactos, equipo y ciencia ficción seleccionados de [Kenney](https://kenney.nl/assets) son CC0: [Interface Sounds](https://kenney.nl/assets/interface-sounds), [Impact Sounds](https://kenney.nl/assets/impact-sounds), [RPG Audio](https://kenney.nl/assets/rpg-audio) y [Sci-Fi Sounds](https://kenney.nl/assets/sci-fi-sounds). La atribución a Kenney es opcional.
 - [80 CC0 Creature SFX](https://opengameart.org/content/80-cc0-creature-sfx), de rubberduck, aporta gruñidos, rugidos, heridas y sonidos de criaturas; CC0.
 - [Fire Crackling](https://opengameart.org/content/fire-crackling), de AntumDeluge; CC0.
+- [Campfire sound ambience](https://commons.wikimedia.org/wiki/File:Campfire_sound_ambience.ogg), de Glaneur de sons; CC BY 3.0. La atribución y los cambios se detallan en [licenses/CC-BY-3.0.txt](../../licenses/CC-BY-3.0.txt).
 - [Dark Rainy Night](https://opengameart.org/content/rain-and-thunders), de kindland; CC0.
 - [Loopable Dungeon Ambience](https://opengameart.org/content/loopable-dungeon-ambience), de JaggedStone; CC0.
 - [Dark Ambience](https://opengameart.org/content/dark-ambience), música en loop de Aspecty; CC BY 4.0. Se conserva la atribución “soundtrack by Aspecty”; licencia en [licenses/CC-BY-4.0.txt](../../licenses/CC-BY-4.0.txt).

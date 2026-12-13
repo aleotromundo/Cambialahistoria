@@ -13,7 +13,7 @@ export const PODIUM_LABELS = [
 export const PODIUM_LABEL = {
   hitRadiusScale: 0.44,
   hitHeightScale: 1.8,
-  anchorHeightScale: 1.95,
+  anchorHeightScale: 0.62,
   touchMs: 1600,
 } as const;
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Vector2 } from 'three';
-import { PODIUM_LABELS, pointerOverPodium, podiumScreenBounds } from './podium-label.ts';
+import { PODIUM_LABEL, PODIUM_LABELS, pointerOverPodium, podiumScreenBounds } from './podium-label.ts';
 import type { PodiumProjector } from './podium-label.ts';
 
 void test('the two podium figures use their displayed Spanish names', (): void => {
@@ -9,6 +9,12 @@ void test('the two podium figures use their displayed Spanish names', (): void =
     ['satan_podium', 'Satán'],
     ['loco_podium', 'El Loco'],
   ]);
+});
+
+void test('podium names anchor just above the figures instead of floating high above them', (): void => {
+  const anchorHeightScale: number = PODIUM_LABEL.anchorHeightScale;
+  assert.ok(anchorHeightScale > 0.49);
+  assert.ok(anchorHeightScale < 0.75);
 });
 
 void test('the projected screen area contains the figure and rejects points outside it', (): void => {

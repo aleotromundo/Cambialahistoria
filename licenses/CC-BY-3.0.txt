@@ -11,3 +11,9 @@ Material in this repository under this licence:
 https://opengameart.org/content/lava-loop
 File: public/audio/assets/opengameart/lava_loop.wav
 Changes: renamed for the asset manifest.
+
+"Campfire sound ambience" by Glaneur de sons
+https://commons.wikimedia.org/wiki/File:Campfire_sound_ambience.ogg
+Original recording: https://www.freesound.org/people/Glaneur%20de%20sons/sounds/29727/
+File: public/audio/assets/wikimedia/campfire_sound_ambience.ogg
+Changes: renamed for the asset manifest.
