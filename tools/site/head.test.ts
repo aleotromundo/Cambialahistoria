@@ -120,7 +120,7 @@ void test('every public page uses the Spanish game title', (): void => {
   const home: string = readFileSync('index.html', 'utf8');
   const play: string = readFileSync('play/index.html', 'utf8');
   assert.match(home, /<h1>Tormenta Perdida<\/h1>/);
-  assert.match(play, /<h1>Tormenta Perdida<\/h1>/);
+  assert.match(play, /<h1><span>Tormenta<\/span><span>Perdida<\/span><\/h1>/);
   for (const page of crawledPages()) assert.doesNotMatch(page.html, /The Lost Storm/i, `${page.path} still shows the old title`);
 });
 
