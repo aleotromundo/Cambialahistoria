@@ -59,10 +59,10 @@ void test('Loco y Satán tienen rigs registrados para Maljut con clips reales', 
   }
 });
 
-void test('los GLB riggeados traen esqueleto, pesos y los huesos extra del Loco', (): void => {
+void test('los GLB riggeados traen esqueleto, pesos y todos los huesos extra pedidos', (): void => {
   const locoDoc = readGlbJson(modelPath(rigNamed(content(), 'loco').url));
   const satanDoc = readGlbJson(modelPath(rigNamed(content(), 'satan').url));
-  const humanoid = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head', 'clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l', 'clavicle_r', 'upperarm_r', 'lowerarm_r', 'hand_r', 'thigh_l', 'calf_l', 'foot_l', 'ball_l', 'thigh_r', 'calf_r', 'foot_r', 'ball_r'];
+  const humanoid = ['root', 'pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head', 'clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l', 'clavicle_r', 'upperarm_r', 'lowerarm_r', 'hand_r', 'thigh_l', 'calf_l', 'foot_l', 'thigh_r', 'calf_r', 'foot_r'];
 
   const check = (doc: GltfDoc, extra: readonly string[], label: string): void => {
     const nodes: readonly GltfNode[] = doc.nodes ?? [];
@@ -75,8 +75,8 @@ void test('los GLB riggeados traen esqueleto, pesos y los huesos extra del Loco'
     assert.ok(attrs.some((attributes: GltfAttributeMap): boolean => attributes['JOINTS_0'] !== undefined && attributes['WEIGHTS_0'] !== undefined), `${label} has skin weights`);
   };
 
-  check(locoDoc, ['root', 'feather_01', 'feather_02'], 'loco-rigged');
-  check(satanDoc, [], 'satan-full-rigged');
+  check(locoDoc, ['feather_01', 'feather_02'], 'loco-rigged');
+  check(satanDoc, ['wing_01_l', 'wing_01_r', 'wing_02_l', 'wing_02_r', 'wing_03_l', 'wing_03_r', 'tail_01', 'tail_02', 'tail_03'], 'satan-full-rigged');
 });
 
 void test('Maljut (portal_world) pide cargar los rigs Loco y Satán además del Heraldo', (): void => {

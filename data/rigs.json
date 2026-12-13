@@ -4522,7 +4522,9 @@
         "spine_02",
         "spine_03",
         "clavicle_l",
-        "clavicle_r"
+        "clavicle_r",
+        "wing_01_l",
+        "wing_01_r"
       ],
       "arms": [
         "upperarm_l",
@@ -4539,7 +4541,8 @@
         "thigh_l",
         "calf_l",
         "thigh_r",
-        "calf_r"
+        "calf_r",
+        "tail_01"
       ],
       "feet": [
         "foot_l",

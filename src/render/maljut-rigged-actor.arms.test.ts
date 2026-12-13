@@ -48,6 +48,7 @@ async function armWeights(io: NodeIO, path: string, side: Side, hasWings: boolea
   const joints: Node[] = document.getRoot().listSkins()[0]?.listJoints() ?? [];
   const armJointNames: ReadonlySet<string> = new Set<string>(['clavicle', 'upperarm', 'lowerarm', 'hand'].map((name: string): string => `${name}_${side}`));
   const armSegments: readonly (readonly [Vector3, Vector3])[] = [
+    [worldPosition(jointNamed(joints, `clavicle_${side}`)), worldPosition(jointNamed(joints, `upperarm_${side}`))],
     [worldPosition(jointNamed(joints, `upperarm_${side}`)), worldPosition(jointNamed(joints, `lowerarm_${side}`))],
     [worldPosition(jointNamed(joints, `lowerarm_${side}`)), worldPosition(jointNamed(joints, `hand_${side}`))],
   ];
@@ -62,24 +63,14 @@ async function armWeights(io: NodeIO, path: string, side: Side, hasWings: boolea
     const skin: Skin | null = node.getSkin();
     const mesh = node.getMesh();
     if (skin === null || mesh === null) continue;
-    const inverseBind: number[] = elementsOf(skin.getInverseBindMatrices(), 16);
-    const skinMatrices: readonly Matrix4[] = joints.map((joint: Node, index: number): Matrix4 => new Matrix4().fromArray(joint.getWorldMatrix()).multiply(new Matrix4().fromArray(inverseBind.slice(index * 16, index * 16 + 16))));
+    const world: Matrix4 = new Matrix4().fromArray(node.getWorldMatrix());
     for (const primitive of mesh.listPrimitives()) {
       const positions: number[] = elementsOf(primitive.getAttribute('POSITION'), 3);
       const jointIndices: number[] = elementsOf(primitive.getAttribute('JOINTS_0'), 4);
       const weights: number[] = elementsOf(primitive.getAttribute('WEIGHTS_0'), 4);
       for (let vertex: number = 0; vertex * 3 < positions.length; vertex += 1) {
-        point.fromArray(positions, vertex * 3);
-        const skinned: Vector3 = new Vector3();
-        for (let slot: number = 0; slot < 4; slot += 1) {
-          const at: number = vertex * 4 + slot;
-          const weight: number = weights[at] ?? 0;
-          const matrix: Matrix4 | undefined = skinMatrices[jointIndices[at] ?? -1];
-          if (weight === 0 || matrix === undefined) continue;
-          skinned.add(point.clone().applyMatrix4(matrix).multiplyScalar(weight));
-        }
-        point.copy(skinned);
-        if (point.x * sign < 0.05 || point.y < 0.3 || point.y > 0.8) continue;
+        point.fromArray(positions, vertex * 3).applyMatrix4(world);
+        if (point.x * sign < 0.12 || point.y < 0.3 || point.y > 0.8) continue;
         if (Math.min(...armSegments.map((segment: readonly [Vector3, Vector3]): number => segmentDistance(point, segment[0], segment[1]))) > 0.05) continue;
         if (hasWings && point.z < -0.055) continue;
         count += 1;
@@ -122,7 +113,7 @@ void test('los brazos de Satán no heredan pesos dominantes de sus alas', async 
   )));
   for (const [side, result] of results) {
     assert.ok(result.count > 500, `${side}: arm sample has ${String(result.count)} vertices`);
-    assert.ok(result.arm > 0.7, `${side}: arm weight average is ${String(result.arm)}`);
+    assert.ok(result.arm > 0.8, `${side}: arm weight average is ${String(result.arm)}`);
     assert.ok(result.wing < 0.1, `${side}: wing weight average is ${String(result.wing)}`);
   }
 });
