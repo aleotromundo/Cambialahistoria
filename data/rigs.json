@@ -4475,26 +4475,22 @@
   },
   {
     "id": "satan",
-    "url": "models/creatures/satan-meshy-rigged.glb",
+    "url": "models/creatures/satan-full-rigged.glb",
     "clipFolder": "models/animations/universal",
     "frame": "",
-    "scale": 3.8,
+    "scale": 380,
     "yawOffsetDegrees": 0,
-    "height": 0.98,
-    "rootMotionBone": null,
+    "height": 0.0049,
+    "rootMotionBone": "pelvis",
     "gaits": [
       {
-        "clip": "Walk_Loop",
-        "groundSpeed": 1.14
-      },
-      {
-        "clip": "Jog_Fwd_Loop",
-        "groundSpeed": 7.08
+        "clip": "mixamo_com",
+        "groundSpeed": 1.59
       }
     ],
     "clips": {
       "idle": "Idle_Loop",
-      "run": "Walk_Loop",
+      "run": "mixamo_com",
       "hit": [
         "Hit_Head",
         "Hit_Chest"
@@ -4567,7 +4563,7 @@
         "radius": 0.08
       }
     ],
-    "lift": 0,
+    "lift": 1.863,
     "idleRate": 0.9,
     "skin": "#ffffff"
   }

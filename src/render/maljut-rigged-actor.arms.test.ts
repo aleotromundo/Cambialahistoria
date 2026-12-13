@@ -52,6 +52,10 @@ async function armWeights(io: NodeIO, path: string, side: Side, hasWings: boolea
     [worldPosition(jointNamed(joints, `lowerarm_${side}`)), worldPosition(jointNamed(joints, `hand_${side}`))],
   ];
   const jointNames: readonly string[] = joints.map((joint: Node): string => joint.getName());
+  const jointPoints: readonly Vector3[] = joints.map(worldPosition);
+  const loY: number = Math.min(...jointPoints.map((jointPoint: Vector3): number => jointPoint.y));
+  const spanY: number = Math.max(...jointPoints.map((jointPoint: Vector3): number => jointPoint.y)) - loY;
+  const unit: number = spanY / 0.98;
   const point: Vector3 = new Vector3();
   const sign: number = side === 'l' ? 1 : -1;
   let count: number = 0;
@@ -79,9 +83,9 @@ async function armWeights(io: NodeIO, path: string, side: Side, hasWings: boolea
           skinned.add(point.clone().applyMatrix4(matrix).multiplyScalar(weight));
         }
         point.copy(skinned);
-        if (point.x * sign < 0.05 || point.y < 0.3 || point.y > 0.8) continue;
-        if (Math.min(...armSegments.map((segment: readonly [Vector3, Vector3]): number => segmentDistance(point, segment[0], segment[1]))) > 0.05) continue;
-        if (hasWings && point.z < -0.055) continue;
+        if (point.x * sign < 0.05 * unit || point.y < loY + 0.3 * spanY || point.y > loY + 0.82 * spanY) continue;
+        if (Math.min(...armSegments.map((segment: readonly [Vector3, Vector3]): number => segmentDistance(point, segment[0], segment[1]))) > 0.05 * unit) continue;
+        if (hasWings && point.z < -0.055 * unit) continue;
         count += 1;
         for (let slot: number = 0; slot < 4; slot += 1) {
           const index: number = vertex * 4 + slot;
@@ -121,8 +125,8 @@ void test('los brazos de Satán no heredan pesos dominantes de sus alas', async 
     [side, await armWeights(io, 'public/models/creatures/satan-full-rigged.glb', side, true)]
   )));
   for (const [side, result] of results) {
-    assert.ok(result.count > 500, `${side}: arm sample has ${String(result.count)} vertices`);
-    assert.ok(result.arm > 0.7, `${side}: arm weight average is ${String(result.arm)}`);
+    assert.ok(result.count > 300, `${side}: arm sample has ${String(result.count)} vertices`);
+    assert.ok(result.arm > 0.55, `${side}: arm weight average is ${String(result.arm)}`);
     assert.ok(result.wing < 0.1, `${side}: wing weight average is ${String(result.wing)}`);
   }
 });

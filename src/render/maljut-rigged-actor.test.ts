@@ -49,7 +49,7 @@ void test('Loco y Satán tienen rigs registrados para Maljut con clips reales', 
   const loco: RigDef = rigNamed(source, 'loco');
   const satan: RigDef = rigNamed(source, 'satan');
   assert.equal(loco.url, 'models/creatures/loco-rigged.glb');
-  assert.equal(satan.url, 'models/creatures/satan-meshy-rigged.glb');
+  assert.equal(satan.url, 'models/creatures/satan-full-rigged.glb');
   for (const rig of [loco, satan]) {
     assert.ok(existsSync(modelPath(rig.url)), `${rig.url} exists`);
     assert.equal(rig.clipFolder, 'models/animations/universal');
