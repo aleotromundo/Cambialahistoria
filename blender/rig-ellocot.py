@@ -34,6 +34,18 @@ n = len(me.vertices)
 co = np.empty(n * 3, dtype=np.float32)
 me.vertices.foreach_get('co', co)
 P = co.reshape(n, 3).astype(np.float64)
+# Put the right arm slightly forward and outward in the bind pose.  The game
+# clips are applied relative to this pose, so this prevents the hand from
+# swinging behind the torso while running.  Rotate the arm and its bones by
+# the same amount below, keeping the rest pose visually unchanged.
+right_shoulder = np.array([-0.105, 0.0, 0.76], dtype=np.float64)
+right_yaw = math.radians(12.0)
+arm_mask = (P[:, 0] < -0.11) & (P[:, 2] > 0.52) & (P[:, 2] < 0.90)
+q = P[arm_mask] - right_shoulder
+c, s = math.cos(right_yaw), math.sin(right_yaw)
+P[arm_mask, 0] = right_shoulder[0] + q[:, 0] * c - q[:, 1] * s
+P[arm_mask, 1] = right_shoulder[1] + q[:, 0] * s + q[:, 1] * c
+mesh_obj.data.vertices.foreach_set('co', P.astype(np.float32).ravel())
 P0 = P.copy()
 x, y, z = P[:, 0], P[:, 1], P[:, 2]
 print('MESH bbox', P.min(axis=0).round(3), P.max(axis=0).round(3), 'verts', n)
@@ -54,6 +66,14 @@ B = []
 def add(name, head, tail, parent=None):
     B.append((name, np.array(head, dtype=float), np.array(tail, dtype=float), parent))
 
+def right_pose(point):
+    q = np.array(point, dtype=np.float64) - right_shoulder
+    return (
+        right_shoulder[0] + q[0] * c - q[1] * s,
+        right_shoulder[1] + q[0] * s + q[1] * c,
+        point[2],
+    )
+
 add('root', (0, 0, 0), (0, 0, 0.08), None)
 add('pelvis', (0, 0, hip_z), (0, 0, hip_z + 0.05), 'root')
 add('spine_01', (0, 0, hip_z + 0.05), (0, 0, hip_z + 0.13), 'pelvis')
@@ -70,9 +90,9 @@ add('hand_l', (0.405, -0.02, 0.725), (0.475, -0.03, 0.75), 'lowerarm_l')
 
 # right clavicle/arm (x<0). Ellocot T-pose: arm stretched sideways holding the bag stick.
 add('clavicle_r', (0, 0, shoulder_z), (-shoulder_x, 0, shoulder_z), 'spine_03')
-add('upperarm_r', (-shoulder_x, 0, shoulder_z), (-0.28, -0.01, 0.715), 'clavicle_r')
-add('lowerarm_r', (-0.28, -0.01, 0.715), (-0.41, -0.02, 0.70), 'upperarm_r')
-add('hand_r', (-0.41, -0.02, 0.70), (-0.475, -0.02, 0.705), 'lowerarm_r')
+add('upperarm_r', right_pose((-shoulder_x, 0, shoulder_z)), right_pose((-0.28, -0.01, 0.715)), 'clavicle_r')
+add('lowerarm_r', right_pose((-0.28, -0.01, 0.715)), right_pose((-0.41, -0.02, 0.70)), 'upperarm_r')
+add('hand_r', right_pose((-0.41, -0.02, 0.70)), right_pose((-0.475, -0.02, 0.705)), 'lowerarm_r')
 
 # legs
 add('thigh_l', (hip_x, 0, hip_z), (0.055, -0.005, knee_z), 'pelvis')
