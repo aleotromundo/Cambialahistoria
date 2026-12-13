@@ -36,7 +36,7 @@ void test('the hideout replaces the experimental Satan setup with the illuminate
   if (satan === undefined) throw new Error('the Satan podium figure is missing');
   assert.equal(satan.x, 24);
   assert.equal(satan.z, 20);
-  assert.equal(content.props.get('satan_podium')?.model, 'models/creatures/satan-meshy-animated.glb');
+  assert.equal(content.props.get('satan_podium')?.model, 'models/creatures/satan-tpose.glb');
   assert.ok(hideout.props.some((prop): boolean => prop.prop === 'campfire_wide' && prop.x === 24 && prop.z === 20));
 
   const exit = hideout.exits.find((candidate): boolean => candidate.id === 'portal');
@@ -49,7 +49,7 @@ void test('the hideout replaces the experimental Satan setup with the illuminate
 });
 
 void test('the hideout Satan model keeps the podium-sized root scale', (): void => {
-  const bytes = readFileSync(new URL('../../public/models/creatures/satan-meshy-animated.glb', import.meta.url));
+  const bytes = readFileSync(new URL('../../public/models/creatures/satan-tpose.glb', import.meta.url));
   const jsonLength: number = bytes.readUInt32LE(12);
   const gltf = JSON.parse(bytes.toString('utf8', 20, 20 + jsonLength)) as {
     readonly scene: number;
