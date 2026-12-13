@@ -109,7 +109,7 @@ void test('los brazos de Satán no heredan pesos dominantes de sus alas', async 
   const io: NodeIO = await reader();
   const sides: readonly Side[] = ['l', 'r'];
   const results: readonly (readonly [Side, ArmWeights])[] = await Promise.all(sides.map(async (side: Side): Promise<readonly [Side, ArmWeights]> => (
-    [side, await armWeights(io, 'public/models/creatures/satan-full-rigged.glb', side, true)]
+    [side, await armWeights(io, 'public/models/creatures/satan-full-rigged.glb', side, false)]
   )));
   for (const [side, result] of results) {
     assert.ok(result.count > 500, `${side}: arm sample has ${String(result.count)} vertices`);
