@@ -39,9 +39,10 @@ P = co.reshape(n, 3).astype(np.float64)
 # swinging behind the torso while running.  Rotate the arm and its bones by
 # the same amount below, keeping the rest pose visually unchanged.
 right_shoulder = np.array([-0.105, 0.0, 0.76], dtype=np.float64)
-right_yaw = math.radians(12.0)
+right_yaw = math.radians(24.0)
+right_reach = 1.05
 arm_mask = (P[:, 0] < -0.11) & (P[:, 2] > 0.52) & (P[:, 2] < 0.90)
-q = P[arm_mask] - right_shoulder
+q = (P[arm_mask] - right_shoulder) * right_reach
 c, s = math.cos(right_yaw), math.sin(right_yaw)
 P[arm_mask, 0] = right_shoulder[0] + q[:, 0] * c - q[:, 1] * s
 P[arm_mask, 1] = right_shoulder[1] + q[:, 0] * s + q[:, 1] * c
@@ -67,7 +68,7 @@ def add(name, head, tail, parent=None):
     B.append((name, np.array(head, dtype=float), np.array(tail, dtype=float), parent))
 
 def right_pose(point):
-    q = np.array(point, dtype=np.float64) - right_shoulder
+    q = (np.array(point, dtype=np.float64) - right_shoulder) * right_reach
     return (
         right_shoulder[0] + q[0] * c - q[1] * s,
         right_shoulder[1] + q[0] * s + q[1] * c,

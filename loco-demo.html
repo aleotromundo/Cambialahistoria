@@ -155,7 +155,7 @@ try {
   const load = (url) => loader.loadAsync(new URL(url, location.href.split('?')[0]).href);
 
   setStatus('cargando al Loco…');
-  const loco = await load('public/models/creatures/loco-rigged.glb?v=2');
+  const loco = await load('public/models/creatures/loco-rigged.glb?v=3');
   setStatus('cargando caminata…');
   const walk = await load('public/models/animations/universal/Walk_Loop.glb');
   const fitted = fitClip(walk.animations[0], walk.scene, loco.scene);
