@@ -1,4 +1,4 @@
-﻿[
+[
   {"id": "ashlar_column", "model": "models/world/column.glb", "scale": 1, "blockRadius": 0.55, "light": null, "surfaces": {"stone": "ashlar", "wood": "planks", "iron": "iron", "earth": "dirt"}},
   {"id": "ashlar_pier", "model": "models/world/pier.glb", "scale": 1, "blockRadius": 0, "light": null, "surfaces": {"stone": "ashlar", "wood": "planks", "iron": "iron", "earth": "dirt"}},
   {"id": "ashlar_pillar", "model": "models/world/pillar.glb", "scale": 1, "blockRadius": 1.05, "light": null, "surfaces": {"stone": "ashlar", "wood": "planks", "iron": "iron", "earth": "dirt"}},
@@ -153,7 +153,7 @@
   {"id": "still_figure_bowed", "model": "models/world/still_figure_bowed.glb", "scale": 1, "blockRadius": 0.35, "light": null, "surfaces": {"cloth": "burlap_pale", "skin": "plaster"}},
   {"id": "still_figure_podium", "model": "models/world/still_figure.glb", "scale": 2, "blockRadius": 0.7, "solid": false, "light": null, "surfaces": {"cloth": "burlap_pale", "skin": "plaster"}},
   {"id": "still_figure_bowed_podium", "model": "models/world/still_figure_bowed.glb", "scale": 2, "blockRadius": 0.7, "solid": false, "light": null, "surfaces": {"cloth": "burlap_pale", "skin": "plaster"}},
-  {"id": "satan_podium", "model": "models/creatures/satan-tpose.glb", "scale": 3.57, "blockRadius": 0.7, "solid": false, "light": null, "surfaces": {}},
+  {"id": "satan_podium", "model": "models/creatures/satan-meshy-animated.glb", "scale": 3.57, "blockRadius": 0.7, "solid": false, "light": null, "surfaces": {}},
   {"id": "satan_rig_test", "model": "models/creatures/satan-rig-test.glb", "scale": 3.57, "blockRadius": 0.7, "solid": false, "light": null, "surfaces": {}},
   {"id": "loco_podium", "model": "models/creatures/loco.glb", "scale": 3.57, "blockRadius": 0.7, "solid": false, "light": null, "surfaces": {}},
   {"id": "hideout_podium", "model": "models/world/hideout_podium.glb", "scale": 2, "blockRadius": 8.6, "light": null, "surfaces": {"stone": "hall_dark", "bronze": "bronze"}},
@@ -367,4 +367,3 @@
   {"id": "lava_glow", "model": "models/props/rock_set_3.glb", "scale": 1.4, "blockRadius": 0, "light": {"form": "glow", "color": "#ff5a1a", "intensity": 20, "distance": 16, "height": 1.8, "decay": 2}, "surfaces": {"rock_moss_set_01": "basalt"}},
   {"id": "basalt_stair", "model": "models/world/wide_stair.glb", "rises": "-z", "scale": 1, "blockRadius": 0, "walkOn": true, "light": null, "surfaces": {"stone": "basalt"}}
 ]
-
