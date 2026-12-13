@@ -5,16 +5,18 @@ import { turnInWorld, turnRoot } from './root-turn.ts';
 import { wakeClipTime, WAKE_POSE, type WakePose } from './wake-pose.ts';
 import { MAGE_RIG } from '../../sim/mage-looks.ts';
 import type { ReadonlyVec2 } from '../../sim/math.ts';
-import type { ActorPose, SyncOptions } from './actor-pose.ts';
-export type { ActorPose, SyncOptions } from './actor-pose.ts';
+import type { ActorPose, ActorView, SyncOptions } from './actor-pose.ts';
+export type { ActorPose, ActorView, SyncOptions } from './actor-pose.ts';
 export { poseOf } from './actor-pose.ts';
+import type { Chance } from './actor-clips.ts';
+import { actionClip, bodyClip, gaitClip, idleClip } from './actor-clips.ts';
 import { angleBetween, turnToward } from '../../sim/world/movement.ts';
 import type { BodyRoles } from '../lobby/lobby-life.ts';
 import { bodyRoles, boneNamed, spineBelow } from '../lobby/lobby-life.ts';
 import type { ActionClip, GaitClip, RigInstance } from './character-loader.ts';
 import { updateRigAnimation } from './character-loader.ts';
-import type { BodyState, ClipKind, GaitChoice, KnockPose } from './locomotion.ts';
-import { chooseGait, clipKindOf, clipsFor, knockPose } from './locomotion.ts';
+import type { ClipKind, GaitChoice, KnockPose } from './locomotion.ts';
+import { chooseGait, clipKindOf, knockPose } from './locomotion.ts';
 import { CONTACT_SHADOW, contactShadow } from './contact-shadow.ts';
 import { actorBounds } from './actor-bounds.ts';
 import { createWakeGrounding, type WakeGrounding } from './wake-grounding.ts';
@@ -79,8 +81,6 @@ export const ACTOR = {
 const UP: Vector3 = new Vector3(0, 1, 0);
 const SIDE: Vector3 = new Vector3(1, 0, 0);
 
-export type Chance = () => number;
-
 interface FollowThrough {
   left: number;
   readonly speed: number;
@@ -100,37 +100,8 @@ interface Resume {
   readonly follow: FollowThrough | null;
 }
 
-export interface ActorView {
-  readonly rig: RigInstance;
-  readonly height: number;
-  readonly headRise: (dt: number) => number;
-  sync(dt: number, actor: ActorPose, options: SyncOptions): void;
-  setShadowOpacity(amount: number): void;
-  startAction(animation: string, windup: number, recovery: number): boolean;
-  gesture(clip: AnimationClip | null, hold: AnimationClip | null): void;
-  interrupt(): void;
-  hit(color: Color, strength: number, stagger: boolean): void;
-  glance(span: number): void;
-  flinch(span: number): void;
-  die(): void;
-  standDown(): void;
-  revive(): void;
-  detach(): void;
-  wake(pose: WakePose | null): void;
-  setHover(hovered: boolean): void;
-  face(facing: number): void;
-  spin(pose: SpinPose): void;
-  bounds(out: Box3): void;
-  prime(): void;
-  dispose(): void;
-}
-
 function clamped(value: number, low: number, high: number): number {
   return Math.min(high, Math.max(low, value));
-}
-
-function oneOf(clips: readonly AnimationClip[], chance: Chance): AnimationClip | null {
-  return clips[Math.min(clips.length - 1, Math.floor(chance() * clips.length))] ?? null;
 }
 
 export function easeInOut(share: number): number {
@@ -151,23 +122,6 @@ export function liftAt(lift: number, scale: number, deadTime: number | null, clo
 
 export function fallAt(deadTime: number): number {
   return easeIn(deadTime / ACTOR.fallTime);
-}
-
-function idleClip(rig: RigInstance): AnimationClip {
-  return rig.stance()?.idle ?? rig.clips.idle;
-}
-
-function gaitClip(rig: RigInstance, gait: GaitClip): AnimationClip {
-  return gait.clip === rig.clips.run ? rig.stance()?.run ?? gait.clip : gait.clip;
-}
-
-function bodyClip(rig: RigInstance, state: BodyState, chance: Chance): AnimationClip {
-  const choices: readonly AnimationClip[] = clipsFor(state, { idle: idleClip(rig), gaits: rig.clips.gaits.map((gait: GaitClip): AnimationClip => gaitClip(rig, gait)), hit: rig.clips.hit, death: rig.clips.death, rise: rig.clips.rise, action: null });
-  return oneOf(choices, chance) ?? idleClip(rig);
-}
-
-function actionClip(rig: RigInstance, animation: string): ActionClip | undefined {
-  return rig.stance()?.actions.get(animation) ?? rig.clips.actions.get(animation);
 }
 
 export function createActorView(rig: RigInstance, scale: number, facing: number, hoverTint: number = ACTOR.hostileHover, chance: Chance = Math.random, heroTiming: boolean = rig.def.id === MAGE_RIG): ActorView {
