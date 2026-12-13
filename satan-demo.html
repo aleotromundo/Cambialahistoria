@@ -159,10 +159,21 @@ try {
   const load = (url) => loader.loadAsync(new URL(url, location.href.split('?')[0]).href);
 
   setStatus('cargando Satán…');
-  const satan = await load('public/models/creatures/satan-full-rigged.glb?v=17');
-  setStatus('cargando caminata…');
-  const walk = await load('public/models/animations/universal/Walk_Loop.glb');
-  const fitted = fitClip(walk.animations[0], walk.scene, satan.scene);
+  const satan = await load('public/models/creatures/satan-full-rigged.glb?v=19');
+  let fitted = null;
+  if (satan.animations.length > 0) {
+    fitted = satan.animations[0].clone();
+    for (const track of fitted.tracks) {
+      if (track.name !== 'pelvis.position') continue;
+      const x0 = track.values[0], z0 = track.values[2];
+      for (let i = 0; i + 2 < track.values.length; i += 3) { track.values[i] = x0; track.values[i + 2] = z0; }
+    }
+    setStatus('cargando caminata embebida…');
+  } else {
+    setStatus('cargando caminata…');
+    const walk = await load('public/models/animations/universal/Walk_Loop.glb');
+    fitted = fitClip(walk.animations[0], walk.scene, satan.scene);
+  }
 
   satan.scene.scale.setScalar(3.8);
   scene.add(satan.scene);

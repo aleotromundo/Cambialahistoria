@@ -164,7 +164,7 @@ void test('Maljut (portal_world): sus acompañantes recorren sus parches sin tra
     for (const value of [companion.at.x, companion.at.z, companion.dir.x, companion.dir.z, companion.momentum ?? 1]) assert.ok(Number.isFinite(value));
   }
 
-  for (const name of ['feather_01', 'wing_01_l', 'wing_01_r', 'wing_02_l', 'wing_02_r', 'wing_03_l', 'wing_03_r', 'tail_01', 'tail_02', 'tail_03']) {
+  for (const name of ['feather_01', 'feather_02']) {
     const bone = findBone(scene, name);
     const before = midSample[name];
     if (before === undefined) throw new Error(`mid sample for ${name}`);

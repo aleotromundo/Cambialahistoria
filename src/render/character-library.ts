@@ -193,7 +193,8 @@ interface ClipSource {
 
 async function loadRig(loader: GLTFLoader, def: RigDef, gate: TurnGate = OPEN_GATE): Promise<LoadedRig> {
   const main: GLTF = await loadKeptModel(loader, def.url, gate);
-  const extras: GLTF[] = await Promise.all(rigClipNames(def).map((clip: string): Promise<GLTF> => loadKeptModel(loader, clipUrl(def, clip), gate)));
+  const embedded: ReadonlySet<string> = new Set<string>(main.animations.map((clip: AnimationClip): string => clip.name));
+  const extras: GLTF[] = await Promise.all(rigClipNames(def).filter((clip: string): boolean => !embedded.has(clip)).map((clip: string): Promise<GLTF> => loadKeptModel(loader, clipUrl(def, clip), gate)));
   const sources: ClipSource[] = extras.flatMap((extra: GLTF): ClipSource[] => extra.animations.map((clip: AnimationClip): ClipSource => ({ clip, scene: extra.scene })));
   const fitted: AnimationClip[] = await eachInTurn(sources, gate, (source: ClipSource): AnimationClip => fitClip(source.clip, source.scene, main.scene));
   const available: AnimationClip[] = [...main.animations, ...fitted];

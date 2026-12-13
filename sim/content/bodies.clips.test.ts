@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { clipUrl, rigClipNames } from './clips.ts';
 import { loadContent } from './content.ts';
-import { fields, items } from './read.ts';
+import { fields, items, text } from './read.ts';
 import type { Fields } from './read.ts';
 import type { Content, RigDef } from './types.ts';
 
@@ -30,8 +30,15 @@ function emptyTracks(path: string): number {
   return empty;
 }
 
+function clipPath(rig: RigDef, clip: string): string {
+  const model: string = `public/${rig.url}`;
+  const raw: unknown = glbJson(model)['animations'];
+  const embedded: readonly string[] = Array.isArray(raw) ? items(raw, `${model}.animations`).map((entry: unknown): string => text(fields(entry, model), 'name', model)) : [];
+  return embedded.includes(clip) ? model : `public/${clipUrl(rig, clip)}`;
+}
+
 void test('every clip a rig plays keys each of its tracks at least once, since one empty track stops the whole game loading', (): void => {
-  const paths: Set<string> = new Set<string>([...content.rigs.values()].flatMap((rig: RigDef): string[] => rigClipNames(rig).map((clip: string): string => `public/${clipUrl(rig, clip)}`)));
+  const paths: Set<string> = new Set<string>([...content.rigs.values()].flatMap((rig: RigDef): string[] => rigClipNames(rig).map((clip: string): string => clipPath(rig, clip))));
   assert.ok(paths.size > 0);
   for (const path of paths) assert.equal(emptyTracks(path), 0, path);
 });

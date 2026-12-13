@@ -53,6 +53,19 @@ function clipNames(path: string): string[] {
   return items(fields(parsed, path)['animations'], `${path}.animations`).map((entry: unknown): string => text(fields(entry, path), 'name', path));
 }
 
+const embeddedCache: Map<string, readonly string[]> = new Map<string, readonly string[]>();
+
+function clipPath(rig: RigDef, clip: string): string {
+  let embedded: readonly string[] | undefined = embeddedCache.get(rig.id);
+  if (embedded === undefined) {
+    const model: string = `public/${rig.url}`;
+    const raw: unknown = glbJson(model)['animations'];
+    embedded = Array.isArray(raw) ? items(raw, `${model}.animations`).map((entry: unknown): string => text(fields(entry, model), 'name', model)) : [];
+    embeddedCache.set(rig.id, embedded);
+  }
+  return embedded.includes(clip) ? `public/${rig.url}` : `public/${clipUrl(rig, clip)}`;
+}
+
 function glbJson(path: string): Fields {
   const file: Buffer = readFileSync(path);
   return fields(JSON.parse(file.subarray(GLB.jsonStart, GLB.jsonStart + file.readUInt32LE(GLB.jsonLength)).toString('utf8')), path);
@@ -95,7 +108,7 @@ void test('every wearable finds each piece it names in the model of every body f
 });
 
 void test('no clip a rig plays is keyed with cubic splines, the one kind the loader cannot fit to a body', (): void => {
-  const paths: Set<string> = new Set<string>([...content.rigs.values()].flatMap((rig: RigDef): string[] => rigClipNames(rig).map((clip: string): string => `public/${clipUrl(rig, clip)}`)));
+  const paths: Set<string> = new Set<string>([...content.rigs.values()].flatMap((rig: RigDef): string[] => rigClipNames(rig).map((clip: string): string => clipPath(rig, clip))));
   for (const path of paths) assert.ok(!clipInterpolations(path).has('CUBICSPLINE'), path);
 });
 
@@ -121,7 +134,7 @@ void test('a gait that names a stride names the ground covered between two footf
   for (const rig of content.rigs.values()) {
     for (const gait of rig.gaits) {
       if (gait.stride === null) continue;
-      const seconds: number = clipSeconds(`public/${clipUrl(rig, gait.clip)}`);
+      const seconds: number = clipSeconds(clipPath(rig, gait.clip));
       assert.ok(seconds > 0, `${rig.id} ${gait.clip} has no length`);
       const covered: number = (gait.groundSpeed * seconds) / STRIDE.footfallsPerCycle;
       assert.ok(Math.abs(gait.stride - covered) <= covered * STRIDE.tolerance, `${rig.id} ${gait.clip}: stride ${gait.stride} but the clip covers ${covered.toFixed(3)} m a footfall`);
@@ -230,9 +243,9 @@ void test('every rock a zone builds its barrier from is a known prop with a meas
 void test('every clip a rig names has its own file in the rig clip folder, and the hero dies in more than one way', (): void => {
   for (const rig of content.rigs.values()) {
     for (const clip of rigClipNames(rig)) {
-      const path: string = `public/${clipUrl(rig, clip)}`;
+      const path: string = clipPath(rig, clip);
       assert.ok(existsSync(path), `${rig.id} names clip ${clip}, but ${path} is missing`);
-      assert.deepEqual(clipNames(path), [clip], path);
+      assert.ok(clipNames(path).includes(clip), path);
     }
   }
   const hero = must(content.rigs.get(content.player.hero.rig), 'hero rig');
