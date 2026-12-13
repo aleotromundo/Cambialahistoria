@@ -147,6 +147,23 @@ void test('the tracer names a thing rebuilt every lap and never freed, and skips
   assert.deepEqual(keptLines(found), ['kept after leaving: 3 geometries over 3 laps, BufferGeometry v9 @ fall < falls (lava_2, lava_3, lava_4)', 'kept after leaving: 3 textures over 3 laps, map on fall @ fall < falls (lava_2, lava_3, lava_4)']);
 });
 
+void test('the tracer forgets what was freed, so its own notes do not grow lap after lap', (): void => {
+  const page: Harness = harness();
+  page.run(traceInstall(1));
+  for (let lap: number = 1; lap <= 20; lap += 1) {
+    page.run(traceLap(lap));
+    const freed: FakeMesh = mesh('freed', new FakeGeometry(`freed-${lap}`, 3), new FakeTexture(`map-${lap}`));
+    page.shown.push(freed);
+    page.frames(2);
+    freed.geometry.dispose();
+    freed.material.map?.dispose();
+    page.frames(2);
+    page.shown.splice(page.shown.indexOf(freed), 1);
+  }
+  assert.equal(page.run('window.__soakTrace.seen.size'), 0);
+  assert.deepEqual(readKept(page.run(traceRead(1, 3, 5))), []);
+});
+
 void test('a page without the tracer reads as nothing kept, and a bad reading is refused', (): void => {
   assert.deepEqual(readKept(harness().run(traceRead())), []);
   assert.throws((): KeptThing[] => readKept([{ kind: 'geometry', what: 'x', laps: 'three', count: 1, zones: [] }]));

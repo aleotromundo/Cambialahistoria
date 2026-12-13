@@ -11,7 +11,7 @@ export const SOAK = {
   page: '/play/?quality=mobile&rivalSeed=1',
   hero: 'woman',
   chrome: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  lapWaitMs: 900_000,
+  lapWaitMs: 3_600_000,
   megabyte: 1024 * 1024,
   tenths: 10,
 } as const;

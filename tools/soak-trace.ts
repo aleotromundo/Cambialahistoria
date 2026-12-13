@@ -29,7 +29,7 @@ export interface KeptThing {
 export function traceInstall(everyFrames: number = SOAK_TRACE.everyFrames, depth: number = SOAK_TRACE.pathDepth): string {
   return `(() => {
   const s = window.storm;
-  const T = (window.__soakTrace = { lap: 0, frame: 0, seen: new Map(), disposed: new Set(), patched: new Set(), handles: new Map(), made: {}, boundTexture: null, boundBuffers: new Map() });
+  const T = (window.__soakTrace = { lap: 0, frame: 0, seen: new Map(), disposed: new WeakSet(), patched: new Set(), handles: new Map(), made: {}, boundTexture: null, boundBuffers: new Map() });
   const gl = typeof WebGL2RenderingContext === 'undefined' ? null : WebGL2RenderingContext.prototype;
   const sized = (handle, what) => { const entry = handle ? T.handles.get(handle) : undefined; if (entry !== undefined && entry.what === 'unsized') entry.what = what; };
   const wrap = (name, before) => { const original = gl[name]; if (typeof original !== 'function') return; gl[name] = function (...args) { before(args); return original.apply(this, args); }; };
@@ -56,9 +56,9 @@ export function traceInstall(everyFrames: number = SOAK_TRACE.everyFrames, depth
     wrap('bufferData', (args) => sized(T.boundBuffers.get(args[0]), (args[0] === ${SOAK_TRACE.indexTarget} ? 'index ' : 'vertex ') + (typeof args[1] === 'number' ? args[1] : args[1] ? args[1].byteLength : 0) + ' bytes'));
   }
   const owner = (value) => { let p = Object.getPrototypeOf(value); while (p && !Object.prototype.hasOwnProperty.call(p, 'dispose')) p = Object.getPrototypeOf(p); return p; };
-  const patch = (value) => { const p = owner(value); if (!p || T.patched.has(p)) return; T.patched.add(p); const before = p.dispose; p.dispose = function () { T.disposed.add(this.uuid); return before.call(this); }; };
+  const patch = (value) => { const p = owner(value); if (!p || T.patched.has(p)) return; T.patched.add(p); const before = p.dispose; p.dispose = function () { T.disposed.add(this); T.seen.delete(this.uuid); return before.call(this); }; };
   const path = (o) => { const names = []; for (let c = o, i = 0; c && i < ${depth}; c = c.parent, i += 1) names.push(c.name || c.type); return names.join(' < '); };
-  const note = (value, kind, what) => { patch(value); if (!T.seen.has(value.uuid)) T.seen.set(value.uuid, { kind, what, zone: s.world.zone.id, lap: T.lap }); };
+  const note = (value, kind, what) => { patch(value); if (!T.seen.has(value.uuid) && !T.disposed.has(value)) T.seen.set(value.uuid, { kind, what, zone: s.world.zone.id, lap: T.lap }); };
   const texture = (value, what) => { if (value && value.isTexture && !value.isRenderTargetTexture) note(value, 'texture', what); };
   const look = (o) => {
     const g = o.geometry;
@@ -94,7 +94,7 @@ export function traceRead(warmLaps: number = SOAK_TRACE.warmLaps, leastLaps: num
     }
   });
   const groups = new Map();
-  const live = [...T.seen].filter(([id]) => !now.has(id) && !T.disposed.has(id)).map(([, entry]) => entry).concat([...T.handles.values()]);
+  const live = [...T.seen].filter(([id]) => !now.has(id)).map(([, entry]) => entry).concat([...T.handles.values()]);
   for (const entry of live) {
     if (entry.lap <= ${warmLaps}) continue;
     const key = entry.kind + '|' + entry.what;

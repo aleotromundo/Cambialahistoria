@@ -103,6 +103,11 @@ export function connect(address: string): Promise<Cdp> {
     if (message['error'] !== undefined) pending.reject(new Error(JSON.stringify(message['error'])));
     else pending.resolve(fields(message['result'] ?? {}, 'cdp result'));
   });
+  socket.addEventListener('close', (): void => {
+    const left: readonly { readonly reject: (error: Error) => void }[] = [...waiting.values()];
+    waiting.clear();
+    for (const pending of left) pending.reject(new Error('Chrome closed the connection'));
+  });
   return new Promise<Cdp>((resolve: (cdp: Cdp) => void, reject: (error: Error) => void): void => {
     socket.addEventListener('error', (): void => reject(new Error(`Could not reach Chrome at ${address}`)));
     socket.addEventListener('open', (): void =>
