@@ -41,15 +41,15 @@ P = co.reshape(n, 3).astype(np.float64)
 right_shoulder = np.array([-0.105, 0.0, 0.76], dtype=np.float64)
 right_yaw = math.radians(24.0)
 right_reach = 1.05
+left_shoulder = np.array([0.105, 0.0, 0.76], dtype=np.float64)
+left_reach = 1.04
 arm_mask = (P[:, 0] < -0.11) & (P[:, 2] > 0.52) & (P[:, 2] < 0.90)
 q = (P[arm_mask] - right_shoulder) * right_reach
 c, s = math.cos(right_yaw), math.sin(right_yaw)
 P[arm_mask, 0] = right_shoulder[0] + q[:, 0] * c - q[:, 1] * s
 P[arm_mask, 1] = right_shoulder[1] + q[:, 0] * s + q[:, 1] * c
-# Give the right ankle and foot a little more lateral clearance.  This keeps
-# the backward step from folding the foot across the centre line.
-leg_mask = (P[:, 0] < -0.02) & (P[:, 2] < 0.34)
-P[leg_mask, 0] -= 0.015
+left_mask = (P[:, 0] > 0.11) & (P[:, 2] > 0.52) & (P[:, 2] < 0.90)
+P[left_mask] = left_shoulder + (P[left_mask] - left_shoulder) * left_reach
 mesh_obj.data.vertices.foreach_set('co', P.astype(np.float32).ravel())
 P0 = P.copy()
 x, y, z = P[:, 0], P[:, 1], P[:, 2]
@@ -79,6 +79,10 @@ def right_pose(point):
         point[2],
     )
 
+def left_pose(point):
+    q = (np.array(point, dtype=np.float64) - left_shoulder) * left_reach
+    return (left_shoulder[0] + q[0], left_shoulder[1] + q[1], point[2])
+
 add('root', (0, 0, 0), (0, 0, 0.08), None)
 add('pelvis', (0, 0, hip_z), (0, 0, hip_z + 0.05), 'root')
 add('spine_01', (0, 0, hip_z + 0.05), (0, 0, hip_z + 0.13), 'pelvis')
@@ -89,9 +93,9 @@ add('Head', (0, 0, shoulder_z + 0.055), (0, 0, shoulder_z + 0.175), 'neck_01')
 
 # left clavicle/arm (x>0). Ellocot T-pose: arm stretched sideways holding the rose.
 add('clavicle_l', (0, 0, shoulder_z), (shoulder_x, 0, shoulder_z), 'spine_03')
-add('upperarm_l', (shoulder_x, 0, shoulder_z), (0.275, -0.01, 0.735), 'clavicle_l')
-add('lowerarm_l', (0.275, -0.01, 0.735), (0.405, -0.02, 0.725), 'upperarm_l')
-add('hand_l', (0.405, -0.02, 0.725), (0.475, -0.03, 0.75), 'lowerarm_l')
+add('upperarm_l', left_pose((shoulder_x, 0, shoulder_z)), left_pose((0.275, -0.01, 0.735)), 'clavicle_l')
+add('lowerarm_l', left_pose((0.275, -0.01, 0.735)), left_pose((0.405, -0.02, 0.725)), 'upperarm_l')
+add('hand_l', left_pose((0.405, -0.02, 0.725)), left_pose((0.475, -0.03, 0.75)), 'lowerarm_l')
 
 # right clavicle/arm (x<0). Ellocot T-pose: arm stretched sideways holding the bag stick.
 add('clavicle_r', (0, 0, shoulder_z), (-shoulder_x, 0, shoulder_z), 'spine_03')
@@ -106,9 +110,9 @@ add('foot_l', (0.055, 0.02, ankle_z), (0.055, -0.09, 0.03), 'calf_l')
 add('ball_l', (0.055, -0.09, 0.03), (0.055, -0.16, 0.03), 'foot_l')
 
 add('thigh_r', (-hip_x, 0, hip_z), (-0.055, -0.005, knee_z), 'pelvis')
-add('calf_r', (-0.055, -0.005, knee_z), (-0.070, -0.03, ankle_z), 'thigh_r')
-add('foot_r', (-0.070, -0.03, ankle_z), (-0.070, -0.13, 0.03), 'calf_r')
-add('ball_r', (-0.070, -0.13, 0.03), (-0.070, -0.21, 0.03), 'foot_r')
+add('calf_r', (-0.055, -0.005, knee_z), (-0.055, -0.03, ankle_z), 'thigh_r')
+add('foot_r', (-0.055, -0.03, ankle_z), (-0.055, -0.12, 0.03), 'calf_r')
+add('ball_r', (-0.055, -0.12, 0.03), (-0.055, -0.19, 0.03), 'foot_r')
 
 # hat feather on top of the head, slightly toward the right side, angling outward.
 add('feather_01', (-0.055, -0.005, 0.935), (-0.085, 0.005, 0.965), 'Head')
