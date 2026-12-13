@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadContent } from '../../sim/content/content.ts';
@@ -45,6 +46,23 @@ void test('the hideout replaces the experimental Satan setup with the illuminate
   assert.equal(exit.to, 'portal_world');
   assert.equal(exit.toExit, 'hideout');
   assert.ok(zoneModels(content, hideout).has(definition.model));
+});
+
+void test('the hideout Satan model keeps the podium-sized root scale', (): void => {
+  const bytes = readFileSync(new URL('../../public/models/creatures/satan-meshy-animated.glb', import.meta.url));
+  const jsonLength: number = bytes.readUInt32LE(12);
+  const gltf = JSON.parse(bytes.toString('utf8', 20, 20 + jsonLength)) as {
+    readonly scene: number;
+    readonly scenes: readonly { readonly nodes: readonly number[] }[];
+    readonly nodes: readonly { readonly name: string; readonly scale?: readonly number[] }[];
+  };
+  const rootIndex: number | undefined = gltf.scenes[gltf.scene]?.nodes[0];
+  if (rootIndex === undefined) throw new Error('the Satan model scene root is missing');
+  const root = gltf.nodes[rootIndex];
+  if (root === undefined) throw new Error('the Satan model scene root node is missing');
+
+  assert.equal(root.name, 'FBX_Root');
+  assert.deepEqual(root.scale ?? [1, 1, 1], [1, 1, 1]);
 });
 
 void test('Maljut opens a white cloud world with a return exit', (): void => {
