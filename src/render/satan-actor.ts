@@ -1,5 +1,5 @@
 import type { Material, Object3D } from 'three';
-import { AnimationClip, AnimationMixer, Bone, Group, LoopRepeat, Mesh, VectorKeyframeTrack } from 'three';
+import { AnimationClip, AnimationMixer, Bone, Group, LoopRepeat, Mesh, QuaternionKeyframeTrack, VectorKeyframeTrack } from 'three';
 import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { loadKeptModel } from './character-loader.ts';
@@ -7,7 +7,24 @@ import { quietBones } from '../three-kit/quiet-bones.ts';
 
 const SATAN_YAW_OFFSET = Math.PI / 2;
 const SATAN_SPIN_RATE = -0.16;
+const SATAN_IDLE_WEIGHT = 0.42;
+const SATAN_IDLE_TIME_SCALE = 0.48;
 const POSITION_TRACK_SUFFIX = '.position';
+const SATAN_IDLE_BONES: ReadonlySet<string> = new Set<string>([
+  'mixamorig_Spine',
+  'mixamorig_Spine1',
+  'mixamorig_Spine2',
+  'mixamorig_Neck',
+  'mixamorig_Head',
+  'mixamorig_LeftShoulder',
+  'mixamorig_RightShoulder',
+  'mixamorig_LeftArm',
+  'mixamorig_RightArm',
+  'mixamorig_LeftForeArm',
+  'mixamorig_RightForeArm',
+  'mixamorig_LeftHand',
+  'mixamorig_RightHand',
+]);
 
 export interface SatanPlacement {
   readonly model: string;
@@ -86,6 +103,15 @@ export function keepRootMotionInPlace(clip: AnimationClip, roots: ReadonlySet<st
   return tracks.some((track, index): boolean => track !== clip.tracks[index]) ? new AnimationClip(clip.name, clip.duration, tracks, clip.blendMode) : clip;
 }
 
+/** Keep the upper-body gesture, but leave the pelvis, legs and feet planted on the podium. */
+export function keepSatanIdleInPlace(clip: AnimationClip): AnimationClip {
+  const tracks = clip.tracks.filter((track): boolean => {
+    if (!(track instanceof QuaternionKeyframeTrack) || !track.name.endsWith('.quaternion')) return false;
+    return SATAN_IDLE_BONES.has(track.name.slice(0, -'.quaternion'.length));
+  });
+  return new AnimationClip('satan_podium_idle', clip.duration, tracks, clip.blendMode);
+}
+
 export async function createSatanActor(loader: GLTFLoader, placement: SatanPlacement): Promise<SatanActor> {
   const modelFile: GLTF = await loadKeptModel(loader, placement.model);
   const visual: Object3D = cloneSkeleton(modelFile.scene);
@@ -101,8 +127,14 @@ export async function createSatanActor(loader: GLTFLoader, placement: SatanPlace
   const sourceClip: AnimationClip | undefined = modelFile.animations[0];
   const mixer: AnimationMixer | null = sourceClip === undefined ? null : new AnimationMixer(visual);
   if (sourceClip !== undefined && mixer !== null) {
-    const clip: AnimationClip = keepRootMotionInPlace(sourceClip, rootBoneNames(visual));
-    mixer.clipAction(clip).setLoop(LoopRepeat, Infinity).play();
+    const usesSatanIdle: boolean = placement.model === 'models/creatures/satan-meshy-animated.glb';
+    const clip: AnimationClip = usesSatanIdle ? keepSatanIdleInPlace(sourceClip) : keepRootMotionInPlace(sourceClip, rootBoneNames(visual));
+    const action = mixer.clipAction(clip).setLoop(LoopRepeat, Infinity);
+    if (usesSatanIdle) {
+      action.setEffectiveWeight(SATAN_IDLE_WEIGHT);
+      action.setEffectiveTimeScale(SATAN_IDLE_TIME_SCALE);
+    }
+    action.play();
   }
   let age: number = 0;
 
