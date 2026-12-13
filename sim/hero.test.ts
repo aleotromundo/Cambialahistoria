@@ -34,7 +34,23 @@ void test('the player lists its heroes, the first is the default, and each stand
   assert.notEqual(heroRig(content, first.id), heroRig(content, second.id));
   const rigs: RigDef[] = content.player.heroes.map((hero: HeroDef): RigDef => must(content.rigs.get(hero.rig), hero.rig));
   assert.notEqual(must(rigs[0], 'first rig').frame, must(rigs[1], 'second rig').frame);
-  for (const rig of rigs) assert.deepEqual(Object.keys(rig.clips.actions), Object.keys(must(rigs[0], 'first rig').clips.actions));
+});
+
+function actionsOf(hero: HeroDef): readonly string[] {
+  return Object.keys(must(content.rigs.get(hero.rig), hero.rig).clips.actions);
+}
+
+function spinOf(action: string): string | undefined {
+  return /^(spin_\w+)_(?:in|loop|out)$/.exec(action)?.[1];
+}
+
+void test('a hero rig plays every action the first one does, and may leave out only a whole spin, which it then turns on its held swing', (): void => {
+  const all: readonly string[] = actionsOf(first);
+  for (const hero of content.player.heroes) {
+    const own: readonly string[] = actionsOf(hero);
+    const leftOut: ReadonlySet<string> = new Set<string>(all.filter((action: string): boolean => !own.includes(action)).map((action: string): string => must(spinOf(action), `${hero.id} has no ${action}, which is not a spin clip`)));
+    assert.deepEqual(own, all.filter((action: string): boolean => !leftOut.has(spinOf(action) ?? '')), hero.id);
+  }
 });
 
 void test('a player with no hero is refused, and a doubled hero or a hero on an unknown rig is reported', (): void => {
