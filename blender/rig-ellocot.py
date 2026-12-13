@@ -46,6 +46,10 @@ q = (P[arm_mask] - right_shoulder) * right_reach
 c, s = math.cos(right_yaw), math.sin(right_yaw)
 P[arm_mask, 0] = right_shoulder[0] + q[:, 0] * c - q[:, 1] * s
 P[arm_mask, 1] = right_shoulder[1] + q[:, 0] * s + q[:, 1] * c
+# Give the right ankle and foot a little more lateral clearance.  This keeps
+# the backward step from folding the foot across the centre line.
+leg_mask = (P[:, 0] < -0.02) & (P[:, 2] < 0.34)
+P[leg_mask, 0] -= 0.015
 mesh_obj.data.vertices.foreach_set('co', P.astype(np.float32).ravel())
 P0 = P.copy()
 x, y, z = P[:, 0], P[:, 1], P[:, 2]
@@ -102,9 +106,9 @@ add('foot_l', (0.055, 0.02, ankle_z), (0.055, -0.09, 0.03), 'calf_l')
 add('ball_l', (0.055, -0.09, 0.03), (0.055, -0.16, 0.03), 'foot_l')
 
 add('thigh_r', (-hip_x, 0, hip_z), (-0.055, -0.005, knee_z), 'pelvis')
-add('calf_r', (-0.055, -0.005, knee_z), (-0.055, -0.03, ankle_z), 'thigh_r')
-add('foot_r', (-0.055, -0.03, ankle_z), (-0.055, -0.12, 0.03), 'calf_r')
-add('ball_r', (-0.055, -0.12, 0.03), (-0.055, -0.19, 0.03), 'foot_r')
+add('calf_r', (-0.055, -0.005, knee_z), (-0.070, -0.03, ankle_z), 'thigh_r')
+add('foot_r', (-0.070, -0.03, ankle_z), (-0.070, -0.13, 0.03), 'calf_r')
+add('ball_r', (-0.070, -0.13, 0.03), (-0.070, -0.21, 0.03), 'foot_r')
 
 # hat feather on top of the head, slightly toward the right side, angling outward.
 add('feather_01', (-0.055, -0.005, 0.935), (-0.085, 0.005, 0.965), 'Head')
