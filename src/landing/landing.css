@@ -91,7 +91,7 @@ h3 {
   max-height: 1000px;
   overflow: hidden;
   isolation: isolate;
-  background: radial-gradient(ellipse 60% 70% at 70% 46%, #0b1018 0%, var(--ink) 70%);
+  background: url('/title-ambient-abstract.webp') center / cover no-repeat;
 }
 
 .hero-stage {
@@ -101,9 +101,9 @@ h3 {
   right: max(0px, calc((100% - var(--measure)) / 2 - 40px));
   z-index: -2;
   width: min(62vw, 720px);
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 24%, #000 80%, transparent 100%), linear-gradient(180deg, transparent 0%, #000 8%, #000 74%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 24%, #000 80%, transparent 100%), linear-gradient(180deg, #000 0%, #000 82%, transparent 100%);
   -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(90deg, transparent 0%, #000 24%, #000 80%, transparent 100%), linear-gradient(180deg, transparent 0%, #000 8%, #000 74%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 24%, #000 80%, transparent 100%), linear-gradient(180deg, #000 0%, #000 82%, transparent 100%);
   mask-composite: intersect;
 }
 
@@ -114,7 +114,7 @@ h3 {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 30%;
+  object-position: 50% 0%;
   opacity: 0;
   transition: opacity var(--spring-smooth-ms) var(--spring-smooth);
 }
@@ -141,7 +141,7 @@ h3 {
   background:
     var(--dither),
     linear-gradient(90deg, var(--ink) 0%, rgba(5, 7, 11, 0.85) calc((100% - var(--measure)) / 2 + 380px), rgba(5, 7, 11, 0) calc((100% - var(--measure)) / 2 + 640px)),
-    linear-gradient(0deg, var(--ink) 0%, rgba(5, 7, 11, 0) 22%);
+    linear-gradient(0deg, var(--ink) 0%, rgba(5, 7, 11, 0) 16%);
   background-size: var(--dither-size), auto, auto;
 }
 
@@ -214,12 +214,13 @@ h1 {
 
 .play {
   display: inline-block;
-  padding: 14px 34px 13px;
+  padding: 17px 42px 16px;
+  min-width: 170px;
   border-radius: 3px;
   background: var(--ember);
   color: #140f06;
   font-family: var(--serif);
-  font-size: 18px;
+  font-size: 22px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-align: center;
@@ -296,6 +297,16 @@ h1 {
   border-radius: 50%;
   background: #7ddc8a;
   vertical-align: 2px;
+  box-shadow: 0 0 10px rgba(125, 220, 138, 0.7);
+}
+
+.live-now .live-dot {
+  background: #e06a5f;
+  box-shadow: 0 0 10px rgba(224, 106, 95, 0.7);
+}
+
+.live-now.is-online .live-dot {
+  background: #7ddc8a;
   box-shadow: 0 0 10px rgba(125, 220, 138, 0.7);
 }
 
@@ -376,13 +387,13 @@ h1 {
     width: min(100%, 560px);
     height: min(84svh, 146vw);
     transform: translateX(-50%);
-    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%), linear-gradient(180deg, #000 0%, #000 56%, transparent 100%);
-    mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%), linear-gradient(180deg, #000 0%, #000 56%, transparent 100%);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%), linear-gradient(180deg, #000 0%, #000 80%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%), linear-gradient(180deg, #000 0%, #000 80%, transparent 100%);
   }
 
   .hero-still img,
   .hero-loop {
-    object-position: 50% 18%;
+    object-position: 50% 0%;
   }
 
   .hero-shade {
@@ -414,6 +425,7 @@ h1 {
 
   .play {
     display: block;
+    font-size: 21px;
   }
 
   .hero-pick {
