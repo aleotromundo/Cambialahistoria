@@ -156,7 +156,7 @@
   {"id":"held_traveler_figure","model":"models/world/still_figure.glb","scale":1.03,"blockRadius":0,"light":null,"solid":false,"surfaces":{"cloth":"burlap_blue","skin":"plaster"}},
   {"id": "still_figure", "model": "models/world/still_figure.glb", "scale": 1, "blockRadius": 0.35, "light": null, "surfaces": {"cloth": "burlap_pale", "skin": "plaster"}},
   {"id": "still_figure_bowed", "model": "models/world/still_figure_bowed.glb", "scale": 1, "blockRadius": 0.35, "light": null, "surfaces": {"cloth": "burlap_pale", "skin": "plaster"}},
-  {"id": "satan_dancer", "model": "models/creatures/satanbailando.fbx", "scale": 5.4, "blockRadius": 0, "solid": false, "light": null, "surfaces": {}},
+  {"id": "satan_dancer", "model": "models/creatures/satan-meshy-animated.glb", "scale": 3.57, "blockRadius": 0, "solid": false, "light": null, "surfaces": {}},
   {"id": "still_rock_face_a", "model": "models/cave/rock_face_a.glb", "scale": 1.1, "blockRadius": 1.8, "light": null, "surfaces": {}, "tint": "#959ca2"},
   {"id": "still_rock_face_b", "model": "models/cave/rock_face_b.glb", "scale": 1.1, "blockRadius": 1.1, "light": null, "surfaces": {}, "tint": "#959ca2"},
   {"id": "still_boulder", "model": "models/cave/boulder_large.glb", "scale": 1.5, "blockRadius": 1, "light": null, "surfaces": {}, "tint": "#959ca2"},
