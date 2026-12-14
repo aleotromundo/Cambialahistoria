@@ -7,7 +7,7 @@ import { wakeStage } from '../../sim/world/wake.ts';
 import type { EncounterState, GroundItem, ShoreState, World } from '../../sim/world/types.ts';
 import type { VoidShore } from '../../sim/content/story-types.ts';
 import type { QualityName } from '../mobile/quality.ts';
-import type { Eddy, MistDrive, MistField } from './mist-field.ts';
+import type { Eddy, MistCompanion, MistDrive, MistField } from './mist-field.ts';
 import { createMistDrive, createMistField, MIST, stepDrive, stepField, wakeRim } from './mist-field.ts';
 import type { WakeRim } from './mist-field.ts';
 import type { WakeStage } from '../../sim/world/wake.ts';
@@ -471,7 +471,7 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, rockSurface: 
     shown.group.visible = shown.count > 0 && glimpseAlpha > 0.01;
   };
 
-  const follow = (world: World, dt: number, look: Vec2 | null): void => {
+  const follow = (world: World, dt: number, look: Vec2 | null, companions: readonly MistCompanion[] = []): void => {
     motion.value += (drive.momentum - motion.value) * Math.min(1, dt * VOID_VIEW.motionRate);
     const pos: Vec2 = world.player.pos;
     const before: Vec2 = lastShift ?? world.shift;
@@ -501,7 +501,7 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, rockSurface: 
     const wave: WakeRim | null = stage === null ? null : wakeRim(stage.stir, stage.front);
     rim.value.set(wave === null ? 0 : wave.radius, wave === null ? 0 : wave.strength, wave === null ? 1 : wave.width);
     stepDrive(drive, { hero: anchored, speed: lying ? 0 : speed, maxSpeed: world.player.stats.moveSpeed, moveDir: lying ? null : moveDir, look: lying ? null : lookDir, finds: findsIn(world), wake: front, dt, random: Math.random });
-    stepField(field, drive, anchored, dt);
+    stepField(field, drive, anchored, dt, companions);
     fieldTexture.needsUpdate = true;
     dir.value.set(drive.dir.x, drive.dir.z);
     shiftedEddies(drive.eddies, eddies.value);
@@ -544,7 +544,7 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, rockSurface: 
       thick.value = stage === null ? 0 : wakeThick(stage.front);
       const inner: number = Math.max(VOID_VIEW.figureClear.inner, focus.figure.reach + VOID_VIEW.figureClear.margin) * open;
       figure.value.set(focus.figure.height, inner, inner + (VOID_VIEW.figureClear.outer - VOID_VIEW.figureClear.inner) * open);
-      follow(world, dt, focus.look);
+      follow(world, dt, focus.look, focus.companions ?? []);
       const span: BodySpan | null = focus.figure.span;
       const pos: Vec2 = world.player.pos;
       body.value.set(span === null ? pos.x : span.head.x, span === null ? pos.z : span.head.z, span === null ? pos.x : span.feet.x, span === null ? pos.z : span.feet.z);

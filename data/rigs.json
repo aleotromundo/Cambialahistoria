@@ -229,62 +229,98 @@
         "cast_storm_bolt": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_1h_attack_01", "impactFraction": 0.31 }
+          "private": {
+            "clip": "mixamo_1h_attack_01",
+            "impactFraction": 0.31
+          }
         },
         "cast_storm_bolt_echo": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_1h_attack_02", "impactFraction": 0.225 }
+          "private": {
+            "clip": "mixamo_1h_attack_02",
+            "impactFraction": 0.225
+          }
         },
         "cast_storm_bolt_lance": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_2h_attack_03", "impactFraction": 0.3 }
+          "private": {
+            "clip": "mixamo_2h_attack_03",
+            "impactFraction": 0.3
+          }
         },
         "cast_forkline": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_1h_attack_03", "impactFraction": 0.25 }
+          "private": {
+            "clip": "mixamo_1h_attack_03",
+            "impactFraction": 0.25
+          }
         },
         "cast_static_brand": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_casting_spell", "impactFraction": 0.326 }
+          "private": {
+            "clip": "mixamo_casting_spell",
+            "impactFraction": 0.326
+          }
         },
         "cast_static_brand_burst": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_2h_attack_05", "impactFraction": 0.378 }
+          "private": {
+            "clip": "mixamo_2h_attack_05",
+            "impactFraction": 0.378
+          }
         },
         "cast_downdraught": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_2h_area_01", "impactFraction": 0.348 }
+          "private": {
+            "clip": "mixamo_2h_area_01",
+            "impactFraction": 0.348
+          }
         },
         "cast_downdraught_updraught": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_2h_area_02", "impactFraction": 0.378 }
+          "private": {
+            "clip": "mixamo_2h_area_02",
+            "impactFraction": 0.378
+          }
         },
         "cast_squall": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_1h_cast_01", "impactFraction": 0.278 }
+          "private": {
+            "clip": "mixamo_1h_cast_01",
+            "impactFraction": 0.278
+          }
         },
         "cast_held_breath": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_2h_cast_01", "impactFraction": 0.323 }
+          "private": {
+            "clip": "mixamo_2h_cast_01",
+            "impactFraction": 0.323
+          }
         },
         "cast_living_wire": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_2h_attack_04", "impactFraction": 0.314 }
+          "private": {
+            "clip": "mixamo_2h_attack_04",
+            "impactFraction": 0.314
+          }
         },
         "cast_ghost_wave": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_wide_arm_casting", "impactFraction": 0.361 }
+          "private": {
+            "clip": "mixamo_wide_arm_casting",
+            "impactFraction": 0.361
+          }
         },
         "spin_mocap_in": {
           "clip": "Spin_Mocap_In",
@@ -361,72 +397,114 @@
         "slam_thunderclap": {
           "clip": "Sword_Slam",
           "impactFraction": 0.274,
-          "private": { "clip": "mixamo_gs_casting", "impactFraction": 0.318 }
+          "private": {
+            "clip": "mixamo_gs_casting",
+            "impactFraction": 0.318
+          }
         },
         "slam_charged_thunderclap_gathered": {
           "clip": "Sword_Slam_Charged",
           "impactFraction": 0.38,
-          "private": { "clip": "mixamo_gs_downward_slash", "impactFraction": 0.375 }
+          "private": {
+            "clip": "mixamo_gs_downward_slash",
+            "impactFraction": 0.375
+          }
         },
         "slam_charged_thunderhead": {
           "clip": "Sword_Slam_Charged",
           "impactFraction": 0.38,
-          "private": { "clip": "mixamo_gs_power_slash", "impactFraction": 0.368 }
+          "private": {
+            "clip": "mixamo_gs_power_slash",
+            "impactFraction": 0.368
+          }
         },
         "slam_charged_thunderhead_leap": {
           "clip": "Sword_Slam_Charged",
           "impactFraction": 0.38,
-          "private": { "clip": "mixamo_gs_jump_attack", "impactFraction": 0.45 }
+          "private": {
+            "clip": "mixamo_gs_jump_attack",
+            "impactFraction": 0.45
+          }
         },
         "slam_charged_cleave_heave": {
           "clip": "Sword_Slam_Charged",
           "impactFraction": 0.38,
-          "private": { "clip": "mixamo_gs_low_slash", "impactFraction": 0.368 }
+          "private": {
+            "clip": "mixamo_gs_low_slash",
+            "impactFraction": 0.368
+          }
         },
         "attack_cleave_whirl": {
           "clip": "Sword_Combo_A",
           "impactFraction": 0.18,
-          "private": { "clip": "mixamo_gs_high_spin", "impactFraction": 0.524 }
+          "private": {
+            "clip": "mixamo_gs_high_spin",
+            "impactFraction": 0.524
+          }
         },
         "slam_millrace": {
           "clip": "Sword_Slam",
           "impactFraction": 0.245,
-          "private": { "clip": "mixamo_gs_crouching_slash", "impactFraction": 0.467 }
+          "private": {
+            "clip": "mixamo_gs_crouching_slash",
+            "impactFraction": 0.467
+          }
         },
         "slam_standing_storm": {
           "clip": "Sword_Slam",
           "impactFraction": 0.245,
-          "private": { "clip": "mixamo_gs_power_up", "impactFraction": 0.333 }
+          "private": {
+            "clip": "mixamo_gs_power_up",
+            "impactFraction": 0.333
+          }
         },
         "slam_banked_fire": {
           "clip": "Sword_Slam",
           "impactFraction": 0.245,
-          "private": { "clip": "mixamo_gs_spell_cast", "impactFraction": 0.303 }
+          "private": {
+            "clip": "mixamo_gs_spell_cast",
+            "impactFraction": 0.303
+          }
         },
         "roll_dodge_roll_shoulder": {
           "clip": "Roll",
           "impactFraction": 0.6,
-          "private": { "clip": "mixamo_gs_slide_attack", "impactFraction": 0.381 }
+          "private": {
+            "clip": "mixamo_gs_slide_attack",
+            "impactFraction": 0.381
+          }
         },
         "slam_umbra": {
           "clip": "Sword_Slam",
           "impactFraction": 0.245,
-          "private": { "clip": "mixamo_two_hand_casting", "impactFraction": 0.361 }
+          "private": {
+            "clip": "mixamo_two_hand_casting",
+            "impactFraction": 0.361
+          }
         },
         "cast_fire_burst": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_magic_spell_casting", "impactFraction": 0.394 }
+          "private": {
+            "clip": "mixamo_magic_spell_casting",
+            "impactFraction": 0.394
+          }
         },
         "slam_fire_slam": {
           "clip": "Sword_Slam",
           "impactFraction": 0.245,
-          "private": { "clip": "mixamo_gs_downward_slash", "impactFraction": 0.375 }
+          "private": {
+            "clip": "mixamo_gs_downward_slash",
+            "impactFraction": 0.375
+          }
         },
         "cast_dodge_roll_slip": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_2h_attack_01", "impactFraction": 0.294 }
+          "private": {
+            "clip": "mixamo_2h_attack_01",
+            "impactFraction": 0.294
+          }
         },
         "roll": {
           "clip": "Roll",
@@ -819,8 +897,16 @@
           "sockets": {
             "hand_r": {
               "bone": "DEF-hand.R",
-              "position": [-0.006, 0.042, 0.002],
-              "rotationDegrees": [14, 78, 57],
+              "position": [
+                -0.006,
+                0.042,
+                0.002
+              ],
+              "rotationDegrees": [
+                14,
+                78,
+                57
+              ],
               "scale": 0.75
             }
           }
@@ -840,8 +926,16 @@
           "sockets": {
             "hand_r": {
               "bone": "DEF-hand.R",
-              "position": [-0.007, 0.037, -0.009],
-              "rotationDegrees": [68.9, 41.4, 29.9],
+              "position": [
+                -0.007,
+                0.037,
+                -0.009
+              ],
+              "rotationDegrees": [
+                68.9,
+                41.4,
+                29.9
+              ],
               "scale": 0.75
             }
           }
@@ -911,24 +1005,185 @@
     "contacts": [],
     "dynamics": {
       "chains": [
-        {"bones": ["DEF-skirt_back_chain_a.l.001", "DEF-skirt_back_chain_a.l.002", "DEF-skirt_back_chain_a.l.003", "DEF-skirt_back_chain_a.l.004", "DEF-skirt_back_chain_a.l.005"], "stiffness": 145, "tipStiffness": 52, "damping": 18, "drag": 0.16, "gravity": 1.4, "wind": 0.35, "radius": 0.02, "maxAngleDegrees": 24},
-        {"bones": ["DEF-skirt_back_chain_a.r.001", "DEF-skirt_back_chain_a.r.002", "DEF-skirt_back_chain_a.r.003", "DEF-skirt_back_chain_a.r.004", "DEF-skirt_back_chain_a.r.005"], "stiffness": 145, "tipStiffness": 52, "damping": 18, "drag": 0.16, "gravity": 1.4, "wind": 0.35, "radius": 0.02, "maxAngleDegrees": 24},
-        {"bones": ["DEF-hair_strand.a.001", "DEF-hair_strand.a.002", "DEF-hair_strand.a.003", "DEF-hair_strand.a.004", "DEF-hair_strand.a.005", "DEF-hair_strand.a.006"], "stiffness": 120, "tipStiffness": 25, "damping": 12, "drag": 0.6, "gravity": 1, "wind": 0.5, "radius": 0.02, "maxAngleDegrees": 35},
-        {"bones": ["DEF-hair_strand.b.001", "DEF-hair_strand.b.002", "DEF-hair_strand.b.003", "DEF-hair_strand.b.004", "DEF-hair_strand.b.005", "DEF-hair_strand.b.006"], "stiffness": 120, "tipStiffness": 25, "damping": 12, "drag": 0.6, "gravity": 1, "wind": 0.5, "radius": 0.02, "maxAngleDegrees": 35},
-        {"bones": ["DEF-hair_strand.c.001", "DEF-hair_strand.c.002", "DEF-hair_strand.c.003", "DEF-hair_strand.c.004", "DEF-hair_strand.c.005", "DEF-hair_strand.c.006"], "stiffness": 120, "tipStiffness": 25, "damping": 12, "drag": 0.6, "gravity": 1, "wind": 0.5, "radius": 0.02, "maxAngleDegrees": 35},
-        {"bones": ["DEF-breast.L", "DEF-breast.L.001"], "stiffness": 160, "tipStiffness": 160, "damping": 10, "drag": 0, "gravity": 0, "wind": 0, "radius": 0, "maxAngleDegrees": 25},
-        {"bones": ["DEF-breast.R", "DEF-breast.R.001"], "stiffness": 160, "tipStiffness": 160, "damping": 10, "drag": 0, "gravity": 0, "wind": 0, "radius": 0, "maxAngleDegrees": 25},
-        {"bones": ["DEF-pelvis.L"], "stiffness": 170, "tipStiffness": 170, "damping": 10, "drag": 0, "gravity": 0, "wind": 0, "radius": 0, "maxAngleDegrees": 14},
-        {"bones": ["DEF-pelvis.R"], "stiffness": 170, "tipStiffness": 170, "damping": 10, "drag": 0, "gravity": 0, "wind": 0, "radius": 0, "maxAngleDegrees": 14}
+        {
+          "bones": [
+            "DEF-skirt_back_chain_a.l.001",
+            "DEF-skirt_back_chain_a.l.002",
+            "DEF-skirt_back_chain_a.l.003",
+            "DEF-skirt_back_chain_a.l.004",
+            "DEF-skirt_back_chain_a.l.005"
+          ],
+          "stiffness": 145,
+          "tipStiffness": 52,
+          "damping": 18,
+          "drag": 0.16,
+          "gravity": 1.4,
+          "wind": 0.35,
+          "radius": 0.02,
+          "maxAngleDegrees": 24
+        },
+        {
+          "bones": [
+            "DEF-skirt_back_chain_a.r.001",
+            "DEF-skirt_back_chain_a.r.002",
+            "DEF-skirt_back_chain_a.r.003",
+            "DEF-skirt_back_chain_a.r.004",
+            "DEF-skirt_back_chain_a.r.005"
+          ],
+          "stiffness": 145,
+          "tipStiffness": 52,
+          "damping": 18,
+          "drag": 0.16,
+          "gravity": 1.4,
+          "wind": 0.35,
+          "radius": 0.02,
+          "maxAngleDegrees": 24
+        },
+        {
+          "bones": [
+            "DEF-hair_strand.a.001",
+            "DEF-hair_strand.a.002",
+            "DEF-hair_strand.a.003",
+            "DEF-hair_strand.a.004",
+            "DEF-hair_strand.a.005",
+            "DEF-hair_strand.a.006"
+          ],
+          "stiffness": 120,
+          "tipStiffness": 25,
+          "damping": 12,
+          "drag": 0.6,
+          "gravity": 1,
+          "wind": 0.5,
+          "radius": 0.02,
+          "maxAngleDegrees": 35
+        },
+        {
+          "bones": [
+            "DEF-hair_strand.b.001",
+            "DEF-hair_strand.b.002",
+            "DEF-hair_strand.b.003",
+            "DEF-hair_strand.b.004",
+            "DEF-hair_strand.b.005",
+            "DEF-hair_strand.b.006"
+          ],
+          "stiffness": 120,
+          "tipStiffness": 25,
+          "damping": 12,
+          "drag": 0.6,
+          "gravity": 1,
+          "wind": 0.5,
+          "radius": 0.02,
+          "maxAngleDegrees": 35
+        },
+        {
+          "bones": [
+            "DEF-hair_strand.c.001",
+            "DEF-hair_strand.c.002",
+            "DEF-hair_strand.c.003",
+            "DEF-hair_strand.c.004",
+            "DEF-hair_strand.c.005",
+            "DEF-hair_strand.c.006"
+          ],
+          "stiffness": 120,
+          "tipStiffness": 25,
+          "damping": 12,
+          "drag": 0.6,
+          "gravity": 1,
+          "wind": 0.5,
+          "radius": 0.02,
+          "maxAngleDegrees": 35
+        },
+        {
+          "bones": [
+            "DEF-breast.L",
+            "DEF-breast.L.001"
+          ],
+          "stiffness": 160,
+          "tipStiffness": 160,
+          "damping": 10,
+          "drag": 0,
+          "gravity": 0,
+          "wind": 0,
+          "radius": 0,
+          "maxAngleDegrees": 25
+        },
+        {
+          "bones": [
+            "DEF-breast.R",
+            "DEF-breast.R.001"
+          ],
+          "stiffness": 160,
+          "tipStiffness": 160,
+          "damping": 10,
+          "drag": 0,
+          "gravity": 0,
+          "wind": 0,
+          "radius": 0,
+          "maxAngleDegrees": 25
+        },
+        {
+          "bones": [
+            "DEF-pelvis.L"
+          ],
+          "stiffness": 170,
+          "tipStiffness": 170,
+          "damping": 10,
+          "drag": 0,
+          "gravity": 0,
+          "wind": 0,
+          "radius": 0,
+          "maxAngleDegrees": 14
+        },
+        {
+          "bones": [
+            "DEF-pelvis.R"
+          ],
+          "stiffness": 170,
+          "tipStiffness": 170,
+          "damping": 10,
+          "drag": 0,
+          "gravity": 0,
+          "wind": 0,
+          "radius": 0,
+          "maxAngleDegrees": 14
+        }
       ],
       "colliders": [
-        {"from": "DEF-spine.002", "to": "DEF-spine.004", "radius": 0.1},
-        {"from": "DEF-spine.004", "to": "DEF-spine.006", "radius": 0.05},
-        {"from": "DEF-thigh.L", "to": "DEF-thigh.R", "radius": 0.09},
-        {"from": "DEF-thigh.L", "to": "DEF-shin.L", "radius": 0.075},
-        {"from": "DEF-thigh.R", "to": "DEF-shin.R", "radius": 0.075},
-        {"from": "DEF-shin.L", "to": "DEF-foot.L", "radius": 0.05},
-        {"from": "DEF-shin.R", "to": "DEF-foot.R", "radius": 0.05}
+        {
+          "from": "DEF-spine.002",
+          "to": "DEF-spine.004",
+          "radius": 0.1
+        },
+        {
+          "from": "DEF-spine.004",
+          "to": "DEF-spine.006",
+          "radius": 0.05
+        },
+        {
+          "from": "DEF-thigh.L",
+          "to": "DEF-thigh.R",
+          "radius": 0.09
+        },
+        {
+          "from": "DEF-thigh.L",
+          "to": "DEF-shin.L",
+          "radius": 0.075
+        },
+        {
+          "from": "DEF-thigh.R",
+          "to": "DEF-shin.R",
+          "radius": 0.075
+        },
+        {
+          "from": "DEF-shin.L",
+          "to": "DEF-foot.L",
+          "radius": 0.05
+        },
+        {
+          "from": "DEF-shin.R",
+          "to": "DEF-foot.R",
+          "radius": 0.05
+        }
       ]
     }
   },
@@ -998,62 +1253,98 @@
         "cast_storm_bolt": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_1h_attack_01", "impactFraction": 0.31 }
+          "private": {
+            "clip": "mixamo_1h_attack_01",
+            "impactFraction": 0.31
+          }
         },
         "cast_storm_bolt_echo": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_1h_attack_02", "impactFraction": 0.225 }
+          "private": {
+            "clip": "mixamo_1h_attack_02",
+            "impactFraction": 0.225
+          }
         },
         "cast_storm_bolt_lance": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_2h_attack_03", "impactFraction": 0.3 }
+          "private": {
+            "clip": "mixamo_2h_attack_03",
+            "impactFraction": 0.3
+          }
         },
         "cast_forkline": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_1h_attack_03", "impactFraction": 0.25 }
+          "private": {
+            "clip": "mixamo_1h_attack_03",
+            "impactFraction": 0.25
+          }
         },
         "cast_static_brand": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_casting_spell", "impactFraction": 0.326 }
+          "private": {
+            "clip": "mixamo_casting_spell",
+            "impactFraction": 0.326
+          }
         },
         "cast_static_brand_burst": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_2h_attack_05", "impactFraction": 0.378 }
+          "private": {
+            "clip": "mixamo_2h_attack_05",
+            "impactFraction": 0.378
+          }
         },
         "cast_downdraught": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_2h_area_01", "impactFraction": 0.348 }
+          "private": {
+            "clip": "mixamo_2h_area_01",
+            "impactFraction": 0.348
+          }
         },
         "cast_downdraught_updraught": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_2h_area_02", "impactFraction": 0.378 }
+          "private": {
+            "clip": "mixamo_2h_area_02",
+            "impactFraction": 0.378
+          }
         },
         "cast_squall": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_1h_cast_01", "impactFraction": 0.278 }
+          "private": {
+            "clip": "mixamo_1h_cast_01",
+            "impactFraction": 0.278
+          }
         },
         "cast_held_breath": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_2h_cast_01", "impactFraction": 0.323 }
+          "private": {
+            "clip": "mixamo_2h_cast_01",
+            "impactFraction": 0.323
+          }
         },
         "cast_living_wire": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_2h_attack_04", "impactFraction": 0.314 }
+          "private": {
+            "clip": "mixamo_2h_attack_04",
+            "impactFraction": 0.314
+          }
         },
         "cast_ghost_wave": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_wide_arm_casting", "impactFraction": 0.361 }
+          "private": {
+            "clip": "mixamo_wide_arm_casting",
+            "impactFraction": 0.361
+          }
         },
         "spin_mocap_in": {
           "clip": "Spin_Mocap_In",
@@ -1130,72 +1421,114 @@
         "slam_thunderclap": {
           "clip": "Sword_Slam",
           "impactFraction": 0.274,
-          "private": { "clip": "mixamo_gs_casting", "impactFraction": 0.318 }
+          "private": {
+            "clip": "mixamo_gs_casting",
+            "impactFraction": 0.318
+          }
         },
         "slam_charged_thunderclap_gathered": {
           "clip": "Sword_Slam_Charged",
           "impactFraction": 0.38,
-          "private": { "clip": "mixamo_gs_downward_slash", "impactFraction": 0.375 }
+          "private": {
+            "clip": "mixamo_gs_downward_slash",
+            "impactFraction": 0.375
+          }
         },
         "slam_charged_thunderhead": {
           "clip": "Sword_Slam_Charged",
           "impactFraction": 0.38,
-          "private": { "clip": "mixamo_gs_power_slash", "impactFraction": 0.368 }
+          "private": {
+            "clip": "mixamo_gs_power_slash",
+            "impactFraction": 0.368
+          }
         },
         "slam_charged_thunderhead_leap": {
           "clip": "Sword_Slam_Charged",
           "impactFraction": 0.38,
-          "private": { "clip": "mixamo_gs_jump_attack", "impactFraction": 0.45 }
+          "private": {
+            "clip": "mixamo_gs_jump_attack",
+            "impactFraction": 0.45
+          }
         },
         "slam_charged_cleave_heave": {
           "clip": "Sword_Slam_Charged",
           "impactFraction": 0.38,
-          "private": { "clip": "mixamo_gs_low_slash", "impactFraction": 0.368 }
+          "private": {
+            "clip": "mixamo_gs_low_slash",
+            "impactFraction": 0.368
+          }
         },
         "attack_cleave_whirl": {
           "clip": "Sword_Combo_A",
           "impactFraction": 0.18,
-          "private": { "clip": "mixamo_gs_high_spin", "impactFraction": 0.524 }
+          "private": {
+            "clip": "mixamo_gs_high_spin",
+            "impactFraction": 0.524
+          }
         },
         "slam_millrace": {
           "clip": "Sword_Slam",
           "impactFraction": 0.245,
-          "private": { "clip": "mixamo_gs_crouching_slash", "impactFraction": 0.467 }
+          "private": {
+            "clip": "mixamo_gs_crouching_slash",
+            "impactFraction": 0.467
+          }
         },
         "slam_standing_storm": {
           "clip": "Sword_Slam",
           "impactFraction": 0.245,
-          "private": { "clip": "mixamo_gs_power_up", "impactFraction": 0.333 }
+          "private": {
+            "clip": "mixamo_gs_power_up",
+            "impactFraction": 0.333
+          }
         },
         "slam_banked_fire": {
           "clip": "Sword_Slam",
           "impactFraction": 0.245,
-          "private": { "clip": "mixamo_gs_spell_cast", "impactFraction": 0.303 }
+          "private": {
+            "clip": "mixamo_gs_spell_cast",
+            "impactFraction": 0.303
+          }
         },
         "roll_dodge_roll_shoulder": {
           "clip": "Roll",
           "impactFraction": 0.6,
-          "private": { "clip": "mixamo_gs_slide_attack", "impactFraction": 0.381 }
+          "private": {
+            "clip": "mixamo_gs_slide_attack",
+            "impactFraction": 0.381
+          }
         },
         "slam_umbra": {
           "clip": "Sword_Slam",
           "impactFraction": 0.245,
-          "private": { "clip": "mixamo_two_hand_casting", "impactFraction": 0.361 }
+          "private": {
+            "clip": "mixamo_two_hand_casting",
+            "impactFraction": 0.361
+          }
         },
         "cast_fire_burst": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_magic_spell_casting", "impactFraction": 0.394 }
+          "private": {
+            "clip": "mixamo_magic_spell_casting",
+            "impactFraction": 0.394
+          }
         },
         "slam_fire_slam": {
           "clip": "Sword_Slam",
           "impactFraction": 0.245,
-          "private": { "clip": "mixamo_gs_downward_slash", "impactFraction": 0.375 }
+          "private": {
+            "clip": "mixamo_gs_downward_slash",
+            "impactFraction": 0.375
+          }
         },
         "cast_dodge_roll_slip": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_2h_attack_01", "impactFraction": 0.294 }
+          "private": {
+            "clip": "mixamo_2h_attack_01",
+            "impactFraction": 0.294
+          }
         },
         "roll": {
           "clip": "Roll",
@@ -1453,62 +1786,98 @@
         "cast_storm_bolt": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_1h_attack_01", "impactFraction": 0.31 }
+          "private": {
+            "clip": "mixamo_1h_attack_01",
+            "impactFraction": 0.31
+          }
         },
         "cast_storm_bolt_echo": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_1h_attack_02", "impactFraction": 0.225 }
+          "private": {
+            "clip": "mixamo_1h_attack_02",
+            "impactFraction": 0.225
+          }
         },
         "cast_storm_bolt_lance": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_2h_attack_03", "impactFraction": 0.3 }
+          "private": {
+            "clip": "mixamo_2h_attack_03",
+            "impactFraction": 0.3
+          }
         },
         "cast_forkline": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_1h_attack_03", "impactFraction": 0.25 }
+          "private": {
+            "clip": "mixamo_1h_attack_03",
+            "impactFraction": 0.25
+          }
         },
         "cast_static_brand": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_casting_spell", "impactFraction": 0.326 }
+          "private": {
+            "clip": "mixamo_casting_spell",
+            "impactFraction": 0.326
+          }
         },
         "cast_static_brand_burst": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_2h_attack_05", "impactFraction": 0.378 }
+          "private": {
+            "clip": "mixamo_2h_attack_05",
+            "impactFraction": 0.378
+          }
         },
         "cast_downdraught": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_2h_area_01", "impactFraction": 0.348 }
+          "private": {
+            "clip": "mixamo_2h_area_01",
+            "impactFraction": 0.348
+          }
         },
         "cast_downdraught_updraught": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_2h_area_02", "impactFraction": 0.378 }
+          "private": {
+            "clip": "mixamo_2h_area_02",
+            "impactFraction": 0.378
+          }
         },
         "cast_squall": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_1h_cast_01", "impactFraction": 0.278 }
+          "private": {
+            "clip": "mixamo_1h_cast_01",
+            "impactFraction": 0.278
+          }
         },
         "cast_held_breath": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_2h_cast_01", "impactFraction": 0.323 }
+          "private": {
+            "clip": "mixamo_2h_cast_01",
+            "impactFraction": 0.323
+          }
         },
         "cast_living_wire": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_2h_attack_04", "impactFraction": 0.314 }
+          "private": {
+            "clip": "mixamo_2h_attack_04",
+            "impactFraction": 0.314
+          }
         },
         "cast_ghost_wave": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_wide_arm_casting", "impactFraction": 0.361 }
+          "private": {
+            "clip": "mixamo_wide_arm_casting",
+            "impactFraction": 0.361
+          }
         },
         "spin_mocap_in": {
           "clip": "Spin_Mocap_In",
@@ -1585,72 +1954,114 @@
         "slam_thunderclap": {
           "clip": "Sword_Slam",
           "impactFraction": 0.274,
-          "private": { "clip": "mixamo_gs_casting", "impactFraction": 0.318 }
+          "private": {
+            "clip": "mixamo_gs_casting",
+            "impactFraction": 0.318
+          }
         },
         "slam_charged_thunderclap_gathered": {
           "clip": "Sword_Slam_Charged",
           "impactFraction": 0.38,
-          "private": { "clip": "mixamo_gs_downward_slash", "impactFraction": 0.375 }
+          "private": {
+            "clip": "mixamo_gs_downward_slash",
+            "impactFraction": 0.375
+          }
         },
         "slam_charged_thunderhead": {
           "clip": "Sword_Slam_Charged",
           "impactFraction": 0.38,
-          "private": { "clip": "mixamo_gs_power_slash", "impactFraction": 0.368 }
+          "private": {
+            "clip": "mixamo_gs_power_slash",
+            "impactFraction": 0.368
+          }
         },
         "slam_charged_thunderhead_leap": {
           "clip": "Sword_Slam_Charged",
           "impactFraction": 0.38,
-          "private": { "clip": "mixamo_gs_jump_attack", "impactFraction": 0.45 }
+          "private": {
+            "clip": "mixamo_gs_jump_attack",
+            "impactFraction": 0.45
+          }
         },
         "slam_charged_cleave_heave": {
           "clip": "Sword_Slam_Charged",
           "impactFraction": 0.38,
-          "private": { "clip": "mixamo_gs_low_slash", "impactFraction": 0.368 }
+          "private": {
+            "clip": "mixamo_gs_low_slash",
+            "impactFraction": 0.368
+          }
         },
         "attack_cleave_whirl": {
           "clip": "Sword_Combo_A",
           "impactFraction": 0.18,
-          "private": { "clip": "mixamo_gs_high_spin", "impactFraction": 0.524 }
+          "private": {
+            "clip": "mixamo_gs_high_spin",
+            "impactFraction": 0.524
+          }
         },
         "slam_millrace": {
           "clip": "Sword_Slam",
           "impactFraction": 0.245,
-          "private": { "clip": "mixamo_gs_crouching_slash", "impactFraction": 0.467 }
+          "private": {
+            "clip": "mixamo_gs_crouching_slash",
+            "impactFraction": 0.467
+          }
         },
         "slam_standing_storm": {
           "clip": "Sword_Slam",
           "impactFraction": 0.245,
-          "private": { "clip": "mixamo_gs_power_up", "impactFraction": 0.333 }
+          "private": {
+            "clip": "mixamo_gs_power_up",
+            "impactFraction": 0.333
+          }
         },
         "slam_banked_fire": {
           "clip": "Sword_Slam",
           "impactFraction": 0.245,
-          "private": { "clip": "mixamo_gs_spell_cast", "impactFraction": 0.303 }
+          "private": {
+            "clip": "mixamo_gs_spell_cast",
+            "impactFraction": 0.303
+          }
         },
         "roll_dodge_roll_shoulder": {
           "clip": "Roll",
           "impactFraction": 0.6,
-          "private": { "clip": "mixamo_gs_slide_attack", "impactFraction": 0.381 }
+          "private": {
+            "clip": "mixamo_gs_slide_attack",
+            "impactFraction": 0.381
+          }
         },
         "slam_umbra": {
           "clip": "Sword_Slam",
           "impactFraction": 0.245,
-          "private": { "clip": "mixamo_two_hand_casting", "impactFraction": 0.361 }
+          "private": {
+            "clip": "mixamo_two_hand_casting",
+            "impactFraction": 0.361
+          }
         },
         "cast_fire_burst": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_magic_spell_casting", "impactFraction": 0.394 }
+          "private": {
+            "clip": "mixamo_magic_spell_casting",
+            "impactFraction": 0.394
+          }
         },
         "slam_fire_slam": {
           "clip": "Sword_Slam",
           "impactFraction": 0.245,
-          "private": { "clip": "mixamo_gs_downward_slash", "impactFraction": 0.375 }
+          "private": {
+            "clip": "mixamo_gs_downward_slash",
+            "impactFraction": 0.375
+          }
         },
         "cast_dodge_roll_slip": {
           "clip": "Spell_Simple_Shoot",
           "impactFraction": 0.35,
-          "private": { "clip": "mixamo_2h_attack_01", "impactFraction": 0.294 }
+          "private": {
+            "clip": "mixamo_2h_attack_01",
+            "impactFraction": 0.294
+          }
         },
         "roll": {
           "clip": "Roll",
@@ -3952,14 +4363,14 @@
         "Death_Collapse"
       ],
       "actions": {
-          "tend_goods": {
-            "clip": "Interact",
-            "impactFraction": 0.5
-          },
-          "at_counter": {
-            "clip": "Idle_FoldArms_Loop",
-            "impactFraction": 0.5
-          },
+        "tend_goods": {
+          "clip": "Interact",
+          "impactFraction": 0.5
+        },
+        "at_counter": {
+          "clip": "Idle_FoldArms_Loop",
+          "impactFraction": 0.5
+        },
         "attack": {
           "clip": "Sword_Attack",
           "impactFraction": 0.3
@@ -5100,14 +5511,14 @@
         "Death_Collapse"
       ],
       "actions": {
-          "inspect_goods": {
-            "clip": "Interact",
-            "impactFraction": 0.5
-          },
-          "at_desk": {
-            "clip": "Idle_Loop",
-            "impactFraction": 0.5
-          },
+        "inspect_goods": {
+          "clip": "Interact",
+          "impactFraction": 0.5
+        },
+        "at_desk": {
+          "clip": "Idle_Loop",
+          "impactFraction": 0.5
+        },
         "attack": {
           "clip": "Sword_Attack",
           "impactFraction": 0.3
@@ -5226,5 +5637,197 @@
       ]
     },
     "idleRate": 0.6
+  },
+  {
+    "id": "loco",
+    "url": "models/creatures/loco-rigged.glb",
+    "clipFolder": "models/animations/universal",
+    "frame": "",
+    "scale": 2.15,
+    "yawOffsetDegrees": 0,
+    "height": 0.98,
+    "rootMotionBone": null,
+    "gaits": [
+      {
+        "clip": "Walk_Loop",
+        "groundSpeed": 1.14
+      },
+      {
+        "clip": "Jog_Fwd_Loop",
+        "groundSpeed": 7.08
+      }
+    ],
+    "clips": {
+      "idle": "Idle_Loop",
+      "run": "Walk_Loop",
+      "hit": [
+        "Hit_Head",
+        "Hit_Chest"
+      ],
+      "death": [
+        "Death_Knockback",
+        "Death_Collapse"
+      ],
+      "actions": {
+        "attack": {
+          "clip": "Sword_Attack",
+          "impactFraction": 0.3
+        }
+      }
+    },
+    "sockets": {},
+    "hiddenNodes": [],
+    "bodyParts": {
+      "head": [
+        "Head",
+        "neck_01",
+        "feather_01",
+        "feather_02"
+      ],
+      "torso": [
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "clavicle_l",
+        "clavicle_r"
+      ],
+      "arms": [
+        "upperarm_l",
+        "lowerarm_l",
+        "upperarm_r",
+        "lowerarm_r"
+      ],
+      "hands": [
+        "hand_l",
+        "hand_r"
+      ],
+      "legs": [
+        "pelvis",
+        "thigh_l",
+        "calf_l",
+        "thigh_r",
+        "calf_r"
+      ],
+      "feet": [
+        "foot_l",
+        "ball_l",
+        "foot_r",
+        "ball_r"
+      ]
+    },
+    "base": [],
+    "contacts": [
+      {
+        "bone": "foot_l",
+        "radius": 0.1
+      },
+      {
+        "bone": "foot_r",
+        "radius": 0.1
+      },
+      {
+        "bone": "hand_l",
+        "radius": 0.08
+      },
+      {
+        "bone": "hand_r",
+        "radius": 0.08
+      }
+    ],
+    "lift": 0,
+    "idleRate": 0.85,
+    "skin": "#ffffff"
+  },
+  {
+    "id": "satan",
+    "url": "models/creatures/satan-full-rigged.glb",
+    "clipFolder": "models/animations/satan",
+    "frame": "",
+    "scale": 3.8,
+    "yawOffsetDegrees": 90,
+    "height": 0.98,
+    "rootMotionBone": null,
+    "gaits": [
+      {
+        "clip": "Walk1",
+        "groundSpeed": 4.33
+      }
+    ],
+    "clips": {
+      "idle": "Idle1",
+      "run": "Walk1",
+      "hit": [
+        "Hit1"
+      ],
+      "death": [
+        "Death1"
+      ],
+      "actions": {
+        "attack": {
+          "clip": "Attack1",
+          "impactFraction": 0.3
+        }
+      }
+    },
+    "sockets": {},
+    "hiddenNodes": [],
+    "bodyParts": {
+      "head": [
+        "Head",
+        "neck_01"
+      ],
+      "torso": [
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "clavicle_l",
+        "clavicle_r"
+      ],
+      "arms": [
+        "upperarm_l",
+        "lowerarm_l",
+        "upperarm_r",
+        "lowerarm_r"
+      ],
+      "hands": [
+        "hand_l",
+        "hand_r"
+      ],
+      "legs": [
+        "pelvis",
+        "thigh_l",
+        "calf_l",
+        "thigh_r",
+        "calf_r"
+      ],
+      "feet": [
+        "foot_l",
+        "ball_l",
+        "foot_r",
+        "ball_r"
+      ]
+    },
+    "base": [],
+    "contacts": [
+      {
+        "bone": "foot_l",
+        "radius": 0.1
+      },
+      {
+        "bone": "foot_r",
+        "radius": 0.1
+      },
+      {
+        "bone": "hand_l",
+        "radius": 0.08
+      },
+      {
+        "bone": "hand_r",
+        "radius": 0.08
+      }
+    ],
+    "lift": 0,
+    "idleRate": 0.9,
+    "skin": "#ffffff"
   }
 ]

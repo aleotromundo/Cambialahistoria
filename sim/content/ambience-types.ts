@@ -1,5 +1,6 @@
 export interface ZoneAmbience {
   readonly background: string;
+  readonly fogColor?: string;
   readonly abyss: string;
   readonly fogNear: number;
   readonly fogFar: number;

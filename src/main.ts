@@ -577,7 +577,7 @@ async function start(): Promise<void> {
       if (!hud.coversScene()) overlays.update(dt, world, input.hoveredId, hideout?.tags());
       weather.update(dt, world.player.pos.x, world.player.pos.z, glitchSettings.get().reduceFlashes);
       rain.update(dt, world.player.pos.x, world.player.pos.z, weather.flash, zoneView);
-      zoneView.update(now / 1000, dt, world, { look: input.look, figure: figureGauge.measure(actors.hero(), now / 1000), flash: weather.flash, wakeMist: opening.wakeMist });
+        zoneView.update(now / 1000, dt, world, { look: input.look, figure: figureGauge.measure(actors.hero(), now / 1000), flash: weather.flash, wakeMist: opening.wakeMist, companions: actors.maljutCompanions() });
       for (const sound of lifeSounds(zoneView.takeLifeEvents())) playCues(cuesForLife(audioDef, sound.event, sound.at));
       if (zoneView.lightsVersion !== torchVersion) {
         torchVersion = zoneView.lightsVersion;

@@ -56,6 +56,7 @@ import type { LiddedPlacement, LiddedProps } from './lidded-props.ts';
 import { createLiddedProps } from './lidded-props.ts';
 import { flamePoint, lightLevel, lightPoint } from './prop-lights.ts';
 import { createZoneAnimatedProp, type ZoneAnimatedProp, type ZoneAnimatedPropPlacement } from './zone-animated-prop.ts';
+import type { MistCompanion } from './mist-field.ts';
 
 export const ZONE_VIEW = {
   abyssDepth: -1.06,
@@ -105,6 +106,7 @@ export interface ViewFocus {
   readonly figure: FigureSize;
   readonly flash: number;
   readonly wakeMist?: number;
+  readonly companions?: readonly MistCompanion[];
 }
 
 export interface ZoneView {

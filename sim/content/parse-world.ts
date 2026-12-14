@@ -230,6 +230,7 @@ function zoneAmbience(value: unknown, where: string): ZoneAmbience {
   const source: Fields = fields(value, where);
   return {
     background: text(source, 'background', where),
+    ...(source['fogColor'] === undefined ? {} : { fogColor: text(source, 'fogColor', where) }),
     abyss: text(source, 'abyss', where),
     fogNear: numeric(source, 'fogNear', where),
     fogFar: numeric(source, 'fogFar', where),

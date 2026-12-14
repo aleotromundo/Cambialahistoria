@@ -51,6 +51,9 @@ import { monsterKey, zoneBodies } from './zone-bodies.ts';
 import type { StrikeHolds } from './strike-holds.ts';
 import { strikeHolds } from './strike-holds.ts';
 import { raiseBodies } from './body-raise.ts';
+import type { MaljutCompanions } from './maljut-companions.ts';
+import { createMaljutCompanions } from './maljut-companions.ts';
+import type { MistCompanion } from './mist-field.ts';
 import { easedFade } from './eased-fade.ts';
 import type { NpcEntry } from './npc-view.ts';
 import { createNpcEntry, refreshNpcPose } from './npc-view.ts';
@@ -107,6 +110,7 @@ export interface Actors {
   boundsOf(actorId: number, out: Box3): boolean;
   hero(): Object3D;
   standIns(zone: ZoneDef): Object3D[];
+  maljutCompanions(): readonly MistCompanion[];
   raise(world: World): Promise<void>;
 }
 
@@ -207,6 +211,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
   let dressedWith: number = librarySize();
   const monsters: Map<number, MonsterEntry> = new Map<number, MonsterEntry>();
   const npcs: Map<number, NpcEntry> = new Map<number, NpcEntry>();
+  const maljut = createMaljutCompanions(scene, library, content, feather);
   let npcZone: World['zone'] | null = null;
 
   const npcEntry = (npc: NpcState, arriving: boolean): NpcEntry | null => {
@@ -384,6 +389,9 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
       for (const view of unwanted) view.dispose();
       return made.map((view: ActorView): Object3D => view.rig.root);
     },
+    maljutCompanions(): readonly MistCompanion[] {
+      return maljut.list();
+    },
     raise(current: World): Promise<void> {
       const round: number = raiseRound;
       return raiseBodies(current, { body: (monster: MonsterState): Object3D | null => entryFor(current, monster)?.view.rig.root ?? null, pacer, live: (): boolean => round === raiseRound });
@@ -404,6 +412,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
       return viewOf(actorId)?.headRise(dt) ?? ACTORS.defaultHeight;
     },
     sync(dt: number, current: World, hoveredId: number | null): void {
+      maljut.sync(current, dt);
       if (sparesDue !== null) {
         buildSpares(sparesDue, spareRound);
         sparesDue = null;

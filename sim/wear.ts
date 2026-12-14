@@ -110,6 +110,8 @@ export interface CharacterNeeds {
   readonly attachments: ReadonlySet<string>;
 }
 
+export const MALJUT_HERALDO_WEAR: readonly string[] = ['warden_jerkin', 'warden_breeches', 'warden_boots', 'warden_hood'];
+
 export function heldGear(content: Content, equipped: WornBases | null): string[] {
   const weapon = equipped?.weapon ?? null;
   const held: string | null = weapon === null ? content.player.unarmedVisual : (content.itemBases.get(weapon.base)?.visual ?? content.player.unarmedVisual);
@@ -128,6 +130,11 @@ export function zoneCharacterNeeds(content: Content, zone: ZoneDef, equipped: Wo
     for (const id of wornWearables(content, other, wear, null)) wearables.add(wearKey(frameOf(content, other), id));
     for (const id of gear) attachments.add(id);
   };
+  if (zone.id === 'portal_world') {
+    add('warden', MALJUT_HERALDO_WEAR, []);
+    add('loco', [], []);
+    add('satan', [], []);
+  }
   const people: string[] = zone.npcs.map((placed): string => placed.npc);
   if (follower !== null) people.push(follower);
   for (const id of people) {
