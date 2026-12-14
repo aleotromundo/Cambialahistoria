@@ -40,74 +40,14 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { MeshoptDecoder } from 'meshoptimizer';
+import { fitClip } from '/src/render/clip-fit.ts';
 
 const statusEl = document.getElementById('status');
 const setStatus = (text) => { statusEl.textContent = text; };
 const params = new URLSearchParams(location.search);
 addEventListener('error', (e) => setStatus(`error: ${e.message}`));
 
-// --- fitClip mínimo: misma lógica que src/render/clip-fit.ts del juego ---
-const sameTurn = 1e-6, sameMetres = 1e-5;
-function worldTurn(node) { return node === null ? new THREE.Quaternion() : node.getWorldQuaternion(new THREE.Quaternion()); }
-function worldLinear(node) { return node === null ? new THREE.Matrix3() : new THREE.Matrix3().setFromMatrix4(node.matrixWorld); }
-function isIdentity(q) { return 1 - Math.abs(q.w) < sameTurn; }
-function fitTurns(track, from, to) {
-  const before = worldTurn(to.parent).invert().multiply(worldTurn(from.parent));
-  const after = worldTurn(from).invert().multiply(worldTurn(to));
-  if ((isIdentity(before) && isIdentity(after)) || track.values.length !== track.times.length * 4) return track;
-  const values = new Float32Array(track.values.length);
-  const turn = new THREE.Quaternion();
-  for (let k = 0; k < track.times.length; k += 1) {
-    turn.fromArray(track.values, k * 4).premultiply(before).multiply(after).normalize().toArray(values, k * 4);
-  }
-  const t = new THREE.QuaternionKeyframeTrack(track.name, track.times, values);
-  t.setInterpolation(track.getInterpolation());
-  return t;
-}
-function carriedRatio(from, to) {
-  const a = from.getWorldPosition(new THREE.Vector3()).y;
-  const b = to.getWorldPosition(new THREE.Vector3()).y;
-  return a > 0.25 && b > 0.25 ? b / a : 1;
-}
-function fitMoves(track, from, to) {
-  if (track.values.length !== track.times.length * 3) return track;
-  const outward = worldLinear(from.parent);
-  const inward = worldLinear(to.parent).invert();
-  const ratio = carriedRatio(from, to);
-  const values = new Float32Array(track.values.length);
-  const move = new THREE.Vector3();
-  let changed = false;
-  for (let k = 0; k < track.times.length; k += 1) {
-    move.fromArray(track.values, k * 3).sub(from.position).applyMatrix3(outward)
-      .multiplyScalar(ratio).applyMatrix3(inward).add(to.position).toArray(values, k * 3);
-    for (let axis = 0; axis < 3; axis += 1) {
-      if (Math.abs(values[k * 3 + axis] - track.values[k * 3 + axis]) > sameMetres) changed = true;
-    }
-  }
-  if (!changed) return track;
-  const t = new THREE.VectorKeyframeTrack(track.name, track.times, values);
-  t.setInterpolation(track.getInterpolation());
-  return t;
-}
-function fitClip(clip, source, target) {
-  source.updateWorldMatrix(true, true);
-  target.updateWorldMatrix(true, true);
-  let changed = false;
-  const tracks = [];
-  for (const track of clip.tracks) {
-    const parsed = THREE.PropertyBinding.parseTrackName(track.name);
-    const from = source.getObjectByName(parsed.nodeName);
-    const to = target.getObjectByName(parsed.nodeName);
-    if (to === undefined) { changed = true; continue; }
-    if (from === undefined || (parsed.propertyName !== 'quaternion' && parsed.propertyName !== 'position')) {
-      tracks.push(track); continue;
-    }
-    const fitted = parsed.propertyName === 'quaternion' ? fitTurns(track, from, to) : fitMoves(track, from, to);
-    if (fitted !== track) changed = true;
-    tracks.push(fitted);
-  }
-  return changed ? new THREE.AnimationClip(clip.name, clip.duration, tracks, clip.blendMode) : clip;
-}
+
 
 // --- escena ---
 const renderer = new THREE.WebGLRenderer({ antialias: true });
