@@ -587,6 +587,7 @@ export function contentProblems(content: Content): string[] {
       const def: PropDef | undefined = content.props.get(placed.prop);
       need(def !== undefined, `${at} places unknown prop ${placed.prop}`);
       known(`${at} prop ${placed.prop}`, placed.when);
+      if (placed.animation !== undefined) need(placed.when.length === 0, `${at} animates prop ${placed.prop} with a condition; animated props must be ordinary scenery`);
       if (def !== undefined && placed.when.length > 0) need(def.blockRadius === 0, `${at} places prop ${placed.prop} with a condition, but it blocks the way; a prop that comes and goes cannot block`);
       if (def?.float === true) need(placed.when.length === 0, `${at} places floating prop ${placed.prop} with a condition; a floating prop must be ordinary scenery`);
     }
