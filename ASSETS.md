@@ -166,6 +166,7 @@ The creatures, each a body and its own clips on its own skeleton:
 
 | File | What it is | Source | Licence |
 |---|---|---|---|
+| `public/models/creatures/satan-meshy-animated.glb` | The grey Satan mesh with its embedded Meshy/Mixamo animation and corrected FBX root scale | Original model and animation supplied by Ale OtroMundo in `ideas/satan_meshy.glb`; Meshy auto-rigged (FBX) | MIT |
 | `public/models/creatures/wolf.glb` | The Wolf body, its four colour materials and its skeleton, with no clips | `glTF/Wolf.gltf` of Ultimate Animated Animals by Quaternius, built by the commands below | CC0 1.0 |
 | `public/models/animations/wolf/Death.glb`, `public/models/animations/wolf/Gallop.glb`, `public/models/animations/wolf/Gallop_Jump.glb`, `public/models/animations/wolf/Idle.glb`, `public/models/animations/wolf/Idle_HitReact1.glb`, `public/models/animations/wolf/Idle_HitReact2.glb`, `public/models/animations/wolf/Walk.glb` | The Wolf's clips, one clip per file | `glTF/Wolf.gltf` of Ultimate Animated Animals by Quaternius, built by the commands below | CC0 1.0 |
 | `public/models/creatures/rat.glb` | The Rat body, its two colour materials and its skeleton, with no clips | `FBX/Rat.fbx` of the Easy Enemy Pack by Quaternius, converted to GLB in Blender and built by the commands below | CC0 1.0 |

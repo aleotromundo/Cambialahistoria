@@ -51,7 +51,7 @@ import type {
 } from './types.ts';
 import { remarks, service } from './parse-trade.ts';
 import type { GlimpsePiece, ShorePath, ShorePool, ShoreProp, ShoreRoom, VoidGlimpse, VoidShore, ZoneFlash, ZoneVoid, ZoneWake } from './story-types.ts';
-import { ATLAS_FEATURE_KINDS, DUEL_GEAR, ZONE_KINDS } from './types.ts';
+import { ATLAS_FEATURE_KINDS, DUEL_GEAR, ZONE_KINDS, ZONE_PROP_ANIMATIONS } from './types.ts';
 import { zoneScatter } from './parse-scatter.ts';
 import { zoneBarrier } from './parse-barrier.ts';
 import { encounter, storyFlags } from './parse-story.ts';
@@ -73,7 +73,8 @@ function point(value: unknown, where: string): ZonePoint {
 
 function zoneProp(value: unknown, where: string): ZoneProp {
   const source: Fields = fields(value, where);
-  return { prop: text(source, 'prop', where), x: numeric(source, 'x', where), z: numeric(source, 'z', where), y: numeric(source, 'y', where), rotationDegrees: numeric(source, 'rotationDegrees', where), when: conditions(source, 'when', where) };
+  const placed: ZoneProp = { prop: text(source, 'prop', where), x: numeric(source, 'x', where), z: numeric(source, 'z', where), y: numeric(source, 'y', where), rotationDegrees: numeric(source, 'rotationDegrees', where), when: conditions(source, 'when', where) };
+  return source['animation'] === undefined ? placed : { ...placed, animation: choice(source, 'animation', ZONE_PROP_ANIMATIONS, where) };
 }
 
 function packMember(value: unknown, where: string): PackMember {
