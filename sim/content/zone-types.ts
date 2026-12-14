@@ -15,6 +15,9 @@ export interface ZonePoint {
   readonly z: number;
 }
 
+export const ZONE_PROP_ANIMATIONS = ['upper-body-in-place'] as const;
+export type ZonePropAnimation = (typeof ZONE_PROP_ANIMATIONS)[number];
+
 export interface ZoneProp {
   readonly prop: string;
   readonly x: number;
@@ -22,6 +25,7 @@ export interface ZoneProp {
   readonly y: number;
   readonly rotationDegrees: number;
   readonly when: readonly Condition[];
+  readonly animation?: ZonePropAnimation;
 }
 
 export interface ZoneVoice {

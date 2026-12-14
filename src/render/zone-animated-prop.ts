@@ -1,0 +1,78 @@
+import { AnimationClip, AnimationMixer, Group, LoopRepeat, Mesh, QuaternionKeyframeTrack } from 'three';
+import type { Object3D } from 'three';
+import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
+import type { ZonePropAnimation } from '../../sim/content/types.ts';
+import { loadModel } from './character-loader.ts';
+
+const UPPER_BODY_JOINTS: ReadonlySet<string> = new Set<string>([
+  'mixamorig_Spine',
+  'mixamorig_Spine1',
+  'mixamorig_Spine2',
+  'mixamorig_Neck',
+  'mixamorig_Head',
+  'mixamorig_LeftShoulder',
+  'mixamorig_RightShoulder',
+  'mixamorig_LeftArm',
+  'mixamorig_RightArm',
+  'mixamorig_LeftForeArm',
+  'mixamorig_RightForeArm',
+  'mixamorig_LeftHand',
+  'mixamorig_RightHand',
+]);
+
+export interface ZoneAnimatedPropPlacement {
+  readonly model: string;
+  readonly animation: ZonePropAnimation;
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly rotationDegrees: number;
+  readonly scale: number;
+  readonly castShadow: boolean;
+}
+
+export interface ZoneAnimatedProp {
+  readonly object: Group;
+  update(dt: number): void;
+  dispose(): void;
+}
+
+export function upperBodyInPlace(clip: AnimationClip): AnimationClip {
+  const tracks = clip.tracks.filter((track): boolean => {
+    if (!(track instanceof QuaternionKeyframeTrack) || !track.name.endsWith('.quaternion')) return false;
+    return UPPER_BODY_JOINTS.has(track.name.slice(0, -'.quaternion'.length));
+  });
+  return new AnimationClip('upper-body-in-place', clip.duration, tracks, clip.blendMode);
+}
+
+export async function createZoneAnimatedProp(loader: GLTFLoader, placement: ZoneAnimatedPropPlacement): Promise<ZoneAnimatedProp> {
+  const gltf: GLTF = await loadModel(loader, placement.model);
+  const visual: Object3D = cloneSkeleton(gltf.scene);
+  visual.traverse((object: Object3D): void => {
+    if (!(object instanceof Mesh)) return;
+    object.castShadow = placement.castShadow;
+    object.receiveShadow = true;
+    object.frustumCulled = false;
+  });
+  const object: Group = new Group();
+  object.add(visual);
+  object.position.set(placement.x, placement.y, placement.z);
+  object.rotation.y = placement.rotationDegrees * (Math.PI / 180);
+  object.scale.setScalar(placement.scale);
+  const sourceClip: AnimationClip | undefined = gltf.animations[0];
+  const clip: AnimationClip | null = sourceClip === undefined ? null : upperBodyInPlace(sourceClip);
+  const mixer: AnimationMixer | null = clip === null || clip.tracks.length === 0 ? null : new AnimationMixer(visual);
+  if (clip !== null && mixer !== null) mixer.clipAction(clip).setLoop(LoopRepeat, Infinity).play();
+  return {
+    object,
+    update(dt: number): void {
+      mixer?.update(dt);
+    },
+    dispose(): void {
+      mixer?.stopAllAction();
+      if (mixer !== null) mixer.uncacheRoot(visual);
+      object.removeFromParent();
+    },
+  };
+}

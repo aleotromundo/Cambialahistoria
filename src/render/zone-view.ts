@@ -55,6 +55,7 @@ import type { Hero } from './life-motion.ts';
 import type { LiddedPlacement, LiddedProps } from './lidded-props.ts';
 import { createLiddedProps } from './lidded-props.ts';
 import { flamePoint, lightLevel, lightPoint } from './prop-lights.ts';
+import { createZoneAnimatedProp, type ZoneAnimatedProp, type ZoneAnimatedPropPlacement } from './zone-animated-prop.ts';
 
 export const ZONE_VIEW = {
   abyssDepth: -1.06,
@@ -236,6 +237,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   const placements: Map<string, Batch> = new Map<string, Batch>();
   const latePlacements: Map<string, Batch> = new Map<string, Batch>();
   const group: Group = new Group();
+  const animatedPlacements: ZoneAnimatedPropPlacement[] = [];
   const sources: Source[] = [];
   const instances: InstancedMesh[] = [];
   const floating: PropFloatUpdate[] = [];
@@ -307,6 +309,10 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   zone.props.forEach((prop: ZoneProp, index: number): void => {
     const def: PropDef | undefined = content.props.get(prop.prop);
     if (def === undefined) return;
+    if (prop.animation !== undefined) {
+      animatedPlacements.push({ model: def.model, animation: prop.animation, x: prop.x, y: prop.y + liftAt(zone, prop.x, prop.z), z: prop.z, rotationDegrees: prop.rotationDegrees, scale: def.scale, castShadow: def.shadow });
+      return;
+    }
     const cache: PropCache | null = def.cache;
     if (prop.when.length === 0 && cache === null && def.lid !== null) {
       const lifted: number = prop.y + liftAt(zone, prop.x, prop.z);
@@ -389,6 +395,8 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     });
   };
   for (const [batch, gltf] of loaded) addBatch(batch, gltf);
+  const animatedProps: ZoneAnimatedProp[] = await Promise.all(animatedPlacements.map((placement: ZoneAnimatedPropPlacement): Promise<ZoneAnimatedProp> => createZoneAnimatedProp(loader, placement)));
+  for (const animated of animatedProps) group.add(animated.object);
   let live: boolean = true;
   const dressLate = async (): Promise<void> => {
     const batches: Batch[] = [...latePlacements.values()];
@@ -486,6 +494,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     dispose(): void {
       live = false;
       resetCutaway(cutaway);
+      for (const animated of animatedProps) animated.dispose();
       lids.dispose();
       roofs.dispose();
       life.dispose();
@@ -505,6 +514,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       embers.dispose();
     },
     update(time: number, dt: number, world: World, focus: ViewFocus): void {
+      for (const animated of animatedProps) animated.update(dt);
       verges?.update(time);
       ground.update(world.time);
       tickGlow(time);
