@@ -161,13 +161,22 @@
   inset: 0;
   pointer-events: none;
   opacity: 0;
+  visibility: hidden;
   transform: scale(0.97);
-  transition: opacity var(--spring-smooth-ms) var(--spring-smooth), transform var(--spring-bouncy-ms) var(--spring-bouncy);
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    transform var(--spring-bouncy-ms) var(--spring-bouncy),
+    visibility 0s linear var(--spring-smooth-ms);
 }
 
 .minimap.overlay .minimap-overlay {
   opacity: 1;
+  visibility: visible;
   transform: scale(1);
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    transform var(--spring-bouncy-ms) var(--spring-bouncy),
+    visibility 0s;
 }
 
 .hud > .hud-quests {
@@ -200,7 +209,7 @@
     visibility 0s linear var(--spring-snappy-ms);
 }
 
-.hud:not(.minimap-overlaid):has(.minimap-shaped.visible) > .hud-quests {
+.hud:not(.minimap-overlaid):has(> :where(.minimap) > :where(.minimap-corner) > .minimap-shaped.visible) > .hud-quests {
   top: calc(56px + var(--fit-minimap, 188px) + var(--minimap-shaped-h, 32px));
 }
 
@@ -208,15 +217,15 @@
   top: 44px;
 }
 
-.hud.fit-sheets:has(.hud-panel.open) .minimap-corner,
-.hud.fit-sheets:has(.game-lobby.open) .minimap-corner {
+.hud.fit-sheets:has(> .hud-panel.open) .minimap-corner,
+.hud.fit-sheets:has(> .game-lobby.open) .minimap-corner {
   opacity: 0;
   pointer-events: none;
   transform: translateY(-10px) scale(0.94);
 }
 
-.hud.fit-sheets:has(.hud-panel.open) > .hud-quests,
-.hud.fit-sheets:has(.game-lobby.open) > .hud-quests {
+.hud.fit-sheets:has(> .hud-panel.open) > .hud-quests,
+.hud.fit-sheets:has(> .game-lobby.open) > .hud-quests {
   opacity: 0;
   pointer-events: none;
 }

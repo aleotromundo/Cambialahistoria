@@ -162,9 +162,9 @@ void test('an npc, its conversations, its lines and its placement are data only'
   assert.deepEqual(contentProblems(content), []);
   const pedlar: NpcDef = must(content.npcs.get('pedlar'), 'pedlar');
   assert.equal(pedlar.title, 'The Seller');
-  assert.deepEqual(pedlar.talks, extraNpc.talks.map((entry) => ({ ...entry, when: [] })));
+  assert.deepEqual(pedlar.talks, extraNpc.talks.map((entry) => ({ ...entry, pick: false, when: [] })));
   assert.deepEqual(content.lines.get('pedlar_hello_2'), { id: 'pedlar_hello_2', speaker: 'pedlar', text: 'Or do not.' });
-  assert.deepEqual(must(content.zones.get('waystation'), 'town').npcs.at(-1), { npc: 'pedlar', x: 22, z: 16, facingDegrees: 90, when: [] });
+  assert.deepEqual(must(content.zones.get('waystation'), 'town').npcs.at(-1), { npc: 'pedlar', x: 22, z: 16, facingDegrees: 90, when: [], leave: 0 });
   const town = worldIn(content, 'waystation', 3);
   assert.ok(town.npcs.some((npc): boolean => npc.def.id === 'pedlar' && npc.pos.x === 22 && npc.pos.z === 16));
 });
@@ -211,13 +211,21 @@ void test('a quest, its three kinds of objective, conditions, a waypoint and map
   assert.deepEqual(contentProblems(content), []);
   const errand: QuestDef = must(content.quests.get('errand'), 'errand');
   assert.deepEqual(errand.requires, ['out_of_the_mist']);
-  assert.deepEqual(errand.objectives, extraQuest.objectives.map((goal: object): object => ({ ...goal, waiting: '', when: [], sets: {} })));
+  assert.deepEqual(errand.objectives, extraQuest.objectives.map((goal: object): object => ({ ...goal, waiting: '', when: [], sets: {}, gift: null })));
   const town: ZoneDef = must(content.zones.get('waystation'), 'town');
   const stair = must(town.exits.find((exit): boolean => exit.id === 'west_gate'), 'town stair');
   assert.deepEqual(stair.requires, [{ ...gate, not: false }, { type: 'quest', quest: 'out_of_the_mist', is: 'done', not: true }]);
   assert.equal(stair.lockedHint, 'Later');
   assert.deepEqual(town.waypoint, { ...waystation.waypoint, marker: null });
-  assert.deepEqual(content.world.acts, world.acts.map((entry: (typeof world.acts)[number]): object => ({ ...entry, end: null, atlas: { ...entry.atlas, chains: entry.atlas.chains, places: entry.atlas.places.map((place: (typeof entry.atlas.places)[number]): object => ({ label: null, chain: null, ...place })) } })));
+  const expectedActs = world.acts.map((entry): object => {
+    const parsedAct = must(content.world.acts.find((read): boolean => read.id === entry.id), entry.id);
+    const places = entry.atlas.places.map((place): object => ({
+      label: null, chain: null, ...place,
+      when: place.when.map((condition): object => Object.assign(condition.type === 'flag' ? { is: null, not: false } : { not: false }, condition)),
+    }));
+    return { ...entry, end: parsedAct.end, atlas: { ...entry.atlas, places } };
+  });
+  assert.deepEqual(content.world.acts, expectedActs);
   const warden = must(npcs.find((entry): boolean => entry.id === 'warden_guide'), 'warden');
   const asked = { type: 'objective', quest: 'errand', objective: 'ask', is: 'current' };
   const gatedWarden = { ...warden, talks: warden.talks.map((talk, index) => (index === 0 ? { ...talk, when: [asked] } : talk)) };

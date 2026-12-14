@@ -11,17 +11,24 @@ import type {
   AtlasPoint,
   AtlasRoad,
   Condition,
+  Content,
   LineDef,
   MapPlace,
   NpcDef,
+  NpcRoutine,
+  NpcStop,
   ObjectiveDef,
+  ObjectiveGift,
   PathObjective,
   PackMember,
   QuestDef,
   PackReturn,
+  RestraintMark,
+  RigClips,
   SurgeRules,
   TalkDef,
   ScalingPoint,
+  XpBeyond,
   ScalingRamp,
   WorldDef,
   ZoneAmbience,
@@ -43,12 +50,13 @@ import type {
   ZoneWaypoint,
 } from './types.ts';
 import { remarks, service } from './parse-trade.ts';
-import type { GlimpsePiece, ShorePath, ShorePool, ShoreProp, ShoreRoom, VoidGlimpse, VoidShore, ZoneVoid, ZoneWake } from './story-types.ts';
+import type { GlimpsePiece, ShorePath, ShorePool, ShoreProp, ShoreRoom, VoidGlimpse, VoidShore, ZoneFlash, ZoneVoid, ZoneWake } from './story-types.ts';
 import { ATLAS_FEATURE_KINDS, DUEL_GEAR, ZONE_KINDS } from './types.ts';
 import { zoneScatter } from './parse-scatter.ts';
 import { zoneBarrier } from './parse-barrier.ts';
 import { encounter, storyFlags } from './parse-story.ts';
 import { conditions } from './parse-conditions.ts';
+import { conditionProblems } from './road.ts';
 import { actEnd, drifts, retiredZones, triggers } from './parse-road.ts';
 import { momentField } from './parse-moments.ts';
 import { zoneScenes } from './parse-scene.ts';
@@ -56,6 +64,7 @@ import { zoneHeroLight, zoneWeather } from './parse-weather.ts';
 import { zoneTerrain } from './parse-terrain.ts';
 import { zoneTunnels } from './parse-tunnel.ts';
 import { zoneFalls } from './parse-fall.ts';
+import { zoneFlash } from './parse-flash.ts';
 
 function point(value: unknown, where: string): ZonePoint {
   const source: Fields = fields(value, where);
@@ -130,6 +139,8 @@ function zoneExit(value: unknown, where: string): ZoneExit {
     arrival: point(source['arrival'], `${where}.arrival`),
     look: exitLook(source['look'], `${where}.look`),
     marker: nullableText(source, 'marker', where),
+    ...(source['label'] === undefined ? {} : { label: text(source, 'label', where) }),
+    ...(source['sets'] === undefined ? {} : { sets: storyFlags(source['sets'], `${where}.sets`) }),
   };
 }
 
@@ -138,9 +149,44 @@ function zoneCheckpoint(value: unknown, where: string): ZoneCheckpoint {
   return { id: text(source, 'id', where), x: numeric(source, 'x', where), z: numeric(source, 'z', where), radius: positive(source, 'radius', where), marker: nullableText(source, 'marker', where) };
 }
 
+function npcRoutine(value: unknown, home: ZoneNpc, where: string): NpcRoutine {
+  const source: Fields = fields(value, where);
+  const stops: NpcStop[] = each(source['stops'], `${where}.stops`, (entry: unknown, at: string): NpcStop => {
+    const stop: Fields = fields(entry, at);
+    const place: ZonePoint = stop['at'] === undefined ? home : point(stop['at'], `${at}.at`);
+    return {
+      x: place.x,
+      z: place.z,
+      facingDegrees: stop['facingDegrees'] === undefined ? home.facingDegrees : numeric(stop, 'facingDegrees', at),
+      wait: positive(stop, 'wait', at),
+      action: nullableText(stop, 'action', at),
+    };
+  });
+  if (stops.length === 0) throw new ContentError(`${where}.stops`, 'an NPC routine needs at least one stop');
+  return { pace: positive(source, 'pace', where), idle: nullableText(source, 'idle', where), stops };
+}
+
 function zoneNpc(value: unknown, where: string): ZoneNpc {
   const source: Fields = fields(value, where);
-  return { npc: text(source, 'npc', where), x: numeric(source, 'x', where), z: numeric(source, 'z', where), facingDegrees: numeric(source, 'facingDegrees', where), when: conditions(source, 'when', where) };
+  const home: ZoneNpc = { npc: text(source, 'npc', where), ...point(value, where), facingDegrees: numeric(source, 'facingDegrees', where), when: conditions(source, 'when', where), leave: source['leave'] === undefined ? 0 : nonNegative(source, 'leave', where) };
+  return source['routine'] === undefined ? home : { ...home, routine: npcRoutine(source['routine'], home, `${where}.routine`) };
+}
+
+export function zoneNpcProblems(content: Content, flags: ReadonlySet<string>, zoneDef: ZoneDef): string[] {
+  const problems: string[] = [];
+  for (const placed of zoneDef.npcs) {
+    const at: string = `zone ${zoneDef.id} npc ${placed.npc}`;
+    const resident: NpcDef | undefined = content.npcs.get(placed.npc);
+    if (resident === undefined) problems.push(`zone ${zoneDef.id} places unknown npc ${placed.npc}`);
+    problems.push(...conditionProblems(content, flags, at, placed.when));
+    const routine: NpcRoutine | undefined = placed.routine;
+    if (routine === undefined || resident === undefined) continue;
+    const actions: RigClips['actions'] | undefined = content.rigs.get(resident.rig)?.clips.actions;
+    for (const action of [routine.idle, ...routine.stops.map((stop: NpcStop): string | null => stop.action)]) {
+      if (action !== null && (actions === undefined || !Object.hasOwn(actions, action))) problems.push(`${at} uses unknown routine action ${action}`);
+    }
+  }
+  return problems;
 }
 
 function zoneWaypoint(value: unknown, where: string): ZoneWaypoint | null {
@@ -294,6 +340,8 @@ export function zone(value: unknown, where: string): ZoneDef {
   if (kind === 'void' && [source['npcs'], source['checkpoints'], source['props'], source['scatter']].some((list: unknown): boolean => Array.isArray(list) && list.length > 0)) throw new ContentError(where, 'a void recentres around the hero: it cannot hold npcs, checkpoints or props');
   if (kind === 'void' && source['waypoint'] !== null && source['waypoint'] !== undefined) throw new ContentError(`${where}.waypoint`, 'a void recentres around the hero: it cannot hold a waypoint');
   if ((kind === 'void') !== (source['void'] !== undefined && source['void'] !== null)) throw new ContentError(`${where}.void`, kind === 'void' ? 'a void zone needs its void rules' : 'only a void zone has void rules');
+  const flash: ZoneFlash | null = zoneFlash(source['flash'], `${where}.flash`);
+  if (flash !== null && (kind !== 'wild' || packs.length > 0 || surge !== null || source['moments'] !== undefined)) throw new ContentError(`${where}.flash`, 'a flash is a quiet wild zone: no packs, surge or moments');
   const level: number = positive(source, 'level', where);
   const levelUpTo: number = source['levelUpTo'] === undefined ? level : positive(source, 'levelUpTo', where);
   if (levelUpTo < level) throw new ContentError(`${where}.levelUpTo`, 'a zone cannot follow the hero below its own level');
@@ -332,6 +380,7 @@ export function zone(value: unknown, where: string): ZoneDef {
     scenes: zoneScenes(source['scenes'], `${where}.scenes`),
     ambience: zoneAmbience(source['ambience'], `${where}.ambience`),
     void: kind === 'void' ? zoneVoid(source['void'], `${where}.void`) : null,
+    flash,
     drifts: drifts(source['drifts'], `${where}.drifts`),
     triggers: triggers(source['triggers'], `${where}.triggers`),
     moments: momentField(source['moments'], `${where}.moments`),
@@ -353,7 +402,10 @@ function talk(value: unknown, where: string): TalkDef {
   const source: Fields = fields(value, where);
   const lines: string[] = textList(source, 'lines', where);
   if (lines.length === 0) throw new ContentError(`${where}.lines`, 'a conversation needs at least one line');
-  return { id: text(source, 'id', where), once: flag(source, 'once', where), when: conditions(source, 'when', where), lines };
+  const once: boolean = flag(source, 'once', where);
+  const pick: boolean = source['pick'] === undefined ? false : flag(source, 'pick', where);
+  if (once && pick) throw new ContentError(`${where}.pick`, 'a conversation told once is told whole, not picked from');
+  return { id: text(source, 'id', where), once, pick, when: conditions(source, 'when', where), lines };
 }
 
 function npc(value: unknown, where: string): NpcDef {
@@ -435,6 +487,20 @@ function act(value: unknown, where: string): ActDef {
   return { id: text(source, 'id', where), title: text(source, 'title', where), name: text(source, 'name', where), atlas: atlas(source['atlas'], `${where}.atlas`), end: actEnd(source['end'], `${where}.end`) };
 }
 
+function objectiveGift(value: unknown, where: string): ObjectiveGift | null {
+  if (value === undefined || value === null) return null;
+  const source: Fields = fields(value, where);
+  const items: number = positive(source, 'items', where);
+  if (!Number.isInteger(items)) throw new ContentError(where, 'expected a whole number of items');
+  return { rarity: text(source, 'rarity', where), items };
+}
+
+function restraintMark(value: unknown, where: string): RestraintMark {
+  const when: readonly Condition[] = conditions(fields(value, where), 'when', where);
+  if (when.some((condition: Condition): boolean => condition.type === 'restraint')) throw new ContentError(`${where}.when`, 'a restraint mark cannot depend on restraint');
+  return { when };
+}
+
 function pathObjective(value: unknown, where: string): PathObjective {
   const source: Fields = fields(value, where);
   const type: PathObjective['type'] = choice(source, 'type', ['talk', 'reach', 'defeat', 'moment'] as const, where);
@@ -443,10 +509,11 @@ function pathObjective(value: unknown, where: string): PathObjective {
   const waiting: string = nullableText(source, 'waiting', where) ?? '';
   const when: Condition[] = conditions(source, 'when', where);
   const sets: Record<string, string> = storyFlags(source['sets'], `${where}.sets`);
-  if (type === 'talk') return { type, id, text: shown, waiting, when, sets, npc: text(source, 'npc', where), talk: nullableText(source, 'talk', where) };
-  if (type === 'defeat') return { type, id, text: shown, waiting, when, sets, monster: text(source, 'monster', where) };
-  if (type === 'moment') return { type, id, text: shown, waiting, when, sets };
-  return { type, id, text: shown, waiting, when, sets, zone: text(source, 'zone', where), x: numeric(source, 'x', where), z: numeric(source, 'z', where), radius: positive(source, 'radius', where) };
+  const gift: ObjectiveGift | null = objectiveGift(source['gift'], `${where}.gift`);
+  if (type === 'talk') return { type, id, text: shown, waiting, when, sets, gift, npc: text(source, 'npc', where), talk: nullableText(source, 'talk', where) };
+  if (type === 'defeat') return { type, id, text: shown, waiting, when, sets, gift, monster: text(source, 'monster', where) };
+  if (type === 'moment') return { type, id, text: shown, waiting, when, sets, gift };
+  return { type, id, text: shown, waiting, when, sets, gift, zone: text(source, 'zone', where), x: numeric(source, 'x', where), z: numeric(source, 'z', where), radius: positive(source, 'radius', where) };
 }
 
 function objective(value: unknown, where: string): ObjectiveDef {
@@ -454,7 +521,7 @@ function objective(value: unknown, where: string): ObjectiveDef {
   if (source['type'] !== 'either') return pathObjective(value, where);
   const paths: PathObjective[] = [...byId(each(source['paths'], `${where}.paths`, pathObjective), `${where}.paths`).values()];
   if (paths.length < 2) throw new ContentError(`${where}.paths`, 'an either objective needs at least two paths');
-  return { type: 'either', id: text(source, 'id', where), text: text(source, 'text', where), waiting: nullableText(source, 'waiting', where) ?? '', when: conditions(source, 'when', where), sets: storyFlags(source['sets'], `${where}.sets`), paths };
+  return { type: 'either', id: text(source, 'id', where), text: text(source, 'text', where), waiting: nullableText(source, 'waiting', where) ?? '', when: conditions(source, 'when', where), sets: storyFlags(source['sets'], `${where}.sets`), gift: objectiveGift(source['gift'], `${where}.gift`), paths };
 }
 
 export function quest(value: unknown, where: string): QuestDef {
@@ -471,6 +538,16 @@ function scalingRamp(value: unknown, where: string): ScalingRamp | null {
   const to: number = positive(source, 'to', where);
   if (to <= from) throw new ContentError(`${where}.to`, 'a ramp must end at a higher level than it starts');
   return { from, to, lifePerLevel: nonNegative(source, 'lifePerLevel', where), damagePerLevel: nonNegative(source, 'damagePerLevel', where) };
+}
+
+function xpBeyond(value: unknown, where: string): XpBeyond | null {
+  if (value === undefined || value === null) return null;
+  const source: Fields = fields(value, where);
+  const from: number = positive(source, 'from', where);
+  if (!Number.isInteger(from)) throw new ContentError(`${where}.from`, 'expected a whole level');
+  const growth: number = positive(source, 'growth', where);
+  if (growth < 1) throw new ContentError(`${where}.growth`, 'experience above the level cannot shrink from one level to the next');
+  return { from, growth, lift: positive(source, 'lift', where) };
 }
 
 function scalingPoint(value: unknown, where: string): ScalingPoint {
@@ -512,6 +589,7 @@ function zoneSize(value: unknown, where: string, tiles: readonly string[]): Zone
 export function worldDef(value: unknown, where: string): WorldDef {
   const source: Fields = fields(value, where);
   const scaling: Fields = fields(source['scaling'], `${where}.scaling`);
+  const party: Fields = fields(source['party'], `${where}.party`);
   return {
     acts: [...byId(each(source['acts'], `${where}.acts`, act), `${where}.acts`).values()],
     start: text(source, 'start', where),
@@ -520,11 +598,18 @@ export function worldDef(value: unknown, where: string): WorldDef {
     legacyFlags: storyFlags(source['legacyFlags'], `${where}.legacyFlags`),
     retired: retiredZones(source['retired'], `${where}.retired`),
     withheld: source['withheld'] === undefined ? [] : textList(source, 'withheld', where),
+    restraint: source['restraint'] === undefined ? [] : each(source['restraint'], `${where}.restraint`, restraintMark),
     recovery: recoveryDef(source['recovery'], `${where}.recovery`),
+    party: {
+      range: positive(party, 'range', `${where}.party`),
+      xpPerMember: nonNegative(party, 'xpPerMember', `${where}.party`),
+      lifePerMember: nonNegative(party, 'lifePerMember', `${where}.party`),
+    },
     scaling: {
       lifePerLevel: numeric(scaling, 'lifePerLevel', `${where}.scaling`),
       damagePerLevel: numeric(scaling, 'damagePerLevel', `${where}.scaling`),
       xpPerLevel: numeric(scaling, 'xpPerLevel', `${where}.scaling`),
+      xpBeyond: xpBeyond(scaling['xpBeyond'], `${where}.scaling.xpBeyond`),
       ramp: scalingRamp(scaling['ramp'], `${where}.scaling.ramp`),
       lifeTimes: lifeTimes(scaling['lifeTimes'], `${where}.scaling.lifeTimes`),
     },

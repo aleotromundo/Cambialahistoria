@@ -7,21 +7,21 @@ import type { AtlasFrame, AtlasMotion, AtlasView, ScreenPoint } from './atlas-vi
 import { abilityCard } from './chart-ability.ts';
 import { createChartSky } from './chart-sky.ts';
 import type { ChartSky, SkyArm } from './chart-sky.ts';
-import { armShape, boltPoints, hexColour } from './chart-storm.ts';
+import { armShape, hexColour } from './chart-storm.ts';
 import type { AbilityCard } from './chart-ability.ts';
-import { chartBounds, chartHere, chartMatches, chartRoute, pathLabels, pathTint, placeTint } from './chart-model.ts';
-import { FRESH_RASTER, stepRaster } from './chart-raster.ts';
-import type { RasterState, RasterStep } from './chart-raster.ts';
-import { writeView } from './chart-frame.ts';
+import { chartBounds, chartHere, chartRoute, pathLabels, placeTint } from './chart-model.ts';
+import { FRESH_RASTER, heldScale, stepRaster } from './chart-raster.ts';
+import type { HeldRaster } from './chart-raster.ts';
+import { artTransform, writeView } from './chart-frame.ts';
 import type { FrameTargets } from './chart-frame.ts';
 import { createFrameTargets, createNameView } from './chart-label.ts';
 import { createSpecialtyNames, markSpecialtyNames, placeHome, specialtyLine } from './tree-specialty.ts';
 import type { SpecialtyName } from './tree-specialty.ts';
-import { kindWord, line, reachable } from './chart-parts.ts';
+import { kindWord, reachable } from './chart-parts.ts';
 import { createChangeSegment } from './change-segment.ts';
 import type { ChangeSegment } from './change-segment.ts';
 import { placeOff } from './place-off.ts';
-import { familyMark, familyRow, needLine, pathFamily, placeFamily, placeWeaponLine } from './weapon-family.ts';
+import { familyRow, needLine, pathFamily, placeFamily, placeWeaponLine } from './weapon-family.ts';
 import type { PlaceOff } from './place-off.ts';
 import { changesShape, placeChanges } from './skill-changes.ts';
 import type { SkillChanges } from './skill-changes.ts';
@@ -33,15 +33,24 @@ import type { ChartBounds, ChartPoint, PathLabel } from './chart-model.ts';
 import type { HudContext, PanelView } from './context.ts';
 import { el, label, retrigger, setText } from './dom.ts';
 import { slotAction } from '../settings/bindings.ts';
-import { placeGlyph } from './tree-glyphs.ts';
-import { cardSpot, nodeAt, nodeDiameter, TREE_NODES } from './tree-nodes.ts';
+import { cardSpot, nodeAt, nodeDiameter, nodeFace, TREE_NODES } from './tree-nodes.ts';
+import type { OverviewPlace } from './chart-overview.ts';
+import { buildTreeLinks } from './tree-links.ts';
+import type { LinkView, TreeLinks } from './tree-links.ts';
+import { wireTreeSearch } from './tree-search.ts';
+import type { SearchPlace } from './tree-search.ts';
+import { createTreeFar } from './tree-far.ts';
+import type { FarChange, TreeFar } from './tree-far.ts';
+import { createSocket, createTreeIcons } from './tree-sockets.ts';
+import type { TreeIcons } from './tree-sockets.ts';
 import type { CardSize, CardSpot, NodeSpot } from './tree-nodes.ts';
 import { lockedLine, pointsPrompt, statusLine, takenLine, TREE_NODE_COST, treeNodeStatus } from './tree-status.ts';
 import type { TreeNodeStatus } from './tree-status.ts';
 import { cardNode, CLOSED_CARD, glidesFrom, HIDDEN_PRESENCE, stepCard, stepPresence, viewIsMoving } from './tree-card.ts';
 import type { CardEvent, CardPresence, CardState, CardWish } from './tree-card.ts';
-import { createTreeHead } from './tree-head.ts';
-import type { TreeHead } from './tree-head.ts';
+import { createTreeHead, type TreeHead } from './tree-head.ts';
+import { attachTreeShare } from './tree-share.ts';
+import { key, t, tn } from '../../sim/text/translate.ts';
 
 const CHART = {
   unit: TREE_NODES.unit,
@@ -51,12 +60,15 @@ const CHART = {
   wheelLine: 32,
   zoomStep: 360,
   findZoom: 1.2,
+  hitFloor: 6,
   confirmMs: 3200,
   cardGap: 12,
   cardEdge: 10,
   warmFrames: 3,
   svgNamespace: 'http://www.w3.org/2000/svg',
-  emptyLine: 'Todavía no tenés puntos. Los momentos en la tormenta y cada nivel nuevo los traen.',
+  overlaysId: 'overlays',
+  overlaysPaused: 'chart-paused',
+  emptyLine: key('No points yet. Moments in the storm and each new level bring them.'),
 } as const;
 
 const STATUS_CLASSES: readonly TreeNodeStatus['kind'][] = ['allocated', 'available', 'no_points', 'locked', 'closed'];
@@ -71,17 +83,10 @@ interface NodeView {
   readonly button: HTMLButtonElement;
 }
 
-interface LinkView {
-  readonly path: SVGPolylineElement;
-  readonly track: SVGPolylineElement;
-  readonly from: string;
-  readonly to: string;
-}
-
 export function createTreePanel(parent: HTMLElement, context: HudContext, close: () => void): ChartPanel {
   const content = context.api.world.content;
   const element: HTMLDivElement = el('div', 'hud-panel left tree-panel', parent);
-  const { points, pointCount, pointWord, search, zoomOut, zoomIn, recentre, restart }: TreeHead = createTreeHead(element, content.chart.title, close);
+  const { head, points, pointCount, pointWord, search, zoomOut, zoomIn, recentre, restart }: TreeHead = createTreeHead(element, content.chart.title, close);
 
   const nodes: readonly SkillTreeNodeDef[] = content.skillTree;
   const bounds: ChartBounds = chartBounds(nodes);
@@ -93,12 +98,13 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
 
   const viewport: HTMLDivElement = el('div', 'tree-viewport', element);
   const board: HTMLDivElement = el('div', 'tree-board', viewport);
-  board.style.width = `${mapWidth}px`;
-  board.style.height = `${mapHeight}px`;
+  const art: HTMLDivElement = el('div', 'tree-board-art', board);
+  art.style.width = `${mapWidth}px`;
+  art.style.height = `${mapHeight}px`;
   const svg: SVGSVGElement = document.createElementNS(CHART.svgNamespace, 'svg');
   svg.setAttribute('class', 'tree-links');
   svg.setAttribute('viewBox', `0 0 ${mapWidth} ${mapHeight}`);
-  board.appendChild(svg);
+  art.appendChild(svg);
 
   const sky: ChartSky | null = createChartSky(viewport, {
     eyeX: eye.x,
@@ -108,24 +114,15 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
     arms: content.chart.paths.map((arm: ChartPath): SkyArm => ({ shape: armShape(content, arm.id), tint: hexColour(arm.tint) })),
   });
 
-  const shades: SVGGElement = document.createElementNS(CHART.svgNamespace, 'g');
-  shades.setAttribute('class', 'tree-shades');
-  svg.appendChild(shades);
   const byId: ReadonlyMap<string, SkillTreeNodeDef> = new Map<string, SkillTreeNodeDef>(nodes.map((node: SkillTreeNodeDef): [string, SkillTreeNodeDef] => [node.id, node]));
-  const links: LinkView[] = [];
-  for (const node of nodes) {
-    for (const requiredId of node.requires) {
-      const from: SkillTreeNodeDef | undefined = byId.get(requiredId);
-      if (from === undefined) continue;
-      const shared: boolean = from.common !== null || node.common !== null;
-      const tint: string = shared ? content.chart.common.tint : pathTint(content, node.path === from.path ? node.path : from.path);
-      const bolt: ChartPoint[] = boltPoints(centreOf(from), centreOf(node), eye, `${requiredId}>${node.id}`, CHART.unit);
-      const ring: string = from.path === node.path && !shared ? '' : ' ring';
-      line(shades, bolt, `tree-shade${ring}`, tint);
-      const track: SVGPolylineElement = line(svg, bolt, `tree-track${ring}`, tint);
-      links.push({ track, path: line(svg, bolt, `tree-flow${ring}`, tint), from: requiredId, to: node.id });
-    }
-  }
+  const builtLinks: TreeLinks = buildTreeLinks(svg, content, centreOf, eye, CHART.unit);
+  const links: readonly LinkView[] = builtLinks.views;
+  const treeFar: TreeFar = createTreeFar(
+    viewport,
+    board,
+    nodes.map((node: SkillTreeNodeDef): OverviewPlace => ({ id: node.id, ...centreOf(node), radius: nodeFace(node) / 2, tint: placeTint(content, node) })),
+    builtLinks.far,
+  );
 
   const specialtyNames: readonly SpecialtyName[] = createSpecialtyNames(content, viewport, place);
   const names: NameView[] = [...pathLabels(content).map((entry: PathLabel): NameView => createNameView(viewport, entry.path.name, entry.path.tint, place(entry.at), pathFamily(content, entry.path.id))), ...specialtyNames.map((entry: SpecialtyName): NameView => entry.view)];
@@ -155,8 +152,8 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
   const costLine = (node: SkillTreeNodeDef, status: TreeNodeStatus): string => {
     if (status.kind === 'allocated') return takenLine(refundBlock(content, player().allocated, node.id));
     const steps: number = chartRoute(content, player().allocated, node.id).length;
-    if (status.kind === 'available') return `${statusLine(status, context.api.touch)} · ${TREE_NODE_COST} point`;
-    if (status.kind === 'no_points') return `Necesitás ${TREE_NODE_COST} punto · no tenés ninguno`;
+    if (status.kind === 'available') return tn('{line} · {count} point', '{line} · {count} points', TREE_NODE_COST, { line: statusLine(status, context.api.touch) });
+    if (status.kind === 'no_points') return tn('Needs {count} point · you have none', 'Needs {count} points · you have none', TREE_NODE_COST);
     return lockedLine(status, steps, context.api.touch);
   };
 
@@ -165,6 +162,7 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
     const taken: readonly string[] = player().allocated;
     viewport.classList.toggle('routing', route.size > 0);
     for (const view of views) view.button.classList.toggle('route', route.has(view.def.id));
+    treeFar.route(route);
     for (const link of links) {
       const onRoute: boolean = (route.has(link.from) || taken.includes(link.from)) && (route.has(link.to) || taken.includes(link.to)) && (route.has(link.from) || route.has(link.to));
       link.track.classList.toggle('route', onRoute);
@@ -188,24 +186,24 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
     const status: TreeNodeStatus = statusOf(node);
     const refund: ChartChange = refundState(content, player(), node.id);
     const refundable: boolean = status.kind === 'allocated' && refund !== 'not_allowed';
-    const ability: AbilityCard | null = abilityCard(content, node, player().bar);
+    const ability: AbilityCard | null = abilityCard(content, node, player().bar, player());
     const off: PlaceOff | null = placeOff(content, node, player().equipped);
     const changes: readonly SkillChanges[] = placeChanges(content, player(), node);
-    const key: string = `${node.id}:${status.kind}:${refundable ? goldFor(1) : -1}:${player().skillPoints}:${ability?.slot ?? -1}:${off?.holding ?? ''}:${changesShape(changes)}`;
+    const cardKey: string = `${node.id}:${status.kind}:${refundable ? goldFor(1) : -1}:${player().skillPoints}:${ability?.slot ?? -1}:${ability?.cost ?? ''}:${off?.holding ?? ''}:${changesShape(changes)}`;
     showRoute(node.id);
     card.style.setProperty('--tint', placeTint(content, node));
     action.classList.toggle('shown', refundable);
-    if (refundable) setText(action, `${context.api.touch ? 'Devolver' : 'Clic derecho para devolver'} · ${goldFor(1)} de oro`, false);
+    if (refundable) setText(action, context.api.touch ? t('Give back · {gold} gold', { gold: goldFor(1) }) : t('Right-click to give back · {gold} gold', { gold: goldFor(1) }), false);
     action.classList.toggle('short', refundable && refund === 'no_gold');
-    if (key === shownCard) {
+    if (cardKey === shownCard) {
       changes.forEach((entry: SkillChanges, index: number): void => segments[index]?.refresh(entry));
       measureCard();
       placeCard();
       return;
     }
-    shownCard = key;
+    shownCard = cardKey;
     const body: HTMLDivElement = el('div', before.visible ? 'chart-card-inner refill' : 'chart-card-inner', null);
-    label('chart-card-path', `${placeHome(content, node)} · ${kindWord(node)}`, body);
+    label('chart-card-path', t('{home} · {kind}', { home: placeHome(content, node), kind: kindWord(node) }), body);
     const specialtyNote: string | null = specialtyLine(content, node);
     if (specialtyNote !== null) label('tree-tip-specialty', specialtyNote, body);
     const family: WeaponGroup | null = placeFamily(content, node);
@@ -215,7 +213,7 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
     if (ability !== null) label('chart-card-tags', ability.tags, body);
     label('tree-tip-effect', node.description, body);
     for (const dropped of off?.lines ?? []) label('tree-tip-off', dropped, body);
-    if (ability !== null) label('chart-card-cost', `${ability.cost}${slotWords(ability.slot)}`, body);
+    if (ability !== null) label('chart-card-cost', slotWords(ability.cost, ability.slot), body);
     segments = changes.map((entry: SkillChanges): ChangeSegment => createChangeSegment(body, entry, (skill: string, becomes: string): void => context.api.send({ type: 'choose_change', skill, becomes })));
     label(`tree-tip-status ${status.kind}`, costLine(node, status), body);
     if (off !== null) label('tree-tip-off-need', off.need, body);
@@ -225,9 +223,9 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
     placeCard();
   };
 
-  const slotWords = (slot: number | null): string => {
-    if (slot === null) return ' · barra llena';
-    return context.api.touch ? ` · espacio ${slot + 1}` : ` · tecla ${context.api.settings.keys().labelOf(slotAction(slot))}`;
+  const slotWords = (cost: string, slot: number | null): string => {
+    if (slot === null) return t('{cost} · bar full', { cost });
+    return context.api.touch ? t('{cost} · slot {slot}', { cost, slot: slot + 1 }) : t('{cost} · on {key}', { cost, key: context.api.settings.keys().labelOf(slotAction(slot)) });
   };
 
   const tickCard = (): void => {
@@ -269,8 +267,8 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
   let confirmUntil: number = 0;
   const restartLabel = (): string => {
     const price: number = respecCost(content, player());
-    const cost: string = price === 0 ? 'gratis' : `${price} de oro`;
-    return performance.now() < confirmUntil ? `Pulsa otra vez para reiniciar · ${cost}` : `Reiniciar · ${cost}`;
+    const cost: string = price === 0 ? t('free') : t('{gold} gold', { gold: price });
+    return performance.now() < confirmUntil ? t('Again to start over · {cost}', { cost }) : t('Start over · {cost}', { cost });
   };
   restart.addEventListener('click', (): void => {
     const count: number = player().allocated.length;
@@ -299,9 +297,8 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
   let pinch: number = 0;
   let suppressClick: boolean = false;
   let lastView: AtlasView | null = null;
-  let raster: RasterState = FRESH_RASTER;
+  let raster: HeldRaster = FRESH_RASTER;
   let warmed: boolean = false;
-  let holding: boolean = false;
   let pointerAt: ScreenPoint | null = null;
   let wasMoving: boolean = false;
 
@@ -345,10 +342,26 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
     wantedFoot = captionFoot(prompt.offsetTop, prompt.offsetHeight, frame.height);
   };
   const frameTargets: FrameTargets = createFrameTargets(board, names);
+  let drawnArt: number = 0;
+  const redraw = (resting: boolean): boolean => {
+    raster = stepRaster(raster, motion.view.scale, resting);
+    const drawn: number = heldScale(raster, motion.view.scale);
+    if (drawn === drawnArt) return false;
+    drawnArt = drawn;
+    art.style.transform = artTransform(drawn);
+    return true;
+  };
   const apply = (): void => {
-    shownLabels = writeView(frameTargets, motion.view, frame, foot);
+    if (raster.phase === 'fresh') redraw(true);
+    shownLabels = writeView(frameTargets, motion.view, frame, foot, heldScale(raster, motion.view.scale));
     placeCard();
     drawSky();
+    const corner: ScreenPoint = toScreen(motion.view, frame, { x: 0, y: 0 });
+    const change: FarChange = treeFar.move({ cornerX: corner.x, cornerY: corner.y, scale: motion.view.scale });
+    if (change !== 'left') return;
+    raster = FRESH_RASTER;
+    redraw(true);
+    shownLabels = writeView(frameTargets, motion.view, frame, foot, heldScale(raster, motion.view.scale));
   };
   const local = (event: MouseEvent): ScreenPoint => {
     const box: DOMRect = viewport.getBoundingClientRect();
@@ -450,103 +463,93 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
     markMoved();
   });
 
+  const press = (view: NodeView): void => {
+    const node: SkillTreeNodeDef = view.def;
+    sendCard({ type: 'pin', node: node.id });
+    const status: TreeNodeStatus = statusOf(node);
+    switch (status.kind) {
+      case 'available':
+        context.api.send({ type: 'allocate', node: node.id });
+        break;
+      case 'no_points':
+      case 'locked':
+      case 'closed':
+        retrigger(view.button, 'deny');
+        retrigger(card, 'deny');
+        break;
+      case 'allocated':
+        break;
+    }
+    fillCard();
+  };
+  const takeBack = (view: NodeView): void => {
+    if (!context.api.touch && statusOf(view.def).kind === 'allocated') giveBack(view.def.id, view.button);
+  };
+
+  const icons: TreeIcons = createTreeIcons();
   const views: NodeView[] = [];
   for (const node of nodes) {
-    const centre: ChartPoint = centreOf(node);
-    const button: HTMLButtonElement = el('button', `tree-socket ${node.kind} locked`, board);
-    button.type = 'button';
-    button.setAttribute('aria-label', node.name);
-    button.style.left = `${centre.x}px`;
-    button.style.top = `${centre.y}px`;
-    button.style.setProperty('--tint', placeTint(content, node));
-    if (node.common !== null) button.classList.add('common');
-    if (node.specialty !== null) button.classList.add('specialty');
-    if (node.variants.length > 0) button.classList.add('variant');
-    if (node.unlock !== null) button.classList.add('ability');
-    el('span', 'tree-socket-rim', button);
-    el('span', 'tree-socket-well', button);
-    el('span', 'tree-socket-fill', button);
-    const glyph: HTMLSpanElement = el('span', 'tree-socket-glyph', button);
-    glyph.innerHTML = placeGlyph(content, node);
-    const family: WeaponGroup | null = placeFamily(content, node);
-    if (family !== null) familyMark(family, 'tree-socket-family', button);
+    const button: HTMLButtonElement = createSocket(art, content, node, centreOf(node), icons);
     const view: NodeView = { def: node, button };
-    button.addEventListener('click', (): void => {
-      sendCard({ type: 'pin', node: node.id });
-      const status: TreeNodeStatus = statusOf(node);
-      switch (status.kind) {
-        case 'available':
-          context.api.send({ type: 'allocate', node: node.id });
-          break;
-        case 'no_points':
-        case 'locked':
-        case 'closed':
-          retrigger(button, 'deny');
-          retrigger(card, 'deny');
-          break;
-        case 'allocated':
-          break;
-      }
-      fillCard();
-    });
+    button.addEventListener('click', (): void => press(view));
     button.addEventListener('contextmenu', (event: MouseEvent): void => {
       event.preventDefault();
-      if (!context.api.touch && statusOf(node).kind === 'allocated') giveBack(node.id, button);
+      takeBack(view);
     });
     views.push(view);
   }
   const spots: readonly NodeSpot[] = views.map((view: NodeView): NodeSpot => ({ id: view.def.id, ...centreOf(view.def), radius: nodeDiameter(view.def) / 2 }));
   const viewOf: ReadonlyMap<string, NodeView> = new Map<string, NodeView>(views.map((view: NodeView): [string, NodeView] => [view.def.id, view]));
+  const hitAt = (at: ScreenPoint): string | null => nodeAt(spots, at.x, at.y, CHART.hitFloor / motion.view.scale);
   const rehit = (): void => {
     if (pointerAt === null || viewport.classList.contains('dragging')) return;
     const at: ScreenPoint = toMap(motion.view, frame, pointerAt);
-    sendCard({ type: 'settle', node: nodeAt(spots, at.x, at.y) });
+    sendCard({ type: 'settle', node: hitAt(at) });
   };
   viewport.addEventListener('pointermove', (event: PointerEvent): void => {
     pointerAt = event.pointerType === 'touch' ? null : local(event);
     if (pointerAt === null || viewport.classList.contains('dragging')) return;
     const at: ScreenPoint = toMap(motion.view, frame, pointerAt);
-    sendCard({ type: 'point', node: nodeAt(spots, at.x, at.y) });
+    sendCard({ type: 'point', node: hitAt(at) });
   });
+  const farView = (event: MouseEvent): NodeView | null => {
+    if (!treeFar.isFar()) return null;
+    const id: string | null = hitAt(toMap(motion.view, frame, local(event)));
+    return id === null ? null : (viewOf.get(id) ?? null);
+  };
   viewport.addEventListener('click', (event: MouseEvent): void => {
     const clicked: EventTarget | null = event.target;
     if (clicked instanceof Element && (clicked.closest('button, input') !== null || card.contains(clicked))) return;
-    if (cardState.pinned !== null) sendCard({ type: 'clear' });
+    const hit: NodeView | null = farView(event);
+    if (hit !== null) press(hit);
+    else if (cardState.pinned !== null) sendCard({ type: 'clear' });
+  });
+  viewport.addEventListener('contextmenu', (event: MouseEvent): void => {
+    const hit: NodeView | null = farView(event);
+    if (hit === null) return;
+    event.preventDefault();
+    takeBack(hit);
   });
   viewport.addEventListener('pointerleave', (event: PointerEvent): void => {
     pointerAt = null;
     if (event.pointerType !== 'touch') sendCard({ type: 'point', node: null });
   });
 
-  const showMatches = (): void => {
-    const found: ReadonlySet<string> | null = chartMatches(content, search.value);
-    viewport.classList.toggle('searching', found !== null);
-    for (const view of views) view.button.classList.toggle('match', found !== null && found.has(view.def.id));
-  };
-  let findIndex: number = 0;
-  search.addEventListener('input', (): void => {
-    findIndex = 0;
-    showMatches();
-  });
-  search.addEventListener('keydown', (event: KeyboardEvent): void => {
-    if (event.code === 'Escape') return;
-    event.stopPropagation();
-    if (event.code !== 'Enter') return;
-    const found: readonly NodeView[] = views.filter((view: NodeView): boolean => view.button.classList.contains('match'));
-    const next: NodeView | undefined = found[findIndex % Math.max(1, found.length)];
-    if (next === undefined) return;
-    findIndex += 1;
-    const at: ChartPoint = centreOf(next.def);
+  const treeShare = attachTreeShare(head, viewport, content, () => context.api.world, views.map((view: NodeView) => ({ id: view.def.id, button: view.button })));
+  wireTreeSearch(search, viewport, content, views.map((view: NodeView): SearchPlace => ({ id: view.def.id, button: view.button })), (id: string): void => {
+    const node: SkillTreeNodeDef | undefined = byId.get(id);
+    if (node === undefined) return;
+    const at: ChartPoint = centreOf(node);
     target = clampChart({ x: at.x, y: at.y, scale: Math.max(target.scale, CHART.findZoom) }, frame);
     markMoved();
-    sendCard({ type: 'pin', node: next.def.id });
+    sendCard({ type: 'pin', node: id });
   });
-  search.addEventListener('keyup', (event: KeyboardEvent): void => event.stopPropagation());
 
   let wasOpen: boolean = false;
   new MutationObserver((): void => {
     const open: boolean = element.classList.contains('open');
     parent.classList.toggle('chart-open', open);
+    document.getElementById(CHART.overlaysId)?.classList.toggle(CHART.overlaysPaused, open);
     if (open) {
       if (!cardState.open) sendCard({ type: 'open' });
       if (!wasOpen) opened();
@@ -566,16 +569,13 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
 
   const opened = (): void => {
     wasOpen = true;
+    icons.bake();
     frame = measured();
     frameDirty = false;
     remeasure = true;
-    if (raster.phase !== 'held') {
-      raster = FRESH_RASTER;
-      holding = false;
-      board.classList.add('releasing');
-    }
     target = reopenChart(frame, { last: lastView, points: openingView() });
     motion = still(target);
+    if (raster.phase !== 'held') redraw(true);
     measureNames();
     apply();
   };
@@ -583,14 +583,14 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
   const sync = (): void => {
     const you = player();
     setText(pointCount, String(you.skillPoints), true);
-    setText(pointWord, you.skillPoints === 1 ? 'punto' : 'puntos', false);
+    setText(pointWord, tn('point', 'points', you.skillPoints), false);
     points.classList.toggle('spendable', you.skillPoints > 0);
     viewport.classList.toggle('choosing', you.skillPoints > 0);
     const fresh: boolean = you.skillPoints === 0 && you.allocated.length === 0;
     prompt.classList.toggle('shown', you.skillPoints > 0 || fresh);
     prompt.classList.toggle('empty', fresh);
     if (you.skillPoints > 0) setText(prompt, pointsPrompt(you.skillPoints, you.allocated.length), true);
-    else if (fresh) setText(prompt, CHART.emptyLine, false);
+    else if (fresh) setText(prompt, t(CHART.emptyLine), false);
     restart.classList.toggle('shown', you.allocated.length > 0);
     restart.classList.toggle('free', you.freeReset);
     if (performance.now() >= confirmUntil) restart.classList.remove('confirm');
@@ -598,6 +598,7 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
     const closed: Set<string> = new Set<string>();
     for (const view of views) {
       const status: TreeNodeStatus = statusOf(view.def);
+      treeFar.status(view.def.id, status.kind);
       if (status.kind === 'closed') closed.add(view.def.id);
       for (const name of STATUS_CLASSES) view.button.classList.toggle(name, name === status.kind);
       view.button.classList.toggle('unheld', placeOff(content, view.def, you.equipped) !== null);
@@ -612,6 +613,8 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
       link.path.classList.toggle('closed', shut);
       link.track.classList.toggle('closed', shut);
     }
+    treeFar.remark();
+    treeShare.refresh();
     measureFoot();
     fillCard();
   };
@@ -625,6 +628,7 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
       if (warmed || element.classList.contains('open')) return true;
       if (viewport.offsetWidth === 0) return false;
       warmed = true;
+      icons.bake();
       frame = measured();
       frameDirty = false;
       target = reopenChart(frame, { last: lastView, points: openingView() });
@@ -634,9 +638,9 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
       measureCard();
       measureFoot();
       element.classList.add('warming');
+      raster = FRESH_RASTER;
+      redraw(true);
       apply();
-      raster = { phase: 'held', scale: motion.view.scale };
-      holding = true;
       let left: number = CHART.warmFrames;
       const settle = (): void => {
         left -= 1;
@@ -681,18 +685,14 @@ export function createTreePanel(parent: HTMLElement, context: HudContext, close:
       if (wasMoving && !moving) rehit();
       wasMoving = moving;
       tickCard();
-      const step: RasterStep = stepRaster(raster, motion.view.scale, resting);
-      raster = step.state;
-      if (step.hold !== holding) {
-        holding = step.hold;
-        board.classList.toggle('releasing', !holding);
-      }
       if (resting) {
-        if (shifting) apply();
+        const redrawn: boolean = !treeFar.isFar() && redraw(!moving);
+        if (shifting || redrawn) apply();
         else drawSky();
         return;
       }
       motion = stepMotion(motion, target, dt);
+      if (!treeFar.isFar()) redraw(false);
       apply();
     },
   };

@@ -1,6 +1,9 @@
-import type { AtlasRoad, Content, MapPlace, MonsterDef, PackMember, ZoneDef, ZoneExit, ZonePack } from '../content/types.ts';
+import { actOf } from '../content/atlas.ts';
+import type { ActDef, AtlasRoad, Content, MapPlace, MonsterDef, PackMember, ZoneDef, ZoneExit, ZonePack } from '../content/types.ts';
 import { allHold } from './conditions.ts';
+import { exitAllowed } from './exits.ts';
 import type { World } from './types.ts';
+import { canTeleport } from './waypoints.ts';
 
 export type ZoneMark = 'town' | 'wild' | 'boss' | 'void';
 export type PlaceState = 'here' | 'visited' | 'reachable' | 'locked' | 'unknown';
@@ -29,10 +32,10 @@ export function zoneMark(content: Content, zone: ZoneDef): ZoneMark {
 
 function knownWays(world: World, from: string, to: string): Way[] {
   const zone: ZoneDef | undefined = world.content.zones.get(from);
-  if (zone === undefined || !world.visited.includes(from)) return [];
+  if (zone === undefined || !world.player.visited.includes(from)) return [];
   return zone.exits
     .filter((exit: ZoneExit): boolean => exit.to === to)
-    .map((exit: ZoneExit): Way => ({ open: allHold(world, exit.requires), hidden: exit.hiddenWhenLocked }))
+    .map((exit: ZoneExit): Way => ({ open: exitAllowed(world, exit), hidden: exit.hiddenWhenLocked }))
     .filter((way: Way): boolean => way.open || !way.hidden);
 }
 
@@ -49,8 +52,26 @@ export function shownPlaces(world: World, places: readonly MapPlace[]): MapPlace
   return places.filter((place: MapPlace): boolean => placeShown(world, place));
 }
 
+export function shownActs(world: World): ActDef[] {
+  const current: ActDef | undefined = actOf(world.content, world.zone.id);
+  return world.content.world.acts.filter(
+    (act: ActDef): boolean =>
+      act === current ||
+      shownPlaces(world, act.atlas.places).length > 0 ||
+      act.atlas.places.some((place: MapPlace): boolean => world.player.visited.includes(place.zone) || world.player.waypoints.includes(place.zone)),
+  );
+}
+
+export function actHasTeleport(world: World, act: ActDef): boolean {
+  return shownPlaces(world, act.atlas.places).some((place: MapPlace): boolean => canTeleport(world, place.zone));
+}
+
+export function anyTeleportTarget(world: World): boolean {
+  return shownActs(world).some((act: ActDef): boolean => actHasTeleport(world, act));
+}
+
 export function roadWalked(world: World, road: AtlasRoad): boolean {
-  return world.visited.includes(road.from) && world.visited.includes(road.to);
+  return world.player.visited.includes(road.from) && world.player.visited.includes(road.to);
 }
 
 export function roadState(world: World, road: AtlasRoad): RoadState {
@@ -59,8 +80,8 @@ export function roadState(world: World, road: AtlasRoad): RoadState {
 
 export function placeState(world: World, zoneId: string): PlaceState {
   if (zoneId === world.zone.id) return 'here';
-  if (world.visited.includes(zoneId)) return 'visited';
-  const state: RoadState = summed(world.visited.flatMap((from: string): Way[] => knownWays(world, from, zoneId)));
+  if (world.player.visited.includes(zoneId)) return 'visited';
+  const state: RoadState = summed(world.player.visited.flatMap((from: string): Way[] => knownWays(world, from, zoneId)));
   if (state === 'open') return 'reachable';
   return state === 'locked' ? 'locked' : 'unknown';
 }

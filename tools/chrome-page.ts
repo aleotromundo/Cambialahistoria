@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fields, items, text } from '../sim/content/read.ts';
 import type { Fields } from '../sim/content/read.ts';
+import { HERO_KEY } from '../src/lobby/hero-choice.ts';
 
 export const CHROME_PAGE = {
   serverWaitMs: 60000,
@@ -14,8 +15,7 @@ export const CHROME_PAGE = {
   settleMs: 1500,
   audioKey: 'the-lost-storm.audio.v1',
   portFile: 'DevToolsActivePort',
-  steps: ['^enter$', '^(choose for me|take .+)$', '^enter$'],
-  begin: '^(enter the storm|continue)$',
+  steps: ['^enter$'],
 } as const;
 
 export interface ChromeWindow {
@@ -103,6 +103,11 @@ export function connect(address: string): Promise<Cdp> {
     if (message['error'] !== undefined) pending.reject(new Error(JSON.stringify(message['error'])));
     else pending.resolve(fields(message['result'] ?? {}, 'cdp result'));
   });
+  socket.addEventListener('close', (): void => {
+    const left: readonly { readonly reject: (error: Error) => void }[] = [...waiting.values()];
+    waiting.clear();
+    for (const pending of left) pending.reject(new Error('Chrome closed the connection'));
+  });
   return new Promise<Cdp>((resolve: (cdp: Cdp) => void, reject: (error: Error) => void): void => {
     socket.addEventListener('error', (): void => reject(new Error(`Could not reach Chrome at ${address}`)));
     socket.addEventListener('open', (): void =>
@@ -143,7 +148,7 @@ export async function evaluate(cdp: Cdp, expression: string, timeoutMs: number =
 }
 
 export function clickExpression(pattern: string): string {
-  return `(() => { const wanted = new RegExp(${JSON.stringify(pattern)}, 'i'); const button = [...document.querySelectorAll('button')].find((candidate) => !candidate.disabled && candidate.offsetParent !== null && wanted.test((candidate.textContent ?? '').trim())); if (button === undefined) return false; button.click(); return true; })()`;
+  return `(() => { const wanted = new RegExp(${JSON.stringify(pattern)}, 'i'); const button = [...document.querySelectorAll('button, label.creator-frame')].find((candidate) => !(candidate instanceof HTMLButtonElement ? candidate.disabled : candidate.querySelector('input')?.matches(':disabled') === true) && candidate.offsetParent !== null && wanted.test((candidate.textContent ?? '').trim())); if (button === undefined) return false; button.click(); return true; })()`;
 }
 
 export async function clickThrough(cdp: Cdp, steps: readonly string[], patienceMs: number): Promise<void> {
@@ -163,13 +168,15 @@ export async function enterPlay(cdp: Cdp, given: string, hero: string, patienceM
   await cdp.call('Network.clearBrowserCache', {});
   await cdp.call('Page.navigate', { url: `${url}/` });
   await pause(CHROME_PAGE.settleMs);
-  await evaluate(cdp, `localStorage.setItem(${JSON.stringify(CHROME_PAGE.audioKey)}, JSON.stringify({ volumes: { master: 0, effects: 0, voice: 0, ambience: 0 }, muted: true })), true`);
+  await evaluate(cdp, `localStorage.setItem(${JSON.stringify(CHROME_PAGE.audioKey)}, JSON.stringify({ volumes: { master: 0, effects: 0, voice: 0, ambience: 0 }, muted: true })), localStorage.setItem(${JSON.stringify(HERO_KEY)}, ${JSON.stringify(hero)}), true`);
   await cdp.call('Page.navigate', { url: `${url}${page}` });
-  await clickThrough(cdp, [...CHROME_PAGE.steps, `^${hero}`, CHROME_PAGE.begin], patienceMs);
+  await clickThrough(cdp, CHROME_PAGE.steps, patienceMs);
   await until('the world to run', patienceMs, async (): Promise<boolean | null> => {
     const before: unknown = await evaluate(cdp, 'window.storm?.world.time ?? null');
     await pause(CHROME_PAGE.settleMs);
     const after: unknown = await evaluate(cdp, 'window.storm?.world.time ?? null');
     return typeof before === 'number' && typeof after === 'number' && after > before ? true : null;
   });
+  const woke: unknown = await evaluate(cdp, 'window.storm?.world.player.hero ?? null');
+  if (woke !== hero) throw new Error(`Asked to wake as ${hero}, but the page woke as ${String(woke)}`);
 }

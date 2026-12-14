@@ -116,20 +116,20 @@ void test('a kill while the streak holds a tier adds that tier\'s layer, pitched
   const thrall: MonsterState = monster(world, 'mended');
   const death: WorldEvent = { type: 'death', actorId: thrall.id, team: 'monster', pos: thrall.pos, direction: AWAY };
   const pitches: number[] = content.tailwind.tiers.map((_tier: unknown, index: number): number => {
-    world.tailwind.tier = index + 1;
+    world.player.tailwind.tier = index + 1;
     const layer: SoundCue = must(cuesForEvent(audio, world, death)[1], `tier ${index + 1} layer`);
     return must(layer.pitch, 'pitch').min;
   });
   assert.ok(pitches.every((pitch: number, index: number): boolean => index === 0 || pitch > (pitches[index - 1] ?? 0)), pitches.join(' '));
   assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'death', actorId: world.player.id, team: 'player', pos: world.player.pos, direction: AWAY })), ['hero_death']);
-  world.tailwind.tier = 0;
+  world.player.tailwind.tier = 0;
   assert.deepEqual(sounds(cuesForEvent(audio, world, death)), ['bones_collapse']);
 });
 
 void test('every tier rises with its own sound, a streak that fades falls softly and one ended by death is silent', (): void => {
   const world: World = fresh();
-  for (let tier: number = 1; tier <= content.tailwind.tiers.length; tier += 1) assert.ok(cuesForEvent(audio, world, { type: 'tailwind_rise', tier, points: 0 }).length > 0, `tier ${tier}`);
-  const end = (reason: 'faded' | 'left' | 'fell'): string[] => sounds(cuesForEvent(audio, world, { type: 'tailwind_end', reason, best: 3, points: 20, kills: 12, xp: 0, gold: 0 }));
+  for (let tier: number = 1; tier <= content.tailwind.tiers.length; tier += 1) assert.ok(cuesForEvent(audio, world, { type: 'tailwind_rise', hero: world.player.id, tier, points: 0 }).length > 0, `tier ${tier}`);
+  const end = (reason: 'faded' | 'left' | 'fell'): string[] => sounds(cuesForEvent(audio, world, { type: 'tailwind_end', hero: world.player.id, reason, best: 3, points: 20, kills: 12, xp: 0, gold: 0 }));
   assert.ok(end('faded').length > 0);
   assert.deepEqual(end('fell'), []);
   assert.deepEqual(end('left'), []);
@@ -140,7 +140,7 @@ void test('projectiles sound when they spawn and when they run out, not when the
   const bolt: SkillDef = skill('storm_bolt');
   const spawned: readonly SoundCue[] = cuesForEvent(audio, world, {
     type: 'projectile_spawn',
-    projectile: { id: 1, ownerId: world.player.id, from: { x: 1, z: 2 }, team: 'player', faction: null, skill: bolt, damageMin: 1, damageMax: 2, damagePercent: 0, critChance: 0, critMultiplier: 1.5, pos: { x: 1, z: 2 }, direction: { x: 0, z: 1 }, distanceLeft: 10, pierceLeft: 0, hitIds: [] },
+    projectile: { id: 1, ownerId: world.player.id, from: { x: 1, z: 2 }, team: 'player', faction: null, skill: bolt, damageMin: 1, damageMax: 2, damagePercent: 0, critChance: 0, critMultiplier: 1.5, pos: { x: 1, z: 2 }, direction: { x: 0, z: 1 }, distanceLeft: 10, pierceLeft: 0, hitIds: [], echo: false },
   });
   assert.deepEqual(sounds(spawned), ['bolt_whoosh']);
   assert.deepEqual(cuesForEvent(audio, world, { type: 'projectile_end', id: 1, pos: AWAY, hit: true, skill: bolt }), []);
@@ -156,34 +156,34 @@ void test('drops sound at the loot by rarity and pickups sound at the hero by ki
   assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'drop', ground: gold })), ['coin_drop']);
   assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'drop', ground: rare })), ['item_drop_rare']);
   assert.deepEqual(cuesForEvent(audio, world, { type: 'drop', ground: rare })[0]?.position, rare.pos);
-  assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'pickup', ground: gold })), ['coin_pickup']);
-  assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'pickup', ground: rare })), ['item_metal']);
-  assert.equal(cuesForEvent(audio, world, { type: 'pickup', ground: rare })[0]?.position, null);
+  assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'pickup', hero: world.player.id, ground: gold })), ['coin_pickup']);
+  assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'pickup', hero: world.player.id, ground: rare })), ['item_metal']);
+  assert.equal(cuesForEvent(audio, world, { type: 'pickup', hero: world.player.id, ground: rare })[0]?.position, null);
 });
 
 void test('level ups, surges, notices and footsteps have sounds, and bookkeeping events do not', (): void => {
   const world: World = fresh();
-  assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'level_up', level: 2 })), ['level_up']);
+  assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'level_up', hero: 1, level: 2 })), ['level_up']);
   assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'surge', surge: 2 })), ['wave_arrival']);
   assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'notice', reason: 'no_mana' })), ['ui_error']);
-  const step: readonly SoundCue[] = cuesForEvent(audio, world, { type: 'hero_step', pos: AWAY });
+  const step: readonly SoundCue[] = cuesForEvent(audio, world, { type: 'hero_step', hero: world.player.id, pos: AWAY, stride: null });
   assert.deepEqual(sounds(step), ['footstep_stone']);
   assert.deepEqual(step[0]?.position, AWAY);
   const thrall: MonsterState = monster(world, 'mended');
   assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'aggro', monsterId: thrall.id })), ['bones_rattle']);
   assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'monster_spawn', monsterId: thrall.id })), ['monsters_rising']);
-  for (const event of [{ type: 'xp', amount: 4, reduced: null }, { type: 'character_changed' }, { type: 'skill_interrupt', actorId: 1 }, { type: 'monster_remove', monsterId: 1 }] as const) {
+  for (const event of [{ type: 'xp', hero: 1, amount: 4, reduced: null }, { type: 'character_changed' }, { type: 'skill_interrupt', actorId: 1 }, { type: 'monster_remove', monsterId: 1 }] as const) {
     assert.deepEqual(cuesForEvent(audio, world, event), [], event.type);
   }
 });
 
 void test('quests, waypoints, flasks, respawns and cleared surges have sounds', (): void => {
   const world: World = fresh();
-  assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'quest_started', quest: 'q' })), ['page_turn']);
-  assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'quest_advanced', quest: 'q', objective: 'o' })), ['quest_update']);
-  assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'quest_completed', quest: 'q' })), ['quest_update']);
-  assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'waypoint_unlocked', zone: 'z' })), ['waypoint_attune', 'shimmer_faint']);
-  assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'player_respawn' })), ['swell_slow']);
+  assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'quest_started', hero: world.player.id, quest: 'q' })), ['page_turn']);
+  assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'quest_advanced', hero: world.player.id, quest: 'q', objective: 'o' })), ['quest_update']);
+  assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'quest_completed', hero: world.player.id, quest: 'q' })), ['quest_update']);
+  assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'waypoint_unlocked', hero: world.player.id, zone: 'z' })), ['waypoint_attune', 'shimmer_faint']);
+  assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'player_respawn', hero: world.player.id })), ['swell_slow']);
   assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'surge_cleared', surge: 1, delay: 3 })), ['shimmer_faint']);
 });
 
@@ -199,11 +199,11 @@ void test('a step on a surface with a step sound of its own plays it, and a surf
   const world: World = fresh();
   const tile: string = must(Object.keys(world.zone.floors)[0], 'floor tile');
   world.zone = { ...world.zone, floors: { ...world.zone.floors, [tile]: 'scorched_stone' } };
-  const ash: readonly SoundCue[] = cuesForEvent(audio, world, { type: 'hero_step', pos: ARENA_CENTRE });
+  const ash: readonly SoundCue[] = cuesForEvent(audio, world, { type: 'hero_step', hero: world.player.id, pos: ARENA_CENTRE, stride: null });
   assert.deepEqual(sounds(ash), ['step_ash']);
   assert.deepEqual(ash[0]?.position, ARENA_CENTRE);
   world.zone = { ...world.zone, floors: { ...world.zone.floors, [tile]: 'cave_floor' } };
-  assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'hero_step', pos: ARENA_CENTRE })), ['footstep_stone']);
+  assert.deepEqual(sounds(cuesForEvent(audio, world, { type: 'hero_step', hero: world.player.id, pos: ARENA_CENTRE, stride: null })), ['footstep_stone']);
 });
 
 void test('every lava floor a hero can walk on steps in ash, and wading through molten lava gloops', (): void => {
@@ -453,7 +453,7 @@ void test('the shadow, water and fire skills each have their own sound, and the 
   const starts = (id: string): string[] => sounds(cuesForEvent(audio, world, { type: 'skill_start', actorId: world.player.id, skill: skill(id), direction: AWAY, windup: 0.1, recovery: 0.1 }));
   assert.deepEqual(starts('umbra'), ['shadow_cast']);
   const formed = (id: string, form: string): string[] => sounds(cuesForEvent(audio, world, { type: 'skill_start', actorId: world.player.id, skill: { ...skill(id), form }, direction: AWAY, windup: 0.1, recovery: 0.1 }));
-  assert.deepEqual(formed('cleave', 'cleave_millwheel'), ['millwheel_whoosh', 'water_sweep']);
+  assert.deepEqual(formed('cleave', 'cleave_millwheel'), ['millwheel_whoosh', 'millwheel_gale']);
   assert.deepEqual(formed('dodge_roll', 'dodge_roll_riptide'), ['water_cast', 'dodge_whoosh']);
   assert.deepEqual(formed('cleave', 'cleave_whirl'), starts('cleave'));
   assert.deepEqual(formed('dodge_roll', 'dodge_roll'), starts('dodge_roll'));
@@ -494,6 +494,8 @@ void test('a lasting area sounds from its own form, a crackle sounds on its puls
   const owner: Vec2 = { x: world.player.pos.x, z: world.player.pos.z };
   const cuesOf = (id: string, stage: 'start' | 'pulse' | 'end', hits: number, pulses: number = 0): readonly SoundCue[] => cuesForEvent(audio, world, { type: 'area', area: { id: 1, ownerId: world.player.id, from: owner, skill: skill(id), offence: offenceOf(world.player), pos: owner, toward: { x: 0, z: 1 }, reach: 0, timeLeft: 1, pulseLeft: 1, pulses }, stage, hits });
   const area = (id: string, stage: 'start' | 'pulse' | 'end', hits: number): string[] => sounds(cuesOf(id, stage, hits));
+  assert.deepEqual(area('thunderclap_gathered', 'pulse', 0), []);
+  assert.deepEqual(area('thunderclap_gathered', 'pulse', 2), []);
   assert.deepEqual(area('banked_fire', 'start', 0), ['fire_ignite']);
   assert.deepEqual(area('banked_fire', 'pulse', 0), ['ember_bed']);
   assert.deepEqual(area('banked_fire', 'pulse', 2), ['ember_bed', 'flare_crackle']);
@@ -535,7 +537,7 @@ void test('a crossbow shot and its changes sound as shots, the heavy one weighti
   assert.deepEqual(swung(world, 'quarrel'), ['crossbow_shot']);
   assert.deepEqual(swung(world, 'quarrel_fan'), ['crossbow_shot']);
   assert.deepEqual(swung(world, 'quarrel_heave'), ['crossbow_heavy']);
-  const flies = (id: string): string[] => sounds(cuesForEvent(audio, world, { type: 'projectile_spawn', projectile: { id: 1, ownerId: world.player.id, from: AWAY, team: 'player', faction: null, skill: skill(id), damageMin: 1, damageMax: 2, damagePercent: 0, critChance: 0, critMultiplier: 1.5, pos: AWAY, direction: { x: 0, z: 1 }, distanceLeft: 10, pierceLeft: 0, hitIds: [] } }));
+  const flies = (id: string): string[] => sounds(cuesForEvent(audio, world, { type: 'projectile_spawn', projectile: { id: 1, ownerId: world.player.id, from: AWAY, team: 'player', faction: null, skill: skill(id), damageMin: 1, damageMax: 2, damagePercent: 0, critChance: 0, critMultiplier: 1.5, pos: AWAY, direction: { x: 0, z: 1 }, distanceLeft: 10, pierceLeft: 0, hitIds: [], echo: false } }));
   assert.deepEqual(flies('quarrel'), []);
   assert.deepEqual(flies('quarrel_fan'), ['bolt_flight']);
   assert.deepEqual(flies('quarrel_heave'), ['bolt_flight']);
@@ -575,7 +577,7 @@ function wave(spent: number): SkillDef {
 void test('Millrace surges as it leaves and crashes where it strikes, louder for the momentum spent into it, with the heavy crash almost silent from a cold start', (): void => {
   const world: World = fresh();
   const thrall: MonsterState = monster(world, 'mended');
-  const leaves = (spent: number): readonly SoundCue[] => cuesForEvent(audio, world, { type: 'projectile_spawn', projectile: { id: 1, ownerId: world.player.id, from: AWAY, team: 'player', faction: null, skill: wave(spent), damageMin: 1, damageMax: 2, damagePercent: 0, critChance: 0, critMultiplier: 1.5, pos: AWAY, direction: { x: 0, z: 1 }, distanceLeft: 10, pierceLeft: 99, hitIds: [] } });
+  const leaves = (spent: number): readonly SoundCue[] => cuesForEvent(audio, world, { type: 'projectile_spawn', projectile: { id: 1, ownerId: world.player.id, from: AWAY, team: 'player', faction: null, skill: wave(spent), damageMin: 1, damageMax: 2, damagePercent: 0, critChance: 0, critMultiplier: 1.5, pos: AWAY, direction: { x: 0, z: 1 }, distanceLeft: 10, pierceLeft: 99, hitIds: [], echo: false } });
   const strikes = (spent: number): readonly SoundCue[] => cuesForEvent(audio, world, { type: 'damage', targetId: thrall.id, sourceId: world.player.id, targetTeam: 'monster', amount: 5, crit: false, killed: false, pos: thrall.pos, direction: AWAY, skill: wave(spent), burn: false, shoveGraced: false }).slice(0, 2);
   assert.deepEqual(sounds(leaves(0)), ['water_surge']);
   assert.deepEqual(sounds(strikes(0)), ['water_crash', 'water_crash_heavy']);
@@ -587,4 +589,15 @@ void test('Millrace surges as it leaves and crashes where it strikes, louder for
   const heavyFull: number = must(strikes(1)[1], 'full crash').volume;
   assert.ok(heavyCold < heavyFull * 0.15);
   assert.ok(must(strikes(0.5)[0], 'half crash').volume < must(strikes(1)[0], 'full crash').volume);
+});
+
+void test('every zone placed on Acts I, II and III has an ambience bed with at least one loop', (): void => {
+  const missing: string[] = [];
+  for (const act of content.world.acts) {
+    for (const spot of act.atlas.places) {
+      const bed = audio.ambience.get(spot.zone);
+      if (bed === undefined || bed.loops.length === 0) missing.push(spot.zone);
+    }
+  }
+  assert.deepEqual(missing, []);
 });

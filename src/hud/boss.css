@@ -5,13 +5,22 @@
   width: min(560px, 62vw);
   text-align: center;
   opacity: 0;
+  visibility: hidden;
   transform: translate(-50%, -22px) scale(0.96);
-  transition: opacity var(--spring-smooth-ms) var(--spring-smooth), transform var(--spring-bouncy-ms) var(--spring-bouncy);
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    transform var(--spring-bouncy-ms) var(--spring-bouncy),
+    visibility 0s linear var(--spring-smooth-ms);
 }
 
 .hud-boss.visible {
   opacity: 1;
+  visibility: visible;
   transform: translate(-50%, 0) scale(1);
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    transform var(--spring-bouncy-ms) var(--spring-bouncy),
+    visibility 0s;
 }
 
 .boss-name {
@@ -38,6 +47,14 @@
   max-height: 0;
   margin-top: 0;
   opacity: 0;
+}
+
+.boss-affinity {
+  margin-top: 2px;
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  color: var(--text-dim);
+  text-shadow: var(--legible-shadow);
 }
 
 .boss-track {
@@ -87,13 +104,24 @@
   text-align: center;
   pointer-events: none;
   opacity: 0;
+  visibility: hidden;
   transform: translate(-50%, 12px);
-  transition: opacity var(--spring-smooth-ms) var(--spring-smooth), transform var(--spring-bouncy-ms) var(--spring-bouncy), bottom var(--spring-smooth-ms) var(--spring-smooth);
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    transform var(--spring-bouncy-ms) var(--spring-bouncy),
+    bottom var(--spring-smooth-ms) var(--spring-smooth),
+    visibility 0s linear var(--spring-smooth-ms);
 }
 
 .hud-bark.visible {
   opacity: 1;
+  visibility: visible;
   transform: translate(-50%, 0);
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    transform var(--spring-bouncy-ms) var(--spring-bouncy),
+    bottom var(--spring-smooth-ms) var(--spring-smooth),
+    visibility 0s;
 }
 
 .bark-name {
@@ -148,6 +176,10 @@ body.touch .hud-boss .boss-name {
 
 body.touch .hud-boss .boss-title {
   font-size: 11px;
+}
+
+body.touch .hud-boss .boss-affinity {
+  font-size: 10.5px;
 }
 
 body.touch .hud-bark {

@@ -19,8 +19,8 @@ import type { Command, GroundItem, MomentState, MonsterState, NpcState, PlayerSt
 import { waypointAt } from '../sim/world/waypoints.ts';
 import { portalNear } from '../sim/world/portal.ts';
 import type { PortalEnd } from '../sim/world/portal-types.ts';
-import type { ClickFacts, ClickResolution, InputReading, PersonPick } from './click-reading.ts';
-import { describeInput, resolveClick } from './click-reading.ts';
+import type { ClickFacts, ClickResolution, InputReading, PersonPick, PressLatch } from './click-reading.ts';
+import { describeInput, latchOf, resolveClick } from './click-reading.ts';
 import type { Hud } from './hud/hud-api.ts';
 import type { PickCandidate, ScreenRect } from './pick.ts';
 import { PICK, pickActor } from './pick.ts';
@@ -130,6 +130,7 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
   let tapping: boolean = false;
   let pressedItem: boolean = false;
   let pressedExit: string | null = null;
+  let pressedLatch: PressLatch = 'none';
   let keyHint: KeyMoveHintState = NO_KEY_MOVE_HINT;
   let hintClock: number = 0;
   let pressedPlayer: boolean = false;
@@ -145,7 +146,7 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
   const down = (action: ActionId): boolean => settings.keys().bindingsOf(action).some((binding: string): boolean => held.has(binding));
   const canvasRect: SurfaceRect = surfaceRect(canvas);
 
-  const slotFor = (binding: string): number => world.content.player.skillBar.findIndex((_entry, slot: number): boolean => settings.keys().bindingsOf(slotAction(slot)).includes(binding));
+  const slotFor = (binding: string): number => world.player.bar.findIndex((_entry, slot: number): boolean => settings.keys().bindingsOf(slotAction(slot)).includes(binding));
 
   const press = (binding: string): void => {
     if (held.has(binding)) return;
@@ -206,7 +207,7 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
   canvas.addEventListener('pointerup', follow);
   canvas.addEventListener('pointercancel', liftMouse);
   canvas.addEventListener('lostpointercapture', liftMouse);
-  canvas.addEventListener('contextmenu', (event: MouseEvent): void => event.preventDefault());
+  windowEvents.addEventListener('contextmenu', blockNativeMenu);
   canvas.addEventListener(
     'wheel',
     (event: WheelEvent): void => {
@@ -430,13 +431,14 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
       const up: Set<string> = new Set<string>(lifted.splice(0, lifted.length));
       const leftDown: boolean = fresh.has(INPUT.leftBinding);
       if (leftDown) pressedPlayer = false;
+      if (leftDown) pressedLatch = 'none';
       const tookPlayer: boolean = leftDown && !shift && world.dialogue === null && hooks.pressPlayer(other);
       if (tookPlayer) {
         fresh.delete(INPUT.leftBinding);
         pressedPlayer = true;
       }
-      const facts = (freshPress: boolean, onItem: boolean, heldExit: boolean): ClickFacts => ({ fresh: freshPress, player: tookPlayer, dialogue: world.dialogue !== null, ground: aim !== null && ground !== null, target: target !== null, shift, person: personPick, item: onItem, chest: chest !== null, station: station !== null, portal: portal !== null, heldExit, exit: exit !== null, travelling: world.player.intent.type === 'travel', keys: byKeys, armed: (world.player.skills[leftSlot] ?? null) !== null });
-      if (tookPlayer || (leftDown && (world.dialogue !== null || aim === null || ground === null))) lastClick = resolveClick(facts(true, false, false));
+      const facts = (freshPress: boolean, onItem: boolean, heldExit: boolean, latch: PressLatch): ClickFacts => ({ fresh: freshPress, player: tookPlayer, dialogue: world.dialogue !== null, ground: aim !== null && ground !== null, target: target !== null, shift, person: personPick, item: onItem, chest: chest !== null, station: station !== null, portal: portal !== null, heldExit, latch, exit: exit !== null, travelling: world.player.intent.type === 'travel', keys: byKeys, armed: (world.player.skills[leftSlot] ?? null) !== null });
+      if (tookPlayer || (leftDown && (world.dialogue !== null || aim === null || ground === null))) lastClick = resolveClick(facts(true, false, false, 'none'));
       if (pressedPlayer && !held.has(INPUT.leftBinding)) {
         pressedPlayer = false;
         up.delete(INPUT.leftBinding);
@@ -454,11 +456,12 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
         }
       }
       const spent: Set<string> = new Set<string>();
-      world.content.player.skillBar.forEach((_entry, slot: number): void => {
+      world.player.bar.forEach((_entry, slot: number): void => {
         const bound: readonly string[] = settings.keys().bindingsOf(slotAction(slot));
         const keyed: readonly string[] = bound.filter((binding: string): boolean => binding !== INPUT.leftBinding && fresh.has(binding));
         if (keyed.length > 0 && toggled !== null && toggled.slot !== slot && (world.player.skills[slot] ?? null) !== null) endToggle();
-        if (keyed.length > 0 && toggling && (world.player.skills[slot]?.press ?? null) !== null) {
+        const behavior = world.player.skills[slot]?.press;
+        if (keyed.length > 0 && toggling && behavior !== undefined && behavior !== null && behavior.type !== 'travel') {
           if (toggled?.slot === slot) {
             endToggle();
             for (const binding of keyed) spent.add(binding);
@@ -499,10 +502,12 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
       const leftTick: boolean = leftFresh || (leftHeld && holdTick);
       if (leftFresh) pressedExit = exit?.id ?? null;
       else if (!leftHeld) pressedExit = null;
-      const click: ClickResolution = resolveClick(facts(leftFresh, pressedItem, pressedExit !== null));
+      if (!leftHeld) pressedLatch = 'none';
+      const click: ClickResolution = resolveClick(facts(leftFresh, pressedItem, pressedExit !== null, pressedLatch));
+      if (leftFresh) pressedLatch = latchOf(click.kind);
       if (leftFresh) {
         lastClick = click;
-        const noted: KeyMoveHintStep = noteGroundClick(keyHint, { at: hintClock, movement: settings.get().movement, touch: touching, moveKeyHeld: moveKeys.up || moveKeys.down || moveKeys.left || moveKeys.right, facts: facts(true, pressedItem, pressedExit !== null) });
+        const noted: KeyMoveHintStep = noteGroundClick(keyHint, { at: hintClock, movement: settings.get().movement, touch: touching, moveKeyHeld: moveKeys.up || moveKeys.down || moveKeys.left || moveKeys.right, facts: facts(true, pressedItem, pressedExit !== null, 'none') });
         keyHint = noted.state;
         if (noted.show) hud.showKeyMoveLine();
       }
@@ -566,7 +571,7 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
         }
       }
 
-      world.content.player.skillBar.forEach((_entry, slot: number): void => {
+      world.player.bar.forEach((_entry, slot: number): void => {
         for (const binding of settings.keys().bindingsOf(slotAction(slot))) {
           if (binding === INPUT.leftBinding || spent.has(binding)) continue;
           const isFresh: boolean = fresh.has(binding);
@@ -582,6 +587,18 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
 
 export function isTextField(target: EventTarget | null): boolean {
   return target !== null && 'selectionStart' in target;
+}
+
+const TEXT_ENTRY_TYPES: ReadonlySet<string> = new Set<string>(['text', 'search', 'email', 'url', 'tel', 'password', 'textarea']);
+
+export function takesText(target: EventTarget | null): boolean {
+  if (!isTextField(target) || target === null) return false;
+  const type: unknown = Reflect.get(target, 'type');
+  return typeof type !== 'string' || TEXT_ENTRY_TYPES.has(type);
+}
+
+export function blockNativeMenu(event: Event): void {
+  if (!takesText(event.target)) event.preventDefault();
 }
 
 export function buttonDown(buttons: number, mouseButton: MouseButton): boolean {

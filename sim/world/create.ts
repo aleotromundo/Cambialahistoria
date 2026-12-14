@@ -1,4 +1,5 @@
 import { EMPTY_BUFFER } from './press-buffer.ts';
+import { calmFlash } from './flash-types.ts';
 import { calmTailwind } from './tailwind.ts';
 import type { GlitchDef } from '../content/glitches.ts';
 import { loadGlitches } from '../content/glitches.ts';
@@ -26,6 +27,7 @@ import { emptyPathLog, markStart, readPathLog } from './path-log.ts';
 import { settleQuests, startQuests } from './quests.ts';
 import type { Equipment, ItemInstance, PlayerState, RespawnPoint, World } from './types.ts';
 import { emptyStash } from './trade.ts';
+import { shelveStash } from './shared-stash.ts';
 import { copyTally, emptyTally } from '../tally.ts';
 import { beginVoid } from './wake.ts';
 import { placePlayer, respawnExists, startZone } from './zones.ts';
@@ -39,23 +41,27 @@ export interface WorldOptions {
   readonly opening?: boolean;
   readonly hero?: string;
   readonly glitches?: GlitchDef;
+  readonly firstId?: number;
+  readonly now?: number;
+  readonly stash?: readonly (ItemInstance | null)[] | null;
+  readonly gold?: number | null;
 }
 
 const PLAYER_ID: number = 1;
 
-function freshPlayer(content: Content, save: SaveData | null, chosen: string | null): PlayerState {
+export function freshPlayer(content: Content, save: SaveData | null, chosen: string | null): PlayerState {
   const equipped: Equipment = save === null ? emptyEquipment() : { ...save.equipped };
   const allocated: string[] = save === null ? [] : [...save.allocated];
   const changes: Record<string, string> = save === null ? {} : { ...save.changes };
   const level: number = save?.level ?? 1;
   const bar: (string | null)[] = save === null ? defaultBar(content) : [...save.bar];
   const stats = computeStats(content, level, equipped, allocated);
-  const inventorySize: number = Math.max(content.player.inventorySize, save?.inventory.length ?? 0);
-  const inventory: (ItemInstance | null)[] = Array.from({ length: inventorySize }, (_: unknown, index: number): ItemInstance | null => save?.inventory[index] ?? null);
+  const inventory: (ItemInstance | null)[] = Array.from({ length: content.player.inventorySize }, (_: unknown, index: number): ItemInstance | null => save?.inventory[index] ?? null);
   return {
     kind: 'player',
     party: 0,
     hero: heroOf(content, save === null ? chosen : save.hero).id,
+    ...(save?.appearance === undefined ? {} : { appearance: save.appearance }),
     wielding: heldGroup(content, equipped),
     id: PLAYER_ID,
     pos: { x: 0, z: 0 },
@@ -85,7 +91,7 @@ function freshPlayer(content: Content, save: SaveData | null, chosen: string | n
     mana: stats.maxMana,
     stats,
     bar,
-    skills: resolveSkillBar(content, bar, allocated, wornPowers(content, equipped), wornVariants(content, equipped), heldGroup(content, equipped), changes),
+    skills: resolveSkillBar(content, bar, allocated, wornPowers(content, equipped), wornVariants(content, equipped), heldGroup(content, equipped), changes, level),
     level,
     xp: save?.xp ?? 0,
     gold: save?.gold ?? 0,
@@ -113,6 +119,16 @@ function freshPlayer(content: Content, save: SaveData | null, chosen: string | n
     powers: emptyPowerState(),
     momentum: { skill: null, value: 0, quiet: 0 },
     leech: { at: 0, taken: 0 },
+    death: null,
+    respawn: { type: 'start' },
+    tailwind: calmTailwind(),
+    quests: save === null ? {} : { ...save.quests },
+    flags: save === null ? { [content.player.dressedFlag]: 'yes' } : { ...save.flags },
+    waypoints: save === null ? [] : [...save.waypoints],
+    visited: save === null ? [] : save.visited.filter((id: string): boolean => content.zones.has(id)),
+    heard: save === null ? [] : [...save.heard],
+    explored: restoreExplored(content, save),
+    exploredRevision: 0,
   };
 }
 
@@ -128,7 +144,7 @@ function giveStartingItems(world: World, emptyHanded: boolean): void {
     else addToInventory(world, item);
   }
   world.player.wielding = heldGroup(world.content, world.player.equipped);
-  world.player.skills = resolveSkillBar(world.content, world.player.bar, world.player.allocated, wornPowers(world.content, world.player.equipped), wornVariants(world.content, world.player.equipped), world.player.wielding, world.player.changes);
+  world.player.skills = resolveSkillBar(world.content, world.player.bar, world.player.allocated, wornPowers(world.content, world.player.equipped), wornVariants(world.content, world.player.equipped), world.player.wielding, world.player.changes, world.player.level);
   world.player.stats = computeStats(world.content, world.player.level, world.player.equipped, world.player.allocated);
   world.player.maxLife = world.player.stats.maxLife;
   world.player.life = world.player.stats.maxLife;
@@ -155,21 +171,18 @@ export function createWorld(content: Content, options: WorldOptions): World {
   const save: SaveData | null = options.save;
   const zone: ZoneDef = savedZone(content, save, options.opening === true);
   const respawn: RespawnPoint = save !== null && save.zone === zone.id && respawnExists(zone, save.respawn) ? save.respawn : { type: 'start' };
-  const visited: string[] = save === null ? [] : save.visited.filter((id: string): boolean => content.zones.has(id));
-  if (!visited.includes(zone.id)) visited.push(zone.id);
   const player: PlayerState = freshPlayer(content, save, options.hero ?? null);
+  player.respawn = respawn;
+  if (!player.visited.includes(zone.id)) player.visited.push(zone.id);
   const world: World = {
     content,
     zone,
     grid: zoneGrid(content, zone),
-    respawn,
-    death: null,
-    visited,
     rng: createRng(options.seed),
     time: 0,
     player,
     heroes: [player],
-    portalTrial: null,
+    party: null,
     setAside: null,
     monsters: [],
     spawnedPacks: [],
@@ -179,35 +192,40 @@ export function createWorld(content: Content, options: WorldOptions): World {
     cachesOpened: [],
     npcs: [],
     dialogue: null,
-    heard: save === null ? [] : [...save.heard],
-    quests: save === null ? {} : { ...save.quests },
-    waypoints: save === null ? [] : [...save.waypoints],
-    explored: restoreExplored(content, save),
-    exploredRevision: 0,
     projectiles: [],
     shots: [],
     hazards: [],
     echoes: [],
+    minions: [],
+    minionBrain: null,
     channels: [],
     areas: [],
     ground: [],
-    nextId: PLAYER_ID + 1,
+    nextId: Math.max(PLAYER_ID + 1, options.firstId ?? 0),
     nextItemUid: save?.nextItemUid ?? 1,
     ledger: emptyLedger(),
     nextPackId: 1,
     surge: save?.surge ?? 1,
     surgeTimer: null,
     wake: null,
+    flash: calmFlash(),
     shift: { x: 0, z: 0 },
     trail: { x: 0, z: 0 },
     heading: { x: 0, z: 1 },
     encounters: [],
     shore: null,
     shoreBlocks: null,
-    flags: save === null ? { [content.player.dressedFlag]: 'yes' } : { ...save.flags },
     events: [],
     service: null,
+    lastSaid: {},
     vendors: save === null ? {} : copyVendors(save.vendors),
+    now: Math.max(options.now ?? 0, save?.porterClock ?? 0),
+    porterUntil: save?.porterUntil ?? 0,
+    porter: null,
+    porterNextRoute: 0,
+    porterTarget: null,
+    lootFilter: {},
+    satchel: Array.from({ length: content.trade.porter.capacity }, (_: unknown, index: number): ItemInstance | null => save?.satchel[index] ?? null),
     stash: save === null ? emptyStash(content) : [...save.stash],
     purse: save === null ? 0 : save.purse,
     tradeZone: zone.id,
@@ -221,12 +239,13 @@ export function createWorld(content: Content, options: WorldOptions): World {
     escort: null,
     portal: portalFromSave(save?.portal ?? null),
     run: save === null ? emptyRun() : copyRun(save.run),
-    tailwind: calmTailwind(),
   };
   placePlayer(world);
   beginVoid(world, 'first');
   if (save === null) giveStartingItems(world, world.zone.void?.emptyHanded === true);
   for (const item of save?.spilled ?? []) dropOnGround(world, world.player.pos, { kind: 'item', item }).kept = true;
+  if (options.stash !== undefined && options.stash !== null) shelveStash(world, options.stash);
+  if (options.gold !== undefined && options.gold !== null) world.player.gold = options.gold;
   settleQuests(world);
   startQuests(world);
   spawnNpcs(world);

@@ -1,4 +1,5 @@
 import type { BlockResult, BlocksResult } from '../backend/hideout-api.ts';
+import { t } from '../../sim/text/translate.ts';
 
 export interface BlocksState {
   readonly names: ReadonlySet<string>;
@@ -50,17 +51,17 @@ export function blockText(result: BlockResult, name: string, blocking: boolean):
     case 'ok':
       return null;
     case 'unsupported':
-      return 'Bloquear no está disponible acá.';
+      return t('Blocking is not available here.');
     case 'failed':
-      return blocking ? `${name} no pudo ser bloqueado.` : `${name} no pudo ser desbloqueado.`;
+      return blocking ? t('{name} could not be blocked.', { name }) : t('{name} could not be unblocked.', { name });
     case 'refused':
       switch (result.reason) {
         case 'own_name':
-          return 'Ese es uno de tus propios personajes.';
+          return t('That is one of your own characters.');
         case 'no_such_character':
-          return `No existe nadie llamado ${name}.`;
+          return t('No one is called {name}.', { name });
         case 'block_limit':
-          return 'Tu lista de bloqueados está llena.';
+          return t('Your block list is full.');
       }
   }
   return null;

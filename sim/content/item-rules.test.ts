@@ -19,7 +19,7 @@ void test('a base with a stat outside the item stats, a line that rolls backward
   const blade: ItemBaseDef | undefined = content.itemBases.get('rusted_blade');
   assert.ok(blade !== undefined);
   const odd: ItemBaseDef = { ...blade, implicit: [{ stat: 'goldFind', op: 'add', value: 1 }] };
-  const backwards: AffixDef = { id: 'backwards', label: 'Odd', slots: ['charm'], stat: 'maxLife', op: 'add', min: 9, max: 2, perLevel: 0 };
+  const backwards: AffixDef = { id: 'backwards', label: 'Odd', slots: ['charm'], stat: 'maxLife', op: 'add', min: 9, max: 2, perLevel: 0, minLevel: 1 };
   const broken: Content = {
     ...content,
     itemBases: new Map<string, ItemBaseDef>([...content.itemBases, [odd.id, odd]]),
@@ -80,7 +80,7 @@ void test('no base that can reach the hero wears a hood, and a hood that could i
   assert.ok(itemProblems(back).includes('item wayfarer_hood reaches the hero but wears something he never wears'));
   const crown: ItemBaseDef = must(content.itemBases.get('crown_of_the_struck_hour'), 'crown');
   assert.equal(crown.wornModel, true);
-  assert.deepEqual(crown.wear, ['crown_tines']);
+  assert.deepEqual(crown.wear, ['struck_hour_crown']);
   assert.ok(crown.dropWeight > 0);
   assert.ok(!basesWithoutLook(content).includes(crown.id));
   const hooded: Content = { ...content, itemBases: new Map<string, ItemBaseDef>([...content.itemBases, [crown.id, { ...crown, wornModel: false, wear: ['keeper_hood'] }]]) };

@@ -3,7 +3,7 @@ import type { ZoneBarrier } from './barrier-types.ts';
 import type { ZoneScatter } from './scatter-types.ts';
 import type { Condition } from './condition-types.ts';
 import type { ZoneAmbience } from './ambience-types.ts';
-import type { ZoneVoid } from './story-types.ts';
+import type { StoryFlags, ZoneFlash, ZoneVoid } from './story-types.ts';
 import type { ZoneDrift, ZoneHeroLight, ZoneTrigger, ZoneWeather } from './road-types.ts';
 import type { ZoneTunnel } from './tunnel-types.ts';
 import type { ZoneFall } from './fall-types.ts';
@@ -100,6 +100,8 @@ export interface ZoneExit {
   readonly hiddenWhenLocked: boolean;
   readonly look: ExitLook;
   readonly marker: string | null;
+  readonly label?: string;
+  readonly sets?: StoryFlags;
 }
 
 export interface ZoneReturn {
@@ -133,12 +135,26 @@ export interface ZoneCheckpoint {
   readonly marker: string | null;
 }
 
+export interface NpcStop extends ZonePoint {
+  readonly facingDegrees: number;
+  readonly wait: number;
+  readonly action: string | null;
+}
+
+export interface NpcRoutine {
+  readonly pace: number;
+  readonly idle: string | null;
+  readonly stops: readonly NpcStop[];
+}
+
 export interface ZoneNpc {
   readonly npc: string;
   readonly x: number;
   readonly z: number;
   readonly facingDegrees: number;
   readonly when: readonly Condition[];
+  readonly leave: number;
+  readonly routine?: NpcRoutine;
 }
 
 export interface ZoneSize {
@@ -181,6 +197,7 @@ export interface ZoneDef {
   readonly scenes: readonly SceneDef[];
   readonly ambience: ZoneAmbience;
   readonly void: ZoneVoid | null;
+  readonly flash: ZoneFlash | null;
   readonly drifts: readonly ZoneDrift[];
   readonly triggers: readonly ZoneTrigger[];
   readonly moments: MomentField | null;

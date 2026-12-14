@@ -11,8 +11,14 @@ export interface LineDef {
 export interface TalkDef {
   readonly id: string;
   readonly once: boolean;
+  readonly pick: boolean;
   readonly when: readonly Condition[];
   readonly lines: readonly string[];
+}
+
+export interface ObjectiveGift {
+  readonly rarity: string;
+  readonly items: number;
 }
 
 export interface ObjectiveBase {
@@ -21,6 +27,7 @@ export interface ObjectiveBase {
   readonly waiting: string;
   readonly when: readonly Condition[];
   readonly sets: StoryFlags;
+  readonly gift: ObjectiveGift | null;
 }
 
 export interface TalkObjective extends ObjectiveBase {
@@ -75,6 +82,6 @@ export interface NpcDef {
   readonly wear: readonly string[];
   readonly talks: readonly TalkDef[];
   readonly service: ServiceKind | null;
-  readonly remarks: Readonly<Partial<Record<RemarkKind, string>>>;
+  readonly remarks: Readonly<Partial<Record<RemarkKind, readonly string[]>>>;
   readonly faction: string | null;
 }

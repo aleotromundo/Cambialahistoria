@@ -64,6 +64,7 @@ interface DeliveryScale {
   readonly chains: number;
   readonly falloff: number;
   readonly spread: number;
+  readonly forkLength: number;
 }
 
 function scaledDelivery(delivery: Delivery, scale: DeliveryScale): Delivery {
@@ -95,13 +96,23 @@ function scaledDelivery(delivery: Delivery, scale: DeliveryScale): Delivery {
       scaled = { ...delivery, jumpRange: delivery.jumpRange * area, range: delivery.range * range, jumps: Math.max(0, delivery.jumps + scale.chains), falloff: Math.max(0, delivery.falloff + scale.falloff) };
       break;
     case 'area':
-      scaled = { ...delivery, radius: delivery.radius * area, range: delivery.range * range, duration: delivery.duration * duration };
+      scaled = {
+        ...delivery,
+        radius: delivery.radius * area,
+        length: delivery.length * area,
+        range: delivery.range * range,
+        duration: delivery.duration * duration,
+        ...(delivery.fork === undefined ? {} : { fork: { ...delivery.fork, length: Math.max(0, delivery.fork.length + scale.forkLength) } }),
+      };
       break;
     case 'blink':
       scaled = { ...delivery, radius: delivery.radius * area, range: delivery.range * range };
       break;
     case 'beam':
       scaled = { ...delivery, width: delivery.width * area, range: delivery.range * range };
+      break;
+    case 'summon':
+      scaled = { ...delivery, count: delivery.count + scale.projectiles, limit: delivery.limit + scale.projectiles, lifetime: delivery.lifetime * duration, spread: delivery.spread * area };
       break;
   }
   return scaled;
@@ -205,13 +216,34 @@ function pulled(skill: SkillDef, sum: FieldTotal): number {
   return pull > 0 ? -pull : skill.knockback * (1 + sum('knockbackPercent'));
 }
 
-export function resolveSkill(content: Content, base: SkillDef, allocated: readonly string[], powers: readonly PowerDef[] = [], worn: readonly SkillVariant[] = [], held: string | null = ANY_WEAPON, chosen: ChangeChoice = {}): SkillDef {
+export interface SkillProgress {
+  readonly level: number;
+  readonly allocated: readonly string[];
+}
+
+export function cooldownAtLevel(content: Content, skill: SkillDef, hero: SkillProgress, modifier: number = 0): number {
+  const rule = content.player.levelCooldown;
+  const grows: boolean = hero.level > 1 && rule.skills.includes(skill.form) && rule.requiresAny.some((id: string): boolean => hero.allocated.includes(id));
+  const recovery: number = grows ? 1 + rule.recoveryPerLevel * (hero.level - 1) : 1;
+  const reduction: number = cappedSkillMod(content.player.skillCaps, 'cooldownPercent', (1 + modifier) / recovery - 1);
+  return skill.cooldown * scaleOf(reduction);
+}
+
+export function resolveSkill(content: Content, base: SkillDef, allocated: readonly string[], powers: readonly PowerDef[] = [], worn: readonly SkillVariant[] = [], held: string | null = ANY_WEAPON, chosen: ChangeChoice = {}, level: number = 1): SkillDef {
   const placed: readonly SkillTreeNodeDef[] = allocatedNodes(content, allocated, held);
-  const { skill, through }: ChosenSkill = chainFrom(content, base, placed, allocated, powers, worn, chosen);
+  return modded(content, chainFrom(content, base, placed, allocated, powers, worn, chosen), base, placed, powers, held, { allocated, level });
+}
+
+export function resolveLeft(content: Content, parent: SkillDef, left: SkillDef, allocated: readonly string[], powers: readonly PowerDef[] = [], held: string | null = ANY_WEAPON, level: number = 1): SkillDef {
+  return modded(content, { skill: left, through: [parent.id, left.id] }, left, allocatedNodes(content, allocated, held), powers, held, { allocated, level });
+}
+
+function modded(content: Content, { skill, through }: ChosenSkill, base: SkillDef, placed: readonly SkillTreeNodeDef[], powers: readonly PowerDef[], held: string | null, hero: SkillProgress): SkillDef {
   const empowered: readonly SkillMod[] = empoweredMods(empoweredBy(skill, base), held).map((mod: EmpoweredMod): SkillMod => ({ target: { type: 'skill', skill: skill.id }, field: mod.field, value: mod.value }));
   const mods: SkillMod[] = [...placed.flatMap((node: SkillTreeNodeDef): readonly SkillMod[] => node.skillMods), ...powers.flatMap((power: PowerDef): readonly SkillMod[] => power.skillMods)].filter((mod: SkillMod): boolean => modTargets(content, mod, through));
   mods.push(...empowered);
-  if (mods.length === 0) return skill;
+  const cooldown: number = cooldownAtLevel(content, skill, hero, sumSkillMod(mods, 'cooldownPercent'));
+  if (mods.length === 0) return cooldown === skill.cooldown ? skill : { ...skill, cooldown };
   const sum: FieldTotal = (field: SkillModField): number => cappedSkillMod(content.player.skillCaps, field, sumSkillMod(mods, field));
   const area: number = scaleOf(sum('areaPercent'));
   const delivery: Delivery = scaledDelivery(skill.delivery, {
@@ -223,6 +255,7 @@ export function resolveSkill(content: Content, base: SkillDef, allocated: readon
     chains: sum('chains'),
     falloff: sum('chainFalloff'),
     spread: sum('spread'),
+    forkLength: sum('forkLength'),
   });
   const damageScale: number = scaleOf(sum('damagePercent')) * heldEchoScale(skill, sum('echo'));
   return {
@@ -230,21 +263,21 @@ export function resolveSkill(content: Content, base: SkillDef, allocated: readon
     delivery,
     vfx: widerWave(skill.vfx, area),
     damage: { type: skill.damage.type, weaponPercent: skill.damage.weaponPercent * damageScale, flatMin: skill.damage.flatMin * damageScale, flatMax: skill.damage.flatMax * damageScale },
-    cooldown: skill.cooldown * scaleOf(sum('cooldownPercent')),
+    cooldown,
     manaCost: Math.round(skill.manaCost * scaleOf(sum('manaCostPercent'))),
     knockback: pulled(skill, sum),
     stagger: skill.stagger * scaleOf(sum('staggerPercent')),
     lifeOnHit: skill.lifeOnHit + sum('lifeOnHit'),
     leech: skill.leech + sum('leech'),
     ...echoOf(skill, sum('echo')),
-    momentum: skill.momentum === null ? null : { ...skill.momentum, cap: Math.max(skill.momentum.perHit, skill.momentum.cap * scaleOf(sum('momentumCapPercent'))), grace: skill.momentum.grace * scaleOf(sum('momentumGracePercent')), lifePerHit: skill.momentum.lifePerHit + sum('lifePerHit') },
+    momentum: skill.momentum === null ? null : { ...skill.momentum, cap: Math.max(skill.momentum.perHit, skill.momentum.cap * scaleOf(sum('momentumCapPercent'))), grace: skill.momentum.grace * scaleOf(sum('momentumGracePercent')), steady: skill.momentum.steady * scaleOf(sum('momentumSteadyPercent')), lifePerHit: skill.momentum.lifePerHit + sum('lifePerHit') },
   };
 }
 
-export function resolveSkillBar(content: Content, bar: readonly (string | null)[], allocated: readonly string[], powers: readonly PowerDef[] = [], worn: readonly SkillVariant[] = [], held: string | null = ANY_WEAPON, chosen: ChangeChoice = {}): (SkillDef | null)[] {
+export function resolveSkillBar(content: Content, bar: readonly (string | null)[], allocated: readonly string[], powers: readonly PowerDef[] = [], worn: readonly SkillVariant[] = [], held: string | null = ANY_WEAPON, chosen: ChangeChoice = {}, level: number = 1): (SkillDef | null)[] {
   return bar.map((id: string | null): SkillDef | null => {
     const skill: SkillDef | undefined = id === null ? undefined : content.skills.get(id);
-    return skill === undefined ? null : resolveSkill(content, skill, allocated, powers, worn, held, chosen);
+    return skill === undefined ? null : resolveSkill(content, skill, allocated, powers, worn, held, chosen, level);
   });
 }
 

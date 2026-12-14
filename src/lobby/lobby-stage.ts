@@ -2,11 +2,14 @@ import type { AnimationClip, Group, WebGLProgramParametersWithUniforms, WebGLRen
 import { AdditiveBlending, Color, DataTexture, Fog, LinearFilter, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, RGBAFormat, Scene, Vector2, Vector3 } from 'three';
 import type { Object3D } from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import type { Content, SurfaceDef } from '../../sim/content/types.ts';
+import type { Content, HeroDef, SurfaceDef } from '../../sim/content/types.ts';
+import type { HeroAppearance } from '../../sim/appearance.ts';
+import { plainHero } from '../../sim/appearance.ts';
+import { MAGE_RIG } from '../../sim/mage-looks.ts';
 import type { Look } from '../../sim/wear.ts';
 import { heroBase, lookOf } from '../../sim/wear.ts';
 import type { Equipment } from '../../sim/world/types.ts';
-import { instantiateRig, RIM_LIGHT } from '../render/character-loader.ts';
+import { instantiateRig, RIM_LIGHT, updateRigAnimation } from '../render/character-loader.ts';
 import type { CharacterLibrary, LoadedRig, RigInstance } from '../render/character-loader.ts';
 import { contactShadow } from '../render/contact-shadow.ts';
 import { surfaceMaterial } from '../render/surfaces.ts';
@@ -41,6 +44,7 @@ import { createBrowserTimers } from '../browser-timers.ts';
 import { placedWithin, unwarm, WARM_UP } from '../render/warm-up.ts';
 import { footing, lowestOf } from './foot-plant.ts';
 import type { Footing } from './foot-plant.ts';
+import { REDUCED_MOTION } from '../render/effect-kit.ts';
 
 export const LOBBY_STAGE = {
   background: 0x05070b,
@@ -90,11 +94,12 @@ export const LOBBY_STAGE = {
   coverOrder: 20,
 } as const;
 
-export const LOBBY_ORBIT_UI: string = '.lobby-sheet, .lobby-ladder, .lobby-dock, #title, button, a, input, select, textarea, [role="dialog"]:not(#lobby)';
+export const LOBBY_ORBIT_UI: string = '.lobby-side, .lobby-sheet, .lobby-ladder, .lobby-dock, #title, button, a, input, select, textarea, [role="dialog"]:not(#lobby)';
 
 export const LOBBY_FRAMING = {
   wide: { across: 0.66, down: -0.01, zoom: 1.2 },
   tall: { across: 0.5, down: 0.2, zoom: 0.68 },
+  tallCreator: { across: 0.5, down: 0.23, zoom: 0.59 },
   tallBelow: 0.8,
 } as const;
 
@@ -104,15 +109,16 @@ export interface Framing {
   readonly zoom: number;
 }
 
-export function lobbyFraming(width: number, height: number): Framing {
+export function lobbyFraming(width: number, height: number, creating: boolean = false): Framing {
   if (width <= 0 || height <= 0) return LOBBY_FRAMING.wide;
-  return width / height < LOBBY_FRAMING.tallBelow ? LOBBY_FRAMING.tall : LOBBY_FRAMING.wide;
+  if (width / height >= LOBBY_FRAMING.tallBelow) return LOBBY_FRAMING.wide;
+  return creating ? LOBBY_FRAMING.tallCreator : LOBBY_FRAMING.tall;
 }
 
 export interface LobbyLook {
   readonly equipped: Equipment;
   readonly rig: string;
-  readonly veiled: boolean;
+  readonly appearance?: HeroAppearance;
 }
 
 export function coverShare(radius: number, plateau: number): number {
@@ -235,6 +241,7 @@ function take(event: Event): void {
 }
 
 export function createLobbyStage(content: Content, library: CharacterLibrary, loader: GLTFLoader, pacer: FramePacer, random: () => number = Math.random): LobbyStage {
+  const motion: MediaQueryList = window.matchMedia(REDUCED_MOTION);
   const set: LobbySet = pickSet(LOBBY_SETS, window.location.search);
   const mounds: readonly Mound[] = setMounds(set);
   const scene: Scene = new Scene();
@@ -338,7 +345,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
     let found: Footing | null = null;
     for (let sample: number = 0; sample < LOBBY_STAGE.footSamples; sample += 1) {
       action.time = (clip.duration * sample) / LOBBY_STAGE.footSamples;
-      rig.mixer.update(0);
+      updateRigAnimation(rig, 0);
       found ??= footing(rig.root);
       const low: number = sample === 0 ? found.lowest : lowestOf(rig.root, found.low);
       if (Number.isFinite(low)) lows.push(low);
@@ -354,6 +361,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
   let shadowMesh: Object3D | null = null;
   let veiling: boolean = false;
   let wanted: LobbyLook | null = null;
+  let heroAppearance: HeroAppearance | undefined;
   const gate: HeroGate = createHeroGate();
 
   let preparing: Promise<void> | null = null;
@@ -384,14 +392,15 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
     return preparing;
   };
 
-  const stand = (rigId: string): RigInstance | null => {
-    const loaded: LoadedRig | undefined = library.rigs.get(rigId);
+  const stand = (look: LobbyLook): RigInstance | null => {
+    const loaded: LoadedRig | undefined = library.rigs.get(look.rig);
     if (loaded === undefined) return null;
     if (hero !== null) {
       hero.root.removeFromParent();
       hero.dispose();
     }
-    const made: RigInstance = instantiateRig(loaded, library, { tint: content.player.tint, glow: content.player.color, ghost: null, feather: true });
+    const secondaryMotion: boolean = look.rig === MAGE_RIG || content.player.heroes.some((entry: HeroDef): boolean => entry.rig === look.rig && plainHero(entry.id));
+    const made: RigInstance = instantiateRig(loaded, library, { tint: content.player.tint, glow: content.player.color, ghost: null, feather: true, secondaryMotion, ...(look.appearance === undefined ? {} : { appearance: look.appearance }) });
     made.root.rotation.y = LOBBY_STAGE.facing;
     castShadows(made.root);
     const roles: BodyRoles = bodyRoles(loaded.def.bodyParts);
@@ -402,12 +411,17 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
     }
     scene.add(made.root);
     hero = made;
+    heroAppearance = look.appearance;
     heroKey = '';
     return made;
   };
 
   const wear = (rig: RigInstance, look: LobbyLook, underCover: boolean = false): void => {
-    const worn: Look = lookOf(content, look.rig, heroBase(content, look.rig), look.equipped);
+    if (look.appearance !== undefined && look.appearance !== heroAppearance) {
+      rig.setAppearance(look.appearance);
+      heroAppearance = look.appearance;
+    }
+    const worn: Look = lookOf(content, look.rig, heroBase(content, look.rig, look.appearance), look.equipped);
     const lookKey: string = `${look.rig}#${worn.wearables.join('|')}#${worn.held.join('|')}#${library.wearables.size}`;
     if (lookKey === heroKey) return;
     heroKey = lookKey;
@@ -415,6 +429,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
     rig.setWear(worn.wearables, worn.hidden);
     rig.setGear(worn.held);
     castShadows(rig.root);
+    rig.restoreSecondaryMotion?.();
     rig.mixer.stopAllAction();
     const clip: AnimationClip = lobbyIdle(rig, look.equipped.weapon !== null);
     rig.mixer.clipAction(clip).play();
@@ -424,18 +439,18 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
   const dress = (look: LobbyLook): void => {
     wanted = look;
     if (hero === null) {
-      if (look.veiled) presence.x = 0;
-      const made: RigInstance | null = stand(look.rig);
+      const made: RigInstance | null = stand(look);
       if (made !== null) wear(made, look);
       return;
     }
-    if (hero.def.id !== look.rig && presence.x <= LOBBY_STAGE.presenceGone && library.rigs.has(look.rig)) {
-      const made: RigInstance | null = stand(look.rig);
+    const bodyChanged: boolean = hero.def.id !== look.rig || (heroAppearance === undefined) !== (look.appearance === undefined);
+    if (bodyChanged && presence.x <= LOBBY_STAGE.presenceGone && library.rigs.has(look.rig)) {
+      const made: RigInstance | null = stand(look);
       if (made !== null) wear(made, look);
       veiling = false;
       return;
     }
-    if (hero.def.id !== look.rig) {
+    if (bodyChanged) {
       veiling = library.rigs.has(look.rig);
       return;
     }
@@ -444,7 +459,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
   };
 
   const stepPresence = (dt: number): void => {
-    const shown: number = Math.min(1, Math.max(0, stepSpring(presence, wanted?.veiled === true || gate.hold === 'presence' ? 0 : 1, LOBBY_STAGE.presenceSpring.freq, LOBBY_STAGE.presenceSpring.damping, dt)));
+    const shown: number = Math.min(1, Math.max(0, stepSpring(presence, gate.hold === 'presence' ? 0 : 1, LOBBY_STAGE.presenceSpring.freq, LOBBY_STAGE.presenceSpring.damping, dt)));
     lights.shadows(shown);
     shadowMesh?.scale.setScalar(Math.max(LOBBY_STAGE.presenceGone, shown));
     if (hero === null) return;
@@ -455,7 +470,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
   const stepVeil = (dt: number): void => {
     const covered: number = Math.min(1, Math.max(0, stepSpring(veil, veiling || gate.hold === 'cover' ? 1 : 0, LOBBY_STAGE.swapSpring.freq, LOBBY_STAGE.swapSpring.damping, dt)));
     if (veiling && covered >= LOBBY_STAGE.swapAt && wanted !== null) {
-      const made: RigInstance | null = stand(wanted.rig);
+      const made: RigInstance | null = stand(wanted);
       if (made !== null) wear(made, wanted, true);
       veiling = false;
     }
@@ -476,8 +491,9 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
         mist.rotation.y = Math.atan2(camera.position.x - mist.position.x, camera.position.z - mist.position.z);
       });
       if (hero !== null) {
-        hero.mixer.update(dt);
+        updateRigAnimation(hero, dt);
         life?.step(dt);
+        hero.stepSecondaryMotion?.(dt, 0, 0, motion.matches);
         hero.stepWear(dt);
         hero.root.rotation.y = LOBBY_STAGE.facing;
       }
@@ -488,12 +504,13 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
       if (gate.hold !== 'none') void readyHero(pipelineFor(renderer), tier);
       stepVeil(dt);
       stepPresence(dt);
-      document.getElementById(LOBBY_STAGE.rootId)?.style.setProperty(LOBBY_STAGE.zoomProperty, view.zoom.toFixed(3));
+      const lobby: HTMLElement | null = document.getElementById(LOBBY_STAGE.rootId);
+      lobby?.style.setProperty(LOBBY_STAGE.zoomProperty, view.zoom.toFixed(3));
       camera.lookAt(0, view.lookHeight, 0);
       renderer.getSize(size);
       if (size.x <= 0 || size.y <= 0) return;
       camera.aspect = size.x / size.y;
-      const framing: Framing = lobbyFraming(size.x, size.y);
+      const framing: Framing = lobbyFraming(size.x, size.y, lobby?.dataset['hero'] === 'creator');
       camera.zoom = framing.zoom;
       camera.setViewOffset(size.x, size.y, (0.5 - framing.across) * size.x, framing.down * size.y, size.x, size.y);
       camera.updateProjectionMatrix();

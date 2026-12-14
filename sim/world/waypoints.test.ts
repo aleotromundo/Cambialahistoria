@@ -59,27 +59,27 @@ function standOn(world: World, point: ZoneWaypoint): WorldEvent[] {
 
 void test('a waypoint unlocks once, when the hero first stands on it', (): void => {
   const world: World = fresh(1);
-  assert.deepEqual(world.waypoints, []);
+  assert.deepEqual(world.player.waypoints, []);
   assert.equal(onWaypoint(world), false);
   const events: WorldEvent[] = standOn(world, townPoint);
-  assert.deepEqual(ofType(events, 'waypoint_unlocked'), [{ type: 'waypoint_unlocked', zone: town.id }]);
-  assert.deepEqual(world.waypoints, [town.id]);
+  assert.deepEqual(ofType(events, 'waypoint_unlocked'), [{ type: 'waypoint_unlocked', hero: 1, zone: town.id }]);
+  assert.deepEqual(world.player.waypoints, [town.id]);
   const again: WorldEvent[] = until(world, (): boolean => false, [{ type: 'move', held: false, dest: { x: townPoint.x + 0.4, z: townPoint.z } }]).slice(0, 600);
   assert.equal(ofType(again, 'waypoint_unlocked').length, 0);
 });
 
 void test('teleport needs the hero on a waypoint and the target unlocked', (): void => {
   const world: World = fresh(2);
-  world.waypoints = [town.id, outpost.id];
+  world.player.waypoints = [town.id, outpost.id];
   assert.equal(canTeleport(world, outpost.id), false);
   stepWorld(world, [{ type: 'teleport', zone: outpost.id }], DT);
   assert.equal(world.zone.id, town.id);
   standOn(world, townPoint);
-  world.waypoints = [town.id];
+  world.player.waypoints = [town.id];
   assert.equal(canTeleport(world, outpost.id), false);
   stepWorld(world, [{ type: 'teleport', zone: outpost.id }], DT);
   assert.equal(world.zone.id, town.id);
-  world.waypoints = [town.id, outpost.id];
+  world.player.waypoints = [town.id, outpost.id];
   assert.equal(canTeleport(world, town.id), false);
   assert.equal(canTeleport(world, 'nowhere'), false);
   assert.equal(canTeleport(world, outpost.id), true);
@@ -88,12 +88,12 @@ void test('teleport needs the hero on a waypoint and the target unlocked', (): v
 void test('teleport enters the target zone at its waypoint, resets it, and death returns the hero there', (): void => {
   const world: World = withoutGlitches(fresh(3));
   standOn(world, townPoint);
-  world.waypoints = [town.id, outpost.id];
+  world.player.waypoints = [town.id, outpost.id];
   const events: WorldEvent[] = stepWorld(world, [{ type: 'teleport', zone: outpost.id }], DT);
   assert.deepEqual(ofType(events, 'zone_changed'), [{ type: 'zone_changed', from: town.id, to: outpost.id }]);
   assert.equal(world.zone.id, outpost.id);
   assert.ok(isWalkable(world.grid, world.player.pos.x, world.player.pos.z));
-  assert.deepEqual(world.respawn, { type: 'waypoint' });
+  assert.deepEqual(world.player.respawn, { type: 'waypoint' });
   assert.ok(world.monsters.length > 0);
   assert.equal(onWaypoint(world), true);
   const thrall: MonsterState = must(world.monsters[0], 'monster');
@@ -116,7 +116,7 @@ void test('teleport enters the target zone at its waypoint, resets it, and death
 void test('the dead cannot teleport', (): void => {
   const world: World = fresh(4);
   standOn(world, townPoint);
-  world.waypoints = [town.id, outpost.id];
+  world.player.waypoints = [town.id, outpost.id];
   world.player.alive = false;
   stepWorld(world, [{ type: 'teleport', zone: outpost.id }], DT);
   assert.equal(world.zone.id, town.id);
@@ -157,8 +157,8 @@ void test('every town and wild zone on the main path has a waypoint the hero can
 
 function inHall(seed: number): World {
   const world: World = withoutGlitches(finishQuests(createWorld(shipped, { seed, save: null })));
-  world.flags['warden_met'] = 'met';
-  world.visited.push('hideout');
+  world.player.flags['warden_met'] = 'met';
+  world.player.visited.push('hideout');
   enterZone(world, zoneOf(shipped, 'hall_of_time'), { type: 'exit', exit: 'mist' });
   world.monsters = [];
   world.events = [];
@@ -168,41 +168,41 @@ function inHall(seed: number): World {
 void test('walking the Hall\'s road from the mist toward the Hideout unlocks the Hall\'s waypoint on the way', (): void => {
   const world: World = inHall(21);
   const east: ZoneExit = must(world.zone.exits.find((exit: ZoneExit): boolean => exit.id === 'east'), 'east exit');
-  assert.ok(!world.waypoints.includes('hall_of_time'));
+  assert.ok(!world.player.waypoints.includes('hall_of_time'));
   const events: WorldEvent[] = until(world, (): boolean => Math.hypot(world.player.pos.x - east.arrival.x, world.player.pos.z - east.arrival.z) < 1, [{ type: 'move', held: false, dest: { x: east.arrival.x, z: east.arrival.z } }]);
-  assert.deepEqual(ofType(events, 'waypoint_unlocked'), [{ type: 'waypoint_unlocked', zone: 'hall_of_time' }]);
-  assert.ok(world.waypoints.includes('hall_of_time'));
+  assert.deepEqual(ofType(events, 'waypoint_unlocked'), [{ type: 'waypoint_unlocked', hero: 1, zone: 'hall_of_time' }]);
+  assert.ok(world.player.waypoints.includes('hall_of_time'));
 });
 
 void test('a hero who has reached the caves travels from the Hall\'s waypoint straight into them, never passing the boss\'s lair', (): void => {
   const world: World = inHall(22);
-  world.flags['keeper_defeated'] = 'defeated';
-  world.visited.push('keepers_gate', 'under_hall');
-  world.waypoints = ['hideout', 'under_hall'];
+  world.player.flags['keeper_defeated'] = 'defeated';
+  world.player.visited.push('keepers_gate', 'under_hall');
+  world.player.waypoints = ['hideout', 'under_hall'];
   const hall: ZoneWaypoint = must(world.zone.waypoint, 'hall waypoint');
   assert.equal(canTeleport(world, 'under_hall'), false);
   standOn(world, hall);
-  assert.deepEqual(world.waypoints, ['hideout', 'under_hall', 'hall_of_time']);
+  assert.deepEqual(world.player.waypoints, ['hideout', 'under_hall', 'hall_of_time']);
   assert.equal(canTeleport(world, 'under_hall'), true);
   assert.equal(canTeleport(world, 'keepers_gate'), false);
   const events: WorldEvent[] = stepWorld(world, [{ type: 'teleport', zone: 'under_hall' }], DT);
   assert.deepEqual(ofType(events, 'zone_changed'), [{ type: 'zone_changed', from: 'hall_of_time', to: 'under_hall' }]);
   assert.equal(onWaypoint(world), true);
   assert.ok(isWalkable(world.grid, world.player.pos.x, world.player.pos.z));
-  assert.deepEqual(world.respawn, { type: 'waypoint' });
+  assert.deepEqual(world.player.respawn, { type: 'waypoint' });
   const back: WorldEvent[] = stepWorld(world, [{ type: 'teleport', zone: 'hall_of_time' }], DT);
   assert.deepEqual(ofType(back, 'zone_changed'), [{ type: 'zone_changed', from: 'under_hall', to: 'hall_of_time' }]);
 });
 
 void test('a save that crossed the Hall before it had a waypoint is not handed it on load, and gains it the first time the hero stands on it', (): void => {
   const world: World = inHall(23);
-  world.visited.push('keepers_gate', 'under_hall');
-  world.waypoints = ['hideout', 'under_hall'];
+  world.player.visited.push('keepers_gate', 'under_hall');
+  world.player.waypoints = ['hideout', 'under_hall'];
   const restored: World = createWorld(shipped, { seed: 24, save: must(readSave(shipped, JSON.parse(JSON.stringify(toSave(world)))), 'save') });
-  assert.deepEqual(restored.waypoints, ['hideout', 'under_hall']);
-  assert.ok(restored.visited.includes('hall_of_time'));
+  assert.deepEqual(restored.player.waypoints, ['hideout', 'under_hall']);
+  assert.ok(restored.player.visited.includes('hall_of_time'));
   assert.equal(restored.zone.id, 'hall_of_time');
   restored.monsters = [];
   standOn(restored, must(restored.zone.waypoint, 'hall waypoint'));
-  assert.deepEqual(restored.waypoints, ['hideout', 'under_hall', 'hall_of_time']);
+  assert.deepEqual(restored.player.waypoints, ['hideout', 'under_hall', 'hall_of_time']);
 });

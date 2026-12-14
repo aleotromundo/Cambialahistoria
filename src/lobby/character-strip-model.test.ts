@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { firstSlot } from '../backend/roster.ts';
 import type { Roster, Slot } from '../backend/roster.ts';
-import { canCreate, createRefusalText, deleteWording, EMPTY_KEY, removeRefusalText, sameCards, STRIP_TEXT, stripCards } from './character-strip-model.ts';
+import { canCreate, createRefusalText, deleteWording, EMPTY_KEY, fullText, removeRefusalText, sameCards, STRIP_TEXT, stripCards } from './character-strip-model.ts';
 import type { CardView, HeroNames, LiveCharacter, StripFacts } from './character-strip-model.ts';
 import { NAME_MESSAGES } from './lobby-model.ts';
 
@@ -28,10 +28,10 @@ void test('each character shows its name, level and hero, the one in play is lit
   ]);
 });
 
-void test('three characters leave no empty place, and the name in play comes from the lobby when it is known there', (): void => {
-  const roster: Roster = { active: 'first', account: null, slots: [firstSlot(), slot('b', 'B', 1, null), slot('c', 'C', 2, null)] };
+void test('six characters leave no empty place, and the name in play comes from the lobby when it is known there', (): void => {
+  const roster: Roster = { active: 'first', account: null, slots: [firstSlot(), slot('b', 'B', 1, null), slot('c', 'C', 2, null), slot('d', 'D', 3, null), slot('e', 'E', 4, null), slot('f', 'F', 5, null)] };
   const cards: readonly CardView[] = stripCards(facts(roster, { live: { ...UNWOKEN, name: 'Ash Walker' } }));
-  assert.equal(cards.length, 3);
+  assert.equal(cards.length, 6);
   assert.equal(cards[0]?.name, 'Ash Walker');
   assert.equal(canCreate(facts(roster)), false);
 });
@@ -60,11 +60,11 @@ void test('a character made on the device when the account had no room says it i
 
 void test('refusals read as the same words the name step uses, and deleting the only character reads as starting over', (): void => {
   assert.equal(createRefusalText('name_taken'), NAME_MESSAGES.name_taken);
-  assert.equal(createRefusalText('character_limit'), STRIP_TEXT.full);
+  assert.equal(createRefusalText('character_limit'), fullText());
   assert.deepEqual(deleteWording('Grey Heron', true), { ask: 'Start over? Grey Heron and everything they carry is gone for good.', yes: STRIP_TEXT.startOverYes });
   assert.equal(deleteWording('Grey Heron', false).yes, STRIP_TEXT.deleteYes);
   assert.equal(removeRefusalText('removed', 'Grey Heron'), null);
-  assert.equal(removeRefusalText('listed', 'Grey Heron'), `Grey Heron ${STRIP_TEXT.listed}`);
+  assert.equal(removeRefusalText('listed', 'Grey Heron'), 'Grey Heron still has auction house business. Cancel its listings and collect what is waiting first.');
   assert.equal(removeRefusalText('offline', 'Grey Heron'), STRIP_TEXT.offline);
 });
 

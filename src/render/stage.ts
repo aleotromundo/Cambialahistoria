@@ -13,10 +13,11 @@ import type { Pass } from 'three/addons/postprocessing/Pass.js';
 import type { QualityTier } from '../mobile/quality.ts';
 import { pixelRatioFor } from '../mobile/quality.ts';
 import type { ScenePass } from './scene-pass.ts';
-import { postBufferTarget, scenePass } from './scene-pass.ts';
+import { postBufferTarget, scenePass, singleSampleAntialias } from './scene-pass.ts';
 import { RIM_LIGHT } from './character-loader.ts';
 import { aimCutaway } from './prop-cutaway.ts';
 import { ditheredOutputPass } from './output-dither.ts';
+import { createOpeningEdgeAntialias, type OpeningEdgeAntialias } from './opening-edge-aa.ts';
 import { GPU } from '../gpu-release.ts';
 import { unsorted } from './warm-up.ts';
 import { installDarkLightSkip } from '../three-kit/dark-lights.ts';
@@ -32,25 +33,26 @@ export const STAGE = {
   exposure: 1.22,
   flashBackground: 0x4a5f82,
   stormOffsetX: -16,
-  stormOffsetY: 30,
+  stormOffsetY: 24,
   stormOffsetZ: 10,
   shadowSize: 2048,
   shadowExtent: 30,
   shadowFar: 90,
   heroColor: 0xe9e4dc,
   heroToward: 2.4,
-  bloomStrength: 0.62,
-  bloomRadius: 0.42,
-  bloomThreshold: 1.05,
-  shadowSoftness: 3.5,
+  bloomStrength: 0.36,
+  bloomRadius: 0.56,
+  bloomThreshold: 1.25,
+  bloomScale: 0.75,
+  shadowSoftness: 2.25,
   samples: 4,
   flashSky: 7,
   flashStorm: 6,
   flashExposure: 0.55,
   flashFogNear: 50,
   flashFogFar: 200,
-  rimStrength: 0.4,
-  rimMost: 0.18,
+  rimStrength: 0.28,
+  rimMost: 0.15,
   rimFlash: 0.6,
   rimFalloff: 4,
   flashCool: 0xb3b6ff,
@@ -62,12 +64,13 @@ export const STAGE = {
 } as const;
 
 export const GRADE = {
-  coolTint: [0.82, 0.9, 1.08],
+  coolTint: [0.86, 0.95, 1.06],
   coolReach: 0.32,
   coolAmount: 0.55,
-  floor: 0.0035,
-  contrast: 1.06,
+  floor: 0.0048,
+  contrast: 1.09,
   pivot: 0.18,
+  shoulder: 0.045,
 } as const;
 
 function glsl(value: number): string {
@@ -78,7 +81,8 @@ export function gradeShader(): string {
   const [r, g, b] = GRADE.coolTint;
   return [
     'vec3 CustomToneMapping( vec3 color ) {',
-    '  vec3 mapped = ACESFilmicToneMapping( color );',
+    '  float peak = max( 0.0, max( color.r, max( color.g, color.b ) ) );',
+    `  vec3 mapped = ACESFilmicToneMapping( color / ( 1.0 + ${glsl(GRADE.shoulder)} * peak ) );`,
     '  float light = dot( mapped, vec3( 0.2126, 0.7152, 0.0722 ) );',
     `  float shade = 1.0 - smoothstep( 0.0, ${glsl(GRADE.coolReach)}, light );`,
     `  mapped = mix( mapped, mapped * vec3( ${glsl(r)}, ${glsl(g)}, ${glsl(b)} ), shade * ${glsl(GRADE.coolAmount)} );`,
@@ -111,9 +115,11 @@ export interface Stage {
   readonly renderer: WebGLRenderer;
   readonly scene: Scene;
   readonly camera: PerspectiveCamera;
+  readonly sceneSamples: number;
   setAmbience(ambience: ZoneAmbience): void;
   setPsychedelic(visible: boolean): void;
   setHeroLight(light: ZoneHeroLight): void;
+  setOpeningEdgeAntialias(amount: number): void;
   follow(x: number, z: number, floor: number, dt: number): void;
   pushFog(by: number): void;
   setFlash(light: SkyFlash): void;
@@ -134,7 +140,7 @@ export interface Stage {
 
 export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): Stage {
   let tier: QualityTier = initial;
-  const renderer: WebGLRenderer = new WebGLRenderer({ canvas, antialias: tier.antialias, powerPreference: 'high-performance' });
+  const renderer: WebGLRenderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   GPU.hold((): void => renderer.forceContextLoss());
   const steadyShadows: SteadyShadows = createSteadyShadows();
   renderer.setPixelRatio(pixelRatioFor(tier, window.devicePixelRatio, canvas.clientWidth, canvas.clientHeight));
@@ -208,7 +214,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
   const hero: PointLight = new PointLight(STAGE.heroColor, heroStrength.value, heroRadius.value, heroFalloff.value);
   scene.add(hero);
 
-  const msaaSamples = (): number => Math.min(STAGE.samples, tier.msaaSamples);
+  const msaaSamples = (): number => Math.min(STAGE.samples, tier.msaaSamples, renderer.capabilities.maxSamples);
   const primer: WebGLRenderTarget = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: msaaSamples() });
   let composer: EffectComposer | null = null;
   let sceneTarget: WebGLRenderTarget | null = null;
@@ -218,6 +224,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
   let builtFinish: Pass | null = null;
   let tear: Pass | null = null;
   let builtTear: Pass | null = null;
+  const openingEdge: OpeningEdgeAntialias = createOpeningEdgeAntialias();
 
   const buildComposer = (): EffectComposer => {
     const samples: number = msaaSamples();
@@ -225,9 +232,18 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
     const drawn: ScenePass = scenePass(scene, camera, samples, builtBloom);
     sceneTarget = drawn.target;
     made.addPass(drawn.pass);
-    if (builtBloom) made.addPass(new UnrealBloomPass(new Vector2(1, 1), STAGE.bloomStrength, STAGE.bloomRadius, STAGE.bloomThreshold));
+    if (builtBloom) {
+      const bloom: UnrealBloomPass = new UnrealBloomPass(new Vector2(1, 1), STAGE.bloomStrength, STAGE.bloomRadius, STAGE.bloomThreshold);
+      const sizeBloom = bloom.setSize.bind(bloom);
+      bloom.setSize = (width: number, height: number): void => {
+        sizeBloom(Math.max(2, Math.round(width * STAGE.bloomScale)), Math.max(2, Math.round(height * STAGE.bloomScale)));
+      };
+      made.addPass(bloom);
+    }
     if (builtFinish !== null) made.addPass(builtFinish);
-    made.addPass(ditheredOutputPass());
+    const output = ditheredOutputPass();
+    made.addPass(samples > 0 ? openingEdge.output(output) : output);
+    if (samples === 0) made.addPass(singleSampleAntialias());
     if (builtTear !== null) made.addPass(builtTear);
     return made;
   };
@@ -259,7 +275,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
       storm.shadow.mapSize.set(shadowSize, shadowSize);
     }
     texel = (STAGE.shadowExtent * 2) / shadowSize;
-    if (composer !== null && (bloom !== builtBloom || finish !== builtFinish || tear !== builtTear)) {
+    if (composer !== null && (bloom !== builtBloom || finish !== builtFinish || tear !== builtTear || sceneTarget?.samples !== msaaSamples())) {
       for (const pass of composer.passes) if (pass !== builtFinish && pass !== builtTear) pass.dispose();
       composer.dispose();
       composer = null;
@@ -276,6 +292,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
     renderer,
     scene,
     camera,
+    get sceneSamples(): number { return msaaSamples(); },
     setAmbience(ambience: ZoneAmbience): void {
       background.set(ambience.background);
       shownBackground.copy(background);
@@ -313,6 +330,9 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
       springTo(heroRadius, light.radius);
       springTo(heroHeight, light.height);
       springTo(heroFalloff, light.falloff);
+    },
+    setOpeningEdgeAntialias(amount: number): void {
+      openingEdge.show(amount);
     },
     follow(x: number, z: number, floor: number, dt: number): void {
       const snappedX: number = Math.round(x / texel) * texel;

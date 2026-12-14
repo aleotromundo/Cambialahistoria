@@ -1,4 +1,6 @@
+import type { MinionBrain, MinionState } from './minion-types.ts';
 import type { PivotState } from './pivot.ts';
+import type { FlashState } from './flash-types.ts';
 import type { TailwindEnd, TailwindState } from './tailwind-types.ts';
 import type { RankRun } from '../content/rank-types.ts';
 import type { FlaskDef, FlaskResource } from '../content/flasks.ts';
@@ -22,6 +24,7 @@ import type { GridStamp, NavGrid } from '../nav/grid.ts';
 import type { MomentFigure } from './moment-figure.ts';
 import type { TransitState } from './moment-transit.ts';
 import type { Rng } from '../rng.ts';
+import type { LootFilter } from '../loot-filter.ts';
 import type { NpcState } from './npc-types.ts';
 import type { HazardState, ProjectileState, QueuedShot } from './delivery-types.ts';
 import type { Escort, SceneState } from './scene-state.ts';
@@ -30,6 +33,7 @@ import type { MomentumState } from './momentum-types.ts';
 import type { Tally } from '../tally.ts';
 import type { PortalChannelIntent, PortalIntent, PortalStage, PortalState } from './portal-types.ts';
 import type { OpenChest } from './command-types.ts';
+import type { HeroAppearance } from '../appearance.ts';
 import type { RunEnd, RunState } from './run-types.ts';
 
 export type { AdvanceCommand, AllocateCommand, ChooseChangeCommand, Command, DropCommand, EquipCommand, FlaskCommand, GlitchCommand, GlitchSettingCommand, HeroCommand, HoldCommand, MoveCommand, OpenChest, PickupCommand, ReadCommand, RefundCommand, RespawnChoice, RespawnCommand, RespecCommand, SkillCommand, SlotCommand, SteerCommand, StopCommand, StrikeCommand, TalkCommand, TeleportCommand, TradeAction, TradeCommand, TravelCommand, UnequipCommand, UseCommand, WalkCommand } from './command-types.ts';
@@ -172,6 +176,7 @@ export interface PlayerState extends ActorState {
   readonly kind: 'player';
   party: number;
   hero: string;
+  appearance?: HeroAppearance;
   wielding: string | null;
   mana: number;
   stats: StatBlock;
@@ -203,6 +208,16 @@ export interface PlayerState extends ActorState {
   flasks: FlaskState[];
   powers: PowerState;
   momentum: MomentumState;
+  death: DeathState | null;
+  respawn: RespawnPoint;
+  tailwind: TailwindState;
+  quests: Record<string, number>;
+  flags: Record<string, string>;
+  waypoints: string[];
+  visited: string[];
+  heard: string[];
+  explored: Record<string, Uint8Array>;
+  exploredRevision: number;
 }
 
 export type MonsterStance = 'approach' | 'engage' | 'hold' | 'retreat';
@@ -238,6 +253,7 @@ export interface MonsterState extends ActorState {
   strikeReady: number;
   held: boolean;
   yielded: boolean;
+  credited: readonly number[];
   readonly summonerId: number | null;
   summonTimer: number;
   trailFrom: Vec2;
@@ -269,6 +285,7 @@ export interface DialogueState {
   readonly talk: TalkDef;
   readonly replay: boolean;
   index: number;
+  furthest: number;
 }
 
 export type Team = 'player' | 'monster';
@@ -286,18 +303,28 @@ export interface EchoState {
   readonly damagePercent: number;
   readonly critChance: number;
   readonly critMultiplier: number;
+  readonly follows: boolean;
   timeLeft: number;
 }
 
-export interface AreaState {
+export interface GroundLane {
+  readonly pos: Vec2;
+  readonly toward: Vec2;
+  readonly reach: number;
+}
+
+export interface ForkedLane {
+  readonly trunkLength: number;
+  readonly arms: readonly GroundLane[];
+}
+
+export interface AreaState extends GroundLane {
   readonly id: number;
   readonly ownerId: number;
   readonly from: Vec2;
   readonly skill: SkillDef;
   readonly offence: Offence;
-  readonly pos: Vec2;
-  readonly toward: Vec2;
-  readonly reach: number;
+  readonly fork?: ForkedLane;
   timeLeft: number;
   pulseLeft: number;
   pulses: number;
@@ -315,34 +342,25 @@ export interface ItemDrop {
   readonly item: ItemInstance;
 }
 
+export interface PartyState {
+  readonly members: number[];
+}
+
 export interface GroundItem {
   readonly id: number;
   pos: Vec2;
   from: Vec2;
   content: GoldDrop | ItemDrop;
   readonly find: string | null;
+  owner?: number;
   age: number;
+  discarded?: boolean;
   kept: boolean;
 }
 
 export interface ChaseState {
   mark: Vec2;
   still: number;
-}
-
-export interface PortalTrialState {
-  readonly hero: string;
-  readonly zone: string;
-  readonly inventory: (ItemInstance | null)[];
-  readonly equipped: Equipment;
-  readonly spilled: ItemInstance[];
-  readonly life: number;
-  readonly mana: number;
-  readonly respawn: RespawnPoint;
-  readonly flags: Record<string, string>;
-  readonly visited: string[];
-  readonly explored: Record<string, Uint8Array>;
-  readonly nextItemUid: number;
 }
 
 export type MomentPhase = 'mark' | 'dormant' | 'awake' | 'fading';
@@ -393,13 +411,13 @@ export type RespawnPoint = StartRespawn | ExitRespawn | CheckpointRespawn | Wayp
 
 export type AreaStage = 'start' | 'pulse' | 'end';
 
-export type ArmedWhere = 'bag' | 'ground';
+export type ArmedWhere = 'hand' | 'bag' | 'ground';
 
-export type NoticeReason = 'wrong_weapon' | 'no_mana' | 'on_cooldown' | 'inventory_full' | 'flask_empty' | 'life_full' | 'mana_full' | 'no_gold' | 'stash_full' | 'legendary_limit' | 'portal_town' | 'portal_boss' | 'run_refused' | 'unidentified' | 'duel_gear';
+export type NoticeReason = 'wrong_weapon' | 'wall_full' | 'no_mana' | 'on_cooldown' | 'inventory_full' | 'flask_empty' | 'life_full' | 'mana_full' | 'no_gold' | 'stash_full' | 'legendary_limit' | 'portal_town' | 'portal_boss' | 'run_refused' | 'unidentified' | 'duel_gear';
 
 export type WorldEvent =
-  | { readonly type: 'tailwind_rise'; readonly tier: number; readonly points: number }
-  | { readonly type: 'tailwind_end'; readonly reason: TailwindEnd; readonly best: number; readonly points: number; readonly kills: number; readonly xp: number; readonly gold: number }
+  | { readonly type: 'tailwind_rise'; readonly hero: number; readonly tier: number; readonly points: number }
+  | { readonly type: 'tailwind_end'; readonly hero: number; readonly reason: TailwindEnd; readonly best: number; readonly points: number; readonly kills: number; readonly xp: number; readonly gold: number }
   | { readonly type: 'skill_start'; readonly actorId: number; readonly skill: SkillDef; readonly direction: Vec2; readonly windup: number; readonly recovery: number }
   | { readonly type: 'skill_impact'; readonly actorId: number; readonly team: Team; readonly skill: SkillDef; readonly origin: Vec2; readonly direction: Vec2; readonly hits: number; readonly echo: boolean }
   | { readonly type: 'revive'; readonly monsterId: number; readonly corpseId: number; readonly by: number }
@@ -422,48 +440,54 @@ export type WorldEvent =
   | { readonly type: 'hazard'; readonly hazard: HazardState; readonly burst: boolean; readonly hits: number }
   | { readonly type: 'death'; readonly actorId: number; readonly team: Team; readonly pos: Vec2; readonly direction: Vec2 }
   | { readonly type: 'monster_spawn'; readonly monsterId: number }
+  | { readonly type: 'minion_rise'; readonly minionId: number; readonly pos: Vec2 }
+  | { readonly type: 'minion_strike'; readonly minionId: number; readonly targetId: number; readonly skill: SkillDef; readonly windup: number; readonly pos: Vec2 }
+  | { readonly type: 'minion_fade'; readonly minionId: number; readonly calledBy: string; readonly pos: Vec2 }
   | { readonly type: 'monster_remove'; readonly monsterId: number }
   | { readonly type: 'aggro'; readonly monsterId: number }
   | { readonly type: 'drop'; readonly ground: GroundItem }
-  | { readonly type: 'pickup'; readonly ground: GroundItem }
-  | { readonly type: 'item_found'; readonly rarity: string }
-  | { readonly type: 'xp'; readonly amount: number; readonly reduced: XpReduction | null }
-  | { readonly type: 'level_up'; readonly level: number }
-  | { readonly type: 'skill_unlocked'; readonly skill: string; readonly slot: number | null }
-  | { readonly type: 'chart_point'; readonly source: string; readonly points: number }
+  | { readonly type: 'pickup'; readonly hero: number; readonly ground: GroundItem }
+  | { readonly type: 'item_found'; readonly hero: number; readonly rarity: string }
+  | { readonly type: 'xp'; readonly hero: number; readonly amount: number; readonly reduced: XpReduction | null }
+  | { readonly type: 'level_up'; readonly hero: number; readonly level: number }
+  | { readonly type: 'skill_unlocked'; readonly hero: number; readonly skill: string; readonly slot: number | null }
+  | { readonly type: 'chart_point'; readonly hero: number; readonly source: string; readonly points: number }
   | { readonly type: 'surge'; readonly surge: number }
   | { readonly type: 'surge_cleared'; readonly surge: number; readonly delay: number }
-  | { readonly type: 'player_respawn' }
+  | { readonly type: 'player_respawn'; readonly hero: number }
   | { readonly type: 'zone_changed'; readonly from: string; readonly to: string }
-  | { readonly type: 'checkpoint'; readonly checkpoint: string; readonly pos: Vec2 }
-  | { readonly type: 'hero_step'; readonly pos: Vec2 }
+  | { readonly type: 'flash_seam'; readonly zone: string; readonly seconds: number }
+  | { readonly type: 'checkpoint'; readonly hero: number; readonly checkpoint: string; readonly pos: Vec2 }
+  | { readonly type: 'hero_step'; readonly hero: number; readonly pos: Vec2; readonly stride: Vec2 | null }
   | { readonly type: 'wake'; readonly beat: WakeBeat }
   | { readonly type: 'encounter_nearing'; readonly encounter: string }
   | { readonly type: 'encounter_shown'; readonly encounter: string; readonly pos: Vec2 }
-  | { readonly type: 'explored'; readonly zone: string }
+  | { readonly type: 'explored'; readonly hero: number; readonly zone: string }
   | { readonly type: 'dialogue_line'; readonly npcId: number; readonly npc: string; readonly talk: string; readonly line: LineDef; readonly index: number; readonly last: boolean }
-  | { readonly type: 'dialogue_closed'; readonly npcId: number; readonly npc: string; readonly talk: string; readonly finished: boolean; readonly replay: boolean }
-  | { readonly type: 'quest_started'; readonly quest: string }
-  | { readonly type: 'quest_advanced'; readonly quest: string; readonly objective: string }
-  | { readonly type: 'quest_completed'; readonly quest: string }
-  | { readonly type: 'act_ended'; readonly act: string }
+  | { readonly type: 'dialogue_closed'; readonly npcId: number; readonly npc: string; readonly talk: string; readonly finished: boolean; readonly replay: boolean; readonly heroes: readonly number[] }
+  | { readonly type: 'quest_started'; readonly hero: number; readonly quest: string }
+  | { readonly type: 'quest_advanced'; readonly hero: number; readonly quest: string; readonly objective: string }
+  | { readonly type: 'quest_completed'; readonly hero: number; readonly quest: string }
+  | { readonly type: 'act_ended'; readonly hero: number; readonly act: string }
+  | { readonly type: 'flags_changed'; readonly hero: number; readonly flags: readonly string[] }
   | { readonly type: 'triggered'; readonly trigger: string; readonly pos: Vec2 }
-  | { readonly type: 'waypoint_unlocked'; readonly zone: string }
+  | { readonly type: 'waypoint_unlocked'; readonly hero: number; readonly zone: string }
   | { readonly type: 'exit_locked'; readonly exit: string; readonly hint: string }
   | { readonly type: 'boss_phase'; readonly monsterId: number; readonly phase: number }
-  | { readonly type: 'boss_defeated'; readonly monsterId: number; readonly monster: string; readonly first: boolean; readonly yielded: boolean }
+  | { readonly type: 'boss_defeated'; readonly monsterId: number; readonly monster: string; readonly heroes: readonly number[]; readonly firstFor: readonly number[]; readonly yielded: boolean }
   | { readonly type: 'boss_held'; readonly monsterId: number; readonly holders: readonly number[] }
   | { readonly type: 'count_broken'; readonly monsterId: number; readonly piece: number; readonly pos: Vec2 }
   | { readonly type: 'piece_unsealed'; readonly monsterId: number }
   | { readonly type: 'bark'; readonly speaker: string; readonly line: LineDef }
   | { readonly type: 'scene_lead'; readonly scene: string; readonly npcId: number }
   | { readonly type: 'scene_ward'; readonly scene: string; readonly npcId: number; readonly wardId: number }
-  | { readonly type: 'notice'; readonly reason: NoticeReason }
+  | { readonly type: 'notice'; readonly reason: NoticeReason; readonly hero?: number }
   | { readonly type: 'item_identified'; readonly place: ItemPlace; readonly index: number; readonly uid: number; readonly good: boolean }
   | { readonly type: 'armed'; readonly group: string; readonly base: string; readonly where: ArmedWhere | null }
   | { readonly type: 'portal'; readonly stage: PortalStage; readonly zone: string; readonly pos: Vec2 }
-  | { readonly type: 'flasks_refilled' }
+  | { readonly type: 'flasks_refilled'; readonly hero: number }
   | { readonly type: 'flask_upgraded'; readonly flask: string; readonly tier: number }
+  | { readonly type: 'empowered'; readonly hero: number; readonly key: string; readonly duration: number; readonly pos: Vec2 }
   | { readonly type: 'flask_used'; readonly slot: number; readonly flask: string; readonly resource: FlaskResource; readonly pos: Vec2 }
   | { readonly type: 'character_changed' }
   | GlitchEvent
@@ -471,7 +495,7 @@ export type WorldEvent =
   | { readonly type: 'moment_mark'; readonly moment: MomentState }
   | { readonly type: 'moment_strike'; readonly moment: MomentState }
   | { readonly type: 'moment_woke'; readonly moment: MomentState; readonly turned: readonly number[] }
-  | { readonly type: 'moment_ended'; readonly moment: MomentState; readonly outcome: MomentOutcome }
+  | { readonly type: 'moment_ended'; readonly moment: MomentState; readonly outcome: MomentOutcome; readonly heroes: readonly number[] }
   | { readonly type: 'moment_gone'; readonly momentId: number }
   | { readonly type: 'moment_chest'; readonly moment: MomentState }
   | UnisonEvent
@@ -491,6 +515,7 @@ export interface EncounterState {
   walked: number;
   moving: number;
   neared: boolean;
+  approached: boolean;
   pos: Vec2 | null;
   off: number;
   groundId: number | null;
@@ -508,14 +533,11 @@ export interface World {
   readonly content: Content;
   zone: ZoneDef;
   grid: NavGrid;
-  respawn: RespawnPoint;
-  death: DeathState | null;
-  visited: string[];
   readonly rng: Rng;
   time: number;
   readonly player: PlayerState;
   readonly heroes: PlayerState[];
-  portalTrial: PortalTrialState | null;
+  party: PartyState | null;
   setAside: Equipment | null;
   monsters: MonsterState[];
   spawnedPacks: ZonePack[];
@@ -525,15 +547,12 @@ export interface World {
   cachesOpened: number[];
   npcs: NpcState[];
   dialogue: DialogueState | null;
-  heard: string[];
-  quests: Record<string, number>;
-  waypoints: string[];
-  explored: Record<string, Uint8Array>;
-  exploredRevision: number;
   projectiles: ProjectileState[];
   shots: QueuedShot[];
   hazards: HazardState[];
   echoes: EchoState[];
+  minions: MinionState[];
+  minionBrain: MinionBrain | null;
   channels: ChannelState[];
   areas: AreaState[];
   ground: GroundItem[];
@@ -544,16 +563,24 @@ export interface World {
   surge: number;
   surgeTimer: number | null;
   wake: WakeState | null;
+  flash: FlashState;
   shift: Vec2;
   trail: Vec2;
   heading: Vec2;
   encounters: EncounterState[];
   shore: ShoreState | null;
   shoreBlocks: GridStamp | null;
-  flags: Record<string, string>;
   events: WorldEvent[];
   service: OpenService | null;
+  lastSaid: Record<string, string>;
   vendors: Record<string, VendorStock>;
+  now: number;
+  lootFilter: LootFilter;
+  porterUntil: number;
+  satchel: (ItemInstance | null)[];
+  porter: NpcState | null;
+  porterNextRoute: number;
+  porterTarget: number | null;
   stash: (ItemInstance | null)[];
   purse: number;
   tradeZone: string;
@@ -567,7 +594,6 @@ export interface World {
   wards: WardState[];
   portal: PortalState | null;
   run: RunState;
-  tailwind: TailwindState;
 }
 
 export type { ShoreState };

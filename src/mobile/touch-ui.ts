@@ -6,7 +6,7 @@ import type { SkillDef } from '../../sim/content/types.ts';
 import type { Vec2 } from '../../sim/math.ts';
 import { readyToRepeat } from '../../sim/world/skills.ts';
 import { glidesWith } from '../../sim/world/momentum.ts';
-import type { Command, FlaskState, World } from '../../sim/world/types.ts';
+import type { Command, FlaskState, SkillCommand, World } from '../../sim/world/types.ts';
 import { cannotStep, isTimeHeld } from '../../sim/world/movement.ts';
 import type { KeyValueStore } from '../backend/backend.ts';
 import { el } from '../hud/dom.ts';
@@ -23,13 +23,16 @@ import { INPUT } from '../input.ts';
 import { createBrowserStore } from '../storage.ts';
 import type { ButtonInputs, ButtonPlan, FlaskEntry, SkillBarEntry, StickReading, TouchButton } from './touch-map.ts';
 import { aimedSkill, autoAimTarget, buttonInputsChanged, buttonKey, createButtonInputs, glideAim, clampKnob, cooldownTurn, facingVector, isTap, joinsPinch, movedIndex, pinchWheelDelta, planButtons, readStick, startsStick, stickDirection, stickMove, TOUCH, touchButtons } from './touch-map.ts';
-import type { PhoneLayout, Rect, SafeInsets } from './phone-layout.ts';
+import type { ChatDock } from '../hideout/chat-dock.ts';
+import { CHAT_DOCK, chatDock } from '../hideout/chat-dock.ts';
+import type { PhoneLayout, PhoneScreen, Rect, SafeInsets } from './phone-layout.ts';
 import { PHONE, phoneLayout } from './phone-layout.ts';
 import { startRotateHint } from './rotate-hint.ts';
 import touchCss from './touch.css?inline';
 import touchSheetCss from './touch-sheet.css?inline';
 import touchHeldCss from './touch-held.css?inline';
 import touchCornerCss from './touch-corner.css?inline';
+import { key, t } from '../../sim/text/translate.ts';
 
 export interface TouchSetup {
   readonly canvas: HTMLCanvasElement;
@@ -66,10 +69,10 @@ interface ButtonView {
 }
 
 const MENU: readonly { readonly panel: HudPanel; readonly label: string; readonly icon: string }[] = [
-  { panel: 'inventory', label: 'Inventario', icon: PANEL_ICONS.inventory },
-  { panel: 'character', label: 'Personaje', icon: PANEL_ICONS.character },
-  { panel: 'tree', label: 'Árbol de habilidades', icon: PANEL_ICONS.tree },
-  { panel: 'map', label: 'Map', icon: PANEL_ICONS.map },
+  { panel: 'inventory', label: key('Inventory'), icon: PANEL_ICONS.inventory },
+  { panel: 'character', label: key('Character'), icon: PANEL_ICONS.character },
+  { panel: 'tree', label: key('Skill Tree'), icon: PANEL_ICONS.tree },
+  { panel: 'map', label: key('Map'), icon: PANEL_ICONS.map },
 ];
 
 const MENU_HTML: string = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg>';
@@ -141,6 +144,18 @@ function applyPhoneLayout(target: HTMLElement, hudRoot: HTMLElement, layout: Pho
   set('--ph-target-x', layout.target.x);
   set('--ph-target-y', layout.target.y);
   set('--ph-target-w', layout.target.w);
+  set('--ph-invite-x', layout.invite.x);
+  set('--ph-invite-y', layout.invite.y);
+  set('--ph-invite-w', layout.invite.w);
+  hudRoot.classList.toggle('ph-invite-on-toast', layout.invite.y === layout.toast.y);
+  hudRoot.classList.toggle('ph-bark-on-toast', layout.bark.y === layout.toast.y);
+  const party: Rect | null = layout.party;
+  hudRoot.classList.toggle('ph-no-party', party === null);
+  if (party !== null) {
+    set('--ph-party-x', party.x);
+    set('--ph-party-y', party.y);
+    set('--ph-party-w', party.w);
+  }
   set('--ph-zone-w', layout.zone.w);
   set('--ph-dialogue-x', layout.dialogue.x);
   set('--ph-dialogue-bottom', height - layout.dialogue.y - layout.dialogue.h);
@@ -155,6 +170,18 @@ function applyPhoneLayout(target: HTMLElement, hudRoot: HTMLElement, layout: Pho
   set('--ph-stick-x', layout.stick.x + layout.stick.w / 2);
   set('--ph-stick-y', layout.stick.y + layout.stick.h / 2);
   set('--ph-stick-hint-rise', Math.max(0, ...layout.flasks.map((flask: Rect): number => layout.stick.y - flask.y)));
+}
+
+function applyChatDock(target: HTMLElement, hudRoot: HTMLElement, dock: ChatDock | null, height: number): void {
+  hudRoot.classList.toggle(CHAT_DOCK.className, dock !== null);
+  if (dock === null) return;
+  const set = (name: string, value: number): void => target.style.setProperty(name, `${value.toFixed(1)}px`);
+  set('--ph-chat-x', dock.sheet.x);
+  set('--ph-chat-bottom', height - dock.sheet.y - dock.sheet.h);
+  set('--ph-chat-w', dock.sheet.w);
+  set('--ph-chat-h', dock.sheet.h);
+  set('--ph-chat-chip-w', dock.chip.w);
+  set('--ph-chat-chip-h', dock.chip.h);
 }
 
 const signature = (buttons: readonly TouchButton[]): string => buttons.map((button: TouchButton): string => `${button.kind}${button.slot}${button.kind === 'flask' || button.filled ? '' : '-'}`).join('|');
@@ -181,7 +208,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
   const stick: HTMLDivElement = el('div', 'tc-stick', layer);
   const knob: HTMLElement = el('i', 'tc-knob', stick);
   const moveHint: HTMLElement = el('span', 'tc-stick-hint', stick);
-  moveHint.textContent = TOUCH.moveHint;
+  moveHint.textContent = t(TOUCH.moveHint);
   const learnStore: KeyValueStore = createBrowserStore();
   stick.classList.toggle('intro', learnStore.read(TOUCH.moveLearnedKey) === null);
   const learnedMove = (): void => {
@@ -196,7 +223,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
     const button: HTMLButtonElement = el('button', 'tc-menu-btn', menu);
     tagPart(button, panelPart(item.panel));
     button.type = 'button';
-    button.setAttribute('aria-label', item.label);
+    button.setAttribute('aria-label', t(item.label));
     button.innerHTML = iconSvg(item.icon);
     button.addEventListener('click', (): void => hud.togglePanel(item.panel));
   }
@@ -204,7 +231,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
   if (feedback !== null) {
     const send: HTMLButtonElement = el('button', 'tc-menu-btn tc-feedback', menu);
     send.type = 'button';
-    send.setAttribute('aria-label', 'Enviar comentarios');
+    send.setAttribute('aria-label', t('Send feedback'));
     send.innerHTML = FEEDBACK_HTML;
     send.addEventListener('click', (): void => {
       reset();
@@ -213,7 +240,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
   }
   const names: HTMLButtonElement = el('button', 'tc-menu-btn tc-names', menu);
   names.type = 'button';
-  names.setAttribute('aria-label', TOUCH_NAMES.name);
+  names.setAttribute('aria-label', t(TOUCH_NAMES.name));
   names.innerHTML = iconSvg(TOUCH_NAMES.icon);
   const showNames = (): void => {
     const on: boolean = setup.itemNames.toggled();
@@ -227,7 +254,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
   });
   const pause: HTMLButtonElement = el('button', 'tc-menu-btn tc-pause', menu);
   pause.type = 'button';
-  pause.setAttribute('aria-label', 'Menú');
+  pause.setAttribute('aria-label', t('Menu'));
   pause.innerHTML = MENU_HTML;
   pause.addEventListener('click', (): void => {
     reset();
@@ -235,7 +262,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
   });
   const close: HTMLButtonElement = el('button', 'tc-close', hudRoot);
   close.type = 'button';
-  close.setAttribute('aria-label', 'Cerrar');
+  close.setAttribute('aria-label', t('Close'));
   close.innerHTML = CLOSE_HTML;
   close.addEventListener('click', (): void => {
     hud.closePanels();
@@ -245,7 +272,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
   tradeTab.type = 'button';
   const bagTab: HTMLButtonElement = el('button', 'tc-tab', tabs);
   bagTab.type = 'button';
-  bagTab.textContent = TOUCH.bagTab;
+  bagTab.textContent = t(TOUCH.bagTab);
   let bagShown: boolean = false;
   const syncTabs = (): void => {
     const trade: HTMLElement | null = hudRoot.querySelector<HTMLElement>('.hud-panel.trade-panel.open');
@@ -291,8 +318,10 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
     const height: number = hudRoot.clientHeight;
     const skills: ButtonView[] = views.filter((view: ButtonView): boolean => view.spec.kind === 'skill');
     const flasks: ButtonView[] = views.filter((view: ButtonView): boolean => view.spec.kind === 'flask');
-    const layout: PhoneLayout = phoneLayout({ width, height, safe: readSafe(safeProbe) }, { skills: skills.length, flasks: flasks.length, menu: menu.childElementCount });
+    const screen: PhoneScreen = { width, height, safe: readSafe(safeProbe) };
+    const layout: PhoneLayout = phoneLayout(screen, { skills: skills.length, flasks: flasks.length, menu: menu.childElementCount });
     applyPhoneLayout(document.documentElement, hudRoot, layout, width, height);
+    applyChatDock(document.documentElement, hudRoot, chatDock(screen, layout), height);
     for (const view of views) if (view.spec.kind === 'attack') placeRect(view.root, layout.attack);
     skills.forEach((view: ButtonView, index: number): void => placeRect(view.root, layout.skills[index]));
     flasks.forEach((view: ButtonView, index: number): void => placeRect(view.root, layout.flasks[index]));
@@ -312,7 +341,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
       icon.replaceWith(next);
     }
     view.root.classList.toggle('empty', skill === undefined);
-    view.root.setAttribute('aria-label', skill?.name ?? 'Empty skill slot');
+    view.root.setAttribute('aria-label', skill?.name ?? t('Empty skill slot'));
   };
 
   const createButton = (spec: TouchButton): ButtonView => {
@@ -335,8 +364,8 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
     const shown: Map<string, ButtonView> = new Map<string, ButtonView>(views.map((view: ButtonView): [string, ButtonView] => [buttonKey(view.spec), view]));
     const before: string[] = [...shown.keys()];
     const plan: ButtonPlan = planButtons(before, specs);
-    for (const key of plan.dropped) {
-      const gone: ButtonView | undefined = shown.get(key);
+    for (const dropped of plan.dropped) {
+      const gone: ButtonView | undefined = shown.get(dropped);
       if (gone !== undefined) retire(gone.root);
     }
     views = specs.map((spec: TouchButton, index: number): ButtonView => {
@@ -366,7 +395,7 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
   const refreshButtons = (): void => {
     if (!buttonInputsChanged(buttonInputs, world.player, world.content.player.manaShows)) return;
     const view: HudView = hudView(world);
-    const bar: SkillBarEntry[] = world.content.player.skillBar.map((entry: { readonly bindings: readonly string[] }, slot: number): SkillBarEntry => ({ bindings: entry.bindings, filled: view.slots.includes(slot) }));
+    const bar: SkillBarEntry[] = world.content.player.skillBar.slice(0, world.player.bar.length).map((entry: { readonly bindings: readonly string[] }, slot: number): SkillBarEntry => ({ bindings: entry.bindings, filled: view.slots.includes(slot) }));
     const specs: TouchButton[] = touchButtons(bar, INPUT.leftBinding, world.player.flasks.map((flask: FlaskState): FlaskEntry | null => (view.parts.includes(flask.def.resource) ? flask.def : null)));
     const next: string = `${signature(specs)}#${world.player.bar.join(',')}`;
     if (next === shownSignature) return;
@@ -526,6 +555,8 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
       }
 
       const player = world.player;
+      const flight = player.action;
+      if (flight?.skill.press?.type === 'travel' && flight.slot !== null && lifted.delete(flight.slot)) commands.push({ type: 'hold', slot: flight.slot, down: false });
       const stickNow = stickTrack();
       const direction: Vec2 | null = stickNow === null ? null : stickDirection(stickNow.reading, setup.yaw);
       if (stopPending) {
@@ -537,7 +568,13 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
         if (move !== null) commands.push(move);
         moving = true;
       }
-      const ahead: Vec2 = direction ?? facingVector(player.facing);
+      const cast = (slot: number, skill: SkillDef | null | undefined = player.skills[slot]): SkillCommand => {
+        const press = skill?.press ?? null;
+        if (glidesWith(press)) return { type: 'skill', slot, aim: glideAim(player.pos, direction), targetId: null };
+        const facing: Vec2 = facingVector(player.facing);
+        const ahead: Vec2 = press?.type === 'channel' && press.strafe === true ? facing : direction ?? facing;
+        return aimedSkill(slot, player.pos, ahead, autoAimTarget(world.monsters, player.pos, ahead));
+      };
 
       views.forEach((view: ButtonView, index: number): void => {
         const isFresh: boolean = pressedNow.has(index);
@@ -546,13 +583,13 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
         switch (view.spec.kind) {
           case 'attack':
             if (isFresh) commands.push({ type: 'hold', slot: view.spec.slot, down: true });
-            if (isFresh || (isHeld && tick && player.skills[view.spec.slot]?.press === null)) commands.push(aimedSkill(view.spec.slot, player.pos, ahead, autoAimTarget(world.monsters, player.pos, ahead)));
+            if (isFresh || (isHeld && tick && player.skills[view.spec.slot]?.press === null)) commands.push(cast(view.spec.slot));
             return;
           case 'skill': {
             const skill: SkillDef | undefined = player.skills[view.spec.slot] ?? undefined;
             if (isFresh) commands.push({ type: 'hold', slot: view.spec.slot, down: true });
             const ready: boolean = readyToRepeat(player, skill);
-            if (isFresh || (isHeld && tick && ready)) commands.push(aimedSkill(view.spec.slot, player.pos, ahead, autoAimTarget(world.monsters, player.pos, ahead)));
+            if (isFresh || (isHeld && tick && ready)) commands.push(cast(view.spec.slot));
             return;
           }
           case 'flask': {
@@ -567,9 +604,8 @@ export function createTouchControls(setup: TouchSetup): TouchControls {
       for (const slot of lifted) commands.push({ type: 'hold', slot, down: false });
       lifted.clear();
       const holding = player.action;
-      if (holding !== null && holding.skill.press !== null && views.some((view: ButtonView, index: number): boolean => heldButtons.has(index) && view.spec.kind !== 'flask' && view.spec.slot === holding.slot)) {
-        const aim: Vec2 = glidesWith(holding.skill.press) ? glideAim(player.pos, direction) : aimedSkill(holding.slot ?? 0, player.pos, ahead, autoAimTarget(world.monsters, player.pos, ahead)).aim;
-        commands.push({ type: 'steer', aim });
+      if (holding !== null && holding.slot !== null && holding.skill.press !== null && views.some((view: ButtonView, index: number): boolean => heldButtons.has(index) && view.spec.kind !== 'flask' && view.spec.slot === holding.slot)) {
+        commands.push({ type: 'steer', aim: cast(holding.slot, holding.skill).aim });
       }
       return commands;
     },

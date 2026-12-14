@@ -21,7 +21,7 @@ function exitBehind(world: World, met: ZoneEncounter, back: Vec2): void {
   const away: number = exit.radius + RETURN.exitGap;
   const pos: Vec2 = { x: world.player.pos.x + back.x * away, z: world.player.pos.z + back.z * away };
   moveExit(world, exitId, pos);
-  world.encounters.push({ id: met.id, walked: 0, moving: 0, neared: false, pos, off: 0, groundId: null });
+  world.encounters.push({ id: met.id, walked: 0, moving: 0, neared: false, approached: false, pos, off: 0, groundId: null });
 }
 
 function returnToShore(world: World, rules: ZoneVoid): void {
@@ -44,7 +44,7 @@ export function beginVoid(world: World, arrival: VoidArrival): void {
   world.encounters = [];
   world.shore = null;
   world.shoreBlocks = null;
-  for (const [key, value] of Object.entries(rules.sets)) world.flags[key] ??= value;
+  for (const [key, value] of Object.entries(rules.sets)) world.player.flags[key] ??= value;
   if (arrival === 'return') returnToShore(world, rules);
 }
 

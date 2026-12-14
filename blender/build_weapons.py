@@ -20,6 +20,7 @@ LEATHER: Color = (0.13, 0.08, 0.05)
 WOOD: Color = (0.17, 0.11, 0.07)
 BONE: Color = (0.62, 0.58, 0.47)
 HEX: Color = (0.62, 0.3, 1.0)
+FIELD_HEX: Color = (0.34, 0.10, 0.74)
 SHIELD_OFFSET: float = 0.07
 AXE: dict[str, float] = {
     "head_z": 0.43,
@@ -104,6 +105,27 @@ def ball(name: str, radius: float, z: float, made: Material, squash: float = 1.0
     return finish(obj, made)
 
 
+def cut_crystal(name: str, z: float, made: Material) -> Object:
+    sides: int = 8
+    angles: list[float] = [side * math.tau / sides for side in range(sides)]
+    points: list[Point] = [
+        (math.cos(angle) * 0.054 * radius, math.sin(angle) * 0.06 * radius, z + height)
+        for height, radius in [(-0.039, 0.86), (0.035, 1.0)]
+        for angle in angles
+    ]
+    points.extend([(-0.006, 0.0, z - 0.09), (0.009, -0.004, z + 0.09)])
+    faces: list[Sequence[int]] = []
+    for side in range(sides):
+        after: int = (side + 1) % sides
+        faces.extend([(after, side, sides * 2), (side, after, after + sides, side + sides), (side + sides, after + sides, sides * 2 + 1)])
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(points, [], faces)
+    mesh.update()
+    obj: Object = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    return finish(obj, made)
+
+
 def prong(name: str, angle: float, z: float, made: Material) -> Object:
     bpy.ops.mesh.primitive_cone_add(vertices=6, radius1=0.022, radius2=0.004, depth=0.2, location=(0.0, 0.0, 0.0))
     obj: Object = bpy.context.active_object
@@ -170,6 +192,19 @@ def loft(name: str, rings: Sequence[Ring], made: Material) -> Object:
     return finish(obj, made)
 
 
+def bell_stay(name: str, angle: float, bone: Material) -> Object:
+    rings: list[Ring] = []
+    x, y = math.cos(angle), math.sin(angle)
+    for height, reach, width in ((0.92, 0.025, 0.036), (1.08, 0.25, 0.050), (1.39, 0.29, 0.042), (1.62, 0.15, 0.030), (1.68, 0.0, 0.025)):
+        rings.append((
+            (reach * x - width * y, reach * y + width * x, height),
+            ((reach + width) * x, (reach + width) * y, height),
+            (reach * x + width * y, reach * y - width * x, height),
+            ((reach - width) * x, (reach - width) * y, height),
+        ))
+    return loft(name, rings, bone)
+
+
 def limb(name: str, side: float, made: Material) -> list[Object]:
     y: float = CROSSBOW["side"]
     root: Point = (CROSSBOW["prod_x"], y, CROSSBOW["prod_z"])
@@ -214,6 +249,54 @@ def export(name: str, parts: list[Object], directory: str) -> None:
     mesh.free()
     bpy.ops.export_scene.gltf(filepath=f"{directory}/{name}.glb", export_format="GLB", use_selection=True, export_apply=True, export_yup=True)
     bpy.data.objects.remove(joined, do_unlink=True)
+
+
+def hex_staff(name: str, crystal: Object, wood: Material, bone: Material, dark: Material, directory: str) -> None:
+    export(
+        name,
+        [
+            rod("shaft", 0.02, 0.026, 1.75, 0.2, wood, 8),
+            ball("knot", 0.04, 1.05, wood, 1.3),
+            prong("prong_a", 0.0, 1.16, bone),
+            prong("prong_b", 2.094, 1.16, bone),
+            prong("prong_c", 4.188, 1.16, bone),
+            crystal,
+            ball("ferrule", 0.028, -0.67, dark, 1.0),
+        ],
+        directory,
+    )
+
+
+def maul(name: str, head: list[Object], dark: Material, bronze: Material, leather: Material, wood: Material, directory: str) -> None:
+    export(
+        name,
+        [
+            rod("shaft", 0.024, 0.022, 1.25, 0.4, wood, 8),
+            *head,
+            box("band", (0.07, 0.19, 0.06), 0.98, bronze),
+            ball("cap", 0.035, 1.09, dark, 0.7),
+            rod("wrap", 0.028, 0.028, 0.28, -0.05, leather),
+            ball("butt", 0.032, -0.23, dark, 1.0),
+        ],
+        directory,
+    )
+
+
+def axe(name: str, profile: Sequence[Ring], steel: Material, edge: Material, dark: Material, leather: Material, wood: Material, directory: str) -> None:
+    head: float = AXE["head_z"]
+    export(
+        name,
+        [
+            rod("haft", 0.017, 0.014, 0.64, 0.17, wood, 8),
+            rod("wrap", 0.02, 0.019, 0.17, 0.0, leather, 8),
+            loft("head", profile[:3], steel),
+            loft("edge", profile[2:], edge),
+            box("poll", (0.05, 0.034, 0.062), head, dark, -0.03),
+            ball("cap", 0.02, 0.49, dark, 0.8),
+            ball("butt", 0.022, -0.15, dark, 0.9),
+        ],
+        directory,
+    )
 
 
 def build(directory: str) -> None:
@@ -269,31 +352,38 @@ def build(directory: str) -> None:
         ],
         directory,
     )
-    export(
-        "hex_staff",
-        [
-            rod("shaft", 0.02, 0.026, 1.75, 0.2, wood, 8),
-            ball("knot", 0.04, 1.05, wood, 1.3),
-            prong("prong_a", 0.0, 1.16, bone),
-            prong("prong_b", 2.094, 1.16, bone),
-            prong("prong_c", 4.188, 1.16, bone),
-            ball("crystal", 0.06, 1.2, hex_glow, 1.5),
-            ball("ferrule", 0.028, -0.67, dark, 1.0),
-        ],
-        directory,
-    )
-    export(
+    hex_staff("hex_staff", ball("crystal", 0.06, 1.2, hex_glow, 1.5), wood, bone, dark, directory)
+    hex_shader = next(node for node in hex_glow.node_tree.nodes if node.type == "BSDF_PRINCIPLED")
+    hex_shader.inputs["Base Color"].default_value = (*FIELD_HEX, 1.0)
+    hex_shader.inputs["Emission Color"].default_value = (*FIELD_HEX, 1.0)
+    hex_shader.inputs["Emission Strength"].default_value = 0.6
+    hex_staff("field_hex_staff", cut_crystal("crystal", 1.2, hex_glow), wood, bone, dark, directory)
+    maul(
         "war_maul",
         [
-            rod("shaft", 0.024, 0.022, 1.25, 0.4, wood, 8),
             box("head", (0.34, 0.17, 0.2), 0.98, dark),
             box("face_a", (0.03, 0.19, 0.22), 0.98, rust, 0.17),
             box("face_b", (0.03, 0.19, 0.22), 0.98, rust, -0.17),
-            box("band", (0.07, 0.19, 0.06), 0.98, bronze),
-            ball("cap", 0.035, 1.09, dark, 0.7),
-            rod("wrap", 0.028, 0.028, 0.28, -0.05, leather),
-            ball("butt", 0.032, -0.23, dark, 1.0),
         ],
+        dark,
+        bronze,
+        leather,
+        wood,
+        directory,
+    )
+    quarry_back: Ring = wedge(-0.151, 1.009, 0.12, 0.119)
+    quarry_face: Ring = wedge(0.151, 0.98, 0.164, 0.188)
+    maul(
+        "quarry_maul",
+        [
+            loft("head", [quarry_back, quarry_face], dark),
+            loft("face_a", [quarry_face, wedge(0.185, 0.981, 0.19, 0.245)], rust),
+            loft("face_b", [wedge(-0.185, 1.006, 0.106, 0.108), quarry_back], rust),
+        ],
+        dark,
+        bronze,
+        leather,
+        wood,
         directory,
     )
     export(
@@ -321,19 +411,49 @@ def build(directory: str) -> None:
         ],
         directory,
     )
+    export(
+        "echo_bell_staff",
+        [
+            rod("haft", 0.026, 0.034, 1.62, 0.17, wood, 8),
+            rod("binding", 0.049, 0.047, 0.14, 0.94, wood, 8),
+            *[bell_stay(f"stay_{index}", index * math.tau / 3, bone) for index in range(3)],
+            rod("hanger", 0.018, 0.018, 0.18, 1.57, bronze, 8),
+            rod("bell", 0.135, 0.049, 0.21, 1.40, bronze, 12),
+            rod("lip", 0.157, 0.129, 0.047, 1.29, bronze, 12),
+            ball("clapper", 0.041, 1.25, bronze),
+        ],
+        directory,
+    )
     head: float = AXE["head_z"]
     reach: float = AXE["reach"]
-    export(
+    axe(
         "hand_axe",
         [
-            rod("haft", 0.017, 0.014, 0.64, 0.17, wood, 8),
-            rod("wrap", 0.02, 0.019, 0.17, 0.0, leather, 8),
-            loft("head", [wedge(0.0, head, 0.036, 0.08), wedge(reach * 0.45, head - 0.004, 0.016, 0.075), wedge(reach * 0.8, head - 0.02, 0.008, 0.13)], steel),
-            loft("edge", [wedge(reach * 0.8, head - 0.02, 0.008, 0.13), wedge(reach, head - 0.03, 0.002, 0.19)], edge),
-            box("poll", (0.05, 0.034, 0.062), head, dark, -0.03),
-            ball("cap", 0.02, 0.49, dark, 0.8),
-            ball("butt", 0.022, -0.15, dark, 0.9),
+            wedge(0.0, head, 0.036, 0.08),
+            wedge(reach * 0.45, head - 0.004, 0.016, 0.075),
+            wedge(reach * 0.8, head - 0.02, 0.008, 0.13),
+            wedge(reach, head - 0.03, 0.002, 0.19),
         ],
+        steel,
+        edge,
+        dark,
+        leather,
+        wood,
+        directory,
+    )
+    axe(
+        "bearded_axe",
+        [
+            wedge(0.0, head, 0.036, 0.08),
+            wedge(reach * 0.45, head - 0.0165, 0.016, 0.101),
+            wedge(reach * 0.8, head - 0.048, 0.008, 0.186),
+            wedge(reach, head - 0.058, 0.002, 0.246),
+        ],
+        steel,
+        edge,
+        dark,
+        leather,
+        wood,
         directory,
     )
     crown: float = MACE["head_z"]

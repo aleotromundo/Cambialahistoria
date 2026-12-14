@@ -1,8 +1,15 @@
 import type { Fields } from '../../sim/content/read.ts';
 import { isFields } from '../../sim/content/read.ts';
+import { gestureOf } from '../../sim/content/gestures.ts';
+import type { CopyServerFrame } from '../../sim/copy/protocol.ts';
+import { COPY_VERSION, readCopyServerFrame } from '../../sim/copy/protocol.ts';
+import type { PartyFrame } from '../party/party-protocol.ts';
+import { FINDER_VERSION, PARTY_VERSION, readPartyFrame } from '../party/party-protocol.ts';
 import type { TradeFrame } from '../player-trade/trade-protocol.ts';
 import { LIVE_TRADE_VERSION, readTradeFrame } from '../player-trade/trade-protocol.ts';
 import type { PlayStamp } from './play.ts';
+import type { VoiceFrame } from './voice-protocol.ts';
+import { readVoiceFrame, VOICES_VERSION } from './voice-protocol.ts';
 
 export const LIVE_LIMITS: {
   readonly idChars: number;
@@ -36,6 +43,11 @@ export const LIVE_ZONE: string = 'hideout';
 
 export type Worn = Readonly<Record<string, string>>;
 
+export interface LiveAct {
+  readonly id: string;
+  readonly at: number;
+}
+
 export interface LivePlayer {
   readonly id: string;
   readonly name: string;
@@ -46,6 +58,7 @@ export interface LivePlayer {
   readonly z: number;
   readonly facing: number;
   readonly resident?: true;
+  readonly act?: LiveAct;
 }
 
 export interface LiveMove {
@@ -53,6 +66,8 @@ export interface LiveMove {
   readonly x: number;
   readonly z: number;
   readonly facing: number;
+  readonly act?: LiveAct;
+  readonly placedAt?: number;
 }
 
 export type EnterRefusal = 'no_such_zone' | 'no_character' | 'off_floor';
@@ -78,6 +93,7 @@ export interface ChatLine {
   readonly own: boolean | null;
   readonly resident?: true;
   readonly voice?: string;
+  readonly to?: string;
 }
 
 export type WhisperDirection = 'from' | 'to';
@@ -92,7 +108,7 @@ export interface Welcome {
 }
 
 export type ServerFrame =
-  | { readonly type: 'welcome'; readonly roaming: Welcome | null; readonly trade: boolean; readonly claimed: boolean }
+  | { readonly type: 'welcome'; readonly roaming: Welcome | null; readonly trade: boolean; readonly party: boolean; readonly finder: boolean; readonly copy: boolean; readonly claimed: boolean; readonly wayfarer?: true }
   | { readonly type: 'present'; readonly zone: string; readonly you: string; readonly players: readonly LivePlayer[]; readonly chat: readonly ChatLine[] | null }
   | { readonly type: 'said'; readonly line: ChatLine }
   | { readonly type: 'whisper'; readonly dir: WhisperDirection; readonly with: string; readonly line: ChatLine }
@@ -106,12 +122,16 @@ export type ServerFrame =
   | { readonly type: 'elsewhere' }
   | { readonly type: 'friends' }
   | { readonly type: 'refused'; readonly reason: Refusal }
-  | { readonly type: 'trade'; readonly frame: TradeFrame };
+  | { readonly type: 'trade'; readonly frame: TradeFrame }
+  | { readonly type: 'party'; readonly frame: PartyFrame }
+  | { readonly type: 'copy'; readonly frame: CopyServerFrame }
+  | { readonly type: 'voice'; readonly frame: VoiceFrame };
 
 export interface Place {
   readonly x: number;
   readonly z: number;
   readonly facing: number;
+  readonly act?: LiveAct;
 }
 
 function shortText(value: unknown, limit: number): string | null {
@@ -120,6 +140,16 @@ function shortText(value: unknown, limit: number): string | null {
 
 function finite(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+export function readAct(id: unknown, at: unknown): LiveAct | null {
+  const gesture: string | undefined = gestureOf(id)?.id;
+  if (gesture === undefined) return null;
+  return { id: gesture, at: typeof at === 'number' && Number.isSafeInteger(at) && at >= 0 ? at : 0 };
+}
+
+function withAct<T extends object>(value: T, act: LiveAct | null): T & { readonly act?: LiveAct } {
+  return act === null ? value : { ...value, act };
 }
 
 function readHero(value: unknown): string | null | undefined {
@@ -151,7 +181,7 @@ export function readPlayer(value: unknown): LivePlayer | null {
   const facing: number | null = finite(value['facing']);
   const username: string | null = shortText(value['username'], LIVE_LIMITS.nameChars);
   if (id === null || name === null || hero === undefined || worn === null || x === null || z === null || facing === null) return null;
-  const player: LivePlayer = { id, name, username, hero, worn, x, z, facing };
+  const player: LivePlayer = withAct({ id, name, username, hero, worn, x, z, facing }, readAct(value['act'], value['actAt']));
   return value['resident'] === true ? { ...player, resident: true } : player;
 }
 
@@ -171,13 +201,19 @@ export function readLine(value: unknown): ChatLine | null {
   const line: ChatLine = { id, from, name, text, at, own: typeof own === 'boolean' ? own : null };
   if (value['resident'] !== true) return line;
   const voice: unknown = value['voice'];
-  return typeof voice === 'string' && VOICE_KEY.test(voice) ? { ...line, resident: true, voice } : { ...line, resident: true };
+  const voiced: ChatLine = typeof voice === 'string' && VOICE_KEY.test(voice) ? { ...line, resident: true, voice } : { ...line, resident: true };
+  const to: string | null = shortText(value['to'], LIVE_LIMITS.nameChars);
+  return to === null ? voiced : { ...voiced, to };
 }
 
 function readWelcome(source: Fields): Welcome | null {
   const you: string | null = shortText(source['you'], LIVE_LIMITS.idChars);
   const chat: readonly ChatLine[] | null = readEach(source['chat'], readLine, LIVE_LIMITS.history);
   return you === null || chat === null ? null : { you, chat };
+}
+
+function readPlacedAt(value: unknown): number | null {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null;
 }
 
 function readMove(value: unknown): LiveMove | null {
@@ -187,7 +223,10 @@ function readMove(value: unknown): LiveMove | null {
   const x: number | null = finite(entry[1]);
   const z: number | null = finite(entry[2]);
   const facing: number | null = finite(entry[3]);
-  return id === null || x === null || z === null || facing === null ? null : { id, x, z, facing };
+  if (id === null || x === null || z === null || facing === null) return null;
+  const placedAt: number | null = readPlacedAt(entry[6]);
+  const move: LiveMove = withAct({ id, x, z, facing }, readAct(entry[4], entry[5]));
+  return placedAt === null ? move : { ...move, placedAt };
 }
 
 function readEach<T>(value: unknown, read: (entry: unknown) => T | null, limit: number = LIVE_LIMITS.players): readonly T[] | null {
@@ -202,13 +241,20 @@ function readEach<T>(value: unknown, read: (entry: unknown) => T | null, limit: 
 function readFields(source: Fields): ServerFrame | null {
   switch (source['type']) {
     case 'welcome':
-      return { type: 'welcome', roaming: readWelcome(source), trade: source['trade'] === LIVE_TRADE_VERSION, claimed: source['claimed'] === true };
+      return { type: 'welcome', roaming: readWelcome(source), trade: source['trade'] === LIVE_TRADE_VERSION, party: source['party'] === PARTY_VERSION, finder: source['finder'] === FINDER_VERSION, copy: source['copy'] === COPY_VERSION, claimed: source['claimed'] === true, ...(source['wayfarer'] === 1 ? { wayfarer: true } : {}) };
     case 'full':
       return { type: 'full' };
     case 'replaced':
       return { type: 'replaced' };
     case 'elsewhere':
       return { type: 'elsewhere' };
+    case 'party_wayfarer_pose': {
+      const zone: string | null = shortText(source['zone'], LIVE_LIMITS.idChars);
+      const player: LivePlayer | null = readPlayer(source['player']);
+      const placedAt: number | null = readPlacedAt(source['placedAt']);
+      if (zone === null || player?.resident !== true) return null;
+      return { type: 'party', frame: placedAt === null ? { type: 'party_wayfarer_pose', zone, player } : { type: 'party_wayfarer_pose', zone, player, placedAt } };
+    }
     case 'friends':
       return { type: 'friends' };
     case 'present': {
@@ -258,6 +304,12 @@ function readFields(source: Fields): ServerFrame | null {
       return reason === undefined ? null : { type: 'refused', reason };
     }
     default: {
+      const voice: VoiceFrame | null = readVoiceFrame(source, readLine);
+      if (voice !== null) return { type: 'voice', frame: voice };
+      const party: PartyFrame | null = readPartyFrame(source, readLine);
+      if (party !== null) return { type: 'party', frame: party };
+      const copy: CopyServerFrame | null = readCopyServerFrame(source);
+      if (copy !== null) return { type: 'copy', frame: copy };
       const frame: TradeFrame | null = readTradeFrame(source);
       return frame === null ? null : { type: 'trade', frame };
     }
@@ -276,21 +328,37 @@ export function readServerFrame(data: unknown): ServerFrame | null {
 }
 
 export function helloFrame(token: string, play: PlayStamp | null = null): string {
-  if (play === null) return JSON.stringify({ type: 'hello', token, chat: LIVE_CHAT_VERSION, trade: LIVE_TRADE_VERSION });
-  if (play.claim) return JSON.stringify({ type: 'hello', token, chat: LIVE_CHAT_VERSION, trade: LIVE_TRADE_VERSION, play: play.id, claim: true });
-  return JSON.stringify({ type: 'hello', token, chat: LIVE_CHAT_VERSION, trade: LIVE_TRADE_VERSION, play: play.id });
+  if (play === null) return JSON.stringify({ type: 'hello', token, chat: LIVE_CHAT_VERSION, trade: LIVE_TRADE_VERSION, party: PARTY_VERSION, copy: COPY_VERSION, voices: VOICES_VERSION });
+  if (play.claim) return JSON.stringify({ type: 'hello', token, chat: LIVE_CHAT_VERSION, trade: LIVE_TRADE_VERSION, party: PARTY_VERSION, copy: COPY_VERSION, voices: VOICES_VERSION, play: play.id, claim: true });
+  return JSON.stringify({ type: 'hello', token, chat: LIVE_CHAT_VERSION, trade: LIVE_TRADE_VERSION, party: PARTY_VERSION, copy: COPY_VERSION, voices: VOICES_VERSION, play: play.id });
 }
 
 function rounded(value: number): number {
   return Math.round(value * LIVE_LIMITS.centimetres) / LIVE_LIMITS.centimetres;
 }
 
-export function enterFrame(place: Place): string {
-  return JSON.stringify({ type: 'enter', zone: LIVE_ZONE, x: rounded(place.x), z: rounded(place.z), facing: rounded(place.facing) });
+function actFields(act: LiveAct | undefined): { readonly act?: string; readonly actAt?: number } {
+  return act === undefined ? {} : { act: act.id, actAt: act.at };
 }
 
-export function moveFrame(place: Place): string {
-  return JSON.stringify({ type: 'move', x: rounded(place.x), z: rounded(place.z), facing: rounded(place.facing) });
+export function enterFrame(place: Place): string {
+  return JSON.stringify({ type: 'enter', zone: LIVE_ZONE, x: rounded(place.x), z: rounded(place.z), facing: rounded(place.facing), ...actFields(place.act) });
+}
+
+export function moveFrame(place: Place, sentAt?: number): string {
+  const sent: { readonly t?: number } = sentAt !== undefined && Number.isFinite(sentAt) && sentAt >= 0 ? { t: Math.round(sentAt) } : {};
+  return JSON.stringify({ type: 'move', x: rounded(place.x), z: rounded(place.z), facing: rounded(place.facing), ...actFields(place.act), ...sent });
+}
+
+export function nextAct(previous: LiveAct | undefined, id: string | null | undefined, at: number | undefined, now: number): LiveAct | undefined {
+  const gesture: string | undefined = gestureOf(id)?.id;
+  if (gesture === undefined) return undefined;
+  if (at !== undefined && Number.isFinite(at) && at >= 0) return { id: gesture, at: Math.min(Number.MAX_SAFE_INTEGER, Math.round(at)) };
+  return previous?.id === gesture ? previous : { id: gesture, at: Math.max(0, Math.round(now)) };
+}
+
+export function sameAct(one: LiveAct | undefined, other: LiveAct | undefined): boolean {
+  return one?.id === other?.id && one?.at === other?.at;
 }
 
 export function sayable(text: string): string | null {
@@ -298,8 +366,8 @@ export function sayable(text: string): string | null {
   return trimmed === '' || trimmed.replaceAll(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, '_').length > LIVE_LIMITS.sayChars ? null : trimmed;
 }
 
-export function sayFrame(text: string): string {
-  return JSON.stringify({ type: 'say', text });
+export function sayFrame(text: string, to: string | null = null): string {
+  return JSON.stringify(to === null ? { type: 'say', text } : { type: 'say', text, to });
 }
 
 export function whisperFrame(to: string, text: string): string {

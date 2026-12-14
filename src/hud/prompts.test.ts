@@ -1,21 +1,14 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
-import { DESK_WORDS } from '../../sim/content/hints.ts';
-import { alternate, openWith, promptText, use } from './prompts.ts';
+import { alternate, promptText, use } from './prompts.ts';
 
 void test('a prompt says click on a desk and tap on a phone', (): void => {
-  assert.equal(promptText(false, use('equipar'), alternate('soltar')), 'Haz clic para equipar · Haz clic derecho para soltar');
-  assert.equal(promptText(true, use('equipar'), alternate('soltar')), 'Toca para equipar');
-  assert.equal(promptText(true, use('cerrar')), 'Toca para cerrar');
-  assert.equal(promptText(false, use('cerrar', 'Enter')), 'Haz clic o presiona Enter para cerrar');
-  assert.equal(promptText(true, use('cerrar', 'Enter')), 'Toca para cerrar');
-});
-
-void test('opening a panel names the bound key on a desk and the top bar on a phone', (): void => {
-  assert.equal(openWith(false, 'map', 'M'), 'Abre el mapa con M');
-  assert.equal(openWith(true, 'map', 'M'), 'Abre el mapa desde la barra superior');
-  assert.ok(!DESK_WORDS.test(openWith(true, 'map', 'M')));
+  assert.equal(promptText(false, use('equip'), alternate('drop')), 'Click to equip · Right click to drop');
+  assert.equal(promptText(true, use('equip'), alternate('drop')), 'Tap to equip');
+  assert.equal(promptText(true, use('close')), 'Tap to close');
+  assert.equal(promptText(false, use('close', 'Enter')), 'Click or press Enter to close');
+  assert.equal(promptText(true, use('close', 'Enter')), 'Tap to close');
 });
 
 void test('no screen writes a click or tap prompt of its own', (): void => {

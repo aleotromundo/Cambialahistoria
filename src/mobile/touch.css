@@ -148,6 +148,7 @@ body.touch .tree-viewport {
   opacity: 0;
   background: conic-gradient(rgba(0, 0, 0, 0) var(--cd, 360deg), rgba(4, 8, 14, 0.62) var(--cd, 360deg));
   transition: opacity var(--spring-snappy-ms) var(--spring-snappy);
+  will-change: transform;
 }
 
 .tc-btn.cooling .tc-cd {
@@ -486,13 +487,13 @@ body.touch .fb.open {
   transform: translate(-50%, -50%);
 }
 
-body.touch:has(.fb.open) .tc-stick,
-body.touch:has(.fb.open) .tc-btn,
-body.touch:has(.fb.open) .hud-hint,
-body.touch:has(.fb.open) .tc-rotate,
-body.touch:has(.hud.chart-open) .tc-stick,
-body.touch:has(.hud.chart-open) .tc-btn,
-body.touch:has(.hud.chart-open) .tc-rotate {
+body.touch:has(> :where(#app) > :where(#hud, #title) > .fb.open) .tc-stick,
+body.touch:has(> :where(#app) > :where(#hud, #title) > .fb.open) .tc-btn,
+body.touch:has(> :where(#app) > :where(#hud, #title) > .fb.open) .hud-hint,
+body.touch:has(> :where(#app) > :where(#hud, #title) > .fb.open) .tc-rotate,
+body.touch:has(> :where(#app) > .hud.chart-open) .tc-stick,
+body.touch:has(> :where(#app) > .hud.chart-open) .tc-btn,
+body.touch:has(> :where(#app) > .hud.chart-open) .tc-rotate {
   opacity: 0;
   pointer-events: none;
 }
@@ -575,7 +576,11 @@ body[data-hud-gate='closed'] .tc-stick.intro {
   opacity: 0;
 }
 
-body.touch:has(.reader-veil:not(.leaving)) .tc-stick {
+body.touch:has(> :where(#app) > :where(.tc) > .tc-stick.intro) .hud-hint {
+  opacity: 0;
+}
+
+body.touch:has(> :where(#app) > :where(#hud) > .reader-veil:not(.leaving)) .tc-stick {
   opacity: 0;
 }
 
@@ -662,11 +667,11 @@ body.touch .atlas {
   z-index: 30;
 }
 
-body.touch:has(.atlas.open) .tc-stick,
-body.touch:has(.atlas.open) .tc-btn,
-body.touch:has(.atlas.open) .tc-menu,
-body.touch:has(.atlas.open) .hud-hint,
-body.touch:has(.atlas.open) .tc-rotate {
+body.touch:has(> :where(#app) > :where(#hud) > .atlas.open) .tc-stick,
+body.touch:has(> :where(#app) > :where(#hud) > .atlas.open) .tc-btn,
+body.touch:has(> :where(#app) > :where(#hud) > .atlas.open) .tc-menu,
+body.touch:has(> :where(#app) > :where(#hud) > .atlas.open) .hud-hint,
+body.touch:has(> :where(#app) > :where(#hud) > .atlas.open) .tc-rotate {
   opacity: 0;
   pointer-events: none;
 }

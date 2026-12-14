@@ -14,16 +14,23 @@
   color: var(--ember);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
   opacity: 0;
+  visibility: hidden;
   transform: scale(0.6);
   transition:
     opacity var(--spring-snappy-ms) var(--spring-snappy),
-    transform var(--spring-bouncy-ms) var(--spring-bouncy);
+    transform var(--spring-bouncy-ms) var(--spring-bouncy),
+    visibility 0s linear var(--spring-snappy-ms);
   pointer-events: none;
 }
 
 .slot.changes .slot-changes {
   opacity: 1;
+  visibility: visible;
   transform: none;
+  transition:
+    opacity var(--spring-snappy-ms) var(--spring-snappy),
+    transform var(--spring-bouncy-ms) var(--spring-bouncy),
+    visibility 0s;
 }
 
 .change-list {
@@ -208,11 +215,15 @@
   height: 13px;
 }
 
-.tree-socket.unheld {
-  filter: saturate(0.2) brightness(0.7);
+.tree-socket:not(.allocated) .tree-socket-family {
+  color: #8d96a3;
 }
 
-.tree-socket.unheld .tree-socket-family {
+.tree-socket.allocated.unheld .tree-socket-glyph {
+  opacity: 0.45;
+}
+
+.tree-socket.allocated.unheld .tree-socket-family {
   color: #d98572;
 }
 

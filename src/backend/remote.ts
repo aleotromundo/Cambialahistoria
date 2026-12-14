@@ -3,7 +3,8 @@ import type { Content } from '../../sim/content/types.ts';
 import type { SaveData } from '../../sim/save.ts';
 import { toSave } from '../../sim/save.ts';
 import { createWorld } from '../../sim/world/create.ts';
-import type { Api, CloudState, GuestResult, ReadResult, WriteResult } from './api.ts';
+import type { ItemInstance } from '../../sim/world/types.ts';
+import type { Api, CloudStash, CloudState, GuestResult, ReadResult, WriteResult } from './api.ts';
 import type { Backend, BackendState, Clock, KeyValueStore, Logger, SaveOptions, Timers } from './backend.ts';
 import type { Epochs } from './epoch.ts';
 import type { Play, PlayStamp } from './play.ts';
@@ -13,6 +14,8 @@ import { emptyFold } from './purse-read.ts';
 import type { SaveFold } from './purse-read.ts';
 import { chooseOnConflict, chooseOnLoad, describe } from './merge.ts';
 import type { Decision, LoadDecision } from './merge.ts';
+import { heldStash, sharedStash } from './shared-stash.ts';
+import type { DeviceStash, HeldStash, StashOwner, StashRecord } from './shared-stash.ts';
 import { parseSyncRecord, serializeSyncRecord, SYNC_KEY } from './sync-record.ts';
 import type { SyncRecord } from './sync-record.ts';
 
@@ -28,6 +31,7 @@ export interface RemoteOptions {
   readonly epochs: Epochs;
   readonly prepare?: (signal: AbortSignal) => Promise<void>;
   readonly play?: Play;
+  readonly shared?: DeviceStash;
 }
 
 export const TIMING: {
@@ -75,7 +79,7 @@ export function backoffMs(failures: number): number {
 }
 
 export function createRemoteBackend(options: RemoteOptions): Backend {
-  const { content, serverUrl, local, store, api, clock, timers, log, epochs } = options;
+  const { content, serverUrl, store, api, clock, timers, log, epochs } = options;
   const listeners: ((state: BackendState) => void)[] = [];
   let record: SyncRecord | null = parseSyncRecord(store.read(SYNC_KEY), serverUrl);
   let state: BackendState = 'offline';
@@ -98,7 +102,16 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
   let inFlight: Promise<void> | null = null;
   let claimedHere: boolean = false;
   let hurried: boolean = false;
+  let closed: boolean = false;
+  let sharing: StashOwner | null = null;
+  let stash: readonly (ItemInstance | null)[] | null = null;
+  let gold: number | null = null;
   const foldListeners: ((fold: SaveFold) => void)[] = [];
+  const local: Backend = {
+    ...options.local,
+    save: (save: SaveData, saveOptions?: SaveOptions): boolean => !closed && options.local.save(save, saveOptions),
+    reset: (): Promise<void> => (closed ? Promise.resolve() : options.local.reset()),
+  };
   const heldFolds: SaveFold[] = [];
 
   const deliver = (fold: SaveFold): void => {
@@ -119,6 +132,7 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
     return stored !== null && stored.token !== record.token;
   };
   const keep = (next: SyncRecord | null): void => {
+    if (closed) return;
     if (displaced()) {
       frozen = true;
       cancelTimer?.();
@@ -177,21 +191,22 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
     return creating;
   };
 
-  const enrol = async (): Promise<void> => {
+  const enrol = async (): Promise<boolean> => {
     const held: SyncRecord | null = await account(timeout(TIMING.requestMs));
     if (held === null) {
       enrolLater();
-      return;
+      return false;
     }
-    if (latest !== null) return;
+    if (latest !== null) return true;
     if (unsent === null) {
       setState('cloud');
-      return;
+      return true;
     }
     latest = unsent;
     unsent = null;
     keep({ ...held, pending: true, savedAt: now() });
     schedule(0);
+    return true;
   };
 
   function enrolLater(): void {
@@ -271,6 +286,22 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
     setState('cloud');
   };
 
+  const stashMovedOn = (sending: SaveData, cloud: CloudStash): void => {
+    const owner: StashOwner | null = sharing;
+    if (owner !== null && quickRetries < TIMING.maxQuickRetries && options.shared?.rebase(owner, cloud, sending.stash, gold === null ? null : sending.gold) === true) {
+      quickRetries += 1;
+      log.info('the shared stash on the server is one this device sent, so saving goes on from its revision.');
+      schedule(0);
+      return;
+    }
+    if (owner !== null) options.shared?.adopt({ items: cloud.items, gold: cloud.gold, account: owner.account, epoch: owner.epoch, revision: cloud.revision });
+    sharing = null;
+    log.warn('the shared stash was changed by another character or device, so this one stopped saving. Reload to continue from it.');
+    latest = null;
+    frozen = true;
+    setState('cloud');
+  };
+
   const restamp = (save: SaveData | null, current: number): void => {
     epochs.raise(current);
     if (save !== null) local.save(save);
@@ -308,6 +339,9 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
       case 'elsewhere':
         playedElsewhere();
         return;
+      case 'stash_conflict':
+        stashMovedOn(sending, result.stash);
+        return;
       case 'refused':
         blocked = true;
         log.warn(`the cloud save refused this save (status ${result.status}); it will try again after the next save`);
@@ -320,7 +354,13 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
   const send = async (sending: SaveData): Promise<{ readonly held: SyncRecord; readonly result: WriteResult } | null> => {
     const held: SyncRecord | null = await account(timeout(TIMING.requestMs));
     if (held === null) return null;
-    return { held, result: await api.writeSave(held.token, sending, held.revision, epochs.current(), timeout(TIMING.requestMs), stamp()) };
+    const owner: StashOwner | null = sharing;
+    const base: number | null = owner === null ? null : (options.shared?.read()?.revision ?? 0);
+    if (owner !== null) options.shared?.sending(owner, sending.stash);
+    const result: WriteResult = await api.writeSave(held.token, sending, held.revision, epochs.current(), timeout(TIMING.requestMs), stamp(), base, owner !== null && gold !== null);
+    if (owner !== null && result.kind === 'ok' && result.stashRevision !== null) options.shared?.agree(owner, result.stashRevision, sending.stash);
+    if (owner !== null && result.kind === 'ok') options.shared?.answered();
+    return { held, result };
   };
 
   const sendLatest = async (sending: SaveData): Promise<void> => {
@@ -404,11 +444,11 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
     fail(result.kind === 'retry' ? result.afterMs : null);
   };
 
-  const reachCloud = async (signal: AbortSignal, retried: boolean): Promise<{ readonly held: SyncRecord; readonly cloud: CloudState } | null> => {
+  const reachCloud = async (signal: AbortSignal, retried: boolean): Promise<{ readonly held: SyncRecord; readonly cloud: CloudState; readonly stash: CloudStash | null } | null> => {
     const held: SyncRecord | null = await account(signal);
     if (held === null) return null;
     const read: ReadResult = await api.readSave(held.token, signal);
-    if (read.kind === 'ok') return { held, cloud: read.state };
+    if (read.kind === 'ok') return { held, cloud: read.state, stash: read.stash };
     if (read.kind === 'refused') blocked = true;
     if (read.kind === 'unreadable') {
       cloudUnreadable = true;
@@ -419,6 +459,32 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
     return retried ? null : reachCloud(signal, true);
   };
 
+  const withSharedGold = (save: SaveData): SaveData => (gold === null ? save : { ...save, gold });
+
+  const shareOffline = (): void => {
+    const held: HeldStash | null = heldStash(options.shared?.read() ?? null, record?.accountId ?? null);
+    sharing = held?.owner ?? null;
+    stash = held?.items ?? null;
+    gold = held?.gold ?? null;
+  };
+
+  const shareWith = (held: SyncRecord, cloud: CloudStash | null, epochNow: number): void => {
+    if (options.shared === undefined || cloud === null) {
+      sharing = null;
+      stash = null;
+      gold = null;
+      return;
+    }
+    const owner: StashOwner = { account: held.accountId, epoch: epochNow };
+    options.shared.rebase(owner, cloud, null);
+    const device: StashRecord | null = options.shared.read();
+    const chosen: StashRecord = sharedStash(device, cloud, owner);
+    if (chosen !== device) options.shared.adopt(chosen);
+    sharing = owner;
+    stash = chosen.items;
+    gold = chosen.gold;
+  };
+
   const load = async (): Promise<SaveData | null> => {
     const signal: AbortSignal = timeout(TIMING.loadMs);
     await prepared(signal);
@@ -427,16 +493,18 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
     restarted = restarted || record?.overwriteCloud === true;
     const reached = await reachCloud(signal, false);
     if (reached === null) {
+      shareOffline();
       setState('offline');
       announceOffline();
       if (record !== null && record.token !== tokenBefore && localSave !== null) keep({ ...record, pending: true, savedAt: now() });
-      if (record?.pending === true && localSave !== null) latest = localSave;
+      if (record?.pending === true && localSave !== null) latest = withSharedGold(localSave);
       if (record === null) unsent = localSave;
       schedule(TIMING.retryBaseMs);
       enrolLater();
       return localSave;
     }
     const { held } = reached;
+    shareWith(held, reached.stash, reached.cloud.epoch);
     restarted = restarted || held.overwriteCloud;
     if (held.overwriteCloud) restamp(localSave, reached.cloud.epoch);
     else if (epochs.raise(reached.cloud.epoch)) localSave = await local.load();
@@ -444,7 +512,7 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
     const cloud: CloudState = reached.cloud.epoch < epochs.current() ? { save: null, revision: reached.cloud.revision, updatedAt: reached.cloud.updatedAt, epoch: reached.cloud.epoch } : reached.cloud;
     setState('cloud');
     if (held.overwriteCloud) {
-      await overwrite(held, cloud, localSave, signal);
+      await overwrite(held, cloud, localSave === null ? null : withSharedGold(localSave), signal);
       return localSave;
     }
     const decision: LoadDecision = chooseOnLoad({ local: localSave, record: held, cloud });
@@ -463,7 +531,7 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
       if (cloud.save !== null && pending) log.info(`loaded this device's save (${describe(localSave)}): ${decision.reason}.`);
       keep({ ...held, revision: cloud.revision, updatedAt: cloud.updatedAt, pending });
       if (pending) {
-        latest = localSave;
+        latest = withSharedGold(localSave);
         schedule(0);
       }
     }
@@ -475,9 +543,12 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
     load,
     freshStart: (): boolean => epochs.dropped(),
     setAside: (): boolean => local.setAside(),
+    stash: (): readonly (ItemInstance | null)[] | null => stash,
+    gold: (): number | null => gold,
     save(save: SaveData, saveOptions?: SaveOptions): boolean {
       if (frozen) return true;
-      const written: boolean = local.save(save);
+      const saved: boolean = local.save(save);
+      const written: boolean = saved && (sharing === null || options.shared?.keep(save.stash, gold === null ? null : save.gold) !== false);
       latest = save;
       unsent = null;
       cancelEnrol?.();
@@ -488,8 +559,10 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
       return written;
     },
     async reset(): Promise<void> {
+      if (closed) return;
       epoch += 1;
       restarted = true;
+      sharing = null;
       cancelTimer?.();
       cancelTimer = null;
       latest = null;
@@ -523,6 +596,17 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
       if (play === undefined || record === null || play.replaced() || play.stamp().claim) return;
       api.leavePlay(record.token, play.id);
     },
+    close(): void {
+      closed = true;
+      frozen = true;
+      epoch += 1;
+      latest = null;
+      unsent = null;
+      cancelTimer?.();
+      cancelTimer = null;
+      cancelEnrol?.();
+      cancelEnrol = null;
+    },
     flush(): void {
       if (failures > 0) return;
       cancelTimer?.();
@@ -530,6 +614,12 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
       void push();
     },
     sync: (): Promise<void> => syncFrom(0),
+    settled: (): boolean => latest === null && record !== null && !record.pending && !record.overwriteCloud && !frozen,
+    async account(): Promise<boolean> {
+      if (record !== null) return true;
+      if (closed || frozen) return false;
+      return enrol();
+    },
     onFold(listener: (fold: SaveFold) => void): void {
       foldListeners.push(listener);
       for (const fold of heldFolds.splice(0, heldFolds.length)) listener(fold);

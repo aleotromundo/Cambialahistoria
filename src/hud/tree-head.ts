@@ -1,7 +1,9 @@
 import { el, label } from './dom.ts';
 import { TREE_NODES } from './tree-nodes.ts';
+import { t } from '../../sim/text/translate.ts';
 
 export interface TreeHead {
+  readonly head: HTMLDivElement;
   readonly points: HTMLDivElement;
   readonly pointCount: HTMLSpanElement;
   readonly pointWord: HTMLSpanElement;
@@ -26,29 +28,29 @@ export function createTreeHead(element: HTMLDivElement, title: string, close: ()
   const pointWord: HTMLSpanElement = el('span', 'tree-points-word', points);
   const search: HTMLInputElement = el('input', 'chart-search', head);
   search.type = 'search';
-  search.placeholder = 'Buscar un lugar';
-  search.setAttribute('aria-label', 'Buscar un lugar en el Árbol de habilidades');
+  search.placeholder = t('Find a place');
+  search.setAttribute('aria-label', t('Find a place on the skill tree'));
   const zoomOut: HTMLButtonElement = el('button', 'chart-zoom', head);
   zoomOut.type = 'button';
   zoomOut.textContent = '−';
-  zoomOut.setAttribute('aria-label', 'Alejar');
+  zoomOut.setAttribute('aria-label', t('Zoom out'));
   const zoomIn: HTMLButtonElement = el('button', 'chart-zoom', head);
   zoomIn.type = 'button';
   zoomIn.textContent = '+';
-  zoomIn.setAttribute('aria-label', 'Acercar');
+  zoomIn.setAttribute('aria-label', t('Zoom in'));
   const recentre: HTMLButtonElement = el('button', 'chart-zoom chart-centre', head);
   recentre.type = 'button';
-  recentre.textContent = 'Centrar';
-  recentre.setAttribute('aria-label', 'Centrar el árbol de habilidades en tu ubicación');
+  recentre.textContent = t('Centre');
+  recentre.setAttribute('aria-label', t('Centre the skill tree on where you are'));
   const restart: HTMLButtonElement = el('button', 'chart-restart', head);
   restart.type = 'button';
   const shut: HTMLButtonElement = el('button', 'chart-close', head);
   shut.type = 'button';
   shut.textContent = '×';
-  shut.setAttribute('aria-label', 'Cerrar el árbol de habilidades');
+  shut.setAttribute('aria-label', t('Close the skill tree'));
   shut.addEventListener('click', (event: MouseEvent): void => {
     event.stopPropagation();
     close();
   });
-  return { points, pointCount, pointWord, search, zoomOut, zoomIn, recentre, restart };
+  return { head, points, pointCount, pointWord, search, zoomOut, zoomIn, recentre, restart };
 }

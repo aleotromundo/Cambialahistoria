@@ -1,7 +1,10 @@
 import type { Clock, Timers } from './backend.ts';
-import { chatRefusal, enterFrame, helloFrame, leaveFrame, LIVE_ZONE, liveUrl, moveFrame, mutesFrame, readServerFrame, sayable, sayFrame, whisperFrame } from './live-protocol.ts';
-import type { ChatLine, ChatRefusal, LiveMove, LivePlayer, Place, ServerFrame, WhisperDirection, WhisperRefusal, Worn } from './live-protocol.ts';
+import { chatRefusal, enterFrame, helloFrame, leaveFrame, LIVE_ZONE, liveUrl, moveFrame, mutesFrame, nextAct, readServerFrame, sameAct, sayable, sayFrame, whisperFrame } from './live-protocol.ts';
+import type { ChatLine, ChatRefusal, LiveAct, LiveMove, LivePlayer, Place, ServerFrame, WhisperDirection, WhisperRefusal, Worn } from './live-protocol.ts';
+import type { CopyServerFrame } from '../../sim/copy/protocol.ts';
+import type { PartyFrame } from '../party/party-protocol.ts';
 import type { TradeFrame } from '../player-trade/trade-protocol.ts';
+import type { VoiceFrame } from './voice-protocol.ts';
 import type { Play } from './play.ts';
 
 export const LIVE = {
@@ -20,7 +23,7 @@ export interface SocketHandlers {
 }
 
 export interface LiveSocket {
-  send(text: string): void;
+  send(text: string): boolean;
   close(): void;
 }
 
@@ -39,6 +42,9 @@ export type LiveEvent =
   | { readonly type: 'moves'; readonly moves: readonly LiveMove[]; readonly at: number }
   | { readonly type: 'friends' }
   | { readonly type: 'trade'; readonly frame: TradeFrame }
+  | { readonly type: 'party'; readonly frame: PartyFrame }
+  | { readonly type: 'copy'; readonly frame: CopyServerFrame }
+  | { readonly type: 'voice'; readonly frame: VoiceFrame }
   | { readonly type: 'away' }
   | { readonly type: 'gone' };
 
@@ -49,15 +55,24 @@ export interface Stand {
   readonly x: number;
   readonly z: number;
   readonly facing: number;
+  readonly act?: string | null;
+  readonly actAt?: number;
+  readonly at?: number;
 }
 
 export interface Live {
   update(stand: Stand): void;
-  say(text: string): boolean;
+  say(text: string, to?: string): boolean;
   whisper(to: string, text: string): boolean;
   mute(names: readonly string[]): void;
   canTrade(): boolean;
   trade(frame: string): boolean;
+  canParty(): boolean;
+  canFind(): boolean;
+  canInviteWayfarer?(): boolean | null;
+  party(frame: string): boolean;
+  canCopy(): boolean;
+  copy(frame: string): boolean;
   subscribe(listener: LiveListener): () => void;
 }
 
@@ -77,7 +92,7 @@ export function retryDelayMs(failures: number, random: number): number {
 }
 
 function moved(from: Place, to: Place): boolean {
-  return Math.abs(from.x - to.x) >= LIVE.stillWithin || Math.abs(from.z - to.z) >= LIVE.stillWithin || Math.abs(from.facing - to.facing) >= LIVE.stillWithin;
+  return Math.abs(from.x - to.x) >= LIVE.stillWithin || Math.abs(from.z - to.z) >= LIVE.stillWithin || Math.abs(from.facing - to.facing) >= LIVE.stillWithin || !sameAct(from.act, to.act);
 }
 
 function quietly(work: () => void): void {
@@ -104,9 +119,14 @@ export function createLive(options: LiveOptions): Live {
   let sent: Place | null = null;
   let sentAt: number = Number.NEGATIVE_INFINITY;
   let here: Place = { x: 0, z: 0, facing: 0 };
+  let hereAt: number | null = null;
   let roaming: boolean | null = null;
   let muted: readonly string[] = [];
   let trading: boolean = false;
+  let wayfarer: boolean = false;
+  let partying: boolean = false;
+  let finding: boolean = false;
+  let copying: boolean = false;
   let elsewhere: boolean = false;
 
   const emit = (event: LiveEvent): void => {
@@ -123,9 +143,14 @@ export function createLive(options: LiveOptions): Live {
     }
   };
 
-  const send = (text: string): void => {
+  const send = (text: string): boolean => {
     const open: LiveSocket | null = socket;
-    if (open !== null) quietly((): void => open.send(text));
+    if (open === null) return false;
+    try {
+      return open.send(text);
+    } catch {
+      return false;
+    }
   };
 
   const drop = (): void => {
@@ -133,6 +158,9 @@ export function createLive(options: LiveOptions): Live {
     socket = null;
     welcomed = false;
     trading = false;
+    partying = false;
+    finding = false;
+    copying = false;
     entered = false;
     present = false;
     sent = null;
@@ -157,6 +185,10 @@ export function createLive(options: LiveOptions): Live {
       case 'welcome':
         welcomed = true;
         trading = frame.trade;
+        partying = frame.party;
+        finding = frame.finder;
+        wayfarer = frame.wayfarer === true;
+        copying = frame.copy;
         if (frame.claimed) options.play?.claimed();
         failures = 0;
         roaming = frame.roaming !== null;
@@ -183,6 +215,15 @@ export function createLive(options: LiveOptions): Live {
         return;
       case 'trade':
         emit({ type: 'trade', frame: frame.frame });
+        return;
+      case 'party':
+        emit({ type: 'party', frame: frame.frame });
+        return;
+      case 'copy':
+        emit({ type: 'copy', frame: frame.frame });
+        return;
+      case 'voice':
+        emit({ type: 'voice', frame: frame.frame });
         return;
       case 'joined':
         emit({ type: 'joined', player: frame.player });
@@ -302,7 +343,7 @@ export function createLive(options: LiveOptions): Live {
       return;
     }
     if (now - sentAt < LIVE.moveEveryMs || (sent !== null && !moved(sent, here))) return;
-    send(moveFrame(here));
+    send(moveFrame(here, Math.min(now, hereAt ?? now)));
     sent = here;
     sentAt = now;
   };
@@ -312,16 +353,18 @@ export function createLive(options: LiveOptions): Live {
   return {
     update(stand: Stand): void {
       if (elsewhere) return;
-      here = { x: stand.x, z: stand.z, facing: stand.facing };
+      const act: LiveAct | undefined = nextAct(here.act, stand.act, stand.actAt, clock());
+      here = act === undefined ? { x: stand.x, z: stand.z, facing: stand.facing } : { x: stand.x, z: stand.z, facing: stand.facing, act };
+      hereAt = stand.at ?? null;
       const inside: boolean = stand.zone === LIVE_ZONE;
       if (!inside && standDown && roaming === true) standDown = false;
       if (inside || (stand.zone !== null && roaming !== false)) stay(inside);
       else if (socket !== null || retry !== null || standDown) leave();
     },
-    say(text: string): boolean {
+    say(text: string, to?: string): boolean {
       const line: string | null = sayable(text);
       if (line === null || !(present || (welcomed && roaming === true))) return false;
-      send(sayFrame(line));
+      send(sayFrame(line, to === undefined || to === '' ? null : to));
       return true;
     },
     whisper(to: string, text: string): boolean {
@@ -339,6 +382,18 @@ export function createLive(options: LiveOptions): Live {
       if (!trading || !present) return false;
       send(frame);
       return true;
+    },
+    canInviteWayfarer: (): boolean | null => welcomed ? partying && wayfarer : null,
+    canParty: (): boolean => welcomed && partying,
+    canFind: (): boolean => welcomed && partying && finding,
+    party(frame: string): boolean {
+      if (!welcomed || !partying) return false;
+      return send(frame);
+    },
+    canCopy: (): boolean => welcomed && copying,
+    copy(frame: string): boolean {
+      if (!welcomed || !copying) return false;
+      return send(frame);
     },
     subscribe(listener: LiveListener): () => void {
       listeners.add(listener);

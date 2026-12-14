@@ -2,7 +2,8 @@ import type { MonsterModDef } from '../../sim/content/combat-types.ts';
 import type { Content, MonsterDef, SkillDef } from '../../sim/content/types.ts';
 import { momentOfEcho } from '../../sim/world/moments.ts';
 import type { MonsterState, World } from '../../sim/world/types.ts';
-import { CATEGORY_NAMES } from './chart-ability.ts';
+import { categoryName } from './chart-ability.ts';
+import { key, t, tn } from '../../sim/text/translate.ts';
 
 export type MonsterLine =
   | { readonly kind: 'ability'; readonly name: string; readonly tags: string; readonly effect: string }
@@ -10,8 +11,8 @@ export type MonsterLine =
   | { readonly kind: 'weak'; readonly text: string }
   | { readonly kind: 'state'; readonly text: string };
 
-function ability(skill: SkillDef, prefix: string): MonsterLine {
-  return { kind: 'ability', name: `${prefix}${skill.name}`, tags: CATEGORY_NAMES[skill.category], effect: skill.description };
+function ability(skill: SkillDef, name: string): MonsterLine {
+  return { kind: 'ability', name, tags: categoryName(skill.category), effect: skill.description };
 }
 
 function abilities(content: Content, def: MonsterDef): MonsterLine[] {
@@ -20,21 +21,35 @@ function abilities(content: Content, def: MonsterDef): MonsterLine[] {
   const lines: MonsterLine[] = [];
   for (const id of new Set<string>(ids)) {
     const skill: SkillDef | undefined = content.skills.get(id);
-    if (skill !== undefined) lines.push(ability(skill, ''));
+    if (skill !== undefined) lines.push(ability(skill, skill.name));
   }
   const last: SkillDef | undefined = def.deathSkill === null ? undefined : content.skills.get(def.deathSkill);
-  if (last !== undefined) lines.push(ability(last, 'Al morir: '));
+  if (last !== undefined) lines.push(ability(last, t('On death: {skill}', { skill: last.name })));
   if (def.summon !== null) {
     const kin: MonsterDef = def.summon.monster === null ? def : (content.monsters.get(def.summon.monster) ?? def);
-    lines.push({ kind: 'ability', name: `Invoca ${def.summon.count} ${kin.name} cada ${Number(def.summon.cooldown.toFixed(1))}s`, tags: '', effect: '' });
+    lines.push({ kind: 'ability', name: tn('Calls {count} {monster} every {seconds}s', 'Calls {count} {monster} every {seconds}s', def.summon.count, { monster: kin.name, seconds: Number(def.summon.cooldown.toFixed(1)) }), tags: '', effect: '' });
   }
   return lines;
 }
 
-function poiseLine(what: string, share: number): MonsterLine | null {
-  if (share <= 0) return { kind: 'resist', text: `Inmune a ${what}` };
-  if (share < 1) return { kind: 'resist', text: `Resiste ${what}` };
-  if (share > 1) return { kind: 'weak', text: `Fácil de ${what === 'stagger' ? 'aturdir' : 'derribar'}` };
+type Poise = 'knockback' | 'stagger';
+
+interface PoiseWords {
+  readonly immune: string;
+  readonly resists: string;
+  readonly easily: string;
+}
+
+const POISE_WORDS: Readonly<Record<Poise, PoiseWords>> = {
+  knockback: { immune: key('Immune to knockback'), resists: key('Resists knockback'), easily: key('Easily knocked back') },
+  stagger: { immune: key('Immune to stagger'), resists: key('Resists stagger'), easily: key('Easily staggered') },
+};
+
+function poiseLine(what: Poise, share: number): MonsterLine | null {
+  const words: PoiseWords = POISE_WORDS[what];
+  if (share <= 0) return { kind: 'resist', text: t(words.immune) };
+  if (share < 1) return { kind: 'resist', text: t(words.resists) };
+  if (share > 1) return { kind: 'weak', text: t(words.easily) };
   return null;
 }
 
@@ -45,8 +60,8 @@ function defences(def: MonsterDef): MonsterLine[] {
   if (knock !== null) lines.push(knock);
   if (stagger !== null) lines.push(stagger);
   if (def.guard !== null) {
-    lines.push({ kind: 'resist', text: 'Protege su frente' });
-    lines.push({ kind: 'weak', text: 'Queda expuesto por detrás, y un golpe fuerte rompe su guardia' });
+    lines.push({ kind: 'resist', text: t('Guards its front') });
+    lines.push({ kind: 'weak', text: t('Open from behind, and a heavy blow breaks its guard') });
   }
   return lines;
 }
@@ -54,29 +69,29 @@ function defences(def: MonsterDef): MonsterLine[] {
 function stateTexts(world: World, monster: MonsterState): string[] {
   const def: MonsterDef = monster.def;
   const texts: string[] = [];
-  if (def.boss !== null) texts.push('Jefe');
-  if (def.rank !== null) texts.push(def.rank.leader ? `${def.rank.name} líder` : def.rank.name);
-  else if (def.mods.length > 0) texts.push('Élite');
-  if (def.faction === world.content.moments.faction) texts.push('Eco hostil');
-  if (momentOfEcho(world, monster.id) !== null) texts.push('Vinculado a un momento');
-  if (monster.revived) texts.push('Reanimado');
-  if (monster.summonerId !== null) texts.push('Invocado por otro');
-  if (def.dormant !== null && !monster.aggro) texts.push('Dormido hasta que te escucha');
+  if (def.boss !== null) texts.push(t('Boss'));
+  if (def.rank !== null) texts.push(def.rank.leader ? t('{rank} leader', { rank: def.rank.name }) : def.rank.name);
+  else if (def.mods.length > 0) texts.push(t('Elite'));
+  if (def.faction === world.content.moments.faction) texts.push(t('Hostile echo'));
+  if (momentOfEcho(world, monster.id) !== null) texts.push(t('Bound to a moment'));
+  if (monster.revived) texts.push(t('Raised again'));
+  if (monster.summonerId !== null) texts.push(t('Called by another'));
+  if (def.dormant !== null && !monster.aggro) texts.push(t('Asleep until it hears you'));
   switch (def.behaviour.type) {
     case 'ranged':
-      texts.push('Mantiene la distancia');
+      texts.push(t('Keeps its distance'));
       break;
     case 'stalker':
-      texts.push('Rodea antes de atacar');
+      texts.push(t('Circles before it strikes'));
       break;
     case 'swarm':
-      texts.push('Te rodea con los suyos');
+      texts.push(t('Surrounds you with its kind'));
       break;
     case 'ambush':
-      texts.push('Espera a que te acerques y luego se abalanza');
+      texts.push(t('Waits for you to come close, then springs'));
       break;
     case 'fixed':
-      texts.push(monster.sealed ? 'Sellado' : 'Permanece inmóvil');
+      texts.push(monster.sealed ? t('Sealed') : t('Stands fixed'));
       break;
     case 'chaser':
       break;

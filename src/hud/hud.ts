@@ -9,6 +9,7 @@ import { createHintStore } from '../hints-store.ts';
 import type { HintPanel } from '../../sim/content/hints.ts';
 import { onWaypoint } from '../../sim/world/waypoints.ts';
 import atlasCss from './atlas.css?inline';
+import atlasActsCss from './atlas-acts.css?inline';
 import { createBanners } from './banners.ts';
 import { armedLine } from './armed-line.ts';
 import type { ArmedLine } from './armed-line.ts';
@@ -17,6 +18,7 @@ import type { BarkStrip } from './bark-strip.ts';
 import { createBossBar, plateTitle } from './boss-bar.ts';
 import type { BossBar } from './boss-bar.ts';
 import bossCss from './boss.css?inline';
+import bossPiecesCss from './boss-pieces.css?inline';
 import bannersCss from './banners.css?inline';
 import fpsCss from './fps.css?inline';
 import globesCss from './globes.css?inline';
@@ -27,6 +29,7 @@ import characterCss from './character.css?inline';
 import contextCss from './context-notice.css?inline';
 import bagFullCss from './bag-full.css?inline';
 import bagDragCss from './bag-drag.css?inline';
+import bagHoldCss from './bag-hold.css?inline';
 import { createBagFull } from './bag-full.ts';
 import type { BagFull } from './bag-full.ts';
 import stallCss from './stall-notice.css?inline';
@@ -51,6 +54,9 @@ import type { Globes } from './globes.ts';
 import type { TailwindMeter } from './tailwind-meter.ts';
 import { createTailwindView } from './tailwind-meter.ts';
 import hudCss from './hud.css?inline';
+import auraSignCss from './aura-sign.css?inline';
+import { createAuraSign } from './aura-sign.ts';
+import type { AuraSign } from './aura-sign.ts';
 import type { Hud, HudApi, HudPanel } from './hud-api.ts';
 import { itemTooltip } from './item-tooltip.ts';
 import type { ResolvedKeys } from '../settings/bindings.ts';
@@ -68,6 +74,7 @@ import menuCss from './menu.css?inline';
 import { PICKUP_NOTE, pickupLine } from './pickup-notes.ts';
 import type { MenuButton } from './menu.ts';
 import panelsCss from './panels.css?inline';
+import itemPlateCss from './item-plate.css?inline';
 import { createQuestTracker } from './quest-tracker.ts';
 import type { FrameTargets } from '../../sim/world/objective.ts';
 import { createFrameTargets } from '../../sim/world/objective.ts';
@@ -83,9 +90,11 @@ import type { Tooltip } from './tooltip.ts';
 import treeCss from './tree.css?inline';
 import chartPlacesCss from './chart-places.css?inline';
 import chartStormCss from './chart-storm.css?inline';
+import chartOverviewCss from './chart-overview.css?inline';
 import treeSpecialtyCss from './tree-specialty.css?inline';
 import treeCardCss from './tree-card.css?inline';
 import pickerCss from './skill-picker.css?inline';
+import skillArtCss from './skill-art.css?inline';
 import { sceneCovered } from './scene-cover.ts';
 import { createTreePanel } from './tree-panel.ts';
 import type { ChartPanel } from './tree-panel.ts';
@@ -95,13 +104,20 @@ import { chromeHidden } from './overlay-core.ts';
 import { createCloseButton } from './close-button.ts';
 import type { OverlayId } from './overlay-table.ts';
 import type { OverlayManager } from './overlays.ts';
-import { openWith, promptText, use } from './prompts.ts';
+import { promptText, use } from './prompts.ts';
+import { key, t } from '../../sim/text/translate.ts';
 import tradeCss from './trade.css?inline';
 import runTableCss from './run-table.css?inline';
 import auctionCss from './auction.css?inline';
 import playerTradeCss from './player-trade.css?inline';
+import partyCss from './party.css?inline';
+import partyCopyCss from './party-copy.css?inline';
 import type { PlayerTradeMount } from './player-trade-panel.ts';
 import { mountPlayerTrade } from './player-trade-panel.ts';
+import type { PartyMount } from './party-panel.ts';
+import { mountParty } from './party-panel.ts';
+import type { PartyCopy } from '../copy/copy-flow.ts';
+import type { PartyFlow } from '../party/party-flow.ts';
 import type { PlayerTrade } from '../player-trade/trade-flow.ts';
 import dropdownCss from './dropdown.css?inline';
 import weaponHudCss from './weapon-hud.css?inline';
@@ -112,7 +128,7 @@ import volumeCss from './volume.css?inline';
 import { createFeedbackButton } from './feedback-button.ts';
 import { createVolumeButton } from './volume-panel.ts';
 
-const GROUND_HINT: string = 'recoger';
+const GROUND_HINT: string = key('pick up');
 
 const HUD_WARM = {
   retryFrames: 45,
@@ -126,10 +142,10 @@ const PANEL_OVERLAY: Readonly<Record<HudPanel, OverlayId>> = {
 };
 
 const PANEL_NAME: Readonly<Record<HudPanel, string>> = {
-  inventory: 'Inventario',
-  character: 'Personaje',
-  tree: 'Árbol de habilidades',
-  map: 'Mapa',
+  inventory: key('Inventory'),
+  character: key('Character'),
+  tree: key('Skill Tree'),
+  map: key('Map'),
 };
 
 
@@ -137,7 +153,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
   root.classList.add('hud');
   const style: HTMLStyleElement = el('style', '', root);
   watchFit(root);
-  style.textContent = `${hudCss}\n${globesCss}\n${fpsCss}\n${bannersCss}\n${panelsCss}\n${volumeCss}\n${dialogueCss}\n${questsCss}\n${bossCss}\n${treeCss}\n${chartPlacesCss}\n${chartStormCss}\n${treeSpecialtyCss}\n${treeCardCss}\n${atlasCss}\n${characterCss}\n${deathCss}\n${flasksCss}\n${tradeCss}\n${runTableCss}\n${auctionCss}\n${playerTradeCss}\n${dropdownCss}\n${contextCss}\n${bagFullCss}\n${bagDragCss}\n${stallCss}\n${elsewhereCss}\n${pickerCss}\n${menuCss}\n${weaponHudCss}`;
+  style.textContent = `${hudCss}\n${globesCss}\n${fpsCss}\n${bannersCss}\n${panelsCss}\n${itemPlateCss}\n${volumeCss}\n${dialogueCss}\n${questsCss}\n${bossCss}\n${bossPiecesCss}\n${treeCss}\n${chartPlacesCss}\n${chartStormCss}\n${chartOverviewCss}\n${treeSpecialtyCss}\n${treeCardCss}\n${atlasCss}\n${atlasActsCss}\n${characterCss}\n${deathCss}\n${flasksCss}\n${tradeCss}\n${runTableCss}\n${auctionCss}\n${playerTradeCss}\n${partyCss}\n${partyCopyCss}\n${dropdownCss}\n${contextCss}\n${bagFullCss}\n${bagDragCss}\n${bagHoldCss}\n${stallCss}\n${elsewhereCss}\n${pickerCss}\n${skillArtCss}\n${auraSignCss}\n${menuCss}\n${weaponHudCss}`;
   const hovered: Set<HTMLElement> = new Set<HTMLElement>();
   const track = (element: HTMLElement): void => {
     element.addEventListener('pointerenter', (): void => {
@@ -170,6 +186,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
   const bossBar: BossBar = createBossBar(root);
 
   const bottom: HTMLDivElement = el('div', 'hud-bottom', root);
+  const auraSign: AuraSign = createAuraSign(api.touch ? bottom : root);
   const notices: Notices = createNotices(bottom);
   const bagFull: BagFull = createBagFull(root);
   let bagTimer: number | null = null;
@@ -216,7 +233,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
     const view: PanelView = panels[panel];
     const id: OverlayId = PANEL_OVERLAY[panel];
     if (panel !== 'tree') {
-      createCloseButton(view.element, PANEL_NAME[panel], (): void => {
+      createCloseButton(view.element, t(PANEL_NAME[panel]), (): void => {
         overlays.send({ type: 'close', id });
       });
     }
@@ -259,18 +276,19 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
   for (const panel of HUD_PANELS) track(panels[panel].element);
   const trade: TradeHud = createTradeHud(root, context, track, overlays, panels.inventory.element);
   let playerTrade: PlayerTradeMount | null = null;
+  let party: PartyMount | null = null;
   for (const view of trade.panels) {
-    createCloseButton(view.element, 'Intercambio', (): void => {
+    createCloseButton(view.element, t('Trade'), (): void => {
       overlays.send({ type: 'close', id: 'trade' });
     });
   }
 
   const keyOf = (action: ActionId): string => api.settings.keys().labelOf(action);
-  buttons.inventory = createMenuButton(row, 'inventory', 'Inventario', keyOf('inventory'), (): void => fromRow((): void => toggle('inventory')), track);
-  buttons.character = createMenuButton(row, 'character', 'Personaje', keyOf('character'), (): void => fromRow((): void => toggle('character')), track);
+  buttons.inventory = createMenuButton(row, 'inventory', t(PANEL_NAME.inventory), keyOf('inventory'), (): void => fromRow((): void => toggle('inventory')), track);
+  buttons.character = createMenuButton(row, 'character', t(PANEL_NAME.character), keyOf('character'), (): void => fromRow((): void => toggle('character')), track);
   const skillBar: SkillBar = createSkillBar(row, context, track);
-  buttons.tree = createMenuButton(row, 'tree', 'Árbol de habilidades', keyOf('tree'), (): void => fromRow((): void => toggle('tree')), track);
-  buttons.map = createMenuButton(row, 'map', 'Map', keyOf('map'), (): void => fromRow((): void => toggle('map')), track);
+  buttons.tree = createMenuButton(row, 'tree', t(PANEL_NAME.tree), keyOf('tree'), (): void => fromRow((): void => toggle('tree')), track);
+  buttons.map = createMenuButton(row, 'map', t(PANEL_NAME.map), keyOf('map'), (): void => fromRow((): void => toggle('map')), track);
   const corner: HTMLDivElement = createVolumeButton(row, api.audio, track, (): void => fromRow((): void => api.openSettings('sound')));
   const feedback: (() => void) | null = api.feedback;
   if (feedback !== null) createFeedbackButton(corner, track, (): void => fromRow(feedback));
@@ -307,6 +325,12 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
       refreshOpen('inventory');
       refreshOpen('character');
     },
+    rereadCharacter(): void {
+      alive = api.world.player.alive;
+      hints.reread();
+      refreshOpen('inventory');
+      refreshOpen('character');
+    },
     warm(): void {
       warmWanted = true;
     },
@@ -323,13 +347,15 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
         if (chartPanel.warm()) warmWanted = false;
       }
       playerTrade?.update(Date.now());
+      party?.update(Date.now());
       fps.frame(performance.now(), view);
       globes.update(world.player, dt);
-      tailwind.update(world.tailwind, world.content.tailwind, dt);
+      tailwind.update(world.player.tailwind, world.content.tailwind, dt);
       api.auction?.watch(Date.now(), world.service?.kind === 'auction');
       globes.setWaiting(waitingCue(api.auction?.waitingGold() ?? 0));
       flasks.update(world.player);
       skillBar.update(world.player);
+      auraSign.update(world, world.player, dt);
       xp.update(world.player, world.content);
       surge.update(world);
       death.update(world);
@@ -370,7 +396,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
             if (event.targetId === api.world.player.id) globes.mendLife();
             break;
           case 'tailwind_end':
-            tailwind.spent(event.best, event.points, event.xp, event.gold);
+            if (event.hero === api.world.player.id) tailwind.spent(event.best, event.points, event.xp, event.gold);
             break;
           case 'skill_start':
             if (event.actorId === api.world.player.id) skillBar.press(event.skill.id);
@@ -385,7 +411,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
             barks.clear();
             break;
           case 'checkpoint':
-            banners.show('Punto de control', null, 'checkpoint');
+            if (event.hero === api.world.player.id) banners.show(t('Checkpoint'), null, 'checkpoint');
             break;
           case 'armed': {
             const armed: ArmedLine = armedLine(api.world.content, event.group, event.base, event.where);
@@ -403,24 +429,26 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
           case 'quest_started':
           case 'quest_advanced':
           case 'quest_completed':
-            quests.handle(event, api.world);
+            if (event.hero === api.world.player.id) quests.handle(event, api.world);
             break;
           case 'act_ended': {
+            if (event.hero !== api.world.player.id) break;
             const act: ActDef | undefined = api.world.content.world.acts.find((candidate: ActDef): boolean => candidate.id === event.act);
-            if (act !== undefined) banners.show(`${act.title} completado`, act.end?.line ?? null, 'act');
+            if (act !== undefined) banners.show(t('{act} complete', { act: act.title }), act.end?.line ?? null, 'act');
             break;
           }
+          case 'flags_changed':
           case 'triggered':
             break;
           case 'waypoint_unlocked':
-            banners.show('Punto de viaje', `${openWith(api.touch, 'map', keyOf('map'))} para viajar entre puntos de viaje`, 'checkpoint');
+            if (event.hero === api.world.player.id) banners.show(t('Waypoint'), api.touch ? t('Open the map from the top bar to travel between waypoints') : t('Open the map with {key} to travel between waypoints', { key: keyOf('map') }), 'checkpoint');
             break;
           case 'exit_locked':
             notices.say(event.hint);
             break;
           case 'boss_defeated': {
             const def: MonsterDef | undefined = api.world.content.monsters.get(event.monster);
-            if (def !== undefined) banners.show(`${def.name} derrotado`, event.first ? 'Primera victoria' : def.boss === null ? null : plateTitle(def.name, def.boss.title), 'boss');
+            if (def !== undefined && event.heroes.includes(api.world.player.id)) banners.show(t('{boss} defeated', { boss: def.name }), event.firstFor.includes(api.world.player.id) ? t('First victory') : def.boss === null ? null : plateTitle(def.name, def.boss.title), 'boss');
             break;
           }
           case 'bark':
@@ -431,29 +459,34 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
           case 'flask_used':
             break;
           case 'skill_unlocked':
+            if (event.hero !== api.world.player.id) break;
             if (event.slot !== null) skillBar.learned(event.slot);
-            banners.show(api.world.content.skills.get(event.skill)?.name ?? event.skill, event.slot === null ? 'Nueva habilidad · barra llena' : 'Nueva habilidad', 'quest');
+            banners.show(api.world.content.skills.get(event.skill)?.name ?? event.skill, event.slot === null ? t('New skill · bar full') : t('New skill'), 'quest');
             break;
           case 'level_up':
-            banners.show(`NIVEL ${event.level}`, 'Punto de habilidad obtenido', 'level');
+            if (event.hero !== api.world.player.id) break;
+            banners.show(t('LEVEL {level}', { level: event.level }), t('Skill point gained'), 'level');
             refreshOpen('character');
             break;
           case 'chart_point':
-            if (event.source !== 'level' && !hints.teaches('skill_point')) notices.say(`${openWith(api.touch, 'skill tree', keyOf('tree'))} para elegir un lugar`);
+            if (event.hero !== api.world.player.id) break;
+            if (event.source !== 'level' && !hints.teaches('skill_point')) notices.say(api.touch ? t('Open the skill tree from the top bar to choose a place') : t('Open the skill tree with {key} to choose a place', { key: keyOf('tree') }));
             refreshOpen('tree');
             break;
           case 'notice':
+            if (event.hero !== undefined && event.hero !== api.world.player.id) break;
             if (event.reason === 'inventory_full') bagFull.show();
             else notices.show(event.reason);
             if (event.reason === 'flask_empty') flasks.refused(api.world.player);
             break;
           case 'xp':
-            xp.gained(event.reduced);
+            if (event.hero === api.world.player.id) xp.gained(event.reduced);
             break;
           case 'character_changed':
             characterChanged = true;
             break;
           case 'pickup': {
+            if (event.hero !== api.world.player.id) break;
             refreshOpen('inventory');
             const line: string | null = pickupLine(api.world.content, event.ground);
             if (line !== null) {
@@ -490,6 +523,9 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
           case 'projectile_end':
           case 'death':
           case 'monster_spawn':
+          case 'minion_rise':
+          case 'minion_strike':
+          case 'minion_fade':
           case 'monster_remove':
           case 'aggro':
           case 'drop':
@@ -507,6 +543,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
           case 'player_respawn':
           case 'hero_step':
           case 'wake':
+          case 'flash_seam':
           case 'encounter_nearing':
           case 'encounter_shown':
           case 'explored':
@@ -517,6 +554,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
           case 'piece_unsealed':
           case 'flask_upgraded':
           case 'flasks_refilled':
+          case 'empowered':
             break;
         }
       }
@@ -529,7 +567,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
     showGroundItem(item: ItemInstance, x: number, y: number): void {
       const slot: ItemSlot | null = slotOf(api.world.content, item);
       const equipped: ItemInstance | null = slot === null ? null : api.world.player.equipped[slot];
-      tooltip.show(itemTooltip(api, item, equipped, promptText(api.touch, use(GROUND_HINT))), x, y, null);
+      tooltip.show(itemTooltip(api, item, equipped, promptText(api.touch, use(t(GROUND_HINT)))), x, y, null);
     },
     moveGroundItem(x: number, y: number): void {
       tooltip.move(x, y);
@@ -539,6 +577,9 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
     },
     attachPlayerTrade(flow: PlayerTrade): void {
       playerTrade ??= mountPlayerTrade(root, context, flow, track);
+    },
+    attachParty(flow: PartyFlow, copy: PartyCopy | null): void {
+      party ??= mountParty(root, context, flow, copy, track);
     },
     isPointerOverUi(): boolean {
       return hovered.size > 0;

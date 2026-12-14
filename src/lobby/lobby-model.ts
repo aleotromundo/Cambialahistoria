@@ -1,5 +1,6 @@
 import type { BoardRow, Leaderboard, LevelUpNote, NameRefusal, OnlineCharacter, PresentList, Ranking } from '../backend/api.ts';
 import { DAMAGE_EXPLAINED } from '../../sim/ladder.ts';
+import { fill, key, t, tn } from '../../sim/text/translate.ts';
 
 export interface RankingTab {
   readonly by: Ranking;
@@ -8,12 +9,12 @@ export interface RankingTab {
 }
 
 export const RANKING_TABS: readonly RankingTab[] = [
-  { by: 'level', label: 'Nivel', caption: 'Nivel más alto alcanzado, luego experiencia' },
-  { by: 'damage', label: 'Daño', caption: DAMAGE_EXPLAINED },
-  { by: 'life', label: 'Vida', caption: 'Vida máxima' },
-  { by: 'played', label: 'Tiempo', caption: 'Tiempo jugado, contado mientras estás en la tormenta' },
-  { by: 'kills', label: 'Bajas', caption: 'Monstruos derrotados' },
-  { by: 'deaths', label: 'Muertes', caption: 'Veces que caíste' },
+  { by: 'level', label: key('Level'), caption: key('Highest level reached, then experience') },
+  { by: 'damage', label: key('Damage'), caption: DAMAGE_EXPLAINED },
+  { by: 'life', label: key('Life'), caption: key('Maximum life') },
+  { by: 'played', label: key('Time'), caption: key('Time played, counted while in the storm') },
+  { by: 'kills', label: key('Kills'), caption: key('Monsters slain') },
+  { by: 'deaths', label: key('Deaths'), caption: key('Times fallen') },
 ];
 
 const GROUPED: Intl.NumberFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
@@ -45,9 +46,9 @@ export const PLAYED: { readonly msPerMinute: number; readonly minutesPerHour: nu
 export function playedShort(ms: number): string {
   const minutes: number = Number.isFinite(ms) && ms > 0 ? Math.floor(ms / PLAYED.msPerMinute) : 0;
   const hours: number = Math.floor(minutes / PLAYED.minutesPerHour);
-  if (hours === 0) return `${String(minutes)}m`;
-  if (hours >= PLAYED.minutesShownBelowHours) return `${wholeText(hours)}h`;
-  return `${String(hours)}h ${String(minutes % PLAYED.minutesPerHour).padStart(2, '0')}m`;
+  if (hours === 0) return t('{minutes}m', { minutes });
+  if (hours >= PLAYED.minutesShownBelowHours) return t('{hours}h', { hours: wholeText(hours) });
+  return t('{hours}h {minutes}m', { hours, minutes: String(minutes % PLAYED.minutesPerHour).padStart(2, '0') });
 }
 
 export function rankValueText(row: BoardRow, by: Ranking): string {
@@ -58,18 +59,23 @@ export function tabOf(by: Ranking): RankingTab {
   return RANKING_TABS.find((tab: RankingTab): boolean => tab.by === by) ?? { by, label: by, caption: '' };
 }
 
-export type NameProblem = NameRefusal | 'limited' | 'unavailable';
+export type NameProblem = NameRefusal | 'limited' | 'unavailable' | 'unreached';
 
 export const NAME_RULES: { readonly min: number; readonly max: number } = { min: 3, max: 16 };
 
 export const NAME_MESSAGES: Readonly<Record<NameProblem, string>> = {
-  name_length: `Usá entre ${NAME_RULES.min} y ${NAME_RULES.max} caracteres.`,
-  name_characters: 'Solo letras, números y espacios simples.',
-  name_blocked: 'Ese nombre no está permitido.',
-  name_taken: 'Alguien ya tiene ese nombre.',
-  limited: 'Por ahora no podés cambiar más el nombre. Probá de nuevo en una hora.',
-  unavailable: 'La clasificación no está disponible. Probá de nuevo en un momento.',
+  name_length: fill(key('Use {min} to {max} characters.'), NAME_RULES),
+  name_characters: key('Letters, digits and single spaces only.'),
+  name_blocked: key('That name is not allowed.'),
+  name_taken: key('Someone already has that name.'),
+  limited: key('Too many name changes for now. Try again in an hour.'),
+  unavailable: key('The ladder is out of reach. Try again in a moment.'),
+  unreached: key('The server is out of reach. Press Enter again to keep this name on this device.'),
 };
+
+export function nameMessage(problem: NameProblem): string {
+  return problem === 'name_length' ? t('Use {min} to {max} characters.', NAME_RULES) : t(NAME_MESSAGES[problem]);
+}
 
 const ALLOWED: RegExp = /^[A-Za-z0-9 ]+$/;
 const LETTER: RegExp = /[A-Za-z]/;
@@ -89,19 +95,19 @@ export function nameProblem(raw: string): NameRefusal | null {
 }
 
 export function agoText(minutes: number): string {
-  if (minutes < 1) return 'recién';
-  if (minutes < MINUTES_PER_HOUR) return `hace ${minutes} min`;
+  if (minutes < 1) return t('just now');
+  if (minutes < MINUTES_PER_HOUR) return t('{minutes}m ago', { minutes });
   const hours: number = Math.floor(minutes / MINUTES_PER_HOUR);
-  if (hours < HOURS_PER_DAY) return `hace ${hours} h`;
-  return `hace ${Math.floor(hours / HOURS_PER_DAY)} días`;
+  if (hours < HOURS_PER_DAY) return t('{hours}h ago', { hours });
+  return t('{days}d ago', { days: Math.floor(hours / HOURS_PER_DAY) });
 }
 
 export function levelUpText(note: LevelUpNote): string {
-  return `${note.name} alcanzó el nivel ${note.level}`;
+  return t('{name} reached level {level}', { name: note.name, level: note.level });
 }
 
 export function onlineText(count: number): string {
-  return `${count} conectados`;
+  return tn('{count} online', '{count} online', count);
 }
 
 export interface PresentRow extends OnlineCharacter {
@@ -118,9 +124,9 @@ export function presentView(board: Leaderboard): PresentView | null {
   const present: PresentList | null = board.present;
   if (present === null) return null;
   const you: string | null = board.you !== null && board.you.chosen && board.you.online ? board.you.name : null;
-  const key: string | null = you === null ? null : you.toLowerCase();
+  const folded: string | null = you === null ? null : you.toLowerCase();
   const others: readonly PresentRow[] = present.characters
-    .filter((entry: OnlineCharacter): boolean => entry.name.toLowerCase() !== key)
+    .filter((entry: OnlineCharacter): boolean => entry.name.toLowerCase() !== folded)
     .map((entry: OnlineCharacter): PresentRow => ({ name: entry.name, level: entry.level, furthest: entry.furthest, own: false }));
   const listed: boolean = others.length < present.characters.length;
   if (board.you === null || you === null) return { rows: others, more: present.more, visitors: present.visitors };
@@ -134,15 +140,15 @@ export function onlineTotal(board: Leaderboard): number {
 }
 
 export function presentLevelText(level: number): string {
-  return `Lv ${level}`;
+  return t('Lv {level}', { level });
 }
 
 export function moreText(count: number): string {
-  return count === 1 ? '1 más' : `${count} más`;
+  return tn('{count} more', '{count} more', count);
 }
 
 export function arrivalsText(count: number): string {
-  return count === 1 ? '1 recién llegado, sin nombre' : `${count} recién llegados, sin nombre`;
+  return tn('{count} new arrival, not named yet', '{count} new arrivals, not named yet', count);
 }
 
 export function presentKey(view: PresentView | null): string {
@@ -151,7 +157,7 @@ export function presentKey(view: PresentView | null): string {
 }
 
 export function charactersText(count: number): string {
-  return count === 1 ? '1 personaje' : `${count} personajes`;
+  return tn('{count} character', '{count} characters', count);
 }
 
 export function rankText(rank: number): string {

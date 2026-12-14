@@ -1,7 +1,7 @@
 [
   {
     "id": "out_of_the_mist",
-    "name": "Fuera de la niebla",
+    "name": "Out of the Mist",
     "requires": [],
     "when": [
       {
@@ -15,7 +15,7 @@
       {
         "id": "leave",
         "type": "either",
-        "text": "Sal del Entre-mundos",
+        "text": "Leave the In-Between",
         "paths": [
           {
             "id": "hall",
@@ -24,7 +24,7 @@
             "x": 14,
             "z": 30,
             "radius": 6,
-            "text": "Sal del Entre-mundos"
+            "text": "Leave the In-Between"
           },
           {
             "id": "rerouted",
@@ -33,7 +33,7 @@
             "x": 24,
             "z": 20,
             "radius": 8,
-            "text": "Llega al fuego",
+            "text": "Reach the fire",
             "when": [
               {
                 "type": "flag",
@@ -51,7 +51,7 @@
   },
   {
     "id": "to_the_waystation",
-    "name": "Encuentra refugio",
+    "name": "Find shelter",
     "requires": [
       "out_of_the_mist",
       "the_first_taker"
@@ -64,7 +64,7 @@
         "x": 24,
         "z": 20,
         "radius": 8,
-        "text": "Llega al fuego",
+        "text": "Reach the fire",
         "sets": {
           "camp": "reached"
         }
@@ -73,7 +73,7 @@
   },
   {
     "id": "the_first_taker",
-    "name": "El primer momento",
+    "name": "The First Moment",
     "requires": [
       "out_of_the_mist"
     ],
@@ -82,7 +82,7 @@
       {
         "id": "put_down",
         "type": "moment",
-        "text": "Supera un momento",
+        "text": "Watch for lightning. It reveals a memory caught in time.",
         "sets": {
           "first_moment": "cleared"
         }
@@ -91,7 +91,7 @@
   },
   {
     "id": "wardens_lesson",
-    "name": "La lección del Guardián",
+    "name": "The Warden's Lesson",
     "requires": [
       "to_the_waystation",
       "the_first_taker"
@@ -102,7 +102,7 @@
         "type": "talk",
         "npc": "warden_guide",
         "talk": "warden_guide_lesson",
-        "text": "Habla con el guía del Guardián",
+        "text": "Talk to the Warden Guide",
         "sets": {
           "fire_lesson": "given"
         }
@@ -111,7 +111,7 @@
   },
   {
     "id": "the_gate",
-    "name": "La última puerta",
+    "name": "The Last Gate",
     "requires": [
       "wardens_lesson"
     ],
@@ -121,7 +121,7 @@
         "type": "defeat",
         "monster": "timekeeper_gatekeeper",
         "text": "",
-        "waiting": "La Última Puerta se abre en el nivel 8",
+        "waiting": "The Last Gate opens at level 8",
         "when": [
           {
             "type": "level",
@@ -131,6 +131,509 @@
         "sets": {
           "alpha_slice_complete": "reached"
         }
+      }
+    ]
+  },
+  {
+    "id": "the_bottom",
+    "name": "The Bottom of the Hourfall",
+    "requires": [],
+    "when": [
+      {
+        "type": "flag",
+        "flag": "keeper_defeated"
+      }
+    ],
+    "objectives": [
+      {
+        "id": "caves",
+        "type": "either",
+        "text": "Find the Warden in the Hourfall Caves",
+        "sets": {
+          "warden_ahead": "ahead"
+        },
+        "paths": [
+          {
+            "id": "caves_talk",
+            "type": "talk",
+            "npc": "warden_below",
+            "talk": "warden_below_caves",
+            "text": "Find the Warden in the Hourfall Caves"
+          },
+          {
+            "id": "caves_skip",
+            "type": "reach",
+            "zone": "under_hall_3",
+            "x": 150,
+            "z": 126,
+            "radius": 12,
+            "text": "Find the Warden in the Hourfall Caves"
+          }
+        ]
+      },
+      {
+        "id": "bottom",
+        "type": "reach",
+        "zone": "under_hall_3",
+        "x": 150,
+        "z": 126,
+        "radius": 12,
+        "text": "Meet the Warden at the bottom of the Hourfall Caves"
+      },
+      {
+        "id": "hold",
+        "type": "talk",
+        "npc": "warden_below",
+        "talk": "warden_below_hold",
+        "text": "Speak with the Warden",
+        "sets": {
+          "warden_stand": "held"
+        }
+      },
+      {
+        "id": "reclaimer",
+        "type": "defeat",
+        "monster": "timekeeper_reclaimer",
+        "text": "Hold the way beside the Warden"
+      },
+      {
+        "id": "go",
+        "type": "talk",
+        "npc": "warden_below",
+        "talk": "warden_below_go",
+        "text": "Speak with the Warden",
+        "sets": {
+          "warden_fell": "fell"
+        }
+      },
+      {
+        "id": "down",
+        "type": "reach",
+        "zone": "lava_depths",
+        "x": 91,
+        "z": 23,
+        "radius": 10,
+        "text": "Go down into the fire",
+        "sets": {
+          "fall_passed": "passed"
+        }
+      }
+    ]
+  },
+  {
+    "id": "the_count",
+    "name": "The Count",
+    "requires": [],
+    "when": [
+      {
+        "type": "flag",
+        "flag": "keeper_defeated"
+      },
+      {
+        "type": "visited",
+        "zone": "ledger_hall"
+      }
+    ],
+    "objectives": [
+      {
+        "id": "break",
+        "type": "defeat",
+        "monster": "ledger_keeper",
+        "text": "Break the count in the Inner Hall"
+      },
+      {
+        "id": "fire",
+        "type": "talk",
+        "npc": "reeve",
+        "talk": "reeve_first",
+        "text": "Find Reeve at the fire in the Hideout",
+        "sets": {
+          "reeve_freed": "freed"
+        }
+      }
+    ]
+  },
+  {
+    "id": "the_next_count",
+    "name": "The Next Count",
+    "requires": [
+      "the_count"
+    ],
+    "when": [
+      {
+        "type": "flag",
+        "flag": "next_count"
+      }
+    ],
+    "objectives": [
+      {
+        "id": "fire",
+        "type": "talk",
+        "npc": "reeve",
+        "talk": "reeve_next",
+        "text": "Find Reeve at the fire in the Hideout",
+        "sets": {
+          "next_count": "told"
+        }
+      },
+      {
+        "id": "out",
+        "type": "reach",
+        "zone": "still_reach",
+        "x": 84,
+        "z": 29,
+        "radius": 10,
+        "text": "Go out toward the Stilled Reach"
+      }
+    ]
+  },
+  {
+    "id": "the_mended",
+    "name": "The Mended",
+    "requires": [],
+    "when": [
+      {
+        "type": "flag",
+        "flag": "first_to_stop_defeated"
+      }
+    ],
+    "objectives": [
+      {
+        "id": "ways",
+        "type": "reach",
+        "zone": "mended_ways",
+        "x": 261,
+        "z": 29,
+        "radius": 12,
+        "text": "Go into the Mended Ways"
+      },
+      {
+        "id": "cut",
+        "type": "defeat",
+        "monster": "master_patchwright",
+        "text": "Cut the apprentice free in the Mended Ways",
+        "sets": {
+          "thread_cut": "cut"
+        }
+      },
+      {
+        "id": "free",
+        "type": "talk",
+        "npc": "thread",
+        "talk": "thread_stopped",
+        "text": "Speak with the apprentice",
+        "sets": {
+          "thread_freed": "freed"
+        }
+      },
+      {
+        "id": "loom",
+        "type": "defeat",
+        "monster": "the_loom",
+        "text": "Stop the Loom"
+      }
+    ]
+  },
+  {
+    "id": "the_storm",
+    "name": "The Storm",
+    "requires": [],
+    "when": [
+      {
+        "type": "flag",
+        "flag": "loom_defeated"
+      }
+    ],
+    "objectives": [
+      {
+        "id": "rim",
+        "type": "reach",
+        "zone": "storm_rim",
+        "x": 233,
+        "z": 35,
+        "radius": 12,
+        "text": "Go out to the Storm Rim"
+      },
+      {
+        "id": "warden",
+        "type": "talk",
+        "npc": "warden_returned",
+        "talk": "warden_returned_found",
+        "text": "Find what waits at the far side of the Eye",
+        "sets": {
+          "warden_returned": "returned"
+        }
+      },
+      {
+        "id": "calm",
+        "type": "reach",
+        "zone": "the_search",
+        "x": 25,
+        "z": 38,
+        "radius": 10,
+        "text": "Go with the Warden into the Calm"
+      },
+      {
+        "id": "stand",
+        "type": "talk",
+        "npc": "warden_returned",
+        "talk": "warden_returned_stand",
+        "text": "Speak with the Warden",
+        "sets": {
+          "seeker_stand": "stood"
+        }
+      },
+      {
+        "id": "seeker",
+        "type": "defeat",
+        "monster": "the_seeker",
+        "text": "Stand beside the Warden against the Seeker"
+      },
+      {
+        "id": "fire",
+        "type": "talk",
+        "npc": "warden_returned",
+        "talk": "warden_returned_home",
+        "text": "Find the Warden at the Hideout fire"
+      }
+    ]
+  },
+  {
+    "id": "a_way_out",
+    "name": "A Way Out",
+    "requires": [],
+    "when": [
+      {
+        "type": "flag",
+        "flag": "seeker_defeated",
+        "is": "defeated"
+      }
+    ],
+    "objectives": [
+      {
+        "id": "road",
+        "type": "reach",
+        "zone": "lampbreak_road",
+        "x": 46.5,
+        "z": 97,
+        "radius": 11,
+        "text": "Follow the broken lamps out of the Calm"
+      },
+      {
+        "id": "sluice",
+        "type": "defeat",
+        "monster": "sluice_warden",
+        "text": "Defeat the Sluice Warden to reach the vault"
+      },
+      {
+        "id": "vault",
+        "type": "reach",
+        "zone": "holding_vault",
+        "x": 46.5,
+        "z": 19.5,
+        "radius": 12,
+        "text": "Follow the occupied cells to the far shutter",
+        "sets": {
+          "vault_seen": "seen"
+        }
+      }
+    ]
+  },
+  {
+    "id": "the_shared_threshold",
+    "name": "The Shared Threshold",
+    "requires": [
+      "a_way_out"
+    ],
+    "when": [
+      {
+        "type": "flag",
+        "flag": "vault_seen",
+        "is": "seen"
+      }
+    ],
+    "objectives": [
+      {
+        "id": "works",
+        "type": "reach",
+        "zone": "crossing_works",
+        "x": 18,
+        "z": 58.5,
+        "radius": 11,
+        "text": "Find where the crossing is held shut"
+      },
+      {
+        "id": "marshal",
+        "type": "defeat",
+        "monster": "crossing_marshal",
+        "text": "Defeat the Crossing Marshal"
+      },
+      {
+        "id": "custodian",
+        "type": "defeat",
+        "monster": "threshold_custodian",
+        "text": "Defeat the Threshold Custodian"
+      },
+      {
+        "id": "choice",
+        "type": "reach",
+        "zone": "the_landing",
+        "x": 34.5,
+        "z": 44.5,
+        "radius": 21,
+        "text": "Open the crossing for everyone, or seal it and take the sheltered passage",
+        "when": [
+          {
+            "type": "flag",
+            "flag": "threshold_choice"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "left_for_others",
+    "name": "Left for Others",
+    "requires": [],
+    "when": [
+      {
+        "type": "flag",
+        "flag": "threshold_choice"
+      },
+      {
+        "type": "restraint",
+        "atLeast": 15
+      }
+    ],
+    "objectives": [
+      {
+        "id": "supplies",
+        "type": "reach",
+        "zone": "the_landing",
+        "x": 34.5,
+        "z": 22,
+        "radius": 3.2,
+        "text": "Visit the supply table at the Landing",
+        "gift": {
+          "rarity": "stormtouched",
+          "items": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "the_untouched_again",
+    "name": "Left as You Found It",
+    "requires": [],
+    "when": [
+      {
+        "type": "flag",
+        "flag": "seeker_defeated"
+      },
+      {
+        "type": "restraint",
+        "atLeast": 10
+      }
+    ],
+    "objectives": [
+      {
+        "id": "speak",
+        "type": "talk",
+        "npc": "reeve",
+        "talk": "reeve_column_again",
+        "text": "Speak with Reeve",
+        "gift": {
+          "rarity": "stormtouched",
+          "items": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "the_untouched",
+    "name": "What You Left",
+    "requires": [
+      "the_count"
+    ],
+    "when": [
+      {
+        "type": "flag",
+        "flag": "reeve_freed"
+      },
+      {
+        "type": "restraint",
+        "atLeast": 5
+      }
+    ],
+    "objectives": [
+      {
+        "id": "speak",
+        "type": "talk",
+        "npc": "reeve",
+        "talk": "reeve_column",
+        "text": "Speak with Reeve",
+        "gift": {
+          "rarity": "stormtouched",
+          "items": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "the_stilled",
+    "name": "The Stilled",
+    "requires": [],
+    "when": [
+      {
+        "type": "flag",
+        "flag": "reeve_freed"
+      },
+      {
+        "type": "level",
+        "atLeast": 30
+      }
+    ],
+    "objectives": [
+      {
+        "id": "reach",
+        "type": "reach",
+        "zone": "still_reach",
+        "x": 84,
+        "z": 29,
+        "radius": 10,
+        "text": "Go out into the Stilled Reach"
+      },
+      {
+        "id": "clear",
+        "type": "defeat",
+        "monster": "lamp_row_ringer",
+        "text": "Clear the Still around the lamplighter",
+        "sets": {
+          "wick_waking": "woken"
+        }
+      },
+      {
+        "id": "wake",
+        "type": "talk",
+        "npc": "wick",
+        "talk": "wick_woken",
+        "text": "Speak with the lamplighter",
+        "sets": {
+          "wick_freed": "freed"
+        }
+      },
+      {
+        "id": "first",
+        "type": "defeat",
+        "monster": "first_to_stop",
+        "text": "Defeat the First to Stop at the heart of the Reach"
+      },
+      {
+        "id": "lamps",
+        "type": "talk",
+        "npc": "wick",
+        "talk": "wick_lamps",
+        "text": "Find Wick at the Hideout"
       }
     ]
   }

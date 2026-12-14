@@ -1,9 +1,8 @@
 import type { FloorTest, PassThrough } from './terrain-lift.ts';
 import { rayToFloor, rayToSurface } from './terrain-lift.ts';
 import type { PerspectiveCamera, Vector2 } from 'three';
-import { Plane, Raycaster, Vector3 } from 'three';
+import { MathUtils, Plane, Raycaster, Vector3 } from 'three';
 import type { ElementSize } from './element-size.ts';
-import { watchSize } from './element-size.ts';
 import type { Shake } from './shake.ts';
 import { addPunch, addTrauma, settleShake, shakeStrength, stillShake } from './shake.ts';
 export { liftAt } from './terrain-lift.ts';
@@ -12,17 +11,18 @@ export const CAMERA = {
   fov: 30,
   yawDegrees: 45,
   pitchDegrees: 50,
+  vistaPitch: 31,
+  vistaHeight: 3.1,
   distance: 28,
   minDistance: 9,
   maxDistance: 32,
   zoomStep: 0.0016,
-  zoomRate: 9,
+  zoomRate: 16,
   followRate: 11,
   lookHeight: 1.1,
   shakeDistance: 0.85,
   shakeRoll: 0.018,
   shakeFrequency: 31,
-  settled: 0.05,
 } as const;
 
 export interface ShotPose {
@@ -40,8 +40,10 @@ export interface CameraShot {
   readonly swayY: number;
 }
 
+type FollowSample = 'motion' | 'step' | 'framing';
+
 export interface IsoCamera {
-  update(dt: number, targetX: number, targetZ: number, targetY?: number): void;
+  update(dt: number, targetX: number, targetZ: number, targetY?: number, sample?: FollowSample, vista?: boolean): void;
   snap(targetX: number, targetZ: number, targetY?: number): void;
   shift(byX: number, byZ: number): void;
   frame(shot: CameraShot | null): void;
@@ -61,11 +63,11 @@ export function zoomTarget(wanted: number, wheelDelta: number): number {
   return Math.min(CAMERA.maxDistance, Math.max(CAMERA.minDistance, wanted * (1 + wheelDelta * CAMERA.zoomStep)));
 }
 
-export function createIsoCamera(camera: PerspectiveCamera, canvas: HTMLCanvasElement): IsoCamera {
-  const size: ElementSize = watchSize(canvas);
+export function createIsoCamera(camera: PerspectiveCamera, size: ElementSize): IsoCamera {
   const offset: Vector3 = new Vector3();
   const right: Vector3 = new Vector3();
   const focus: Vector3 = new Vector3();
+  const previousTarget: Vector3 = new Vector3();
   const ground: Plane = new Plane(new Vector3(0, 1, 0), 0);
   const raycaster: Raycaster = new Raycaster();
   const hit: Vector3 = new Vector3();
@@ -73,8 +75,9 @@ export function createIsoCamera(camera: PerspectiveCamera, canvas: HTMLCanvasEle
   let distance: number = CAMERA.distance;
   let wantedDistance: number = CAMERA.distance;
   let shaking: Shake = stillShake();
-  let zoomRate: number = CAMERA.zoomRate;
+  let zoomVelocity: number = 0;
   let time: number = 0;
+  let followingFraming: boolean = false;
   let shot: CameraShot | null = null;
   let lookHeight: number = CAMERA.lookHeight;
   let swayX: number = 0;
@@ -87,17 +90,21 @@ export function createIsoCamera(camera: PerspectiveCamera, canvas: HTMLCanvasEle
     right.set(Math.cos(yaw), 0, -Math.sin(yaw));
   };
 
+  let scenic: boolean = false;
   const pose = (): number => {
+    const blend: number = scenic ? MathUtils.smoothstep(shot === null ? distance : wantedDistance, CAMERA.distance, CAMERA.maxDistance) : 0;
+    const pitch: number = MathUtils.lerp(CAMERA.pitchDegrees, CAMERA.vistaPitch, blend);
+    const height: number = MathUtils.lerp(CAMERA.lookHeight, CAMERA.vistaHeight, blend);
     if (shot === null) {
-      aim(CAMERA.yawDegrees, CAMERA.pitchDegrees);
-      lookHeight = CAMERA.lookHeight;
+      aim(CAMERA.yawDegrees, pitch);
+      lookHeight = height;
       swayX = 0;
       swayY = 0;
       return distance;
     }
     const t: number = shot.blend;
-    aim(shot.pose.yawDegrees + (CAMERA.yawDegrees - shot.pose.yawDegrees) * t, shot.pose.pitchDegrees + (CAMERA.pitchDegrees - shot.pose.pitchDegrees) * t);
-    lookHeight = shot.pose.lookHeight + (CAMERA.lookHeight - shot.pose.lookHeight) * t;
+    aim(shot.pose.yawDegrees + (CAMERA.yawDegrees - shot.pose.yawDegrees) * t, shot.pose.pitchDegrees + (pitch - shot.pose.pitchDegrees) * t);
+    lookHeight = shot.pose.lookHeight + (height - shot.pose.lookHeight) * t;
     swayX = shot.swayX;
     swayY = shot.swayY;
     const halfWide: number = Math.atan(Math.tan((camera.fov * Math.PI) / 360) * camera.aspect);
@@ -125,38 +132,57 @@ export function createIsoCamera(camera: PerspectiveCamera, canvas: HTMLCanvasEle
   };
 
   return {
-    update(dt: number, targetX: number, targetZ: number, targetY: number = 0): void {
+    update(dt: number, targetX: number, targetZ: number, targetY: number = 0, sample: FollowSample = 'motion', vista: boolean = false): void {
+      scenic = vista;
       time += dt;
-      const follow: number = 1 - Math.exp(-CAMERA.followRate * dt);
-      focus.x += (targetX - focus.x) * follow;
-      focus.y += (targetY - focus.y) * follow;
-      focus.z += (targetZ - focus.z) * follow;
-      distance += (wantedDistance - distance) * (1 - Math.exp(-zoomRate * dt));
-      if (zoomRate > 0 && Math.abs(wantedDistance - distance) < CAMERA.settled) zoomRate = CAMERA.zoomRate;
+      const followSpan: number = CAMERA.followRate * dt;
+      const follow: number = -Math.expm1(-followSpan);
+      const motionWeight: number = followSpan > 0 ? 1 - follow / followSpan : 0;
+      const framed: boolean = sample === 'framing';
+      const cut: boolean = sample === 'step' || framed !== followingFraming;
+      const travelWeight: number = cut ? follow : motionWeight;
+      followingFraming = framed;
+      focus.lerp(previousTarget, follow);
+      focus.x += (targetX - previousTarget.x) * travelWeight;
+      focus.y += (targetY - previousTarget.y) * travelWeight;
+      focus.z += (targetZ - previousTarget.z) * travelWeight;
+      previousTarget.set(targetX, targetY, targetZ);
+      const offsetDistance: number = distance - wantedDistance;
+      const speed: number = zoomVelocity + CAMERA.zoomRate * offsetDistance;
+      const decay: number = Math.exp(-CAMERA.zoomRate * dt);
+      distance = wantedDistance + (offsetDistance + speed * dt) * decay;
+      zoomVelocity = (zoomVelocity - CAMERA.zoomRate * speed * dt) * decay;
       shaking = settleShake(shaking, dt);
       place();
     },
     snap(targetX: number, targetZ: number, targetY: number = 0): void {
       focus.set(targetX, targetY, targetZ);
+      previousTarget.copy(focus);
+      followingFraming = false;
       place();
     },
     shift(byX: number, byZ: number): void {
       focus.x += byX;
       focus.z += byZ;
+      previousTarget.x += byX;
+      previousTarget.z += byZ;
       place();
     },
     frame(next: CameraShot | null): void {
-      if (next === null && shot !== null) distance = wantedDistance;
+      if (next === null && shot !== null) {
+        distance = wantedDistance;
+        zoomVelocity = 0;
+      }
       shot = next;
       place();
     },
     zoomBy(wheelDelta: number): void {
-      zoomRate = CAMERA.zoomRate;
       wantedDistance = zoomTarget(wantedDistance, wheelDelta);
     },
     holdDistance(reach: number): void {
       wantedDistance = reach;
       distance = reach;
+      zoomVelocity = 0;
     },
     addTrauma(amount: number): void {
       shaking = addTrauma(shaking, amount);

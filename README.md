@@ -1,35 +1,90 @@
-# Tormenta Perdida
+# The Lost Storm
 
-## Play it now: [cambialahistoria.vercel.app](https://cambialahistoria.vercel.app)
+**[Play free in your browser](https://theloststorm.com/play/)** · [Download for offline play](#download-and-play-offline) · [Player guide](https://theloststorm.com/guide/) · [Discord](https://discord.gg/XTRePF4HJs)
 
-Free, in your browser, on a computer or a phone. Nothing to install and no account needed: open [cambialahistoria.vercel.app](https://cambialahistoria.vercel.app) and press play.
+Fight through three acts of an isometric dark-fantasy action RPG, build around blade, crossbow, staff or heavy weapons, and bring up to three friends into co-op. It plays on desktop and touch devices without an install or account. The browser client is built with Three.js, TypeScript and Vite, and its code is [MIT-licensed](LICENSE). The game is in open alpha.
+
+![A fight in the Hall of Time](docs/images/gameplay.webp)
+
+## Play
+
+The [official build](https://theloststorm.com/play/) has sound, voiced dialogue, cloud saves and live co-op. From the pause menu, use **Invite a friend** to copy a party link. From the Skill Tree or Character Sheet, copy a build link to share your choices.
+
+Play the offline solo build on [itch.io](https://marginsystems.itch.io/the-lost-storm), [GamePix](https://www.gamepix.com/play/the-lost-storm), [Game Jolt](https://gamejolt.com/games/the-lost-storm/1118858) or [Open Web Arcade](https://openwebarcade.com/games/the-lost-storm). Portal builds save locally and play without sound or the shared world.
 
 [![Listed on Open Web Arcade](https://openwebarcade.com/badge.svg)](https://openwebarcade.com/games/the-lost-storm)
 
-Tormenta Perdida is an isometric action RPG. You wake in a white mist with a worn journal lying nearby, and walk out into a hall under a night storm, where lightning leaves pockets of somewhere else on the black rock and what is inside them turns on you. Fight, find loot, level up, and shape your character on a skill tree of 125 places. You fight alone; the Hideout, the chat, trading and the auction house are shared with everyone else who is playing. The game is in alpha and changes daily.
+## Download and play offline
 
-It is built with Three.js, TypeScript and Vite, with no game engine on top, and all of it is in this repository.
+[Download the double-click ZIP](https://github.com/marginsystems/the-lost-storm/releases/download/offline-2026-12-10/the-lost-storm-double-click.zip) from the [GitHub Release](https://github.com/marginsystems/the-lost-storm/releases/tag/offline-2026-12-10).
 
-![The title screen](docs/images/title.webp)
+1. Extract the ZIP.
+2. Double-click **The Lost Storm.html** to open it in your browser.
+
+The silent solo campaign runs offline without an account. Resume with the same browser profile and keep the HTML file in the same location. If you already have a save from the [original static-host ZIP](https://github.com/marginsystems/the-lost-storm/releases/download/offline-2026-12-10/the-lost-storm-offline-html5.zip), open that copy at its original address to resume it.
+
+## Fork and run
+
+Use **Fork** on GitHub to make a copy to change, or clone this repository to explore it. You need Node 22.18 or later.
+
+```bash
+git clone https://github.com/marginsystems/the-lost-storm.git
+cd the-lost-storm
+npm ci
+npm run dev
+```
+
+Open [the local game](http://localhost:5193/play/). The public client runs the solo campaign with browser-local saves and no server or sound files. For your own fork, use its clone URL.
+
+- **Change the game content.** Start with [skills](data/skills.json), [monsters](data/monsters.json) or [zones](data/zones/). The [content guide](docs/content.md) explains their fields and cross-references.
+- **Translate the game.** Leave the English where it is and add a language file instead, so your translation can come back upstream. Each file in [`data/locales/`](data/locales) is a model: `content` maps a content path such as `skills/cleave/name` to the English it was written for and its translation, and `ui` maps an interface string to its translation. Add the language's id and native name to `LOCALES` in [`src/locale/locales.ts`](src/locale/locales.ts) and a line in `PACK_FILES` in [`src/locale/load-locale.ts`](src/locale/load-locale.ts). `node tools/locale/locale.ts missing <id> todo.json` lists what still needs translating, and `node tools/locale/locale.ts merge <id> todo.json` puts your translations back. Players pick a language under Settings, Graphics, Language. A string whose English has changed since it was translated shows in English until the file is updated.
+- **Change how the game works.** Combat, loot and progression live in [`sim/`](sim/). Three.js rendering lives in [`src/render/`](src/render/) and the interface in [`src/hud/`](src/hud/).
+- **Contribute upstream.** Share a reproducible bug or a focused PR. See [open issues](https://github.com/marginsystems/the-lost-storm/issues) and the [contributing guide](CONTRIBUTING.md).
+
+## Distribute a fork
+
+After installing the dependencies, run `npm run build:portal`. Upload `the-lost-storm-portal.zip` to a compatible HTML5 portal such as itch.io, or serve the contents of `dist-portal/` from a static web host. The entry page is `index.html` and the packaged assets use relative URLs. The ZIP runs the offline solo campaign and saves progress in the browser.
+
+Run `node tools/pack-offline.ts` to make `the-lost-storm-double-click.zip` for distribution as a download. It packages the game and its assets in a single HTML file.
+
+For an independent fork, use your own name and branding and set the site and community links in [`data/links.json`](data/links.json). Keep the code licence and the credits and licence terms for the assets you ship. See [assets and licence](#assets-and-licence), the [portal build details](#portal-build-itchio-game-jolt-open-web-arcade) and the platform-specific builds below.
+
+If you enjoy the game or use the code, [star the repository](https://github.com/marginsystems/the-lost-storm) to help others find it.
+
+## Self-host with Docker
+
+`docker compose up --build` builds the game and serves it at [localhost:8080](http://localhost:8080/), with the game at `/play/` and a health check at `/health`. Without Docker, `docker build -t the-lost-storm .` and `docker run -p 8080:8080 the-lost-storm` do the same. The image is the static site behind nginx: the solo campaign with browser-local saves. To point the client at a server of your own, build with `VITE_SERVER_URL=https://your.server docker compose up --build`; the address is baked in at build time.
+
+To work on the game without installing Node, open the repository in a dev container or GitHub Codespaces. `.devcontainer/` installs the dependencies and starts the dev server on port 5193 each time the container starts; its log is `/tmp/the-lost-storm-dev.log`.
+
+## What is in the game
+
+- **Three voiced acts** across 34 zones, 16 quests and 100 monster types, up to level 60: from the Hall of Time and the Hideout to the Ledger, the Storm Rim and the shuttered crossing of Act III. Four heroes; who wakes decides the first weapon you find.
+- **A 1,276-node Skill Tree** across five paths and twelve specialties. Four paths belong to a weapon (blade, crossbow, staff, heavy) and one is shared, so a character sees about 500 nodes. Many nodes reshape a skill rather than add a number: Cleave becomes a Firewheel or a Millwheel, drawn Firewalls detonate with Flashover.
+- **Shareable builds:** the Skill Tree and the Character Sheet copy a `?build=` link or save a 1200×630 PNG build card. Opening someone's link lays their nodes over your own tree as a guide.
+- **Live co-op and a shared Hideout** (on [theloststorm.com](https://theloststorm.com)): parties of up to four, invited with a one-click `?join=` link, play in a copy of a zone that the server steps; chat, trading, an auction house and a ladder.
+- **Offline by default:** a plain clone, and the builds on game portals, are the whole solo campaign with saves in `localStorage` and no network requests.
+
+## How it is built
+
+- **`sim/` is the game**, in plain TypeScript with a seeded RNG and no Three.js or DOM imports. The same combat, pathfinding, loot and progression code runs in the browser, in the Node test suite, in worker-thread balance simulations (`tools/simulate.ts`), and on the server for party copies (`sim/copy/`).
+- **Content is data:** every monster, skill, item, affix, tree node, zone and quest is JSON in `data/`, checked by readers in `sim/content/` at start-up.
+- **Rendering (`src/render/`):** skill telegraphs and area markers are drawn through one ground-light shader whose shapes are parameters (`ground-light.ts`), laid onto uneven floors by `ground-decal.ts`; lightning is procedural strand geometry (`lightning.ts`, `strands.ts`); props between the camera and the hero are cut away (`prop-cutaway.ts`). Skill-tree icons are drawn once into an `OffscreenCanvas` and reused (`src/hud/tree-art/bake.ts`). Small, tested hooks into three.js live in `src/three-kit/`; three.js itself is never forked.
+- **Checks:** a TLA+ specification of the HUD overlay state machine (`spec/Overlays.tla`), a multi-build endgame balance band (`tools/endgame-band.test.ts`), a hidden-geometry sweep (`tools/hidden-sweep-cli.ts`), a headless walk of every body in every zone (`tools/walk-bodies.ts`), and `test/rules.test.ts`, which enforces the repository rules (no comments, no type escape hatches, every model credited).
+- **The server** behind the live site is a separate repository, not public yet: Node 22 with the built-in `node:sqlite` and no runtime dependencies. This repository holds only the protocol it speaks (`src/backend/api.ts`, `src/backend/live-protocol.ts`). Without `VITE_SERVER_URL` the client never contacts it, and when the server is slow or away the game keeps playing and saving on the device.
+- **Assets:** models, textures and animations are CC0 or CC BY packs, listed file by file with their licences in [ASSETS.md](ASSETS.md). Sound and voice files are served separately (see Sound).
 
 ![The Hideout at the fire](docs/images/town.webp)
 
 ![The Skill Tree](docs/images/skills.webp)
 
-## Run it on your own machine
+### Local landing page
 
-You only need this to change the game or to look at how it works. To play, use [cambialahistoria.vercel.app](https://cambialahistoria.vercel.app).
+[The local home page](http://localhost:5193/) is a static page with its own entry (`index.html`, `src/landing/`) that loads no Three.js. The game entry is `play/index.html`. With `VITE_SERVER_URL` set, the landing page shows online players and the top of the ladder from `GET /v1/leaderboard`.
 
-```bash
-npm install
-npm run dev
-```
+The build writes `sitemap.xml` and `robots.txt` from the page list in `tools/site/crawl.ts`. Each page's title, description, canonical address, share tags and JSON-LD come from `tools/site/head.ts` (the guide's from the same step that renders it). `privacy.html` and `terms.html` are `noindex`. A file put at the root of `public/`, such as a search engine's verification page, is served as is.
 
-You need Node 22.18 or later. Open http://localhost:5193/play/ for the game. A plain clone runs offline and silent: the shared Hideout, chat, trading, the auction house and the ladder need a server (see below), and the sounds are served separately (see Sound). http://localhost:5193/ is the landing page: a static page with its own small entry (`index.html`, `src/landing/`) that loads no Three.js. The game's page is `play/index.html`. With `VITE_SERVER_URL` set, the landing page shows how many players are online and the top of the ladder from `GET /v1/leaderboard`; without it, it makes no request and shows neither.
-
-The build writes `sitemap.xml` and `robots.txt` from the page list in `tools/site/crawl.ts`. Each page's title, description, canonical address, share tags and JSON-LD come from `tools/site/head.ts` (the guide's from the same step that renders it); `privacy.html` and `terms.html` are `noindex`. A file put at the root of `public/`, such as a search engine's verification page, is served as is.
-
-### Controls
+## Controls
 
 These are the default bindings (`src/settings/bindings.ts` and `skillBar` in `data/player.json`). On a phone the game has touch controls instead.
 
@@ -48,13 +103,13 @@ These are the default bindings (`src/settings/bindings.ts` and `skillBar` in `da
 | Mouse wheel | Zoom; over the minimap, minimap zoom |
 | Left mouse, Space or Enter in a conversation | Next line |
 | Enter | Type in the chat (only with a server) |
-| Escape | Close panels, leave a conversation; with nothing to close, open the menu (Back to the game, Settings, Feedback, Back to lobby). The world keeps going while it is open |
+| Escape | Close panels, leave a conversation; with nothing to close, open the menu (Back to the game, Invite a friend when connected, Settings, Feedback, Back to lobby). The world keeps going while it is open |
 
-In the bag, left mouse wears an item and right mouse drops it. Click the Warden Trader or the stash chest in the Hideout to open the stall or your stash beside the bag: at the stall, left mouse on its goods buys one (or buys back one you sold) and right mouse on a bag item offers it for sale; with the stash open, a bag item goes into the stash and a stash item comes back. Walk away or press Escape to close. Settings has Graphics (quality preset, FPS), Sound and Controls, where every keyboard action can be rebound; the left mouse button, Shift and Enter are fixed.
+In the bag, left mouse wears an item and right mouse drops it. Click the Warden Trader or the stash chest in the Hideout to open the stall or your stash beside the bag: at the stall, left mouse on its goods buys one (or buys back one you sold) and right mouse on a bag item offers it for sale; with the stash open, a bag item goes into the stash and a stash item comes back. Walk away or press Escape to close. Shift-click or right-click several bag items at the trader (hold each item on touch), then sell the selection for the displayed gold total. In Settings → Loot, pick a rarity preset or choose slots for each rarity. Slot matches have a diamond beside their ground name. The Warden Porter in the Hideout charges 100 gold for one real-time hour and collects matching equipment in a personal 24-slot satchel. Speak to the porter to take items, including after the hire ends. Settings also has Graphics (quality preset, FPS), Sound and Controls, where every keyboard action can be rebound; the left mouse button, Shift and Enter are fixed.
 
 Progress saves to `localStorage` on its own, including the zone you are in and where you last arrived or touched a checkpoint; dying returns you there.
 
-The game is in alpha. In now: the In-Between, where you wake; the Hall of Time; the Hideout off the Hall, with its fire, a trader, an auctioneer, a stash and a waypoint; and the Last Gate, a boss lair that opens at level 8. Two heroes to choose from, a skill tree, loot with affixes, and levels.
+The game is actively developed and playable through all three acts (up to level 60): the In-Between and Hall of Time, the Hideout (with its fire, trader, appraiser, auctioneer, shared stash, porter and waypoint), the Last Gate and Ledger, Act II through the Mended Ways, Stilled Reach and Storm Rim, and Act III's shuttered crossing. Four heroes to choose from, 176 skills, 1,276 skill-tree places, 134 item bases with rolled affixes, and Legendary drops.
 
 ## Cloud save and the shared world (optional)
 
@@ -79,7 +134,7 @@ If the server offers it, the title screen signs in with a code sent by email, or
 
 With a server the title screen also shows the ladder beside the title: the top ten characters (rank, name, level, a dot for players online now), how many are online, the latest level-ups, and the player's own line. A player without a chosen name is asked for one there; until then the server gives a generated two-word name. In game, L opens the same ladder with the player's row pinned, and a short note appears when the player passes someone. The ladder refreshes every 30 seconds on the title screen, every minute in game and when the tab regains focus; it never stops the game when the server is away. Its protocol types are in `src/backend/api.ts` with the others, and its readers in `src/backend/lobby-api.ts`. To show the compact ladder on another page, call `mountCompactLeaderboard(root)` from `src/lobby/compact.ts`.
 
-With a server the game is also shared. Standing in the Hideout shows the other players there; the chat (General for everyone online, whispers with `/w <name>`) stays open in every zone; another player's menu offers a message, a trade, a friend request, mute, block and report; and the Warden Auctioneer in the Hideout lists items for everyone. All of it goes through one connection in `src/backend/live.ts`, whose frames are read by `src/backend/live-protocol.ts`. Other players are scenery to the renderer: `sim/` never hears of them.
+With a server the game is also shared. Standing in the Hideout shows the other players there; the chat (General for everyone online, party chat, whispers with `/w <name>`) stays open in every zone; another player's menu offers a message, a party invite, a trade, a friend request, mute, block and report; and the Warden Auctioneer in the Hideout lists items for everyone. Parties of up to four can invite friends with a one-click `?join=<hero>` link (from the Pause menu or Party frame) and enter a server-stepped copy of a zone together (`sim/copy/`, `src/copy/`), where each member keeps their own quests, flags, waypoints and map. All live traffic goes through one WebSocket connection in `src/backend/live.ts`, whose frames are read by `src/backend/live-protocol.ts`.
 
 The title screen shows "Cloud save on" or "Offline". Without the variable it always says "Offline". The requests the client makes, and the answers it accepts, are the types in `src/backend/api.ts`.
 
@@ -95,15 +150,15 @@ npm run test:affected
 
 `npm run typecheck` is strict TypeScript, `npm run lint` is oxlint with type information (rules in `.oxlintrc.json`), and `npm run test:affected` runs only the tests a branch can affect with Node's test runner. `npm test` runs the whole suite split over a few processes, `npm run test:isolated` runs it with one process per file, and `npm run check` runs typecheck, lint and the whole suite. `npm run build` makes the production bundle in `dist/`. CI runs typecheck, lint and the affected tests on every pull request, and the whole suite in the merge queue and on `main`. [CONTRIBUTING.md](CONTRIBUTING.md) has the rest.
 
-### Portal build (itch.io, Game Jolt)
+### Portal build (itch.io, Game Jolt, Open Web Arcade)
 
 ```bash
 npm run build:portal
 ```
 
-This makes the offline build for game portals that host an uploaded HTML5 zip: the folder `dist-portal/` and the zip `the-lost-storm-portal.zip` at the repository root. The game page is `index.html` at the root of the zip, beside `assets/` (the bundle and fonts), `models/` and `textures/`, and every URL in it is relative, so it runs from any sub-path, inside a portal's iframe on its own domain. The landing page, the guide, `og.jpg`, the sitemap and `robots.txt`, and every `.html` file at the root of `public/` (`privacy.html`, `terms.html`, a search engine's verification file) are left out; the Guide, Privacy and Terms links on the title screen open those pages on cambialahistoria.vercel.app in a new tab.
+This makes the offline build for game portals that host an uploaded HTML5 zip: the folder `dist-portal/` and the zip `the-lost-storm-portal.zip` at the repository root. The game page is `index.html` at the root of the zip, beside `assets/` (the bundle and fonts), `models/` and `textures/`, and every URL in it is relative, so it runs from any sub-path, inside a portal's iframe on its own domain. The landing page, the guide, `og.jpg`, the sitemap and `robots.txt`, and every `.html` file at the root of `public/` (`privacy.html`, `terms.html`, a search engine's verification file) are left out; the Guide, Privacy and Terms links on the title screen open those pages on theloststorm.com in a new tab.
 
-It is always the offline build: it ignores `.env` files and stops if `VITE_SERVER_URL` or `VITE_ASSET_BASE` is set in the shell. It makes no network request, saves to the browser's `localStorage` (a portal's iframe keeps that save apart from the one on cambialahistoria.vercel.app), and plays without sound. The shared Hideout, chat, trading, the auction house, the ladder, sign-in and feedback are not in it. Local-only assets in `public/models/local/` and `public/audio/local/` never go in. The script prints the file count and total size, and fails if the build is over itch.io's limits: 1,000 files, 500 MB in all, 200 MB for one file.
+It is always the offline build: it ignores `.env` files and stops if `VITE_SERVER_URL` or `VITE_ASSET_BASE` is set in the shell. It makes no network request, saves to the browser's `localStorage` (a portal's iframe keeps that save apart from the one on theloststorm.com), and plays without sound. The shared Hideout, chat, trading, the auction house, the ladder, sign-in and feedback are not in it. Local-only assets in `public/models/local/` and `public/audio/local/` never go in. The script prints the file count and total size, and fails if the build is over itch.io's limits: 1,000 files, 500 MB in all, 200 MB for one file.
 
 ### GamePix build
 
@@ -191,7 +246,9 @@ The overlay state machine (which panel, screen or card may be up, in what order,
 | `src/minimap/` | The minimap and the Tab overlay map: the zone's explored layout from the nav grid, turned to the camera, with markers for the hero, monsters, people, exits, the waypoint, loot and the current quest. Exploration itself is world state in `sim/world/exploration.ts` |
 | `src/lobby/` | The title screen's lobby: the characters strip, choosing a hero and a name, the ladder board and its compact form |
 | `src/opening/` | The wake in the In-Between: the worn journal and its reader, and the name spoken back |
-| `src/hideout/` | The shared Hideout and the chat: other players, the player menu (message, trade, friend, mute, block, report), friends and the chat's slash commands |
+| `src/hideout/` | The shared Hideout and the chat: other players, the player menu (message, party invite, trade, friend, mute, block, report), friends and the chat's slash commands |
+| `src/party/`, `src/copy/`, `sim/copy/` | Live co-op parties, one-click `?join=` invite links and server-stepped party copies |
+| `src/hud/build-share.ts`, `src/hud/build-card.ts` | Stable-ID `?build=` link codec, Skill Tree build-guide overlay and 1200×630 PNG build-card renderer |
 | `src/auction/`, `src/player-trade/` | The auction house and trading between two players: the flows and models behind their HUD panels |
 | `src/backend/` | The only code that loads or saves progress: the local and the remote save, signing in, the live connection, and the protocol types (`api.ts`, `live-protocol.ts`) |
 | `src/settings/` | Settings and the key bindings |
@@ -218,13 +275,13 @@ Content is data: a skill, a monster, an item, a skill-tree place, a quest, a zon
 
 ## Sound
 
-The original game's production sound files are served privately and are not included here because their licence does not allow the files to be redistributed. This repository includes a redistributable replacement pack under `public/audio/assets/`, using CC0 sound libraries and credited CC BY ambience and music. Sources, licences and attributions are listed in [public/audio/README.md](public/audio/README.md).
+The game has sound, but this repository holds no sound file. The sound effects are licensed for use inside the game and may not be handed out as files, so they are served separately.
 
-- The client reads `VITE_ASSET_BASE` when it is set. When it is not set, the normal web build uses the bundled `/audio/` pack automatically.
+- The client reads `VITE_ASSET_BASE`. When it is not set, the game makes no request and plays nothing. **A fresh clone of this repository runs silent**; nothing is missing or broken.
 - When it is set, for example `VITE_ASSET_BASE=http://localhost:5210/`, the game fetches `manifest.json` from that base after you press Enter (browsers only start audio after a click) and then the sounds it needs, one at a time as they are first used. The manifest maps sound ids to files: `{ "sfx": { "<sound id>": ["path.ogg", ...] }, "voice": { "<line id>": "path.mp3" } }`. A sound id that is not in the manifest, or a file that fails to load or decode, plays nothing and throws nothing.
 - A sound that has not started within 0.6 s of being wanted (`latePlaySeconds` in `src/audio/system.ts`; the window includes any wait for the manifest or for a warm-up of the same file) is dropped rather than played late. The manifest is fetched again, and ambience loops that could not start are tried again, while the game runs; once the manifest is loaded the one-shot sounds named in `data/audio.json` are decoded in the background so the first plays are ready.
 - `data/audio.json` only names sound ids; it never contains a path.
-- To point a local build at a sound server, put `VITE_ASSET_BASE=<its address>` in `.env.local` (git-ignored) and restart `npm run dev`.
+- To point a local build at a sound server, put `VITE_ASSET_BASE=<its address>` in `.env.local` (git-ignored) and restart `npm run dev`. A dev build still plays nothing until you open the page with `?sound=1` (for example `http://localhost:5173/?sound=1`), so agents and test runs on a dev server stay silent. Production builds play sound as before.
 - The speaker button next to the menu buttons opens master, effects, voice and ambience sliders and a mute switch. They are kept in `localStorage`.
 - `playVoice(lineId)` on the audio system (`window.storm.audio` in a dev build) plays a spoken line, lowers the effects while it plays and resolves when the line ends, or at once if there is no such line.
 - In a dev build `window.storm.sounds` lists the most recent sound ids as they are triggered (with their distance gain and pan), whether or not a base is set, so the mapping can be checked without hearing anything.
@@ -233,6 +290,6 @@ The original game's production sound files are served privately and are not incl
 
 The code, and the models made for this project, are under the MIT licence: see [LICENSE](LICENSE). Third-party assets keep their own licences; every shipped asset is listed with its source and licence in [ASSETS.md](ASSETS.md), and the licence texts are in `licenses/`.
 
-The original production sounds are not in this repository, because their licence does not allow redistributing the files. The included replacement pack uses redistributable third-party audio; sources and attributions are listed in [public/audio/README.md](public/audio/README.md).
+Sounds are not in this repository, because their licence does not allow redistributing the files. The game runs silent from a clone.
 
-The name "Tormenta Perdida" and its logo are not covered by the licence.
+The name "The Lost Storm" and its logo are not covered by the licence.

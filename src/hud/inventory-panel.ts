@@ -9,36 +9,40 @@ import type { BagDragHandle } from './bag-drag.ts';
 import { setCount } from './cell-count.ts';
 import type { HudContext, PanelView } from './context.ts';
 import { el, label, replay, retrigger } from './dom.ts';
+import { setPlate } from './item-art/plate.ts';
 import { arrivalOrder, setPicture } from './item-picture.ts';
 import { itemTooltip } from './item-tooltip.ts';
 import { attachTooltip } from './tooltip.ts';
+import { PRESS_GESTURE, createPressTracker } from './press-gesture.ts';
+import type { PressTimers, PressTracker } from './press-gesture.ts';
 import { promptText, use } from './prompts.ts';
 import type { BagAction } from './trade-actions.ts';
 import { bagAction, inventoryHint } from './trade-actions.ts';
+import { key, t } from '../../sim/text/translate.ts';
 
 const INVENTORY = {
-  hintEquipped: 'quitar',
-  dropAsk: '¿Soltar?',
+  hintEquipped: key('unequip'),
+  dropAsk: key('Drop?'),
   dropConfirmMs: 2600,
-  holdMs: 480,
-  holdSlop: 10,
 } as const;
 
-interface Hold {
-  readonly pointer: number;
-  readonly x: number;
-  readonly y: number;
-  readonly timer: number;
-}
+const WINDOW_TIMERS: PressTimers = {
+  after(ms: number, task: () => void): () => void {
+    const timer: number = window.setTimeout(task, ms);
+    return (): void => {
+      window.clearTimeout(timer);
+    };
+  },
+};
 
 const SLOT_TITLES: Readonly<Record<ItemSlot, string>> = {
-  weapon: 'Arma',
-  head: 'Cabeza',
-  chest: 'Pecho',
-  hands: 'Manos',
-  legs: 'Piernas',
-  feet: 'Pies',
-  charm: 'Amuleto',
+  weapon: key('Weapon'),
+  head: key('Head'),
+  chest: key('Chest'),
+  hands: key('Hands'),
+  legs: key('Legs'),
+  feet: key('Feet'),
+  charm: key('Charm'),
 };
 
 interface CellView {
@@ -59,7 +63,7 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
   element.addEventListener('contextmenu', (event: MouseEvent): void => {
     event.preventDefault();
   });
-  label('panel-title', 'Inventario', element);
+  label('panel-title', t('Inventory'), element);
 
   const equipRow: HTMLDivElement = el('div', 'equip-row', element);
   const grid: HTMLDivElement = el('div', 'inv-grid', element);
@@ -81,7 +85,7 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
     }
     const base: ItemBaseDef | null = baseOf(context.api.world.content, item);
     setPicture(view.item, image, base, arriving ? arrivalOrder(item.uid) : null);
-    view.item.style.setProperty('--rarity', rarityOf(context.api.world.content, item).color);
+    setPlate(view.item, rarityOf(context.api.world.content, item));
     view.item.classList.add('filled');
     if (!arriving) replay(view.item, 'pop');
     return true;
@@ -92,10 +96,10 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
     const holder: HTMLDivElement = el('div', 'equip', equipRow);
     holder.style.gridArea = slot;
     const view: CellView = buildCell(holder, 'cell big');
-    label('equip-name', SLOT_TITLES[slot], holder);
+    label('equip-name', t(SLOT_TITLES[slot]), holder);
     equipCells.set(slot, view);
     attachTooltip(context.tooltip, view.cell, (): HTMLElement | null =>
-      view.current === null ? null : itemTooltip(context.api, view.current, null, promptText(context.api.touch, use(INVENTORY.hintEquipped))),
+      view.current === null ? null : itemTooltip(context.api, view.current, null, promptText(context.api.touch, use(t(INVENTORY.hintEquipped)))),
     );
     view.cell.addEventListener('click', (): void => {
       if (view.current === null) return;
@@ -105,6 +109,7 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
   }
 
   const inventoryCells: CellView[] = [];
+  const inventoryPlaces: HTMLElement[] = [];
   let armed: { readonly index: number; readonly uid: number; readonly timer: number } | null = null;
   const disarm = (): void => {
     if (armed === null) return;
@@ -134,10 +139,23 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
         return;
     }
   };
-  const createInventoryCell = (index: number): void => {
+  const alternate = (index: number, view: CellView): void => {
+    const item: ItemInstance | null = view.current;
+    if (item === null) return;
+    context.tooltip.hide();
+    const action: BagAction = bagAction(context.api.world, index, 'right');
+    if (action.kind === 'send' && action.command.type === 'drop' && (armed === null || armed.index !== index || armed.uid !== item.uid)) {
+      arm(index, view, item);
+      return;
+    }
+    disarm();
+    act(index, view, action);
+  };
+  for (let index: number = 0; index < context.api.world.content.player.inventorySize; index += 1) {
     const view: CellView = buildCell(grid, 'cell');
-    label('cell-drop', INVENTORY.dropAsk, view.cell);
+    label('cell-drop', t(INVENTORY.dropAsk), view.cell);
     inventoryCells.push(view);
+    inventoryPlaces.push(view.cell);
     attachTooltip(context.tooltip, view.cell, (): HTMLElement | null => {
       const item: ItemInstance | null = view.current;
       if (item === null) return null;
@@ -151,7 +169,9 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
       panel: element,
       cell: view.cell,
       item: view.item,
-      canDrag: (): boolean => view.current !== null && !isStoryItem(context.api.world.content, view.current),
+      places: inventoryPlaces,
+      canDrag: (): boolean => view.current !== null,
+      canLeave: (): boolean => view.current !== null && !isStoryItem(context.api.world.content, view.current),
       started: (): void => {
         disarm();
         context.tooltip.hide();
@@ -159,42 +179,50 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
       dropped: (): void => {
         if (view.current !== null) context.api.send({ type: 'drop', inventoryIndex: index });
       },
+      moved: (to: number): void => {
+        if (view.current !== null) context.api.send({ type: 'arrange', from: index, to });
+      },
     });
-    let hold: Hold | null = null;
-    let held: boolean = false;
-    const release = (): void => {
-      if (hold === null) return;
-      window.clearTimeout(hold.timer);
-      hold = null;
-    };
-    view.cell.addEventListener('pointerdown', (event: PointerEvent): void => {
-      release();
-      held = false;
-      if (event.pointerType !== 'touch' || view.current === null) return;
-      const timer: number = window.setTimeout((): void => {
-        hold = null;
+    el('div', 'cell-hold', view.cell);
+    view.cell.style.setProperty('--hold-ms', `${String(PRESS_GESTURE.holdMs)}ms`);
+    const press: PressTracker = createPressTracker({
+      timers: WINDOW_TIMERS,
+      now: (): number => performance.now(),
+      holds: (): boolean => view.current !== null && bagAction(context.api.world, index, 'right').kind === 'offer',
+      building: (on: boolean): void => {
+        view.cell.classList.toggle('holding', on);
+      },
+      held: (): void => {
         const action: BagAction = bagAction(context.api.world, index, 'right');
         if (action.kind !== 'offer') return;
-        held = true;
         context.tooltip.hide();
         act(index, view, action);
-      }, INVENTORY.holdMs);
-      hold = { pointer: event.pointerId, x: event.clientX, y: event.clientY, timer };
+        replay(view.item, 'pop');
+      },
+    });
+    view.cell.addEventListener('pointerdown', (event: PointerEvent): void => {
+      if (event.pointerType === 'touch') press.down(event.pointerId, event.clientX, event.clientY);
+      else press.forget();
     });
     view.cell.addEventListener('pointermove', (event: PointerEvent): void => {
-      if (hold !== null && hold.pointer === event.pointerId && Math.hypot(event.clientX - hold.x, event.clientY - hold.y) > INVENTORY.holdSlop) release();
+      press.move(event.pointerId, event.clientX, event.clientY);
     });
-    view.cell.addEventListener('pointerup', release);
-    view.cell.addEventListener('pointercancel', release);
+    view.cell.addEventListener('pointerup', (event: PointerEvent): void => {
+      press.up(event.pointerId);
+    });
+    view.cell.addEventListener('pointercancel', (event: PointerEvent): void => {
+      press.cancel(event.pointerId);
+    });
     view.cell.addEventListener('click', (event: MouseEvent): void => {
+      const swallowed: boolean = press.click();
+      if (drag.consumeClick() || swallowed) return;
       disarm();
-      if (drag.consumeClick()) return;
-      if (held) {
-        held = false;
-        return;
-      }
       if (view.current === null) return;
       context.tooltip.hide();
+      if (event.shiftKey && context.api.world.service?.kind === 'vendor') {
+        act(index, view, bagAction(context.api.world, index, 'right'));
+        return;
+      }
       if (bookOf(context.api.world.content, baseOf(context.api.world.content, view.current)) !== null) {
         context.api.readBook(view.current);
         return;
@@ -202,29 +230,15 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
       act(index, view, bagAction(context.api.world, index, event.ctrlKey || event.metaKey ? 'ctrl' : 'click'));
     });
     view.cell.addEventListener('contextmenu', (): void => {
-      const item: ItemInstance | null = view.current;
-      if (item === null || held) return;
-      context.tooltip.hide();
-      const action: BagAction = bagAction(context.api.world, index, 'right');
-      if (action.kind === 'send' && action.command.type === 'drop' && (armed === null || armed.index !== index || armed.uid !== item.uid)) {
-        arm(index, view, item);
-        return;
-      }
-      disarm();
-      act(index, view, action);
+      if (press.ownsMenu()) return;
+      alternate(index, view);
     });
-  };
-  const ensureInventoryCells = (length: number): void => {
-    while (inventoryCells.length < length) createInventoryCell(inventoryCells.length);
-  };
-  ensureInventoryCells(context.api.world.player.inventory.length);
+  }
 
-  const markOffered = (uids: readonly number[]): void => {
-    const selected: Set<number> = new Set<number>(uids);
-    for (const view of inventoryCells) view.cell.classList.toggle('offered', view.current !== null && selected.has(view.current.uid));
+  const markOffered = (): void => {
+    for (const view of inventoryCells) view.cell.classList.toggle('offered', view.current !== null && context.sale.uids().includes(view.current.uid));
   };
   context.sale.watch(markOffered);
-
   return {
     element,
     refresh(): void {
@@ -234,11 +248,10 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
         const view: CellView | undefined = equipCells.get(slot);
         if (view !== undefined && setItem(view, player.equipped[slot])) changed = true;
       }
-      ensureInventoryCells(player.inventory.length);
       inventoryCells.forEach((view: CellView, index: number): void => {
         if (setItem(view, player.inventory[index] ?? null)) changed = true;
       });
-      markOffered(context.sale.uids());
+      markOffered();
       if (armed !== null && (player.inventory[armed.index]?.uid !== armed.uid || !element.classList.contains('open'))) disarm();
       if (changed) context.tooltip.hide();
     },

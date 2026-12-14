@@ -8,8 +8,11 @@ export function objectivePaths(objective: ObjectiveDef): readonly PathObjective[
 
 export function roadFlagNames(content: Content): string[] {
   const names: string[] = [];
-  for (const zone of content.zones.values()) for (const trigger of zone.triggers) names.push(...Object.keys(trigger.sets));
-  for (const zone of content.zones.values()) for (const scene of zone.scenes) names.push(...Object.keys(scene.owes), ...Object.keys(scene.sets));
+  for (const zone of content.zones.values()) {
+    for (const exit of zone.exits) names.push(...Object.keys(exit.sets ?? {}));
+    for (const trigger of zone.triggers) names.push(...Object.keys(trigger.sets));
+    for (const scene of zone.scenes) names.push(...Object.keys(scene.owes), ...Object.keys(scene.sets));
+  }
   for (const quest of content.quests.values()) {
     for (const objective of quest.objectives) {
       names.push(...Object.keys(objective.sets));
@@ -21,6 +24,13 @@ export function roadFlagNames(content: Content): string[] {
   return names;
 }
 
+export function hearableIds(content: Content): ReadonlySet<string> {
+  const ids: Set<string> = new Set<string>();
+  for (const npc of content.npcs.values()) for (const talk of npc.talks) ids.add(talk.id);
+  for (const zone of content.zones.values()) for (const voice of zone.voices) ids.add(voice.id);
+  return ids;
+}
+
 export function conditionProblems(content: Content, flags: ReadonlySet<string>, holder: string, list: readonly Condition[]): string[] {
   const problems: string[] = [];
   for (const entry of list) {
@@ -28,7 +38,7 @@ export function conditionProblems(content: Content, flags: ReadonlySet<string>, 
       if (!flags.has(entry.flag)) problems.push(`${holder} names flag ${entry.flag}, which nothing sets`);
       continue;
     }
-    if (entry.type === 'shore' || entry.type === 'level') continue;
+    if (entry.type === 'shore' || entry.type === 'level' || entry.type === 'restraint' || entry.type === 'gold' || entry.type === 'bag' || entry.type === 'unidentified') continue;
     if (entry.type === 'defeated') {
       const def: MonsterDef | undefined = content.monsters.get(entry.monster);
       if (def === undefined) problems.push(`${holder} names unknown monster ${entry.monster}`);
@@ -37,6 +47,14 @@ export function conditionProblems(content: Content, flags: ReadonlySet<string>, 
     }
     if (entry.type === 'visited') {
       if (!content.zones.has(entry.zone)) problems.push(`${holder} names unknown zone ${entry.zone}`);
+      continue;
+    }
+    if (entry.type === 'zone') {
+      if (!content.zones.has(entry.is)) problems.push(`${holder} names unknown zone ${entry.is}`);
+      continue;
+    }
+    if (entry.type === 'heard') {
+      if (!hearableIds(content).has(entry.id)) problems.push(`${holder} names ${entry.id}, which no talk or voice has`);
       continue;
     }
     if (entry.type === 'hero') {

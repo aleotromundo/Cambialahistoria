@@ -2,7 +2,7 @@ import type { Content, LineDef, NpcDef, TalkDef, ZoneDef } from '../sim/content/
 import { HUB_ZONE, OUTPOST_ZONE, roadAct } from './road-support.ts';
 
 function talk(id: string, once: boolean, count: number): TalkDef {
-  return { id, once, when: [], lines: Array.from({ length: count }, (_: unknown, index: number): string => `${id}_${index + 1}`) };
+  return { id, once, pick: false, when: [], lines: Array.from({ length: count }, (_: unknown, index: number): string => `${id}_${index + 1}`) };
 }
 
 function person(id: string, name: string, talks: readonly TalkDef[]): NpcDef {
@@ -19,8 +19,8 @@ export const TOWN_LINES: readonly LineDef[] = [KEEPER, COURIER].flatMap((npc: Np
 export const TOWN_ZONE: ZoneDef = {
   ...HUB_ZONE,
   npcs: [
-    { npc: 'keeper', x: 16, z: 8, facingDegrees: 90, when: [] },
-    { npc: 'courier', x: 16, z: 16, facingDegrees: 270, when: [] },
+    { npc: 'keeper', x: 16, z: 8, facingDegrees: 90, when: [], leave: 0 },
+    { npc: 'courier', x: 16, z: 16, facingDegrees: 270, when: [], leave: 0 },
   ],
 };
 

@@ -12,12 +12,17 @@ export function isDodge(skill: SkillDef): boolean {
     case 'mark':
     case 'field':
     case 'revive':
+    case 'summon':
     case 'area':
     case 'chain':
     case 'beam':
       return false;
   }
   return false;
+}
+
+export function recoveringFromDodge(action: ActionState | null): boolean {
+  return action?.phase === 'recovery' && isDodge(action.skill);
 }
 
 export function dodgesAtOnce(skill: SkillDef, targeted: boolean): boolean {

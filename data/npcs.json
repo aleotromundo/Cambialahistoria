@@ -103,14 +103,957 @@
         ]
       },
       {
+        "id": "warden_guide_fresh_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "level",
+            "atLeast": 4,
+            "not": true
+          }
+        ],
+        "lines": [
+          "warden_guide_fresh"
+        ]
+      },
+      {
+        "id": "warden_guide_seasoned_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "level",
+            "atLeast": 12
+          }
+        ],
+        "lines": [
+          "warden_guide_seasoned"
+        ]
+      },
+      {
+        "id": "warden_guide_keeper_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "defeated",
+            "monster": "ledger_keeper"
+          }
+        ],
+        "lines": [
+          "warden_guide_keeper"
+        ]
+      },
+      {
+        "id": "warden_guide_wight_man_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "hero",
+            "is": "wight_man"
+          }
+        ],
+        "lines": [
+          "warden_guide_wight_man"
+        ]
+      },
+      {
+        "id": "warden_guide_wight_woman_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "hero",
+            "is": "wight_woman"
+          }
+        ],
+        "lines": [
+          "warden_guide_wight_woman"
+        ]
+      },
+      {
         "id": "warden_guide_talk",
         "once": false,
+        "pick": true,
         "when": [],
         "lines": [
-          "warden_guide_road"
+          "warden_guide_road",
+          "warden_guide_rest",
+          "warden_guide_still_lit",
+          "warden_guide_another",
+          "warden_guide_looking",
+          "warden_guide_faster",
+          "warden_guide_why"
         ]
       }
     ]
+  },
+  {
+    "id": "warden_below",
+    "name": "Warden Guide",
+    "title": "Warden",
+    "faction": "wardens",
+    "rig": "warden",
+    "scale": 1.0,
+    "tint": "#f2e2d0",
+    "color": "#f0c070",
+    "gear": [
+      "warden_staff",
+      "warden_lantern"
+    ],
+    "wear": [
+      "warden_jerkin",
+      "warden_breeches",
+      "warden_boots",
+      "warden_hood"
+    ],
+    "talks": [
+      {
+        "id": "warden_below_caves",
+        "once": true,
+        "when": [
+          {
+            "type": "objective",
+            "quest": "the_bottom",
+            "objective": "caves",
+            "is": "current"
+          }
+        ],
+        "lines": [
+          "warden_below_runs_down",
+          "warden_below_runoff",
+          "warden_below_hungry",
+          "warden_below_burned",
+          "warden_below_meet"
+        ]
+      },
+      {
+        "id": "warden_below_hold",
+        "once": true,
+        "when": [
+          {
+            "type": "objective",
+            "quest": "the_bottom",
+            "objective": "hold",
+            "is": "current"
+          }
+        ],
+        "lines": [
+          "warden_below_as_far",
+          "warden_below_behind_me"
+        ]
+      },
+      {
+        "id": "warden_below_go",
+        "once": true,
+        "when": [
+          {
+            "type": "objective",
+            "quest": "the_bottom",
+            "objective": "go",
+            "is": "current"
+          }
+        ],
+        "lines": [
+          "warden_below_hold_way",
+          "warden_below_go_now",
+          "warden_below_never_its_own"
+        ]
+      },
+      {
+        "id": "warden_below_wight_man_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "hero",
+            "is": "wight_man"
+          }
+        ],
+        "lines": [
+          "warden_below_wight_man"
+        ]
+      },
+      {
+        "id": "warden_below_wight_woman_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "hero",
+            "is": "wight_woman"
+          }
+        ],
+        "lines": [
+          "warden_below_wight_woman"
+        ]
+      },
+      {
+        "id": "warden_below_talk",
+        "once": false,
+        "pick": true,
+        "when": [],
+        "lines": [
+          "warden_below_close",
+          "warden_below_drip",
+          "warden_below_light",
+          "warden_below_footing",
+          "warden_below_warmer",
+          "warden_below_smell"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "warden_returned",
+    "name": "Warden Guide",
+    "title": "Uncounted",
+    "faction": null,
+    "rig": "warden",
+    "scale": 1.0,
+    "tint": "#e6ecf2",
+    "color": "#9fc8f0",
+    "gear": [
+      "warden_staff"
+    ],
+    "wear": [
+      "warden_jerkin",
+      "warden_breeches",
+      "warden_boots",
+      "warden_hood"
+    ],
+    "talks": [
+      {
+        "id": "warden_returned_found",
+        "once": true,
+        "when": [
+          {
+            "type": "objective",
+            "quest": "the_storm",
+            "objective": "warden",
+            "is": "current"
+          }
+        ],
+        "lines": [
+          "warden_returned_storm",
+          "warden_returned_fire",
+          "warden_returned_changed",
+          "warden_returned_together"
+        ]
+      },
+      {
+        "id": "warden_returned_stand",
+        "once": true,
+        "when": [
+          {
+            "type": "objective",
+            "quest": "the_storm",
+            "objective": "stand",
+            "is": "current"
+          }
+        ],
+        "lines": [
+          "warden_returned_quiet",
+          "warden_returned_fair"
+        ]
+      },
+      {
+        "id": "warden_returned_home",
+        "once": true,
+        "when": [
+          {
+            "type": "objective",
+            "quest": "the_storm",
+            "objective": "fire",
+            "is": "current"
+          }
+        ],
+        "lines": [
+          "warden_returned_back",
+          "warden_returned_agree",
+          "warden_returned_no_one"
+        ]
+      },
+      {
+        "id": "warden_returned_looking_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "flag",
+            "flag": "seeker_defeated",
+            "not": true
+          }
+        ],
+        "lines": [
+          "warden_returned_looking"
+        ]
+      },
+      {
+        "id": "warden_returned_found_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "flag",
+            "flag": "seeker_defeated"
+          }
+        ],
+        "lines": [
+          "warden_returned_found_you"
+        ]
+      },
+      {
+        "id": "warden_returned_deep_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "level",
+            "atLeast": 25
+          }
+        ],
+        "lines": [
+          "warden_returned_deep"
+        ]
+      },
+      {
+        "id": "warden_returned_wight_man_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "hero",
+            "is": "wight_man"
+          }
+        ],
+        "lines": [
+          "warden_returned_wight_man"
+        ]
+      },
+      {
+        "id": "warden_returned_wight_woman_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "hero",
+            "is": "wight_woman"
+          }
+        ],
+        "lines": [
+          "warden_returned_wight_woman"
+        ]
+      },
+      {
+        "id": "warden_returned_talk",
+        "once": false,
+        "pick": true,
+        "when": [],
+        "lines": [
+          "warden_returned_close",
+          "warden_returned_cold",
+          "warden_returned_lantern",
+          "warden_returned_again",
+          "warden_returned_both"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "reeve",
+    "name": "Reeve",
+    "title": "Keeper, once",
+    "faction": null,
+    "rig": "timekeeper",
+    "scale": 1.2,
+    "tint": "#fff4e6",
+    "color": "#d8b46a",
+    "gear": [],
+    "wear": [
+      "ledger_mantle",
+      "keeper_gloves"
+    ],
+    "talks": [
+      {
+        "id": "reeve_first",
+        "once": true,
+        "when": [
+          {
+            "type": "objective",
+            "quest": "the_count",
+            "objective": "fire",
+            "is": "current"
+          }
+        ],
+        "lines": [
+          "reeve_kept_book",
+          "reeve_believed",
+          "reeve_wrong",
+          "reeve_one_book",
+          "reeve_not_again"
+        ]
+      },
+      {
+        "id": "reeve_column",
+        "once": true,
+        "when": [
+          {
+            "type": "objective",
+            "quest": "the_untouched",
+            "objective": "speak",
+            "is": "current"
+          }
+        ],
+        "lines": [
+          "reeve_other_column",
+          "reeve_kept_it"
+        ]
+      },
+      {
+        "id": "reeve_column_again",
+        "once": true,
+        "when": [
+          {
+            "type": "objective",
+            "quest": "the_untouched_again",
+            "objective": "speak",
+            "is": "current"
+          }
+        ],
+        "lines": [
+          "reeve_column_longer",
+          "reeve_column_out_there"
+        ]
+      },
+      {
+        "id": "reeve_next",
+        "once": true,
+        "when": [
+          {
+            "type": "objective",
+            "quest": "the_next_count",
+            "objective": "fire",
+            "is": "current"
+          }
+        ],
+        "lines": [
+          "reeve_next_open",
+          "reeve_next_in_it",
+          "reeve_next_face",
+          "reeve_next_out",
+          "reeve_next_touch",
+          "reeve_next_wait"
+        ]
+      },
+      {
+        "id": "reeve_lantern",
+        "once": true,
+        "when": [
+          {
+            "type": "flag",
+            "flag": "warden_fell"
+          }
+        ],
+        "lines": [
+          "reeve_into_fire",
+          "reeve_not_lost"
+        ]
+      },
+      {
+        "id": "reeve_out_not_down",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "flag",
+            "flag": "next_count",
+            "is": "told"
+          }
+        ],
+        "lines": [
+          "reeve_next_reminder"
+        ]
+      },
+      {
+        "id": "reeve_leave_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "restraint",
+            "atLeast": 15
+          }
+        ],
+        "lines": [
+          "reeve_leave"
+        ]
+      },
+      {
+        "id": "reeve_rich_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "gold",
+            "atLeast": 3000
+          }
+        ],
+        "lines": [
+          "reeve_gold"
+        ]
+      },
+      {
+        "id": "reeve_deep_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "level",
+            "atLeast": 25
+          }
+        ],
+        "lines": [
+          "reeve_no_column"
+        ]
+      },
+      {
+        "id": "reeve_wight_man_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "hero",
+            "is": "wight_man"
+          }
+        ],
+        "lines": [
+          "reeve_wight_man"
+        ]
+      },
+      {
+        "id": "reeve_wight_woman_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "hero",
+            "is": "wight_woman"
+          }
+        ],
+        "lines": [
+          "reeve_wight_woman"
+        ]
+      },
+      {
+        "id": "reeve_talk",
+        "once": false,
+        "pick": true,
+        "when": [],
+        "lines": [
+          "reeve_ask_again",
+          "reeve_sit",
+          "reeve_habit",
+          "reeve_miss",
+          "reeve_twice",
+          "reeve_company"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "thread",
+    "name": "Thread",
+    "title": "Apprentice, once",
+    "faction": null,
+    "rig": "human_woman",
+    "scale": 1.0,
+    "tint": "#f2e4d6",
+    "color": "#d9cfb0",
+    "gear": [],
+    "wear": [
+      "mender_coat",
+      "stitched_trousers",
+      "mender_gloves",
+      "cast_off_boots"
+    ],
+    "talks": [
+      {
+        "id": "thread_stopped",
+        "once": false,
+        "when": [
+          {
+            "type": "objective",
+            "quest": "the_mended",
+            "objective": "free",
+            "is": "current"
+          }
+        ],
+        "lines": [
+          "thread_they_stopped",
+          "thread_fire_near"
+        ]
+      },
+      {
+        "id": "thread_bound",
+        "once": false,
+        "when": [
+          {
+            "type": "flag",
+            "flag": "thread_cut",
+            "not": true
+          }
+        ],
+        "lines": [
+          "thread_hands"
+        ]
+      },
+      {
+        "id": "thread_first",
+        "once": true,
+        "when": [
+          {
+            "type": "flag",
+            "flag": "thread_freed"
+          }
+        ],
+        "lines": [
+          "thread_apprenticed",
+          "thread_sewed",
+          "thread_held"
+        ]
+      },
+      {
+        "id": "thread_quiet",
+        "once": true,
+        "when": [
+          {
+            "type": "flag",
+            "flag": "loom_defeated"
+          }
+        ],
+        "lines": [
+          "thread_frame_quiet",
+          "thread_stay_torn"
+        ]
+      },
+      {
+        "id": "thread_talk",
+        "once": false,
+        "when": [],
+        "lines": [
+          "thread_sleeves"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "timekeeper_seeker",
+    "name": "Timekeeper",
+    "title": "the Seeker",
+    "faction": null,
+    "rig": "timekeeper",
+    "scale": 1.25,
+    "tint": "#e8ecf2",
+    "color": "#9fb4d8",
+    "gear": [],
+    "wear": [],
+    "talks": [
+      {
+        "id": "seeker_hideout_talk",
+        "once": false,
+        "when": [{"type": "zone", "is": "hideout"}],
+        "lines": [
+          "timekeeper_seeker_first_page",
+          "timekeeper_seeker_edges"
+        ]
+      },
+      {
+        "id": "seeker_storm_talk",
+        "once": true,
+        "when": [{"type": "zone", "is": "storm_rim_2"}],
+        "lines": [
+          "timekeeper_seeker_closer"
+        ]
+      },
+      {
+        "id": "seeker_reach_talk",
+        "once": true,
+        "when": [{"type": "zone", "is": "still_reach_3"}],
+        "lines": [
+          "timekeeper_seeker_face"
+        ]
+      },
+      {
+        "id": "seeker_mended_talk",
+        "once": true,
+        "when": [{"type": "zone", "is": "mended_ways_3"}],
+        "lines": [
+          "timekeeper_seeker_apprentice"
+        ]
+      },
+      {
+        "id": "timekeeper_seeker_talk",
+        "once": false,
+        "when": [],
+        "lines": [
+          "timekeeper_seeker_edges"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "moment_voice",
+    "name": "A woman",
+    "title": "In the doorway",
+    "faction": null,
+    "rig": "human_woman",
+    "scale": 1.0,
+    "tint": "#fff1e0",
+    "color": "#ffc890",
+    "gear": [],
+    "wear": [],
+    "talks": [
+      {
+        "id": "moment_voice_talk",
+        "once": false,
+        "when": [],
+        "lines": [
+          "moment_voice_wait"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "wick_stilled",
+    "name": "Lamplighter",
+    "title": "Still",
+    "faction": null,
+    "rig": "lamplighter_still",
+    "scale": 1,
+    "tint": "#c4c8ca",
+    "color": "#c8d4dc",
+    "gear": [
+      "driftwood_staff",
+      "warden_lantern"
+    ],
+    "wear": [
+      "still_tunic",
+      "still_trousers",
+      "still_hood"
+    ],
+    "talks": [
+      {
+        "id": "wick_stilled_talk",
+        "once": false,
+        "when": [],
+        "lines": [
+          "wick_stilled_lit_yet"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "wick",
+    "name": "Wick",
+    "title": "The Lamplighter",
+    "faction": null,
+    "rig": "lamplighter",
+    "scale": 1,
+    "tint": "#f2e4d6",
+    "color": "#ffc070",
+    "gear": [
+      "driftwood_staff",
+      "warden_lantern"
+    ],
+    "wear": [
+      "drover_smock",
+      "long_sleeves",
+      "wool_trousers",
+      "worn_boots",
+      "hair_short"
+    ],
+    "talks": [
+      {
+        "id": "wick_woken",
+        "once": true,
+        "when": [
+          {
+            "type": "objective",
+            "quest": "the_stilled",
+            "objective": "wake",
+            "is": "current"
+          }
+        ],
+        "lines": [
+          "wick_reaching",
+          "wick_nothing_next",
+          "wick_you_moved"
+        ]
+      },
+      {
+        "id": "wick_lamps",
+        "once": true,
+        "when": [
+          {
+            "type": "objective",
+            "quest": "the_stilled",
+            "objective": "lamps",
+            "is": "current"
+          }
+        ],
+        "lines": [
+          "wick_never_lit",
+          "wick_harbour_road"
+        ]
+      },
+      {
+        "id": "wick_after_first",
+        "once": true,
+        "when": [
+          {
+            "type": "flag",
+            "flag": "first_to_stop_defeated"
+          }
+        ],
+        "lines": [
+          "wick_oldest_fell"
+        ]
+      },
+      {
+        "id": "wick_talk",
+        "once": false,
+        "when": [],
+        "lines": [
+          "wick_keep_lit"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "warden_porter",
+    "name": "Warden Porter",
+    "title": "Loot follower",
+    "faction": "wardens",
+    "rig": "warden",
+    "scale": 1.0,
+    "tint": "#f2e2d0",
+    "color": "#f0c070",
+    "gear": ["warden_lantern"],
+    "wear": ["warden_jerkin", "warden_breeches", "warden_boots"],
+    "talks": [
+      {
+        "id": "warden_porter_broke_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "gold",
+            "atLeast": 100,
+            "not": true
+          }
+        ],
+        "lines": [
+          "warden_porter_broke",
+          "warden_porter_broke_later"
+        ]
+      },
+      {
+        "id": "warden_porter_rich_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "gold",
+            "atLeast": 3000
+          }
+        ],
+        "lines": [
+          "warden_porter_rich"
+        ]
+      },
+      {
+        "id": "warden_porter_bag_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "bag",
+            "freeAtMost": 3
+          }
+        ],
+        "lines": [
+          "warden_porter_bag",
+          "warden_porter_bag_left"
+        ]
+      },
+      {
+        "id": "warden_porter_fresh_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "level",
+            "atLeast": 4,
+            "not": true
+          }
+        ],
+        "lines": [
+          "warden_porter_fresh"
+        ]
+      },
+      {
+        "id": "warden_porter_deep_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "level",
+            "atLeast": 25
+          }
+        ],
+        "lines": [
+          "warden_porter_deep"
+        ]
+      },
+      {
+        "id": "warden_porter_wight_man_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "hero",
+            "is": "wight_man"
+          }
+        ],
+        "lines": [
+          "warden_porter_wight_man"
+        ]
+      },
+      {
+        "id": "warden_porter_wight_woman_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "hero",
+            "is": "wight_woman"
+          }
+        ],
+        "lines": [
+          "warden_porter_wight_woman"
+        ]
+      },
+      {
+        "id": "warden_porter_packs",
+        "once": false,
+        "when": [],
+        "lines": [
+          "warden_porter_packs",
+          "warden_porter_ready",
+          "warden_porter_back",
+          "warden_porter_behind",
+          "warden_porter_hour",
+          "warden_porter_drop"
+        ]
+      }
+    ],
+    "service": "porter"
   },
   {
     "id": "warden_trader",
@@ -121,9 +1064,7 @@
     "scale": 1.0,
     "tint": "#f2e2d0",
     "color": "#f0c070",
-    "gear": [
-      "warden_lantern"
-    ],
+    "gear": [],
     "wear": [
       "warden_jerkin",
       "warden_breeches",
@@ -132,15 +1073,160 @@
     ],
     "talks": [
       {
+        "id": "warden_trader_broke_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "gold",
+            "atLeast": 50,
+            "not": true
+          }
+        ],
+        "lines": [
+          "warden_trader_broke",
+          "warden_trader_broke_look"
+        ]
+      },
+      {
+        "id": "warden_trader_rich_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "gold",
+            "atLeast": 3000
+          }
+        ],
+        "lines": [
+          "warden_trader_rich",
+          "warden_trader_rich_shelf"
+        ]
+      },
+      {
+        "id": "warden_trader_bag_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "bag",
+            "freeAtMost": 3
+          }
+        ],
+        "lines": [
+          "warden_trader_bag",
+          "warden_trader_bag_haul"
+        ]
+      },
+      {
+        "id": "warden_trader_unread_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "unidentified",
+            "atLeast": 1
+          }
+        ],
+        "lines": [
+          "warden_trader_unread"
+        ]
+      },
+      {
+        "id": "warden_trader_fresh_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "level",
+            "atLeast": 4,
+            "not": true
+          }
+        ],
+        "lines": [
+          "warden_trader_fresh"
+        ]
+      },
+      {
+        "id": "warden_trader_deep_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "level",
+            "atLeast": 25
+          }
+        ],
+        "lines": [
+          "warden_trader_deep"
+        ]
+      },
+      {
+        "id": "warden_trader_wight_man_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "hero",
+            "is": "wight_man"
+          }
+        ],
+        "lines": [
+          "warden_trader_wight_man"
+        ]
+      },
+      {
+        "id": "warden_trader_wight_woman_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "hero",
+            "is": "wight_woman"
+          }
+        ],
+        "lines": [
+          "warden_trader_wight_woman"
+        ]
+      },
+      {
         "id": "warden_trader_talk",
         "once": false,
         "when": [],
         "lines": [
-          "warden_trader_goods"
+          "warden_trader_goods",
+          "warden_trader_look",
+          "warden_trader_back",
+          "warden_trader_time",
+          "warden_trader_sell",
+          "warden_trader_fair",
+          "warden_trader_new"
         ]
       }
     ],
     "service": "vendor"
+  },
+  {
+    "id": "camp_carpenter",
+    "name": "Camp Carpenter",
+    "title": "Camp hand",
+    "faction": null,
+    "rig": "human_man",
+    "scale": 1,
+    "tint": "#ead8bd",
+    "color": "#d7ae7d",
+    "gear": [
+      "hand_axe"
+    ],
+    "wear": [
+      "drover_smock",
+      "long_sleeves",
+      "wool_trousers",
+      "worn_boots",
+      "hair_short"
+    ],
+    "talks": [
+      {
+        "id": "camp_carpenter_talk",
+        "once": false,
+        "when": [],
+        "lines": [
+          "camp_carpenter_kindling"
+        ]
+      }
+    ]
   },
   {
     "id": "warden_lookout",
@@ -164,11 +1250,132 @@
     ],
     "talks": [
       {
+        "id": "warden_lookout_broke_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "gold",
+            "atLeast": 50,
+            "not": true
+          }
+        ],
+        "lines": [
+          "warden_lookout_broke"
+        ]
+      },
+      {
+        "id": "warden_lookout_rich_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "gold",
+            "atLeast": 3000
+          }
+        ],
+        "lines": [
+          "warden_lookout_rich"
+        ]
+      },
+      {
+        "id": "warden_lookout_bag_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "bag",
+            "freeAtMost": 3
+          }
+        ],
+        "lines": [
+          "warden_lookout_bag"
+        ]
+      },
+      {
+        "id": "warden_lookout_fresh_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "level",
+            "atLeast": 4,
+            "not": true
+          }
+        ],
+        "lines": [
+          "warden_lookout_fresh"
+        ]
+      },
+      {
+        "id": "warden_lookout_deep_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "level",
+            "atLeast": 25
+          }
+        ],
+        "lines": [
+          "warden_lookout_deep"
+        ]
+      },
+      {
+        "id": "warden_lookout_keeper_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "defeated",
+            "monster": "ledger_keeper"
+          }
+        ],
+        "lines": [
+          "warden_lookout_keeper"
+        ]
+      },
+      {
+        "id": "warden_lookout_wight_man_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "hero",
+            "is": "wight_man"
+          }
+        ],
+        "lines": [
+          "warden_lookout_wight_man"
+        ]
+      },
+      {
+        "id": "warden_lookout_wight_woman_talk",
+        "once": false,
+        "pick": true,
+        "when": [
+          {
+            "type": "hero",
+            "is": "wight_woman"
+          }
+        ],
+        "lines": [
+          "warden_lookout_wight_woman"
+        ]
+      },
+      {
         "id": "warden_lookout_talk",
         "once": false,
+        "pick": true,
         "when": [],
         "lines": [
-          "warden_lookout_ahead"
+          "warden_lookout_ahead",
+          "warden_lookout_quiet",
+          "warden_lookout_lantern",
+          "warden_lookout_edge",
+          "warden_lookout_counted",
+          "warden_lookout_awake",
+          "warden_lookout_storm"
         ]
       }
     ]
@@ -182,9 +1389,7 @@
     "scale": 1.0,
     "tint": "#f2e2d0",
     "color": "#f0c070",
-    "gear": [
-      "warden_lantern"
-    ],
+    "gear": [],
     "wear": [
       "warden_jerkin",
       "warden_breeches",
@@ -193,11 +1398,123 @@
     ],
     "talks": [
       {
+        "id": "warden_auctioneer_broke_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "gold",
+            "atLeast": 50,
+            "not": true
+          }
+        ],
+        "lines": [
+          "warden_auctioneer_broke",
+          "warden_auctioneer_broke_first"
+        ]
+      },
+      {
+        "id": "warden_auctioneer_rich_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "gold",
+            "atLeast": 3000
+          }
+        ],
+        "lines": [
+          "warden_auctioneer_rich"
+        ]
+      },
+      {
+        "id": "warden_auctioneer_bag_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "bag",
+            "freeAtMost": 3
+          }
+        ],
+        "lines": [
+          "warden_auctioneer_bag"
+        ]
+      },
+      {
+        "id": "warden_auctioneer_unread_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "unidentified",
+            "atLeast": 1
+          }
+        ],
+        "lines": [
+          "warden_auctioneer_unread"
+        ]
+      },
+      {
+        "id": "warden_auctioneer_fresh_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "level",
+            "atLeast": 4,
+            "not": true
+          }
+        ],
+        "lines": [
+          "warden_auctioneer_fresh"
+        ]
+      },
+      {
+        "id": "warden_auctioneer_deep_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "level",
+            "atLeast": 25
+          }
+        ],
+        "lines": [
+          "warden_auctioneer_deep"
+        ]
+      },
+      {
+        "id": "warden_auctioneer_wight_man_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "hero",
+            "is": "wight_man"
+          }
+        ],
+        "lines": [
+          "warden_auctioneer_wight_man"
+        ]
+      },
+      {
+        "id": "warden_auctioneer_wight_woman_talk",
+        "once": false,
+        "when": [
+          {
+            "type": "hero",
+            "is": "wight_woman"
+          }
+        ],
+        "lines": [
+          "warden_auctioneer_wight_woman"
+        ]
+      },
+      {
         "id": "warden_auctioneer_talk",
         "once": false,
         "when": [],
         "lines": [
-          "warden_auctioneer_trade"
+          "warden_auctioneer_trade",
+          "warden_auctioneer_want",
+          "warden_auctioneer_price",
+          "warden_auctioneer_new",
+          "warden_auctioneer_hold",
+          "warden_auctioneer_fast"
         ]
       }
     ],
@@ -212,9 +1529,7 @@
     "scale": 1.0,
     "tint": "#f2e2d0",
     "color": "#f0c070",
-    "gear": [
-      "warden_lantern"
-    ],
+    "gear": [],
     "wear": [
       "appraiser_robe",
       "appraiser_skirt",
@@ -235,7 +1550,13 @@
     "service": "identify",
     "remarks": {
       "no_gold": "warden_appraiser_short",
-      "good_find": "warden_appraiser_good"
+      "good_find": [
+        "warden_appraiser_good",
+        "warden_appraiser_good_keep",
+        "warden_appraiser_good_hiding",
+        "warden_appraiser_good_rare",
+        "warden_appraiser_good_hold"
+      ]
     }
   }
 ]

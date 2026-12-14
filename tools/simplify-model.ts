@@ -1,12 +1,14 @@
-import type { Accessor, Document, Mesh } from '@gltf-transform/core';
-import { Primitive } from '@gltf-transform/core';
+import type { Accessor, Document, Mesh, Property } from '@gltf-transform/core';
+import { Primitive, Root } from '@gltf-transform/core';
 import { compactPrimitive, weld } from '@gltf-transform/functions';
+import type { SimplifierFlags } from 'meshoptimizer';
 import { MeshoptSimplifier } from 'meshoptimizer';
 
 export interface SimplifyOptions {
   readonly ratio: number;
   readonly error: number;
   readonly minTriangles: number;
+  readonly allowSeamCollapse?: boolean;
 }
 
 export interface SimplifyReport {
@@ -79,6 +81,7 @@ function simplifyPrimitive(primitive: Primitive, options: SimplifyOptions): void
   const vertexCount: number = position.getCount();
   const shape = shapeBuffer(primitive, vertexCount);
   const target: number = Math.max(VERTICES_PER_TRIANGLE, Math.floor(triangles * options.ratio) * VERTICES_PER_TRIANGLE);
+  const flags: SimplifierFlags[] = options.allowSeamCollapse === true ? ['LockBorder', 'Permissive'] : ['LockBorder'];
   const [kept]: [Uint32Array, number] = MeshoptSimplifier.simplifyWithAttributes(
     Uint32Array.from(scalarsOf(indices)),
     flatten(elementsOf(position), POSITION_WIDTH),
@@ -89,9 +92,11 @@ function simplifyPrimitive(primitive: Primitive, options: SimplifyOptions): void
     null,
     target,
     options.error,
-    ['LockBorder'],
+    flags,
   );
-  indices.setArray(kept);
+  const shared: boolean = indices.listParents().some((parent: Property): boolean => parent !== primitive && !(parent instanceof Root));
+  const keptIndices: Accessor = shared ? indices.clone() : indices;
+  primitive.setIndices(keptIndices.setArray(kept));
   compactPrimitive(primitive);
   const compacted: Accessor | null = primitive.getIndices();
   if (compacted !== null && position.getCount() <= UINT16_VERTEX_LIMIT) compacted.setArray(Uint16Array.from(scalarsOf(compacted)));
@@ -107,7 +112,7 @@ function trianglesOf(document: Document): number {
 
 export async function simplifyDocument(document: Document, options: SimplifyOptions): Promise<SimplifyReport> {
   await MeshoptSimplifier.ready;
-  await document.transform(weld({ overwrite: false }));
+  await document.transform(weld({ overwrite: options.allowSeamCollapse === true }));
   const before: number = trianglesOf(document);
   for (const mesh of document.getRoot().listMeshes()) {
     for (const primitive of mesh.listPrimitives()) simplifyPrimitive(primitive, options);

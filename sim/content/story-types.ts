@@ -19,6 +19,7 @@ export interface ItemFind {
   readonly type: 'item';
   readonly item: string;
   readonly marker: FindMarker;
+  readonly walkPast?: StoryFlags;
   readonly sets: StoryFlags;
   readonly equip: boolean;
 }
@@ -118,6 +119,23 @@ export interface ZoneVoid {
   readonly emptyHanded: boolean;
   readonly shore: VoidShore | null;
   readonly glimpses: readonly VoidGlimpse[];
+}
+
+export interface FlashThreshold {
+  readonly x: number;
+  readonly z: number;
+  readonly radius: number;
+}
+
+export interface ZoneFlash {
+  readonly from: string;
+  readonly when: readonly Condition[];
+  readonly calm: number;
+  readonly seconds: number;
+  readonly seam: number;
+  readonly threshold: FlashThreshold | null;
+  readonly into: string;
+  readonly sets: StoryFlags;
 }
 
 export interface PageDef {

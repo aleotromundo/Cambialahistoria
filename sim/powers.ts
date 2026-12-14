@@ -4,9 +4,10 @@ import { familyPieces } from './content/power-rules.ts';
 import { baseOf, rarityOf } from './items.ts';
 import type { ReadonlyVec2 } from './math.ts';
 import { directionOf } from './math.ts';
-import { allocatedNodes, inGroup, resolveSkill } from './stats.ts';
+import { allocatedNodes, inGroup, resolveLeft, resolveSkill } from './stats.ts';
 import type { Actor, BuffState, EmpowerState, Equipment, ItemInstance, PlayerState, PowerState, World } from './world/types.ts';
 import { addFlaskCharges } from './world/flask-charges.ts';
+import { findHero } from './world/heroes.ts';
 
 export interface WornPower {
   readonly key: string;
@@ -71,7 +72,7 @@ function nameMatches(content: Content, target: SkillTarget, name: string): boole
   return target.type === 'skill' ? target.skill === name : inGroup(content, target.group, name);
 }
 
-function skillMatches(content: Content, target: SkillTarget | null, skill: SkillDef): boolean {
+export function skillMatches(content: Content, target: SkillTarget | null, skill: SkillDef): boolean {
   if (target === null) return true;
   return nameMatches(content, target, skill.id) || nameMatches(content, target, skill.form);
 }
@@ -86,10 +87,16 @@ function targetMatches(content: Content, trigger: PowerTriggerDef, target: Actor
   return false;
 }
 
+export function leftBehind(world: World, sourceId: number, parent: SkillDef, left: SkillDef): SkillDef {
+  const hero: PlayerState | null = findHero(world, sourceId);
+  if (hero === null) return left;
+  return resolveLeft(world.content, parent, left, hero.allocated, heldPowers(world.content, hero.equipped, hero.powers), hero.wielding, hero.level);
+}
+
 function cast(world: World, player: PlayerState, effect: CastEffect, at: ReadonlyVec2): void {
   const def: SkillDef | undefined = world.content.skills.get(effect.skill);
   if (def === undefined) return;
-  const skill: SkillDef = resolveSkill(world.content, def, player.allocated, heldPowers(world.content, player.equipped, player.powers), wornVariants(world.content, player.equipped), player.wielding, player.changes);
+  const skill: SkillDef = resolveSkill(world.content, def, player.allocated, heldPowers(world.content, player.equipped, player.powers), wornVariants(world.content, player.equipped), player.wielding, player.changes, player.level);
   const origin: ReadonlyVec2 = effect.at === 'caster' ? player.pos : at;
   const facing: ReadonlyVec2 = directionOf(player.facing);
   world.echoes.push({
@@ -105,6 +112,7 @@ function cast(world: World, player: PlayerState, effect: CastEffect, at: Readonl
     damagePercent: player.stats.damagePercent,
     critChance: player.stats.critChance,
     critMultiplier: player.stats.critMultiplier,
+    follows: false,
     timeLeft: 0,
   });
 }
@@ -197,6 +205,7 @@ export function firePowers(world: World, player: PlayerState, event: PowerEvent)
           return;
         case 'empower':
           empower(player.powers, key, effect);
+          world.events.push({ type: 'empowered', hero: player.id, key, duration: effect.duration, pos: { x: player.pos.x, z: player.pos.z } });
           buffed = true;
           return;
         case 'flask':

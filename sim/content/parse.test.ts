@@ -6,7 +6,6 @@ import lines from '../../data/lines.json' with { type: 'json' };
 import monsters from '../../data/monsters.json' with { type: 'json' };
 import player from '../../data/player.json' with { type: 'json' };
 import rigs from '../../data/rigs.json' with { type: 'json' };
-import skillTree from '../../data/skill-tree.json' with { type: 'json' };
 import skills from '../../data/skills.json' with { type: 'json' };
 import wearables from '../../data/wearables.json' with { type: 'json' };
 import { SHALLOWS as shallows, WAYSTATION as waystation } from '../../test/pair-support.ts';
@@ -17,8 +16,8 @@ import { canAllocate } from '../progression.ts';
 import { RAW_CONTENT } from './content.ts';
 import { contentProblems, parseContent } from './parse.ts';
 import type { RawContent } from './parse.ts';
-import { ContentError } from './read.ts';
-import type { BossDef, Content, MonsterDef } from './types.ts';
+import { ContentError, items as listOf } from './read.ts';
+import type { BossDef, Content, MonsterDef, SkillTreeNodeDef } from './types.ts';
 
 import { has, problem, shipped, zones } from '../../test/parse-support.ts';
 
@@ -93,6 +92,8 @@ const extraBase = {
   ],
 };
 
+const skillTree: readonly unknown[] = listOf(RAW_CONTENT.skillTree, 'skillTree');
+
 const extraNode = {
   id: 'ember_heart',
   name: 'Ember Heart',
@@ -164,8 +165,9 @@ void test('contentProblems reports dangling references', (): void => {
 });
 
 void test('a tree node needs a known kind and a place of its own', (): void => {
+  const firstPlace: SkillTreeNodeDef = must(parseContent(shipped).skillTree[0], 'first place');
   assert.throws((): Content => parseContent({ ...shipped, skillTree: [...skillTree, { ...extraNode, kind: 'huge' }] }), /kind/);
-  const stacked: Content = parseContent({ ...shipped, skillTree: [...skillTree, { ...extraNode, column: skillTree[0]?.column ?? 0, row: skillTree[0]?.row ?? 0 }] });
+  const stacked: Content = parseContent({ ...shipped, skillTree: [...skillTree, { ...extraNode, column: firstPlace.column, row: firstPlace.row }] });
   assert.ok(contentProblems(stacked).some((line: string): boolean => line.includes('same column and row')));
 });
 
@@ -250,11 +252,12 @@ void test('a boss block parses with its phases, poise, drop and barks, and a pac
   assert.equal(boss.title.length > 0, true);
   assert.deepEqual(boss.phases.map((phase): number => phase.below), [1, 0.5]);
   assert.deepEqual(must(boss.phases[0], 'phase').skills, [
+    { skill: 'rival_leap', weight: 2 },
     { skill: 'rival_cleave', weight: 3 },
     { skill: 'rival_bolt', weight: 2 },
   ]);
   assert.deepEqual(must(boss.phases[1], 'phase').barks, []);
-  assert.deepEqual(boss.poise, { knockback: 0.2 });
+  assert.deepEqual(boss.poise, { knockback: 0 });
   assert.deepEqual(boss.drop, { items: 1, floor: 'rare', goldMin: 30, goldMax: 50 });
   assert.equal(boss.firstKill, null);
   assert.deepEqual(must(must(content.monsters.get('timekeeper_gatekeeper'), 'gatekeeper').boss, 'gatekeeper block').firstKill, { flag: 'keeper_defeated', xpShare: 0.5, goldMin: 200, goldMax: 260 });
@@ -401,7 +404,7 @@ void test('a rig may leave out its hit and death clips, names its action clips, 
 
 void test('a skill effect with no cue or light gets no cue and full light, and a negative light is rejected', (): void => {
   const plain: Content = parseContent({ ...shipped, skills: [...skills, extraSkill] });
-  assert.deepEqual(must(plain.skills.get('ember_lash'), 'skill').vfx, { style: 'slash', color: '#ff8844', cue: 'none', light: 1, lightning: null, impact: null, trail: 0, linger: 0, gather: null, wave: null, punch: null, burn: null, shadow: null, water: null, cover: null });
+  assert.deepEqual(must(plain.skills.get('ember_lash'), 'skill').vfx, { style: 'slash', color: '#ff8844', cue: 'none', light: 1, lightning: null, impact: null, trail: 0, linger: 0, gather: null, wave: null, punch: null, burn: null, shadow: null, water: null, cover: null, rim: false });
   const blinding: RawContent = { ...shipped, skills: [{ ...extraSkill, vfx: { style: 'slash', color: '#ff8844', light: -1 } }] };
   assert.throws((): Content => parseContent(blinding), (error: unknown): boolean => problem(error, 'skills[0].vfx'));
 });
@@ -433,4 +436,11 @@ void test('a wearable keeps all the wake light unless its data gives it a share,
   assert.deepEqual(must(plain.wearables.get('ash_shroud'), 'ash_shroud').iconWith, []);
   const shown: Content = parseContent({ ...shipped, wearables: [...wearables, { ...extraWearable, iconWith: ['Ranger_Arms'] }] });
   assert.deepEqual(must(shown.wearables.get('ash_shroud'), 'ash_shroud').iconWith, ['Ranger_Arms']);
+});
+
+void test('item scaling rejects a ratio cap below the level-one baseline', (): void => {
+  const broken: RawContent = { ...shipped, items: { ...items, scaling: { ...items.scaling, implicitRatioMax: 0.5 } } };
+  assert.throws((): Content => parseContent(broken), (error: unknown): boolean => problem(error, 'items.scaling.implicitRatioMax'));
+  const flat: Content = parseContent({ ...shipped, items: { ...items, scaling: { ...items.scaling, implicitRatioMax: 1 } } });
+  assert.equal(flat.itemScaling.implicitRatioMax, 1);
 });

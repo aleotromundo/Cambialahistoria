@@ -76,13 +76,13 @@
     "id": "leather_hood",
     "model": "models/wear/{frame}/ranger.glb",
     "pieces": [
-      "Ranger_Hood"
+      "Wayfarer_Hood"
     ],
     "region": "head",
     "covers": [
       "hair"
     ],
-    "tint": "#8a6648",
+    "tint": "#bd8859",
     "hides": []
   },
   {
@@ -133,6 +133,16 @@
     "hides": []
   },
   {
+    "id": "strider_boots",
+    "model": "models/wear/{frame}/ranger.glb",
+    "pieces": [
+      "Ranger_Feet"
+    ],
+    "region": "feet",
+    "tint": "#d6bc94",
+    "hides": []
+  },
+  {
     "id": "mist_treader_boots",
     "model": "models/wear/{frame}/ranger.glb",
     "pieces": [
@@ -157,13 +167,13 @@
     "id": "sackcloth_cowl",
     "model": "models/wear/{frame}/ranger.glb",
     "pieces": [
-      "Ranger_Hood"
+      "Penitent_Cowl"
     ],
     "region": "head",
     "covers": [
       "hair"
     ],
-    "tint": "#ffffff",
+    "tint": "#ded9d0",
     "hides": []
   },
   {
@@ -179,6 +189,12 @@
     "region": "chest",
     "fit": "coat",
     "tint": "#ffffff",
+    "pieceTints": {
+      "Ranger_Body": "#eed0ba",
+      "Ranger_Belt_1": "#e4b17a",
+      "Ranger_Belt_2": "#c39872",
+      "Ranger_Pauldron": "#fff9ee"
+    },
     "hides": []
   },
   {
@@ -188,12 +204,17 @@
       "Ranger_Body",
       "Ranger_Belt_1",
       "Ranger_Belt_2",
-      "Ranger_Arms",
-      "Ranger_Pauldron"
+      "Ranger_Arms"
     ],
     "region": "chest",
     "fit": "coat",
-    "tint": "#cfe0f2",
+    "tint": "#ffffff",
+    "pieceTints": {
+      "Ranger_Body": "#a98df6",
+      "Ranger_Belt_1": "#a4b1c1",
+      "Ranger_Belt_2": "#b4c3d2",
+      "Ranger_Arms": "#b0b9cf"
+    },
     "hides": []
   },
   {
@@ -212,6 +233,26 @@
     "hides": []
   },
   {
+    "id": "stormwarden_plate",
+    "model": "models/wear/{frame}/ranger.glb",
+    "pieces": [
+      "Ranger_Body",
+      "Ranger_Belt_1",
+      "Ranger_Belt_2",
+      "Ranger_Arms"
+    ],
+    "region": "chest",
+    "fit": "coat",
+    "tint": "#dbd7cf",
+    "pieceTints": {
+      "Ranger_Body": "#cf8291",
+      "Ranger_Belt_1": "#b1a291",
+      "Ranger_Belt_2": "#8c827a",
+      "Ranger_Arms": "#999597"
+    },
+    "hides": []
+  },
+  {
     "id": "rough_breeches",
     "model": "models/wear/{frame}/ranger.glb",
     "pieces": [
@@ -219,6 +260,16 @@
     ],
     "region": "legs",
     "tint": "#ffffff",
+    "hides": []
+  },
+  {
+    "id": "gravedigger_breeches",
+    "model": "models/wear/{frame}/peasant.glb",
+    "pieces": [
+      "Peasant_Legs"
+    ],
+    "region": "legs",
+    "tint": "#bd8e69",
     "hides": []
   },
   {
@@ -232,6 +283,19 @@
       "Ranger_Arms"
     ],
     "tint": "#ffffff",
+    "hides": []
+  },
+  {
+    "id": "tanner_gloves",
+    "model": "models/wear/{frame}/ranger.glb",
+    "pieces": [
+      "Ranger_Bracers"
+    ],
+    "region": "hands",
+    "iconWith": [
+      "Ranger_Arms"
+    ],
+    "tint": "#edb585",
     "hides": []
   },
   {
@@ -541,6 +605,16 @@
     "hides": []
   },
   {
+    "id": "warden_field_breeches",
+    "model": "models/wear/{frame}/ranger.glb",
+    "pieces": [
+      "Warden_Legs"
+    ],
+    "region": "legs",
+    "tint": "#b7c1bc",
+    "hides": []
+  },
+  {
     "id": "warden_boots",
     "model": "models/wear/{frame}/ranger.glb",
     "pieces": [
@@ -548,6 +622,16 @@
     ],
     "region": "feet",
     "tint": "#ffffff",
+    "hides": []
+  },
+  {
+    "id": "warden_field_boots",
+    "model": "models/wear/{frame}/ranger.glb",
+    "pieces": [
+      "Warden_Feet"
+    ],
+    "region": "feet",
+    "tint": "#aab4be",
     "hides": []
   },
   {
@@ -577,7 +661,73 @@
     "hides": []
   },
   {
+    "id": "warden_field_gloves",
+    "model": "models/wear/{frame}/ranger.glb",
+    "pieces": [
+      "Warden_Bracers"
+    ],
+    "region": "hands",
+    "iconWith": [
+      "Ranger_Arms"
+    ],
+    "tint": "#bac4d0",
+    "hides": []
+  },
+  {
+    "id": "wirethread_bracers",
+    "model": "models/wear/{frame}/ranger.glb",
+    "pieces": [
+      "Ranger_Bracers"
+    ],
+    "region": "hands",
+    "iconWith": [
+      "Ranger_Arms"
+    ],
+    "tint": "#ffffff",
+    "hides": [],
+    "accent": {
+      "material": "MI_Ranger",
+      "color": "#77ddff",
+      "strength": 1.25,
+      "mark": {
+        "u": 0.037,
+        "v": 0.586,
+        "halfWidth": 0.024,
+        "halfHeight": 0.011
+      }
+    }
+  },
+  {
     "id": "traveller_coat",
+    "model": "models/wear/{frame}/ranger.glb",
+    "pieces": [
+      "Traveller_Body",
+      "Ranger_Belt_1",
+      "Ranger_Belt_2",
+      "Traveller_Arms",
+      "Traveller_Collar_Skin",
+      "Traveller_Arm_Skin"
+    ],
+    "region": "chest",
+    "fit": "coat",
+    "tint": "#e0d1b9",
+    "pieceTints": {
+      "Traveller_Body": "#c5c3b5",
+      "Traveller_Arms": "#b4bdaf",
+      "Traveller_Collar_Skin": "#ede1d4",
+      "Traveller_Arm_Skin": "#ede1d4",
+      "Ranger_Belt_1": "#d4b6a1",
+      "Ranger_Belt_2": "#bca38d"
+    },
+    "pieceTintsByFrame": {
+      "woman": {
+        "Traveller_Body": "#f478ad"
+      }
+    },
+    "hides": []
+  },
+  {
+    "id": "traveller_coat_closed",
     "model": "models/wear/{frame}/ranger.glb",
     "pieces": [
       "Ranger_Body",
@@ -587,7 +737,13 @@
     ],
     "region": "chest",
     "fit": "coat",
-    "tint": "#d6bc9a",
+    "tint": "#e0d1b9",
+    "pieceTints": {
+      "Ranger_Body": "#c5c3b5",
+      "Ranger_Arms": "#b4bdaf",
+      "Ranger_Belt_1": "#d4b6a1",
+      "Ranger_Belt_2": "#bca38d"
+    },
     "hides": []
   },
   {
@@ -597,7 +753,7 @@
       "Peasant_Legs"
     ],
     "region": "legs",
-    "tint": "#a69a88",
+    "tint": "#a7a299",
     "hides": []
   },
   {
@@ -607,7 +763,7 @@
       "Ranger_Feet"
     ],
     "region": "feet",
-    "tint": "#d8bc9c",
+    "tint": "#cdb5ab",
     "hides": []
   },
   {
@@ -790,24 +946,79 @@
     "wakeLamps": 0.45
   },
   {
-    "id": "hair_braid",
-    "model": "models/wear/{frame}/hair.glb",
+    "id": "hair_man_half_tie",
+    "model": "models/wear/man/hair.glb",
     "pieces": [
-      "Hair_Buns"
+      "Hair_Man_TiedUp"
     ],
     "region": "hair",
-    "tint": "#7c5c3e",
+    "tint": "#674c39",
     "hides": [],
     "wakeLamps": 0.45
   },
   {
-    "id": "hair_bob",
-    "model": "models/wear/{frame}/hair.glb",
+    "id": "hair_man_quiff",
+    "model": "models/wear/man/hair.glb",
     "pieces": [
-      "Hair_BuzzedFemale"
+      "Hair_Man_SidePart"
     ],
     "region": "hair",
-    "tint": "#54423a",
+    "tint": "#5c4332",
+    "hides": [],
+    "wakeLamps": 0.45
+  },
+  {
+    "id": "hair_man_low_tie",
+    "model": "models/wear/man/hair.glb",
+    "pieces": [
+      "Hair_Man_LowTie"
+    ],
+    "region": "hair",
+    "tint": "#5e493c",
+    "hides": [],
+    "wakeLamps": 0.45
+  },
+  {
+    "id": "hair_man_long",
+    "model": "models/wear/man/hair.glb",
+    "pieces": [
+      "Hair_Man_Long"
+    ],
+    "region": "hair",
+    "tint": "#604737",
+    "hides": [],
+    "wakeLamps": 0.45
+  },
+  {
+    "id": "beard_stubble",
+    "model": "models/wear/man/hair.glb",
+    "pieces": [
+      "Beard_Stubble"
+    ],
+    "region": "beard",
+    "tint": "#594339",
+    "hides": [],
+    "wakeLamps": 0.45
+  },
+  {
+    "id": "beard_short",
+    "model": "models/wear/man/hair.glb",
+    "pieces": [
+      "Beard_Short"
+    ],
+    "region": "beard",
+    "tint": "#614538",
+    "hides": [],
+    "wakeLamps": 0.45
+  },
+  {
+    "id": "beard_full",
+    "model": "models/wear/man/hair.glb",
+    "pieces": [
+      "Hair_Beard"
+    ],
+    "region": "beard",
+    "tint": "#664b3c",
     "hides": [],
     "wakeLamps": 0.45
   },
@@ -860,11 +1071,13 @@
       "Lens_Mask"
     ],
     "region": "head",
-    "covers": [],
+    "covers": [
+      "beard"
+    ],
     "surfaces": {
-      "plate": "lacquer",
-      "trim": "clean_bronze",
-      "strap": "dark_leather",
+      "plate": "mask_porcelain",
+      "trim": "burnished_headgear_bronze",
+      "strap": "mask_strap_leather",
       "lining": "dark_leather"
     },
     "tint": "#ffffff",
@@ -877,7 +1090,9 @@
       "Slit_Mask"
     ],
     "region": "head",
-    "covers": [],
+    "covers": [
+      "beard"
+    ],
     "surfaces": {
       "plate": "mask_iron",
       "lining": "dark_leather"
@@ -896,8 +1111,26 @@
       "hair"
     ],
     "surfaces": {
-      "plate": "helm_steel",
-      "trim": "mask_iron",
+      "plate": "wrought_helm_steel",
+      "trim": "burnished_headgear_bronze",
+      "lining": "dark_leather"
+    },
+    "tint": "#ffffff",
+    "hides": []
+  },
+  {
+    "id": "field_iron_helm",
+    "model": "models/wear/{frame}/headgear.glb",
+    "pieces": [
+      "Iron_Helm"
+    ],
+    "region": "head",
+    "covers": [
+      "hair"
+    ],
+    "surfaces": {
+      "plate": "blackened_helm_iron",
+      "trim": "burnished_headgear_bronze",
       "lining": "dark_leather"
     },
     "tint": "#ffffff",
@@ -925,7 +1158,8 @@
     ],
     "region": "head",
     "covers": [
-      "hair"
+      "hair",
+      "beard"
     ],
     "surfaces": {},
     "tint": "#ffffff",
@@ -953,7 +1187,8 @@
     ],
     "region": "head",
     "covers": [
-      "hair"
+      "hair",
+      "beard"
     ],
     "surfaces": {},
     "tint": "#ffffff",
@@ -967,7 +1202,8 @@
     ],
     "region": "head",
     "covers": [
-      "hair"
+      "hair",
+      "beard"
     ],
     "surfaces": {},
     "tint": "#ffffff",
@@ -981,7 +1217,8 @@
     ],
     "region": "head",
     "covers": [
-      "hair"
+      "hair",
+      "beard"
     ],
     "surfaces": {},
     "tint": "#ffffff",
@@ -995,7 +1232,8 @@
     ],
     "region": "head",
     "covers": [
-      "hair"
+      "hair",
+      "beard"
     ],
     "surfaces": {},
     "tint": "#ffffff",
@@ -1009,7 +1247,8 @@
     ],
     "region": "head",
     "covers": [
-      "hair"
+      "hair",
+      "beard"
     ],
     "surfaces": {},
     "tint": "#ffffff",
@@ -1023,7 +1262,8 @@
     ],
     "region": "head",
     "covers": [
-      "hair"
+      "hair",
+      "beard"
     ],
     "surfaces": {},
     "tint": "#ffffff",
@@ -1037,7 +1277,8 @@
     ],
     "region": "head",
     "covers": [
-      "hair"
+      "hair",
+      "beard"
     ],
     "surfaces": {},
     "tint": "#ffffff",
@@ -1051,7 +1292,8 @@
     ],
     "region": "head",
     "covers": [
-      "hair"
+      "hair",
+      "beard"
     ],
     "surfaces": {},
     "tint": "#ffffff",
@@ -1065,9 +1307,48 @@
     ],
     "region": "head",
     "covers": [
-      "hair"
+      "hair",
+      "beard"
     ],
     "surfaces": {},
+    "tint": "#ffffff",
+    "hides": []
+  },
+  {
+    "id": "bellwether_helm",
+    "model": "models/wear/{frame}/helms/ornamented_great_helm.glb",
+    "pieces": [
+      "Ornamented_Great_Helm"
+    ],
+    "region": "head",
+    "covers": [
+      "hair",
+      "beard"
+    ],
+    "surfaces": {},
+    "tint": "#ffffff",
+    "hides": [],
+    "accent": {
+      "material": "04___Default",
+      "color": "#ffb15c",
+      "strength": 0.65
+    }
+  },
+  {
+    "id": "stormcrest_helm",
+    "model": "models/wear/{frame}/helms/ornamented_great_helm.glb",
+    "pieces": [
+      "Ornamented_Great_Helm"
+    ],
+    "region": "head",
+    "covers": [
+      "hair",
+      "beard"
+    ],
+    "surfaces": {
+      "01___Default": "stormcrest_steel",
+      "06___Default": "stormcrest_steel"
+    },
     "tint": "#ffffff",
     "hides": []
   },
@@ -1080,7 +1361,7 @@
     "region": "head",
     "covers": [],
     "surfaces": {
-      "trim": "clean_bronze"
+      "trim": "burnished_headgear_bronze"
     },
     "tint": "#ffffff",
     "hides": []
@@ -1116,6 +1397,27 @@
     "hides": []
   },
   {
+    "id": "struck_hour_crown",
+    "model": "models/wear/{frame}/headgear.glb",
+    "pieces": [
+      "Crown_Tines"
+    ],
+    "region": "head",
+    "covers": [],
+    "surfaces": {
+      "trim": "storm_gold",
+      "tip": "storm_tip",
+      "lining": "dark_leather"
+    },
+    "tint": "#ffffff",
+    "hides": [],
+    "accent": {
+      "material": "tip",
+      "color": "#a5d5ff",
+      "strength": 1.3
+    }
+  },
+  {
     "id": "gale_charm",
     "model": "models/wear/{frame}/charms.glb",
     "pieces": [
@@ -1125,6 +1427,7 @@
     "fits": {
       "coat": "gale_charm_coat"
     },
+    "surfaces": { "cord": "mask_strap_leather", "silver": "charm_silver", "pewter": "charm_pewter" },
     "tint": "#ffffff",
     "hides": []
   },
@@ -1135,6 +1438,7 @@
       "Gale_Charm_Coat"
     ],
     "region": "neck",
+    "surfaces": { "cord": "mask_strap_leather", "silver": "charm_silver", "pewter": "charm_pewter" },
     "tint": "#ffffff",
     "hides": []
   },
@@ -1148,6 +1452,7 @@
     "fits": {
       "coat": "ember_charm_coat"
     },
+    "surfaces": { "cord": "mask_strap_leather", "bronze": "burnished_headgear_bronze", "ember": "charm_carnelian" },
     "tint": "#ffffff",
     "hides": []
   },
@@ -1158,6 +1463,7 @@
       "Ember_Charm_Coat"
     ],
     "region": "neck",
+    "surfaces": { "cord": "mask_strap_leather", "bronze": "burnished_headgear_bronze", "ember": "charm_carnelian" },
     "tint": "#ffffff",
     "hides": []
   },
@@ -1194,6 +1500,7 @@
     "fits": {
       "coat": "tidestone_charm_coat"
     },
+    "surfaces": { "cord": "mask_strap_leather", "bronze": "charm_pewter", "tidestone": "charm_tideglass" },
     "tint": "#ffffff",
     "hides": []
   },
@@ -1204,6 +1511,7 @@
       "Tidestone_Charm_Coat"
     ],
     "region": "neck",
+    "surfaces": { "cord": "mask_strap_leather", "bronze": "charm_pewter", "tidestone": "charm_tideglass" },
     "tint": "#ffffff",
     "hides": []
   },
@@ -1295,8 +1603,18 @@
     ],
     "region": "neck",
     "fits": {
-      "coat": "gale_charm_coat"
+      "coat": "appraiser_charm_coat"
     },
+    "tint": "#ffffff",
+    "hides": []
+  },
+  {
+    "id": "appraiser_charm_coat",
+    "model": "models/wear/{frame}/charms.glb",
+    "pieces": [
+      "Gale_Charm_Coat"
+    ],
+    "region": "neck",
     "tint": "#ffffff",
     "hides": []
   }

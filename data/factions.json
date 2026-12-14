@@ -12,6 +12,7 @@
     "wearables": [
       "salvaged_mail",
       "patched_tunic",
+      "linen_shirt",
       "stolen_jerkin",
       "odd_breeches",
       "faded_trousers",
@@ -23,7 +24,8 @@
       "raider_maul",
       "raider_cleaver",
       "scrap_board",
-      "scrap_javelin"
+      "scrap_javelin",
+      "echo_bell_staff"
     ],
     "regards": {
       "player": "hostile",
@@ -49,7 +51,9 @@
       "still_trousers",
       "still_hood"
     ],
-    "weapons": [],
+    "weapons": [
+      "iron_maul"
+    ],
     "regards": {
       "player": "hostile"
     }
@@ -60,7 +64,9 @@
     "palette": {
       "tints": [
         "#fff4e6",
-        "#d8ccc0"
+        "#d8ccc0",
+        "#e6dccb",
+        "#cbbfae"
       ],
       "glow": "#d9cfb0"
     },
@@ -70,11 +76,19 @@
       "mender_gloves",
       "mender_hood",
       "stitched_tunic",
-      "stitched_trousers"
+      "stitched_trousers",
+      "salvaged_mail",
+      "patched_tunic",
+      "torn_hood",
+      "still_hood",
+      "iron_vambraces",
+      "iron_sabatons",
+      "cast_off_boots"
     ],
     "weapons": [
       "mender_knife",
-      "mended_cleaver"
+      "mended_cleaver",
+      "raider_maul"
     ],
     "regards": {
       "player": "hostile",
@@ -100,6 +114,7 @@
       "tally_robe",
       "custodian_robe",
       "blackened_plate",
+      "iron_helm",
       "iron_vambraces",
       "iron_greaves",
       "iron_sabatons"
@@ -159,17 +174,33 @@
     "name": "Los Invocadores de Tormentas",
     "palette": {
       "tints": [
-        "#f4eedd"
+        "#f4eedd",
+        "#dce8f4",
+        "#c8d6e6"
       ],
       "glow": "#8fdcff"
     },
     "wearables": [
       "dirty_shirt",
       "dirty_trousers",
-      "leather_boots"
+      "leather_boots",
+      "traveller_coat",
+      "traveller_trousers",
+      "traveller_boots",
+      "traveller_hood",
+      "leather_vest",
+      "rag_trousers",
+      "worn_boots",
+      "torn_hood",
+      "salvaged_mail",
+      "leather_leggings",
+      "iron_vambraces",
+      "iron_sabatons"
     ],
     "weapons": [
-      "sword_1h"
+      "sword_1h",
+      "stormcaller_stave",
+      "raider_maul"
     ],
     "regards": {
       "player": "hostile",
@@ -201,12 +232,46 @@
         "#a39a8c",
         "#b0a59a",
         "#d4ccb8",
-        "#8a7d6c"
+        "#8a7d6c",
+        "#f3e9d6",
+        "#d6dfb3",
+        "#d1b797",
+        "#c7b48a",
+        "#ffe0a0",
+        "#95bce1",
+        "#76adf5",
+        "#a89466",
+        "#a8a094"
       ],
       "glow": "#c9b48a"
     },
     "wearables": [],
     "weapons": [],
+    "regards": {
+      "player": "hostile"
+    }
+  },
+  {
+    "id": "risen",
+    "name": "The Risen",
+    "palette": {
+      "tints": [
+        "#d9d2c0",
+        "#cfc6b0",
+        "#e0d8c4",
+        "#bdb39c",
+        "#c8c0b0"
+      ],
+      "glow": "#9fd8c0"
+    },
+    "wearables": [],
+    "weapons": [
+      "rusted_blade",
+      "sword_1h",
+      "rank_shield",
+      "hex_staff",
+      "raider_maul"
+    ],
     "regards": {
       "player": "hostile"
     }
@@ -222,12 +287,16 @@
         "#574a44",
         "#8a5040",
         "#74443a",
-        "#9a6248"
+        "#9a6248",
+        "#b0645a",
+        "#a05a50"
       ],
       "glow": "#ff6a1c"
     },
     "wearables": [],
-    "weapons": [],
+    "weapons": [
+      "rusted_blade"
+    ],
     "regards": {
       "player": "hostile"
     }

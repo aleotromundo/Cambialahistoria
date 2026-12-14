@@ -1,3 +1,4 @@
+import type { MinionDef, SummonDelivery } from './minion-types.ts';
 import type { MarkerLibrary } from './marker-types.ts';
 import type { MonsterRank, PackRanks } from './rank-types.ts';
 import type { TailwindDef } from './tailwind-types.ts';
@@ -5,7 +6,7 @@ import type { AffixDef, DropLean, FamilyDef, ItemBaseDef, ItemScaling, PowerTrig
 export type { WeaponKind } from './item-types.ts';
 import type { FlaskDef } from './flasks.ts';
 import type { AttachmentDef, RigDef } from './rig-types.ts';
-import type { AlarmDef, AmbushBehaviour, BodyCrust, DormantDef, FactionDef, FieldDelivery, GuardDef, MarkDelivery, MonsterElement, MonsterModDef, MonsterPoise, MonsterTrail, RecoveryDef, ReviveDelivery, SkillEchoing, StalkerBehaviour, SummonDef, SwarmBehaviour } from './combat-types.ts';
+import type { AlarmDef, AmbushBehaviour, BodyCrust, DormantDef, FactionDef, FieldDelivery, GuardDef, MarkDelivery, MonsterElement, MonsterModDef, MonsterPoise, MonsterTrail, RecoveryDef, ReviveDelivery, SkillEchoing, SkillFlare, SkillTrail, StalkerBehaviour, SummonDef, SwarmBehaviour } from './combat-types.ts';
 import type { NovaSide, SkillMend } from './mend-types.ts';
 import type { AreaDelivery, BeamDelivery, BlinkDelivery, ChainDelivery, SkillShape, SkillUnlock } from './shape-types.ts';
 import type { TradeDef } from './trade-types.ts';
@@ -14,6 +15,7 @@ import type { PropDef, SurfaceDef } from './prop-types.ts';
 import type { BookDef, StoryFlags } from './story-types.ts';
 export type { ZoneAmbience } from './ambience-types.ts';
 import type { ActEnd, RetiredZones } from './road-types.ts';
+import type { Condition } from './condition-types.ts';
 import type { MomentLibrary } from './moment-types.ts';
 import type { ChartDef, SkillTarget, SkillVariant } from './chart-types.ts';
 import type { SkillVfx } from './vfx-types.ts';
@@ -22,14 +24,14 @@ import type { BossDef, PieceStrikes } from './boss-types.ts';
 import type { AtlasDef } from './atlas-types.ts';
 export type { AtlasChain, AtlasDef, AtlasFeature, AtlasFeatureKind, AtlasLabel, AtlasPoint, AtlasRoad, MapPlace } from './atlas-types.ts';
 export { ATLAS_FEATURE_KINDS } from './atlas-types.ts';
-export type { BossAnchor, BossBarks, BossDef, BossDrop, BossFirstKill, BossPhase, BossPoise, BossPresence, BossSkill, CountBreak, PieceStrikes } from './boss-types.ts';
+export type { BossAffinity, BossAnchor, BossBarks, BossDef, BossDrop, BossFirstKill, BossPhase, BossPoise, BossPresence, BossSkill, CountBreak, PieceStrikes } from './boss-types.ts';
 export type { XpAfter, XpCurve, XpGap, XpReduction } from './xp-types.ts';
 export { VFX_CUES, VFX_MAX_FORKS, VFX_STYLES } from './vfx-types.ts';
 export type { SkillVfx, VfxCue, VfxImpact, VfxLightning, VfxStyle } from './vfx-types.ts';
-export type { ExitLook, PackMember, PackReturn, PackWait, SurgeRules, ZoneCheckpoint, DuelGear, ZoneDef, ZoneDuel, ZoneEdge, ZoneExit, ZoneKind, ZoneNpc, ZoneOutside, ZonePack, ZonePoint, ZoneProp, ZoneReturn, ZoneSize, ZoneVoice, ZoneWalls, ZoneWaypoint } from './zone-types.ts';
+export type { ExitLook, NpcRoutine, NpcStop, PackMember, PackReturn, PackWait, SurgeRules, ZoneCheckpoint, DuelGear, ZoneDef, ZoneDuel, ZoneEdge, ZoneExit, ZoneKind, ZoneNpc, ZoneOutside, ZonePack, ZonePoint, ZoneProp, ZoneReturn, ZoneSize, ZoneVoice, ZoneWalls, ZoneWaypoint } from './zone-types.ts';
 export { DUEL_GEAR, ZONE_KINDS } from './zone-types.ts';
 export type { ZoneFall } from './fall-types.ts';
-export type { DefeatObjective, EitherObjective, LineDef, MomentObjective, NpcDef, ObjectiveBase, ObjectiveDef, PathObjective, QuestDef, ReachObjective, TalkDef, TalkObjective } from './quest-types.ts';
+export type { DefeatObjective, EitherObjective, LineDef, ObjectiveGift, MomentObjective, NpcDef, ObjectiveBase, ObjectiveDef, PathObjective, QuestDef, ReachObjective, TalkDef, TalkObjective } from './quest-types.ts';
 import type { ZoneDef } from './zone-types.ts';
 import type { LineDef, NpcDef, QuestDef } from './quest-types.ts';
 
@@ -62,7 +64,7 @@ export interface StatMod {
   readonly value: number;
 }
 
-export const SKILL_MOD_FIELDS = ['damagePercent', 'areaPercent', 'rangePercent', 'durationPercent', 'cooldownPercent', 'manaCostPercent', 'knockbackPercent', 'staggerPercent', 'projectiles', 'pierce', 'chains', 'chainFalloff', 'momentumCapPercent', 'momentumGracePercent', 'lifePerHit', 'lifeOnHit', 'leech', 'echo', 'pull', 'spread'] as const;
+export const SKILL_MOD_FIELDS = ['damagePercent', 'areaPercent', 'rangePercent', 'durationPercent', 'cooldownPercent', 'manaCostPercent', 'knockbackPercent', 'staggerPercent', 'projectiles', 'pierce', 'chains', 'chainFalloff', 'momentumCapPercent', 'momentumGracePercent', 'momentumSteadyPercent', 'lifePerHit', 'lifeOnHit', 'leech', 'echo', 'pull', 'spread', 'forkLength'] as const;
 export type SkillModField = (typeof SKILL_MOD_FIELDS)[number];
 
 export interface SkillMod {
@@ -118,11 +120,14 @@ export interface DashDelivery {
   readonly steady: boolean;
 }
 
-export type Delivery = ArcDelivery | NovaDelivery | ProjectileDelivery | DashDelivery | MarkDelivery | ReviveDelivery | FieldDelivery | ChainDelivery | AreaDelivery | BlinkDelivery | BeamDelivery;
+export type Delivery = ArcDelivery | NovaDelivery | ProjectileDelivery | DashDelivery | MarkDelivery | ReviveDelivery | FieldDelivery | ChainDelivery | AreaDelivery | BlinkDelivery | BeamDelivery | SummonDelivery;
 
 export const DAMAGE_TYPES = ['physical', 'storm', 'frost'] as const;
 export type DamageType = (typeof DAMAGE_TYPES)[number];
 export type ResistedType = Exclude<DamageType, 'physical'>;
+
+export const SKILL_ELEMENTS = ['physical', 'storm', 'frost', 'fire', 'shadow', 'tide'] as const;
+export type SkillElement = (typeof SKILL_ELEMENTS)[number];
 
 export interface SkillDamage {
   readonly type: DamageType;
@@ -164,6 +169,8 @@ export interface SkillDef extends SkillShape, SkillEchoing {
   readonly engageRange: number;
   readonly delivery: Delivery;
   readonly damage: SkillDamage;
+  readonly element: SkillElement;
+  readonly lifeStrike: number;
   readonly knockback: number;
   readonly stagger: number;
   readonly shake: number;
@@ -176,6 +183,8 @@ export interface SkillDef extends SkillShape, SkillEchoing {
   readonly lifeOnHit: number;
   readonly leech: number;
   readonly leaves: string | null;
+  readonly trail: SkillTrail | null;
+  readonly flare: SkillFlare | null;
   readonly mend: SkillMend | null;
 }
 
@@ -252,8 +261,22 @@ export interface MonsterDef {
 export const ITEM_SLOTS = ['weapon', 'head', 'chest', 'hands', 'legs', 'feet', 'charm'] as const;
 export type ItemSlot = (typeof ITEM_SLOTS)[number];
 
-export const WEAR_REGIONS = ['hair', 'head', 'neck', 'shoulders', 'chest', 'arms', 'hands', 'legs', 'feet'] as const;
+export const WEAR_REGIONS = ['hair', 'beard', 'head', 'neck', 'shoulders', 'chest', 'arms', 'hands', 'legs', 'feet'] as const;
 export type WearRegion = (typeof WEAR_REGIONS)[number];
+
+export interface WearMark {
+  readonly u: number;
+  readonly v: number;
+  readonly halfWidth: number;
+  readonly halfHeight: number;
+}
+
+export interface WearAccent {
+  readonly material: string;
+  readonly color: string;
+  readonly strength: number;
+  readonly mark: WearMark | null;
+}
 
 export interface WearableDef {
   readonly id: string;
@@ -266,8 +289,11 @@ export interface WearableDef {
   readonly surfaces: Readonly<Record<string, string>>;
   readonly tint: string;
   readonly hides: readonly string[];
+  readonly pieceTints?: Readonly<Record<string, string>>;
+  readonly pieceTintsByFrame?: ReadonlyMap<string, Readonly<Record<string, string>>>;
   readonly wakeLamps: number;
   readonly iconWith: readonly string[];
+  readonly accent?: WearAccent;
 }
 
 export { ARMOUR_MATERIALS, CAST_ORIGINS, GROUND_KEEPS, GROUND_MODELS, ITEM_STATS, POWER_TARGETS, POWER_TRIGGERS, RARITY_MARKERS, WEAPON_KINDS } from './item-types.ts';
@@ -308,16 +334,16 @@ export interface SkillTreeNodeDef {
 
 export type { ChartCommon, ChartDef, CommonPlace, SpecialtyDef, ChartGroup, ChartPath, ChartRespec, PointGrant, SkillTarget, SkillVariant, WeaponGroup } from './chart-types.ts';
 
-export type { FlameLight, GlowLight, GlowLit, PropCache, PropClimb, PropDef, PropLid, PropLight, SurfaceDef, SurfaceGlow, SurfaceHeat } from './prop-types.ts';
+export type { FlameLight, GlowLight, GlowLit, PropCache, PropClimb, PropDef, PropLid, PropLight, PropSeat, SurfaceDef, SurfaceGlow, SurfaceHeat } from './prop-types.ts';
 
-export type { AttachmentDef, PictureView, RigActionClip, RigClips, RigPrivateClip, RigContact, RigDef, RigGait, RigSocket, RigStanceClips, Triple } from './rig-types.ts';
+export type { AttachmentDef, PictureView, RigActionClip, RigChain, RigClips, RigCollider, RigPrivateClip, RigContact, RigDef, RigDynamics, RigGait, RigSocket, RigStanceClips, Triple } from './rig-types.ts';
 export { PICTURE_VIEWS } from './rig-types.ts';
 
 export type { AroundScatter, CliffScatter, OpenScatter, ScatterSize, ZoneScatter } from './scatter-types.ts';
 export { SCATTER_TYPES } from './scatter-types.ts';
 
 export { OBJECTIVE_STATES, QUEST_STATES } from './condition-types.ts';
-export type { Condition, FlagCondition, ObjectiveCondition, ObjectiveState, QuestCondition, QuestState } from './condition-types.ts';
+export type { Condition, FlagCondition, ObjectiveCondition, ObjectiveState, QuestCondition, QuestState, RestraintCondition } from './condition-types.ts';
 
 export interface ScalingRamp {
   readonly from: number;
@@ -331,10 +357,17 @@ export interface ScalingPoint {
   readonly times: number;
 }
 
+export interface XpBeyond {
+  readonly from: number;
+  readonly growth: number;
+  readonly lift: number;
+}
+
 export interface MonsterScaling {
   readonly lifePerLevel: number;
   readonly damagePerLevel: number;
   readonly xpPerLevel: number;
+  readonly xpBeyond: XpBeyond | null;
   readonly ramp: ScalingRamp | null;
   readonly lifeTimes: readonly ScalingPoint[];
 }
@@ -347,19 +380,32 @@ export interface ActDef {
   readonly end: ActEnd | null;
 }
 
+export interface RestraintMark {
+  readonly when: readonly Condition[];
+}
+
+export interface PartyRules {
+  readonly range: number;
+  readonly xpPerMember: number;
+  readonly lifePerMember: number;
+}
+
 export interface WorldDef {
   readonly start: string;
   readonly town: string;
   readonly opening: string | null;
   readonly legacyFlags: StoryFlags;
   readonly scaling: MonsterScaling;
+  readonly party: PartyRules;
   readonly recovery: RecoveryDef;
   readonly acts: readonly ActDef[];
   readonly retired: RetiredZones | null;
   readonly withheld: readonly string[];
+  readonly restraint: readonly RestraintMark[];
 }
 
 export interface SkillBinding {
+  readonly whenLearned?: boolean;
   readonly skill: string | null;
   readonly bindings: readonly string[];
   readonly label: string;
@@ -379,6 +425,13 @@ export interface HeroDef {
   readonly name: string;
   readonly rig: string;
   readonly names: NameStyle;
+  readonly voice: string;
+}
+
+export interface LevelCooldown {
+  readonly recoveryPerLevel: number;
+  readonly requiresAny: readonly string[];
+  readonly skills: readonly string[];
 }
 
 export interface PlayerDef {
@@ -387,6 +440,7 @@ export interface PlayerDef {
   readonly radius: number;
   readonly baseStats: StatBlock;
   readonly perLevel: readonly StatMod[];
+  readonly levelCooldown: LevelCooldown;
   readonly skillBar: readonly SkillBinding[];
   readonly skillBook: readonly SkillUnlock[];
   readonly xp: XpCurve;
@@ -475,4 +529,5 @@ export interface Content {
   readonly runTable: RunTableDef;
   readonly tailwind: TailwindDef;
   readonly markers: MarkerLibrary;
+  readonly minions: ReadonlyMap<string, MinionDef>;
 }

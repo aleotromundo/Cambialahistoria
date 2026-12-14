@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { DEFAULT_APPEARANCE, type HeroAppearance } from './appearance.ts';
+import { loadContent } from './content/content.ts';
+import { heroRig } from './hero.ts';
+import { MAGE_RIG } from './mage-looks.ts';
+import { heroBase, lookOf, zoneCharacterNeeds } from './wear.ts';
+import { emptyEquipment } from './items.ts';
+import { must } from '../test/support.ts';
+
+void test('the Woman is the Mage and needs no other body, with or without a chosen look', (): void => {
+  const content = loadContent();
+  const woman: string = heroRig(content, 'woman');
+  const mage: HeroAppearance = { ...DEFAULT_APPEARANCE, mageLook: 'ember' };
+  assert.equal(woman, MAGE_RIG);
+  assert.notEqual(heroRig(content, 'man'), MAGE_RIG);
+  const zone = must(content.zones.get(content.world.opening ?? ''), 'opening zone');
+  const ordinary = zoneCharacterNeeds(content, zone, emptyEquipment(), 'woman');
+  const styled = zoneCharacterNeeds(content, zone, emptyEquipment(), 'woman', null, mage);
+  const heroBodies = (rigs: ReadonlySet<string>): string[] => [...rigs].filter((rig: string): boolean => content.player.heroes.some((hero): boolean => hero.rig === rig));
+  assert.deepEqual(heroBodies(ordinary.rigs), [MAGE_RIG]);
+  assert.deepEqual(heroBodies(styled.rigs), [MAGE_RIG]);
+  assert.deepEqual(styled.wearables, ordinary.wearables);
+  const gear = { ...emptyEquipment(), weapon: { base: 'rusted_blade' } };
+  const ordinaryLook = lookOf(content, woman, heroBase(content, woman), gear);
+  const mageLook = lookOf(content, MAGE_RIG, heroBase(content, MAGE_RIG), gear);
+  assert.ok(ordinaryLook.held.length > 0);
+  assert.deepEqual(mageLook.held, ordinaryLook.held);
+  assert.deepEqual(mageLook.wearables, []);
+});

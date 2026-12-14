@@ -3,15 +3,15 @@ import { Raycaster } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { cuesForLife, uiActionForCommand } from '../sim/audio.ts';
-import { zoneCharacterNeeds } from '../sim/wear.ts';
+import { type CharacterNeeds, type WornBases, zoneCharacterNeeds } from '../sim/wear.ts';
+import type { HeroAppearance } from '../sim/appearance.ts';
 import { keepZones } from '../sim/zone-cache.ts';
 import { carriedPictures, goodsPictures } from '../sim/pictures.ts';
 import { heroRig } from '../sim/hero.ts';
 import { noteInConsole, warnInConsole } from './backend/console-log.ts';
 import { keepFrames } from './frame-keeper.ts';
 import { HOST } from './host.ts';
-import { startPortalSdk } from './portal-sdk.ts';
-import type { PortalSdk } from './portal-sdk.ts';
+import { type PortalSdk, startPortalSdk } from './portal-sdk.ts';
 import { afterBreak, sendAfterBreaks } from './ad-break.ts';
 import type { WatchEffect } from './frame-watch.ts';
 import { startPerfReports } from './perf/perf-start.ts';
@@ -23,6 +23,7 @@ import type { OverlayState } from './hud/overlay-core.ts';
 import type { FrameKeeper } from './frame-keeper.ts';
 import { element } from './dom-element.ts';
 import { startKeepPrompt } from './keep/keep-start.ts';
+import { createCharacterSwitch } from './character-switch.ts';
 import { fadePageOut } from './landing/leave.ts';
 import { markPlaying, wireHudAway, wireTitleKeys } from './title-screen.ts';
 import type { UiAction } from '../sim/content/audio.ts';
@@ -32,11 +33,13 @@ import type { TitleBoot } from './title-boot.ts';
 import { bootTitle } from './title-boot.ts';
 import type { GameServices } from './game-services.ts';
 import { startGameServices } from './game-services.ts';
+import { mountTitleBuildLine } from './hud/title-build-line.ts';
 import { createPlayOverlays } from './play-overlays.ts';
 import { startGameGlitches } from './game-glitches.ts';
 import { createGameAudio } from './game-audio.ts';
 import type { HeroDef, LineDef, ZoneAmbience as ZoneLight } from '../sim/content/types.ts';
-import { toSave, type SaveData } from '../sim/save.ts';
+import type { SaveData } from '../sim/save.ts';
+import { toSave } from '../sim/save.ts';
 import { createWorld } from '../sim/world/create.ts';
 import { insideAwakeMoment } from '../sim/world/moments.ts';
 import { prepareZonesWork } from '../sim/world/zones.ts';
@@ -49,6 +52,7 @@ import { createWatchCaption } from './watch/watch-caption.ts';
 import type { RivalPlay } from './rival/rival-play.ts';
 import { createRivalPlay } from './rival/rival-play.ts';
 import { fetchRivalPilot } from './rival/rival-model.ts';
+import { fetchShadeAsset, loadShadeBrain } from './shade/shade-model.ts';
 import { rivalSeedSource } from './rival/rival-seed.ts';
 import { rivalViews } from './rival/rival-lives-view.ts';
 import type { DuelWatch } from './watch/duel-watch.ts';
@@ -57,6 +61,7 @@ import type { GroundSpot } from './watch/duel-frame.ts';
 import { attachDebug } from './debug-handle.ts';
 import type { Command, ItemInstance, PlayerState, World, WorldEvent } from '../sim/world/types.ts';
 import { voiceAudible } from './audio/settings.ts';
+import { audibleAssetBase } from './audio/dev-sound.ts';
 import { pagePlay } from './backend/browser.ts';
 import { watchElsewhere } from './hud/elsewhere-card.ts';
 import type { Elsewhere } from './hud/elsewhere-card.ts';
@@ -68,14 +73,14 @@ import type { Hud, HudApi } from './hud/hud-api.ts';
 import { startProfile } from './profile/profile-start.ts';
 import type { Input } from './input.ts';
 import { createInput } from './input.ts';
-import { createPauseMenu } from './hud/pause-menu.ts';
-import { createSaveCodeChat } from './hud/save-code-chat.ts';
+import { type PauseMenu, createPauseMenu } from './hud/pause-menu.ts';
 import { frameGate, stoppedAtBreak } from './frame-gate.ts';
 import { createFramePace } from './frame-pace.ts';
 import type { FramePace } from './frame-pace.ts';
 import type { FrameGate } from './frame-gate.ts';
-import type { PauseMenu } from './hud/pause-menu.ts';
 import type { GraphicsPreset, GraphicsSettings, SettingsSection } from './settings/settings.ts';
+import { defaultGraphicsForGpu } from './settings/settings.ts';
+import { readGpu } from './perf/device-facts.ts';
 import { createHintStore } from './hints-store.ts';
 import type { ObjectiveMarker } from './objective/objective-marker.ts';
 import { createObjectiveMarker } from './objective/objective-marker.ts';
@@ -88,7 +93,6 @@ import type { GameBoard } from './lobby/game-board.ts';
 import { createLobbyFlow } from './lobby/lobby-flow.ts';
 import type { LobbyFlow } from './lobby/lobby-flow.ts';
 import type { SheetView } from './lobby/lobby-screen.ts';
-import type { LobbyLook } from './lobby/lobby-stage.ts';
 import { lobbyHero } from './lobby/lobby-sheet.ts';
 import { PLAYED_KEY, readPlayed } from './launch/played.ts';
 import { spokenName } from './lobby/lobby-model.ts';
@@ -96,15 +100,15 @@ import { createNameStep, wireEnter } from './lobby/name-step.ts';
 import { createBrowserSuggester } from './lobby/name-suggester.ts';
 import { readHeroName } from './lobby/hero-name.ts';
 import { keepHero, readHero, startingHero } from './lobby/hero-choice.ts';
-import { createHeroPick } from './lobby/hero-pick.ts';
+import { createHeroSelection, wireStartOver } from './lobby/hero-selection.ts';
+import type { HeroSelection } from './lobby/hero-selection.ts';
 import type { HeroPick } from './lobby/hero-pick.ts';
 import type { Minimap } from './minimap/minimap.ts';
 import { createMinimap } from './minimap/minimap.ts';
 import type { Leaderboard, PlayerEventBody } from './backend/api.ts';
 import type { NameVoiceClient, SpokenName } from './backend/name-voice.ts';
 import { createBrowserNameVoice } from './opening/browser-voice.ts';
-import type { Opening } from './opening/opening.ts';
-import { createOpening } from './opening/opening.ts';
+import { createOpening, firstWake, WAKE_VEIL, type Opening } from './opening/opening.ts';
 import { createBrowserJournalCountClient } from './journal-count/browser-journal-count.ts';
 import type { JournalCountClient } from './backend/journal-count-api.ts';
 import { loadCountLines } from './journal-count/count-lines.ts';
@@ -125,10 +129,10 @@ import type { Moment } from './render/time-moment.ts';
 import { momentScale, NO_MOMENT, startMoment } from './render/time-moment.ts';
 import type { MomentEffects } from './render/moment-effects.ts';
 import { momentEffects } from './render/moment-effects.ts';
-import type { Ward } from './render/ward.ts';
-import { createWard } from './render/ward.ts';
-import type { IsoCamera } from './render/iso-camera.ts';
-import { createIsoCamera } from './render/iso-camera.ts';
+import { createWard, type Ward } from './render/ward.ts';
+import { horizons } from './render/horizons.ts';
+import { createIsoCamera, type IsoCamera } from './render/iso-camera.ts';
+import { watchSize } from './render/element-size.ts';
 import { standLift } from './render/terrain-lift.ts';
 import { cutawayCompany, setCutawayCompany } from './render/prop-cutaway.ts';
 import { cameraSight } from './render/sight.ts';
@@ -140,11 +144,10 @@ import type { Overlays } from './render/overlays.ts';
 import { OVERLAYS } from './render/overlays.ts';
 import type { ParticleSystem } from './render/particles.ts';
 import { createParticles } from './render/particles.ts';
-import type { Stage } from './render/stage.ts';
-import { createStage } from './render/stage.ts';
+import { createStage, type Stage } from './render/stage.ts';
 import { WARM_UP, waitWithin, warmUp, warmUpWithin } from './render/warm-up.ts';
 import type { FramePacer, LatestPaced, TurnGate } from './render/paced-work.ts';
-import { browserPacer, gpuPaced, heldWhile, latestPaced, turnGate } from './render/paced-work.ts';
+import { browserPacer, gpuPaced, latestPaced, turnGate } from './render/paced-work.ts';
 import type { Sky } from './render/sky-weather.ts';
 import { createSky } from './render/sky-weather.ts';
 import type { RenderScale } from './render/render-scale.ts';
@@ -157,12 +160,11 @@ import type { PlaceRef } from '../sim/content/markers.ts';
 import { dressed, dressedProp, propDressing } from './render/surfaces.ts';
 import type { ZoneView } from './render/zone-view.ts';
 import { buildZoneView, preloadZones, releaseOtherZones } from './render/zone-view.ts';
-import { cachedZones, neighbourZones } from './render/zone-assets.ts';
+import { keptZonesOf, nearZonesOf } from './render/zone-assets.ts';
 import { createBrowserTimers } from './browser-timers.ts';
-import { startBrowserPresence } from './presence/start.ts';
 import { readServerUrl } from './backend/server-url.ts';
 import { followSync } from './title-sync.ts';
-import { TITLE_NOTICES } from './title-status.ts';
+import { enterLabel, reloadLabel, titleNotice, unbuiltZoneLine } from './title-status.ts';
 import { createdOrUnsupported, probeBrowser, RETRY, UnsupportedBrowser, unsupportedReason } from './browser-support.ts';
 import { runStart } from './start-failure.ts';
 import type { StatusLine } from './title-status.ts';
@@ -176,41 +178,33 @@ import type { FigureGauge } from './render/figure-gauge.ts';
 import { createFigureGauge, figureJoints } from './render/figure-gauge.ts';
 import { untilCycleEnds } from './loading-mark.ts';
 import { reloadPage } from './gpu-release.ts';
-import { createSaveTransfer } from './save-transfer.ts';
+import { whenIdle } from './when-idle.ts';
 
 const GAME = {
   maxFrame: 0.1,
   nearPrepMs: 3,
   saveEvery: 2,
-  idleWaitMs: 1500,
   titleArrivalMs: 1000,
 } as const;
 
 const titleLines: { current: StatusLine | null } = { current: null };
 
-startBrowserPresence(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY);
-
-function whenIdle(work: () => void): void {
-  if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(work, { timeout: GAME.idleWaitMs });
-  else window.setTimeout(work, GAME.idleWaitMs);
-}
-
 async function start(): Promise<void> {
   const watchAsked: WatchRequest | null = import.meta.env.DEV ? watchRequest(window.location.search, window.location.origin) : null;
   const serverUrl: string | undefined = watchAsked === null ? import.meta.env.VITE_SERVER_URL : undefined;
-  const { canvas, title, status, enter, reset, vignette, statusLine, placeLine, mobile, overlayManager, launch, hudLoading }: TitleBoot = bootTitle({ lines: titleLines, serverUrl, build: import.meta.env.VITE_BUILD_ID, inPlay: (): boolean => playing });
+  const { canvas, title, status, enter, reset, vignette, statusLine, placeLine, mobile, overlayManager, launch }: TitleBoot = bootTitle({ lines: titleLines, serverUrl, build: import.meta.env.VITE_BUILD_ID, inPlay: (): boolean => playing });
   const hurtVignette: HurtVignette = createHurtVignette(vignette);
-  statusLine.show('Cargando…');
+  statusLine.show('Loading…');
   const portalSdk: Promise<PortalSdk> = startPortalSdk();
   const unsupported: string | null = unsupportedReason(probeBrowser(window, Array.prototype));
   if (unsupported !== null) throw new UnsupportedBrowser(unsupported);
-  const { content, backend, account, showSync, loadingSave, minter, lobby, gameSettings, titleBar, drawTitleKeys }: GameServices = startGameServices({ title, serverUrl, watching: watchAsked !== null });
+  const { content, backend, account, showSync, loadingSave, minter, lobby, gameSettings, steerPorter, titleBar, drawTitleKeys, language }: GameServices = await startGameServices({ title, serverUrl, watching: watchAsked !== null });
+  mountTitleBuildLine([title, element('lobby', HTMLDivElement)], content, mobile.touch);
   const stage: Stage = createdOrUnsupported((): Stage => createStage(canvas, mobile.quality.tier));
-  const camera: IsoCamera = createIsoCamera(stage.camera, canvas);
+  if (mobile.quality.tier.name === 'desktop') gameSettings.adoptGraphicsDefault(defaultGraphicsForGpu(readGpu(stage.renderer.getContext()).renderer));
+  const camera: IsoCamera = createIsoCamera(stage.camera, watchSize(canvas));
   const loader: GLTFLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const configuredAssetBase: unknown = import.meta.env['VITE_ASSET_BASE'];
-  const assetBase: string = typeof configuredAssetBase === 'string' ? configuredAssetBase : new URL('/audio/', window.location.href).href;
-  const privateClips: Promise<PrivateClips> = loadPrivateClips(browserClipDeps(readAssetBase(assetBase), loader));
+  const privateClips: Promise<PrivateClips> = loadPrivateClips(browserClipDeps(readAssetBase(import.meta.env['VITE_ASSET_BASE']), loader));
   const dresser: Dresser = (dress: Readonly<Record<string, string>>, material: Material): Material => dressed(content, dress, material);
 
   const save: SaveData | null = await loadingSave;
@@ -227,35 +221,40 @@ async function start(): Promise<void> {
   });
   const keptHero: string | null = save === null ? readHero(createBrowserStore(), content) : null;
   const watching: Watching | null = watchAsked === null ? null : await fetchWatching(content, watchAsked);
-  const world: World = watching !== null ? watchedWorld(watching) : createWorld(content, keptHero === null ? { seed: Date.now() >>> 0, save, opening: true } : { seed: Date.now() >>> 0, save, opening: true, hero: keptHero });
+  const world: World = watching !== null ? watchedWorld(watching) : createWorld(content, { now: Date.now(), seed: Date.now() >>> 0, save, opening: true, stash: backend.stash(), gold: backend.gold(), ...(keptHero === null ? {} : { hero: keptHero }) });
+  if (watching === null) void loadShadeBrain(world, fetchShadeAsset, warnInConsole);
+  const needsFor = (gear: WornBases, hero: string | null, appearance?: HeroAppearance): CharacterNeeds => zoneCharacterNeeds(content, world.zone, gear, hero, world.porterUntil > world.now ? content.trade.porter.npc : null, appearance);
   const tracker: Tracker = startTracking({ serverUrl, build: import.meta.env.VITE_BUILD_ID, world, touch: mobile.touch });
   overlayManager.subscribe((state: OverlayState): void => tracker.overlays(visibleOverlays(state)));
   let entered: boolean = save !== null;
-  const keepChosen = (id: string): void => {
-    keepHero(createBrowserStore(), id);
-    send({ type: 'hero', hero: id });
-  };
   const loadGate: TurnGate = turnGate(browserPacer());
-  const pick: HeroPick = createHeroPick({ content, chosen: startingHero(content, save === null ? null : world.player.hero, keptHero), standing: (): PlayerState => world.player, entered: (): boolean => entered, keep: keepChosen, restage: (): void => flow.restage(), settled: (): Promise<void> => {
-    wantCarried();
-    return pictures.items.settled();
-  }, load: (id: string): Promise<void> => loadNeeds(loader, content, dresser, library, zoneCharacterNeeds(content, world.zone, world.player.equipped, id), loadGate) });
+  const { pick, creator, look, reset: resetCreator }: HeroSelection = createHeroSelection({
+    content,
+    chosen: startingHero(content, save === null ? null : world.player.hero, keptHero),
+    standing: (): PlayerState => world.player,
+    entered: (): boolean => entered,
+    keep: (id: string): void => keepHero(createBrowserStore(), id),
+    send: (command: Command): void => send(command),
+    restage: (): void => flow.restage(),
+    settled: (): Promise<void> => { wantCarried(); return pictures.items.settled(); },
+    needs: (id: string, appearance?: HeroAppearance): CharacterNeeds => needsFor(world.player.equipped, id, appearance),
+    load: (needs: CharacterNeeds): Promise<void> => loadNeeds(loader, content, dresser, library, needs, loadGate),
+  });
   const propDresser: Dresser = (dress: Readonly<Record<string, string>>, material: Material): Material => dressedProp(content, dress, material, propDressing(world.zone));
-  const [library, firstView]: [CharacterLibrary, ZoneView] = await Promise.all([loadCharacters(loader, content, dresser, zoneCharacterNeeds(content, world.zone, world.player.equipped, world.player.hero)), buildZoneView(loader, content, world.zone, stage.scene, mobile.quality.tier.name, stage.renderer)]);
+  const [library, firstView]: [CharacterLibrary, ZoneView] = await Promise.all([loadCharacters(loader, content, dresser, needsFor(world.player.equipped, world.player.hero, world.player.appearance)), buildZoneView(loader, content, world.zone, stage.scene, mobile.quality.tier.name, stage.renderer)]);
   void privateClips.then((clips: PrivateClips): void => usePrivateClips(library, content.player.heroes.map((hero: HeroDef): string => hero.rig), clips));
-  await Promise.all(world.heroes.filter((other: PlayerState): boolean => other.id !== world.player.id).map((other: PlayerState): Promise<void> => loadNeeds(loader, content, dresser, library, zoneCharacterNeeds(content, world.zone, other.equipped, other.hero), loadGate).catch((error: unknown): void => {
+  await Promise.all(world.heroes.filter((other: PlayerState): boolean => other.id !== world.player.id).map((other: PlayerState): Promise<void> => loadNeeds(loader, content, dresser, library, needsFor(other.equipped, other.hero, other.appearance), loadGate).catch((error: unknown): void => {
     warnInConsole(`Loading the body of hero ${other.id} failed: ${String(error)}`);
   })));
   const loot: LootView = await createLootView(loader, stage.scene, library);
   let zoneView: ZoneView = firstView;
-  keepZones(world.zone, cachedZones(content, world.zone, mobile.quality.tier.releaseOtherZones));
+  keepZones(world.zone, keptZonesOf(world, mobile.quality.tier.releaseOtherZones));
   let markers: PlaceMarkers = createPlaceMarkers(stage.scene, loader, content, world.zone, world);
   const placeRay: Raycaster = new Raycaster();
   stage.setAmbience(world.zone.ambience);
-  stage.setPsychedelic(world.zone.id === 'portal_world');
   stage.setHeroLight(world.zone.heroLight);
   placeLine.show(world.zone.name);
-  const { audioDef, controls, audio, sounds, voice, playCues, playEvent, releaseHeld, playUi, startZoneAmbience, lobbyBed, quietBeds, hushBeds, unlockAudio, speakAt }: GameAudio = createGameAudio({ content, world, camera, canvas, assetBase, logSounds: import.meta.env.DEV });
+  const { audioDef, controls, audio, sounds, voice, playCues, playEvent, updateAudio, releaseHeld, playUi, startZoneAmbience, lobbyBed, quietBeds, hushBeds, unlockAudio, speakAt }: GameAudio = createGameAudio({ content, world, camera, canvas, assetBase: audibleAssetBase(import.meta.env['VITE_ASSET_BASE'], import.meta.env.DEV, window.location.search), logSounds: import.meta.env.DEV });
   const queue: Command[] = [];
   const sendNow = (command: Command): void => {
     if (watching !== null) return;
@@ -277,31 +276,25 @@ async function start(): Promise<void> {
   const effects: MomentEffects = momentEffects(createEffects(stage.scene, particles, camera, (power: number): void => weather.pulse(power), (): boolean => !gameSettings.get().graphics.streakEffects), { scene: stage.scene, loader, content, library, dresser: propDresser, tier: mobile.quality.tier, particles, flash: (power: number): void => weather.strike(power), trauma: (amount: number): void => camera.addTrauma(amount) }, stage.renderer, stage.camera);
   effects.setTorches(zoneView.torches);
   const ward: Ward = createWard(stage.scene);
-  const actors: Actors = createActors(stage.scene, library, world, mobile.quality.tier.msaaSamples > 0, cameraSight(stage.camera), particles);
-  const figureGauge: FigureGauge = createFigureGauge(figureJoints(content.rigs.get(heroRig(content, world.player.hero))?.bodyParts ?? {}));
-  const pictures = startItemPictures({ content, library, loader, dresser, hero: (): string | null => pick.chosen ?? world.player.hero, refresh: (): void => { hud.refreshItems(); profilePanel?.refreshItems(); }, busy: (): boolean => fightNear(world) });
+  const actors: Actors = createActors(stage.scene, library, world, stage.sceneSamples > 0, cameraSight(stage.camera), particles);
+  let figureGauge: FigureGauge = createFigureGauge(figureJoints(content.rigs.get(heroRig(content, world.player.hero))?.bodyParts ?? {}));
+  const pictures = startItemPictures({ content, library, loader, dresser, hero: (): string => pick.chosen, refresh: (): void => { hud.refreshItems(); profilePanel?.refreshItems(); }, busy: (): boolean => fightNear(world) });
   const wantCarried = (): void => pictures.items.want([...carriedPictures(content, world.player), ...goodsPictures(content)]);
   const glitchSettings: GlitchSettingsStore = createGlitchSettings(createBrowserStore());
-  const saveTransfer = createSaveTransfer({ content, backend, world, save: (): void => saveNow() });
   const pauseMenu: PauseMenu = createPauseMenu(element('hud', HTMLDivElement), {
     overlays: overlayManager,
     settings: gameSettings,
+    rarities: content.rarities,
     glitches: glitchSettings,
     audio: controls,
     soundHealth: audio.health,
-    feedback: launch.feedback,
-    saveState: (): string => saveTransfer.saveState(),
-    importCode: (code: string): boolean => saveTransfer.importCode(code),
+    feedback: launch.feedback, language: language((): void => { saveNow(); void fadePageOut().then(reloadPage); }),
     onOpen: (): void => playUi('panel_open'),
     onClose: (): void => playUi('panel_close'),
     life: (): number => world.player.life,
     onTitle: (): void => {
       if (watching === null) void leavePlay()?.open();
     },
-  });
-  createSaveCodeChat(element('hud', HTMLDivElement), {
-    canOpen: (): boolean => playing && !pauseMenu.isOpen && document.body.dataset['overlay'] !== 'on',
-    importCode: (code: string): boolean => saveTransfer.importCode(code),
   });
 
   const qualityTier = (): string => (mobile.quality.tier.name === 'desktop' ? gameSettings.get().graphics.quality : `${gameSettings.get().graphics.quality} ${mobile.quality.tier.name}`);
@@ -324,8 +317,8 @@ async function start(): Promise<void> {
   };
   const hud: Hud = createHud(element('hud', HTMLDivElement), hudApi);
   const profilePanel = startProfile(lobby, { api: hudApi, content, pictures, hosts: { play: element('hud', HTMLDivElement), lobby: element('lobby', HTMLDivElement) } });
-  const overlays: Overlays = createPlayOverlays({ world, camera, touch: mobile.touch, gameSettings, actors, hud, send });
-  const hideout = startHideout(serverUrl, { scene: stage.scene, library, content, feather: mobile.quality.tier.msaaSamples > 0, camera, labels: element('overlays', HTMLDivElement), hud: element('hud', HTMLDivElement), loader, dresser, gate: loadGate, sight: cameraSight(stage.camera), screen: hud, sync: (): Promise<void> => { dirty = true; saveNow(); return backend.sync(); }, openProfile: lobby === null ? null : (name: string): void => lobby.profiles.open(name), speak: speakAt });
+  const overlays: Overlays = createPlayOverlays({ world, camera, touch: mobile.touch, gameSettings, actors, hud, send, clickMarker: (x: number, z: number, hostile: boolean): void => effects.clickMarker(x, z, hostile) });
+  const hideout = startHideout(serverUrl, { scene: stage.scene, library, content, feather: stage.sceneSamples > 0, camera, labels: element('overlays', HTMLDivElement), hud: element('hud', HTMLDivElement), loader, dresser, gate: loadGate, sight: cameraSight(stage.camera), screen: hud, sync: (): Promise<void> => { dirty = true; saveNow(); return backend.sync(); }, copySave: async (): Promise<boolean> => { if (saveHeld) return false; dirty = true; urgent = true; saveNow(); await backend.sync(); return backend.settled(); }, reload: reloadPage, openProfile: lobby === null ? null : (name: string): void => lobby.profiles.open(name), speak: speakAt, headRiseOf: (id: number, dt: number): number => actors.headRiseOf(id, dt) });
   const objectiveMarker: ObjectiveMarker = createObjectiveMarker(stage.scene, camera, element('hud', HTMLDivElement), hud.targets);
   const ladder: GameBoard | null = lobby === null ? null : mountGameBoard(element('hud', HTMLDivElement), lobby, { isToggleKey: (code: string): boolean => gameSettings.keys().actionOf(code) === 'ladder', overlays: overlayManager });
   const minimap: Minimap = createMinimap(element('hud', HTMLDivElement), { world, touch: mobile.touch, send, clickMarker: (x: number, z: number, hostile: boolean): void => effects.clickMarker(x, z, hostile), isToggleKey: (code: string): boolean => gameSettings.keys().actionOf(code) === 'minimap', characters: (): readonly MapCharacter[] => hideout?.characters() ?? [] });
@@ -380,7 +373,7 @@ async function start(): Promise<void> {
   let last: number = performance.now();
 
   const persist = (): void => {
-    if (watching !== null || (!dirty && !urgent) || saveHeld) return;
+    if (watching !== null || hideout?.copy.remote() === true || (!dirty && !urgent) || saveHeld) return;
     dirty = !backend.save(toSave(world), { urgent });
     urgent = false;
     sinceSave = 0;
@@ -399,13 +392,13 @@ async function start(): Promise<void> {
     markPlaying(document.body, false);
     quietBeds();
     releaseHeld();
-    enter.textContent = 'Continuar';
+    enter.textContent = enterLabel(true);
     titleBar.current = world.player.bar;
     drawTitleKeys();
     return lobbyFlow;
   };
   const wearWhatIsHeld = (): void => {
-    loadNeeds(loader, content, dresser, library, zoneCharacterNeeds(content, world.zone, world.player.equipped, world.player.hero), loadGate)
+    loadNeeds(loader, content, dresser, library, needsFor(world.player.equipped, world.player.hero, world.player.appearance), loadGate)
       .then((): void => actors.refreshWear(world))
       .catch((error: unknown): void => {
         warnInConsole(`Loading what the hero wears failed: ${String(error)}`);
@@ -433,13 +426,13 @@ async function start(): Promise<void> {
 
   const preloadNearZones = (): void => {
     if (!mobile.quality.tier.preloadNearZones) return;
-    preloadZones(loader, content, neighbourZones(content, world.zone)).catch((error: unknown): void => {
+    preloadZones(loader, content, nearZonesOf(world)).catch((error: unknown): void => {
       warnInConsole(`Preloading the next zones failed: ${String(error)}`);
     });
   };
 
   const nearZonesPaced: LatestPaced = latestPaced(browserPacer(), GAME.nearPrepMs);
-  const prepareNearZones = (): void => void nearZonesPaced(prepareZonesWork(content, neighbourZones(content, world.zone)));
+  const prepareNearZones = (): void => void nearZonesPaced(prepareZonesWork(content, nearZonesOf(world)));
 
   const showZone = async (events: readonly WorldEvent[]): Promise<BuiltZone> => {
     presentScene(events);
@@ -448,18 +441,18 @@ async function start(): Promise<void> {
     markers.dispose();
     zoneView.dispose();
     rivalPlay?.enter();
-    const bodies: Promise<void> = Promise.all(world.heroes.map((hero: PlayerState): Promise<void> => loadNeeds(loader, content, dresser, library, zoneCharacterNeeds(content, world.zone, hero.equipped, hero.hero), loadGate))).then((): void => undefined).catch((error: unknown): void => {
+    const characters = Promise.all(world.heroes.map((hero: PlayerState): Promise<void> => loadNeeds(loader, content, dresser, library, needsFor(hero.equipped, hero.hero, hero.appearance), loadGate))).catch((error: unknown): void => {
       warnInConsole(`Loading the characters of ${world.zone.id} failed: ${String(error)}`);
     });
-    const bodiesIn: Promise<void> = waitWithin(bodies.then((): Promise<void> => actors.raise(world)), createBrowserTimers(), WARM_UP.bodiesWaitMs);
+    const bodiesIn: Promise<void> = waitWithin(Promise.all([actors.raise(world), characters]), createBrowserTimers(), WARM_UP.bodiesWaitMs);
     zoneView = await buildZoneView(loader, content, world.zone, stage.scene, mobile.quality.tier.name, stage.renderer);
     if (mobile.quality.tier.releaseOtherZones) releaseOtherZones(content, world.zone);
-    keepZones(world.zone, cachedZones(content, world.zone, mobile.quality.tier.releaseOtherZones));
+    keepZones(world.zone, keptZonesOf(world, mobile.quality.tier.releaseOtherZones));
     preloadNearZones();
     markers = createPlaceMarkers(stage.scene, loader, content, world.zone, world);
     const markersReady: Promise<void> = settledMarkers(markers, warnInConsole);
     stage.setAmbience(world.zone.ambience);
-    stage.setPsychedelic(world.zone.id === 'portal_world');
+    stage.setOpeningEdgeAntialias(0);
     stage.setHeroLight(world.zone.heroLight);
     applyWeather(world.zone);
     zoneView.setGraphics(gameSettings.preset());
@@ -492,10 +485,10 @@ async function start(): Promise<void> {
     failed = true;
     playing = false;
     markPlaying(document.body, false);
-    statusLine.show(error instanceof Error ? `${world.zone.name} could not be built: ${error.message}` : `${world.zone.name} could not be built.`);
+    statusLine.show(unbuiltZoneLine(world.zone.name, error));
     status.classList.remove('quiet');
     placeLine.show(world.zone.name);
-    enter.textContent = 'Recargar';
+    enter.textContent = reloadLabel();
     reset.hidden = true;
     ladder?.setPlaying(false);
     title.classList.remove('gone');
@@ -515,8 +508,9 @@ async function start(): Promise<void> {
     last = now;
     let events: WorldEvent[] = [];
     const worldDt: number = dt * momentScale(moment, now / 1000);
-    const gate: FrameGate = frameGate({ playing, blocking: transition.blocking, lost: touch.lost || elsewhere.replaced, menuOpen: pauseMenu.isOpen, hidden: (HOST.pauseWhenHidden && document.hidden) || portal.paused(), presenting: transition.presenting, covered: lobbyFlow?.active === true, gpuQueued: stage.gpuQueued() });
-    if (gate.present) {
+    const queuedAtStart: number = stage.gpuQueued();
+    const gate: FrameGate = frameGate({ playing, blocking: transition.blocking, lost: touch.lost || elsewhere.replaced, menuOpen: pauseMenu.isOpen, hidden: (HOST.pauseWhenHidden && document.hidden) || portal.paused(), presenting: transition.presenting, covered: lobbyFlow?.active === true, gpuQueued: queuedAtStart });
+    if (gate.present && !hud.coversScene()) {
       overlays.readHud(dt);
       objectiveMarker.readHud(dt);
     }
@@ -530,11 +524,12 @@ async function start(): Promise<void> {
       if (watching !== null) {
         events = watchTicks(watching, worldDt);
         watchCaptionView?.show(watchCaption(watching));
-      } else {
+      } else if (hideout?.copy.drives() === true) events = hideout.copy.step(world, queue);
+      else {
         let remaining: number = worldDt;
         while (remaining > 1e-5 && !events.some((event: WorldEvent): boolean => event.type === 'zone_changed')) {
           const step: number = Math.min(MAX_STEP, remaining);
-          const stepped: WorldEvent[] = stepWorld(world, [...queue.splice(0, queue.length), ...(rivalPlay?.commands(step) ?? [])], step);
+          const stepped: WorldEvent[] = stepWorld(world, [...queue.splice(0, queue.length), ...(rivalPlay?.commands(step) ?? [])], step, { now: Date.now(), loot: gameSettings.get().loot, steerPorter });
           rivalPlay?.heard(stepped);
           events = events.concat(stepped);
           remaining -= step;
@@ -543,7 +538,7 @@ async function start(): Promise<void> {
     }
     debug.record(events);
     hideout?.frame(dt, playing, world, gate.present);
-    if (watching === null && minter?.pump(world) === true) urgent = true;
+    if (watching === null && hideout?.copy.remote() !== true && minter?.pump(world) === true) urgent = true;
     if (events.some((event: WorldEvent): boolean => event.type === 'zone_changed')) {
       if (watching === null) void portal.adBreak?.('travel');
       const held: WorldEvent[] = events;
@@ -559,19 +554,21 @@ async function start(): Promise<void> {
       actors.sync(simDt, world, input.hoveredId);
       loot.sync(world);
       opening.update();
+      stage.setOpeningEdgeAntialias(opening.wakeMist);
       journalCount?.update();
       const aim: GroundSpot = duelWatch?.aim(dt) ?? rivalPlay?.aim(dt) ?? world.player.pos;
-      camera.update(dt, aim.x, aim.z, standLift(world.zone, world.content.props, aim.x, aim.z));
+      const cutAim: boolean = events.some((event: WorldEvent): boolean => (event.type === 'blink' && event.actorId === world.player.id) || (event.type === 'player_respawn' && event.hero === world.player.id));
+      camera.update(dt, aim.x, aim.z, standLift(world.zone, world.content.props, aim.x, aim.z), aim !== world.player.pos ? 'framing' : cutAim ? 'step' : 'motion', horizons(world.zone).length > 0);
       duelWatch?.show();
       rivalPlay?.show(!transition.blocking);
       effects.update(worldDt, world);
       ward.update(dt, world);
       stage.follow(aim.x, aim.z, world.zone.floorHeight + standLift(world.zone, world.content.props, aim.x, aim.z), dt);
       setCutawayCompany(cutawayCompany({ x: world.player.pos.x, z: world.player.pos.z, floor: 0 }, world.monsters, (x: number, z: number): number => world.zone.floorHeight + standLift(world.zone, world.content.props, x, z)));
-      overlays.update(dt, world, input.hoveredId);
+      if (!hud.coversScene()) overlays.update(dt, world, input.hoveredId, hideout?.tags());
       weather.update(dt, world.player.pos.x, world.player.pos.z, glitchSettings.get().reduceFlashes);
       rain.update(dt, world.player.pos.x, world.player.pos.z, weather.flash, zoneView);
-      zoneView.update(now / 1000, dt, world, { look: input.look, figure: figureGauge.measure(actors.hero(), now / 1000), flash: weather.flash, companions: actors.maljutCompanions() });
+      zoneView.update(now / 1000, dt, world, { look: input.look, figure: figureGauge.measure(actors.hero(), now / 1000), flash: weather.flash, wakeMist: opening.wakeMist });
       for (const sound of lifeSounds(zoneView.takeLifeEvents())) playCues(cuesForLife(audioDef, sound.event, sound.at));
       if (zoneView.lightsVersion !== torchVersion) {
         torchVersion = zoneView.lightsVersion;
@@ -579,13 +576,13 @@ async function start(): Promise<void> {
       }
       const kick: number = markers.update(dt, now / 1000, world);
       if (kick > 0) camera.addTrauma(kick);
-      objectiveMarker.update(dt, now / 1000, world);
+      if (!hud.coversScene()) objectiveMarker.update(dt, now / 1000, world);
       stage.setFlash(weather.light);
       minimap.update(dt);
     }
     audio.setMuffled(insideAwakeMoment(world));
     audio.setHeld(portal.paused());
-    audio.update(dt);
+    updateAudio(dt);
     particles.update(worldDt);
     hud.update(dt, transition.blocking ? 'veiled' : 'shown');
     touch.update();
@@ -601,7 +598,7 @@ async function start(): Promise<void> {
       stage.render();
       perf.afterRender();
       const moved: boolean = renderScale.fit(stage.renderer.getPixelRatio());
-      if ((!transition.blocking && renderScale.observe({ intervalMs: interval, workMs: performance.now() - now })) || moved) stage.setRenderScale(renderScale.scale);
+      if ((!transition.blocking && renderScale.observe({ intervalMs: interval, workMs: performance.now() - now, gpuQueued: queuedAtStart })) || moved) stage.setRenderScale(renderScale.scale);
     }
     sinceSave += dt;
     if (urgent || sinceSave > GAME.saveEvery) persist();
@@ -627,26 +624,18 @@ async function start(): Promise<void> {
   });
   const bootWarm: Promise<void> = warmUpWithin(stage, stage.scene, stage.camera, [...actors.standIns(world.zone), ...loot.standIns(world), ...rain.standIns()], createBrowserTimers(), mobile.quality.tier.entryWaitMs, Promise.all([zoneView.ready, settledMarkers(markers, warnInConsole)]).then((): void => undefined), gpuPaced(browserPacer(), stage.gpu));
   void bootWarm.then((): void => (!playing && !transition.blocking && lobbyFlow?.active !== true ? stage.render() : undefined));
-  const inVisiblePlay = (): boolean => playing && !transition.blocking && lobbyFlow?.active !== true;
-  const backgroundPacer: FramePacer = mobile.quality.tier.backgroundInPlay ? browserPacer() : heldWhile(browserPacer(), inVisiblePlay);
-  const backgroundGate: TurnGate = mobile.quality.tier.backgroundInPlay ? loadGate : turnGate(backgroundPacer);
-  let restLoaded: boolean = false;
   const loadTheRest = async (): Promise<void> => {
-    try {
-      await loadRemainingCharacters(loader, content, dresser, library, { timers: createBrowserTimers(), warn: warnInConsole }, backgroundGate);
-      actors.refreshWear(world);
-      await warmUp(stage, stage.scene, stage.camera, [...loot.standIns(world), ...(await loot.dropStandIns(world, backgroundPacer))], null, backgroundPacer);
-      hud.warm();
-    } finally {
-      restLoaded = true;
-      hudLoading?.finish();
-    }
+    const pacer: FramePacer = browserPacer();
+    await loadRemainingCharacters(loader, content, dresser, library, { timers: createBrowserTimers(), warn: warnInConsole }, loadGate);
+    actors.refreshWear(world);
+    await warmUp(stage, stage.scene, stage.camera, [...loot.standIns(world), ...(await loot.dropStandIns(world, pacer))], null, pacer);
+    hud.warm();
   };
   wantCarried();
 
   status.classList.remove('failed');
-  if (backend.freshStart()) statusLine.show(TITLE_NOTICES.freshStart);
-  else if (backend.setAside()) statusLine.show(TITLE_NOTICES.setAside);
+  if (backend.freshStart()) statusLine.show(titleNotice('freshStart'));
+  else if (backend.setAside()) statusLine.show(titleNotice('setAside'));
   else status.classList.add('quiet');
   const titleLoader: HTMLDivElement = element('title-loader', HTMLDivElement);
   prepareNearZones();
@@ -657,22 +646,18 @@ async function start(): Promise<void> {
     enter.disabled = busy;
     reset.disabled = busy;
   };
-  if (account !== null) startKeepPrompt({ account, world, hud: element('hud', HTMLDivElement), lobby: element('lobby', HTMLDivElement), store: createBrowserStore(), setBusy, save: saveNow, cloud: (): boolean => backend.state() === 'cloud', inPlay: (): boolean => playing && !pauseMenu.isOpen && !transition.blocking, toTitle: (): void => void (playing ? leavePlay() : lobbyFlow)?.toTitle() });
+  const keep = account === null ? null : startKeepPrompt({ account, world, hud: element('hud', HTMLDivElement), lobby: element('lobby', HTMLDivElement), store: createBrowserStore(), setBusy, save: saveNow, cloud: (): boolean => backend.state() === 'cloud', inPlay: (): boolean => playing && !pauseMenu.isOpen && !transition.blocking, toTitle: (): void => void (playing ? leavePlay() : lobbyFlow)?.toTitle() });
   enter.disabled = false;
-  window.setTimeout((): void => {
-    whenIdle((): void => {
-      loadTheRest().catch((error: unknown): void => {
-        warnInConsole(`Loading the remaining characters failed: ${String(error)}`);
-      });
-    });
-  }, GAME.titleArrivalMs);
-  enter.textContent = save === null ? 'Enter' : 'Continue';
+  if (mobile.quality.tier.backgroundInPlay) {
+    window.setTimeout((): void => whenIdle((): void => void loadTheRest().catch((error: unknown): void => warnInConsole(`Loading the remaining characters failed: ${String(error)}`))), GAME.titleArrivalMs);
+  }
+  enter.textContent = enterLabel(save !== null);
   reset.hidden = true;
   title.classList.add('ready');
+  launch.note('title_ready');
   portal.ready();
   const begin = (): void => {
     dirty = true;
-    if (!restLoaded) hudLoading?.start();
     title.classList.add('gone');
     launch.note('pressed_enter');
     tracker.entered();
@@ -686,24 +671,17 @@ async function start(): Promise<void> {
   };
   wireTitleKeys(title, enter);
   wireHudAway(document.body, element('hud', HTMLDivElement));
-  const startOver = async (): Promise<void> => {
-    if (watching !== null) return;
+  const switcher = createCharacterSwitch({ content, world, backend, store: createBrowserStore(), pick, queue, titleBar, rereads: [resetCreator, drawTitleKeys, (): void => launch.rereadPlayed(), (): void => hud.rereadCharacter(), (): void => opening.rereadCharacter(), (): void => minter?.forget(), (): void => keep?.rereadLevel(), wantCarried, (): void => void lobby?.feed.refresh(true)], forget: (known: boolean): void => { entered = known; heroName = null; dirty = false; urgent = false; enter.textContent = enterLabel(known); figureGauge = createFigureGauge(figureJoints(content.rigs.get(heroRig(content, world.player.hero))?.bodyParts ?? {})); }, dress: (hero: string): Promise<void> => loadNeeds(loader, content, dresser, library, needsFor(world.player.equipped, hero, world.player.appearance), loadGate), rebuild: (): Promise<BuiltZone> => showZone([]) });
+  const startOver = wireStartOver({ reset, enter, watching: watching !== null, prepare: (): void => {
     dirty = false;
-    reset.disabled = true;
-    enter.disabled = true;
     createHintStore(createBrowserStore()).clear();
     launch.forgetPlayed();
     hushBeds();
-    await Promise.all([backend.reset(), fadePageOut()]);
-    reloadPage();
-  };
-  reset.addEventListener('click', (): void => {
-    void startOver();
-  });
-  const flow: LobbyFlow = createLobbyFlow({ warmPacer: gpuPaced(browserPacer(), stage.gpu), tier: (): QualityName => mobile.quality.tier.name, restore: (): void => stage.resize(), showFps: (): boolean => gameSettings.get().graphics.showFps, qualityTier, root: element('lobby', HTMLDivElement), veil: element('lobby-veil', HTMLDivElement), title, hud: element('hud', HTMLDivElement), renderer: stage.renderer, content, library, loader, lobby, look: (): LobbyLook => pick.look(), view: (): SheetView => ({ name: heroName ?? readHeroName(createBrowserStore()), hero: lobbyHero(content, world.player, world.zone.name, readPlayed(createBrowserStore().read(PLAYED_KEY))), known: entered, heroes: pick.choice() }), enterColour: (): string => world.zone.ambience.background, begin: (): void => {
+  }, erase: (): Promise<void> => backend.reset(), fade: fadePageOut, reload: reloadPage });
+  const flow: LobbyFlow = createLobbyFlow({ entered: (): boolean => entered, warmPacer: gpuPaced(browserPacer(), stage.gpu), tier: (): QualityName => mobile.quality.tier.name, restore: (): void => stage.resize(), showFps: (): boolean => gameSettings.get().graphics.showFps, qualityTier, root: element('lobby', HTMLDivElement), veil: element('lobby-veil', HTMLDivElement), title, hud: element('hud', HTMLDivElement), renderer: stage.renderer, content, library, loader, lobby, look, creator, view: (): SheetView => ({ name: heroName ?? readHeroName(createBrowserStore()), hero: lobbyHero(content, world.player, world.zone.name, readPlayed(createBrowserStore().read(PLAYED_KEY))), known: entered, heroes: pick.choice() }), enterColour: (): string => firstWake(world) ? WAKE_VEIL : world.zone.ambience.background, begin: (): void => {
     entered = true;
     begin();
-  }, ready: (): Promise<void> => Promise.all([effects.ready, bootWarm]).then((): void => undefined), startOver: (): void => void startOver(), characters: { serverUrl, persist, hold: (held: boolean): void => void (saveHeld = held), flush: (): void => backend.flush(), level: (): number | null => (entered ? world.player.level : null), hero: (): string | null => pick.chosen }, chooseHero: (id: string): void => void pick.choose(id), previewHero: (id: string | null): void => void pick.preview(id), openSettings: (): void => pauseMenu.open('graphics'), openFeedback: launch.feedback, bed: lobbyBed });
+  }, ready: (): Promise<void> => Promise.all([effects.ready, bootWarm, switcher.ready()]).then((): void => undefined), startOver: (): void => void startOver(), characters: { serverUrl, persist: (): void => { launch.keepPlayed(); persist(); }, hold: (held: boolean): void => void (saveHeld = held), flush: (): void => backend.flush(), retire: (): void => backend.retire(), switched: (): Promise<void> => switcher.switched(), level: (): number | null => (entered ? world.player.level : null), hero: (): string | null => pick.chosen }, chooseHero: (id: string): void => void pick.choose(id), previewHero: (id: string | null): void => void pick.preview(id), openSettings: (): void => pauseMenu.open('graphics'), openFeedback: launch.feedback, bed: lobbyBed });
   lobbyFlow = flow;
   window.setTimeout((): void => whenIdle((): void => void flow.warm()), GAME.titleArrivalMs);
   const openLobby = (): void => afterBreak(portal, 'start', (): void => void flow.open());
@@ -712,7 +690,7 @@ async function start(): Promise<void> {
     entered = true;
     begin();
   }
-  wireEnter({ enter, begin: openLobby, failed: (): boolean => failed, step: createNameStep({ card: enter.parentElement ?? title, enter, lobby, fresh: save === null, store: createBrowserStore(), body: (): ReturnType<HeroPick['body']> => pick.body(), suggester: createBrowserSuggester(serverUrl), begin: openLobby }) });
+  wireEnter({ enter, begin: openLobby, failed: (): boolean => failed, straight: (): boolean => flow.straight(), step: createNameStep({ card: enter.parentElement ?? title, enter, lobby, fresh: save === null, store: createBrowserStore(), body: (): ReturnType<HeroPick['body']> => pick.body(), suggester: createBrowserSuggester(serverUrl), begin: openLobby, account: (): Promise<boolean> => backend.account() }) });
 }
 
 document.documentElement.dataset['boot'] = RETRY.started;

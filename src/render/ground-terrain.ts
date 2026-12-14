@@ -1,8 +1,9 @@
 import type { TerrainBlend, ZoneTerrain } from '../../sim/content/terrain-types.ts';
 import type { ZoneDef } from '../../sim/content/types.ts';
 import { isFloorCell, tileAtCell, zoneColumns, zoneRows } from '../../sim/nav/layout.ts';
-import type { NoiseLattice, TerrainCell } from '../../sim/nav/terrain.ts';
-import { latticeNoise, noiseLattice, rampAt, terrainCell, terrainNoise, tileHeight } from '../../sim/nav/terrain.ts';
+import type { NoiseLattice, TerrainCell, TerrainMap } from '../../sim/nav/terrain.ts';
+import { zoneCache, type ZoneCache } from '../../sim/zone-cache.ts';
+import { latticeNoise, noiseLattice, rampAt, terrainCell, terrainMap, terrainNoise, tileHeight } from '../../sim/nav/terrain.ts';
 import type { Batch } from './ground.ts';
 import { fringeShare, spreadsOnto } from './ground-spill.ts';
 import type { CornerAlphas, FloorStack } from './floor-stack.ts';
@@ -40,6 +41,7 @@ export const GROUND_TERRAIN = {
 } as const;
 
 const TERRAIN_SALT = { fringe: 51, near: 61 } as const;
+const FRINGE_CAP: number = Math.fround(GROUND_TERRAIN.fringeReach);
 
 export interface Field {
   readonly columns: number;
@@ -93,6 +95,16 @@ export function sampleField(zone: ZoneDef): Field {
   return { columns, rows, heights, floor, surfaces };
 }
 
+const FIELDS: ZoneCache<Field> = zoneCache<Field>('ground field');
+
+export function groundField(zone: ZoneDef): Field {
+  const known: Field | undefined = FIELDS.get(zone);
+  if (known !== undefined) return known;
+  const made: Field = sampleField(zone);
+  FIELDS.set(zone, made);
+  return made;
+}
+
 export function shownTiles(zone: ZoneDef, reach: number): Uint8Array {
   const columns: number = zoneColumns(zone);
   const rows: number = zoneRows(zone);
@@ -132,7 +144,10 @@ function nearTile(zone: ZoneDef, hit: TileHit, x: number, z: number, reach: numb
 }
 
 function markHit(zone: ZoneDef, mark: string): TileHit {
-  return (column: number, row: number): boolean => (mark === '/' ? rampAt(zone, column, row) : tileAtCell(zone, column, row) === mark);
+  if (mark !== '/') return (column: number, row: number): boolean => tileAtCell(zone, column, row) === mark;
+  const map: TerrainMap | null = terrainMap(zone);
+  if (map === null) return (): boolean => false;
+  return (column: number, row: number): boolean => map.surfaces[row * map.columns + column]?.kind === 'ramp';
 }
 
 function signedNear(zone: ZoneDef, mark: string, x: number, z: number, reach: number): number {
@@ -280,10 +295,11 @@ export interface SurfaceFringe {
 export function surfaceFringes(field: Field, spill: SpillOf): SurfaceFringe[] {
   const present: string[] = [...new Set(field.surfaces)].filter((id: string): boolean => id !== '');
   const spreading: string[] = present.filter((id: string): boolean => present.some((own: string): boolean => spreadsOnto({ id, spill: spill(id) }, { id: own, spill: spill(own) })));
-  return spreading.map((surface: string): SurfaceFringe => ({ surface, reach: surfaceReach(field, surface, GROUND_TERRAIN.fringeReach) }));
+  return spreading.map((surface: string): SurfaceFringe => ({ surface, reach: surfaceReach(field, surface, FRINGE_CAP) }));
 }
 
 export function fringeAt(distance: number, x: number, z: number): number {
+  if (distance >= FRINGE_CAP) return 0;
   const ragged: number = terrainNoise(x * GROUND_TERRAIN.fringeNoiseScale, z * GROUND_TERRAIN.fringeNoiseScale, TERRAIN_SALT.fringe) * GROUND_TERRAIN.fringeNoise;
   return fringeShare(distance, GROUND_TERRAIN.fringeReach, ragged);
 }
@@ -293,7 +309,7 @@ const NO_SPILL: SpillOf = (): number => 0;
 export function buildTerrainGround(zone: ZoneDef, batches: TerrainBatches, spill: SpillOf = NO_SPILL): void {
   const terrain: ZoneTerrain | null = zone.terrain;
   if (terrain === null) return;
-  const field: Field = sampleField(zone);
+  const field: Field = groundField(zone);
   const reachTiles: number = Math.ceil(zone.outside?.reach ?? 2);
   const shown: Uint8Array = shownTiles(zone, reachTiles);
   const tileColumns: number = zoneColumns(zone);
@@ -342,9 +358,9 @@ export function buildTerrainGround(zone: ZoneDef, batches: TerrainBatches, spill
       if (stack !== null) {
         const fringeAlphas: (CornerAlphas | null)[] = fringes.map((fringe: SurfaceFringe): CornerAlphas | null => {
           if (!spreadsOnto({ id: fringe.surface, spill: spill(fringe.surface) }, { id: surface, spill: spill(surface) })) return null;
-          const distances: number[] = at.map((sample: number): number => fringe.reach[sample] ?? GROUND_TERRAIN.fringeReach);
-          if (Math.min(...distances) >= GROUND_TERRAIN.fringeReach) return null;
-          const alphas: number[] = corners.map((entry: Vertex, corner: number): number => fringeAt(distances[corner] ?? GROUND_TERRAIN.fringeReach, entry.x, entry.z));
+          const distances: number[] = at.map((sample: number): number => fringe.reach[sample] ?? FRINGE_CAP);
+          if (Math.min(...distances) >= FRINGE_CAP) return null;
+          const alphas: number[] = corners.map((entry: Vertex, corner: number): number => fringeAt(distances[corner] ?? FRINGE_CAP, entry.x, entry.z));
           return alphas.every((alpha: number): boolean => alpha <= GROUND_TERRAIN.fringeLeast) ? null : cornerAlphas(alphas);
         });
         const blendAlphas: (CornerAlphas | null)[] = terrain.blends.map((blend: TerrainBlend, salt: number): CornerAlphas | null => {
@@ -356,9 +372,9 @@ export function buildTerrainGround(zone: ZoneDef, batches: TerrainBatches, spill
       quad(batches.batchFor(surface, 'solid'), corners, uvs, shades, [1, 1, 1, 1], 0);
       for (const fringe of fringes) {
         if (!spreadsOnto({ id: fringe.surface, spill: spill(fringe.surface) }, { id: surface, spill: spill(surface) })) continue;
-        const distances: number[] = at.map((sample: number): number => fringe.reach[sample] ?? GROUND_TERRAIN.fringeReach);
-        if (Math.min(...distances) >= GROUND_TERRAIN.fringeReach) continue;
-        const alphas: number[] = corners.map((entry: Vertex, corner: number): number => fringeAt(distances[corner] ?? GROUND_TERRAIN.fringeReach, entry.x, entry.z));
+        const distances: number[] = at.map((sample: number): number => fringe.reach[sample] ?? FRINGE_CAP);
+        if (Math.min(...distances) >= FRINGE_CAP) continue;
+        const alphas: number[] = corners.map((entry: Vertex, corner: number): number => fringeAt(distances[corner] ?? FRINGE_CAP, entry.x, entry.z));
         if (alphas.every((alpha: number): boolean => alpha <= GROUND_TERRAIN.fringeLeast)) continue;
         quad(batches.batchFor(fringe.surface, 'fringe'), corners, uvs, shades, alphas, GROUND_TERRAIN.blendLift);
       }

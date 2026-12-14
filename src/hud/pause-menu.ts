@@ -6,23 +6,39 @@ import type { GlitchSettingsStore } from '../glitch/glitch-settings.ts';
 import type { SettingsStore } from '../settings/store.ts';
 import { LINK_SET } from '../launch/link-set.ts';
 import type { OutboundLink } from '../launch/links.ts';
+import { readHeroName } from '../lobby/hero-name.ts';
+import { buildInviteUrl, copyToClipboard, INVITE_LINK } from '../party/invite-link.ts';
+import { createBrowserStore } from '../storage.ts';
 import { el, label } from './dom.ts';
 import { mountControls } from './settings-controls.ts';
 import type { ControlsPage } from './settings-controls.ts';
+import type { RarityDef } from '../../sim/content/types.ts';
+import { mountLoot } from './settings-loot.ts';
+import lootCss from './settings-loot.css?inline';
+import largeCss from './settings-large.css?inline';
 import { mountGraphics } from './settings-graphics.ts';
+import type { GraphicsPage } from './settings-graphics.ts';
+import { key, t } from '../../sim/text/translate.ts';
+import type { LocaleId } from '../locale/locales.ts';
+import type { LanguageSwitch } from '../locale/load-locale.ts';
 import pauseCss from './pause.css?inline';
 import { mountVolumeSliders } from './volume-panel.ts';
+import { mountVoicesSwitch } from './voices-switch.ts';
+import { createVoicesSetting } from '../hideout/voices-setting.ts';
 import type { HurtWatch } from './menu-hurt.ts';
 import { hurtShown, MENU_HURT, watchHurt } from './menu-hurt.ts';
 import { whenDropped } from './overlays.ts';
 import type { OverlayManager } from './overlays.ts';
 
-const PAUSE_ROWS: { readonly base: number } = { base: 5 };
+const PAUSE_ROWS: { readonly base: number } = { base: 3 };
 
-const SECTION_LABELS: Readonly<Record<SettingsSection, string>> = { graphics: 'Gráficos', sound: 'Sonido', controls: 'Controles' };
+const PICKER_SELECTOR: string = '.dropdown-button';
+
+const SECTION_LABELS: Readonly<Record<SettingsSection, string>> = { graphics: key('Graphics'), sound: key('Sound'), controls: key('Controls'), loot: key('Loot') };
 
 export interface PauseHooks {
   readonly settings: SettingsStore;
+  readonly rarities: readonly RarityDef[];
   readonly glitches: GlitchSettingsStore;
   readonly audio: AudioControls;
   readonly soundHealth: LoadHealth;
@@ -31,9 +47,8 @@ export interface PauseHooks {
   onTitle(): void;
   life(): number;
   readonly feedback: (() => void) | null;
-  saveState(): string;
-  importCode(code: string): boolean;
   readonly overlays: OverlayManager;
+  readonly language: LanguageSwitch | null;
 }
 
 export interface PauseMenu {
@@ -52,23 +67,12 @@ function button(parent: HTMLElement, className: string, text: string, onClick: (
   return node;
 }
 
-async function copyText(text: HTMLTextAreaElement, note: HTMLElement): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(text.value);
-    note.textContent = 'Código copiado. Guardalo para poder recuperar esta partida.';
-  } catch {
-    note.textContent = 'Seleccioná el código y copialo manualmente.';
-    text.focus({ preventScroll: true });
-    text.select();
-  }
-}
-
 export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu {
   const style: HTMLStyleElement = el('style', '', root);
-  style.textContent = pauseCss;
+  style.textContent = pauseCss + lootCss + largeCss;
   const overlay: HTMLDivElement = el('div', 'pause', root);
   const card: HTMLDivElement = el('div', 'pause-card', overlay);
-  const hurtLine: HTMLDivElement = label('pause-hurt', MENU_HURT.line, overlay);
+  const hurtLine: HTMLDivElement = label('pause-hurt', t(MENU_HURT.line), overlay);
   let hurt: HurtWatch = { life: 0, hold: 0 };
   let lastWatch: number = 0;
   const watch = (now: number): void => {
@@ -83,7 +87,7 @@ export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu
   let section: SettingsSection = 'graphics';
 
   const main: HTMLDivElement = el('div', 'pause-view pause-main', card);
-  label('pause-title', 'Menú', main);
+  label('pause-title', t('Menu'), main);
   const settingsView: HTMLDivElement = el('div', 'pause-view pause-settings', card);
 
   const head: HTMLDivElement = el('div', 'set-head', settingsView);
@@ -93,10 +97,10 @@ export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu
   for (const id of SETTINGS_SECTIONS) {
     tabButtons.set(
       id,
-      button(tabs, 'set-tab', SECTION_LABELS[id], (): void => showSection(id)),
+      button(tabs, 'set-tab', t(SECTION_LABELS[id]), (): void => showSection(id)),
     );
   }
-  button(head, 'set-text-btn', 'Volver', (): void => setView('main'));
+  button(head, 'set-text-btn', t('Back'), (): void => setView('main'));
 
   const body: HTMLDivElement = el('div', 'set-body', settingsView);
   const pages: Map<SettingsSection, HTMLDivElement> = new Map<SettingsSection, HTMLDivElement>();
@@ -104,9 +108,13 @@ export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu
   const graphicsPage: HTMLDivElement | undefined = pages.get('graphics');
   const soundPage: HTMLDivElement | undefined = pages.get('sound');
   const controlsPage: HTMLDivElement | undefined = pages.get('controls');
-  if (graphicsPage === undefined || soundPage === undefined || controlsPage === undefined) throw new Error('Faltan las páginas de configuración');
-  mountGraphics(graphicsPage, hooks.settings, hooks.glitches);
+  if (graphicsPage === undefined || soundPage === undefined || controlsPage === undefined) throw new Error('Settings pages are missing');
+  const lootPage = pages.get('loot');
+  if (lootPage !== undefined) mountLoot(lootPage, hooks.settings, hooks.rarities);
+  const language: LanguageSwitch | null = hooks.language;
+  const graphics: GraphicsPage = mountGraphics(graphicsPage, hooks.settings, hooks.glitches, language === null ? null : { current: language.current, layer: overlay, host: overlay, choose: (id: LocaleId): boolean => language.choose(id) });
   mountVolumeSliders(soundPage, hooks.audio, hooks.soundHealth);
+  mountVoicesSwitch(soundPage, createVoicesSetting(createBrowserStore()));
   const controls: ControlsPage = mountControls(controlsPage, hooks.settings);
 
   const layoutMarker = (): void => {
@@ -118,6 +126,7 @@ export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu
 
   function showSection(next: SettingsSection): void {
     controls.cancel();
+    graphics.close();
     section = next;
     const order: number = SETTINGS_SECTIONS.indexOf(next);
     for (const [id, page] of pages) {
@@ -131,6 +140,7 @@ export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu
 
   function setView(next: View): void {
     controls.cancel();
+    graphics.close();
     view = next;
     card.dataset['view'] = next;
     main.classList.toggle('active', next === 'main');
@@ -142,43 +152,34 @@ export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu
 
   const resume = (): void => api.close();
 
-  const transfer: HTMLDivElement = el('div', 'pause-transfer', card);
-  label('pause-transfer-title', 'Guardar estado', transfer);
-  const transferNote: HTMLDivElement = label('pause-transfer-note', 'Guardá este código. Podés pegarlo en el chat del juego para continuar desde este estado.', transfer);
-  const transferText: HTMLTextAreaElement = el('textarea', 'pause-transfer-text', transfer);
-  transferText.readOnly = true;
-  transferText.spellcheck = false;
-  transferText.setAttribute('aria-label', 'Código hexadecimal del estado');
-  const transferActions: HTMLDivElement = el('div', 'pause-transfer-actions', transfer);
-  const closeTransfer = (): void => {
-    transfer.classList.remove('open');
-    transferText.value = '';
-    transferNote.textContent = 'Guardá este código. Podés pegarlo en el chat del juego para continuar desde este estado.';
-    main.inert = false;
-  };
-  button(transferActions, 'set-text-btn', 'Cerrar', closeTransfer);
-  button(transferActions, 'pause-btn', 'Copiar código', (): void => {
-    void copyText(transferText, transferNote);
-  });
-  const saveState = (): void => {
-    transferText.value = hooks.saveState();
-    transfer.classList.add('open');
-    main.inert = true;
-    transferText.focus({ preventScroll: true });
-    transferText.select();
-  };
-
-  button(main, 'pause-btn', 'Volver al juego', resume);
-  button(main, 'pause-btn', 'Configuración', (): void => setView('settings'));
-  button(main, 'pause-btn', 'Guardar estado', saveState);
+  button(main, 'pause-btn', t('Back to the game'), resume);
+  button(main, 'pause-btn', t('Settings'), (): void => setView('settings'));
+  let rows: number = PAUSE_ROWS.base;
+  if (LINK_SET.share !== null) {
+    rows += 1;
+    let inviteReset: number = 0;
+    const copyPauseInvite = async (target: HTMLButtonElement): Promise<void> => {
+      const url: string | null = buildInviteUrl(LINK_SET.share, readHeroName(createBrowserStore()));
+      if (url === null || !(await copyToClipboard(url))) return;
+      target.textContent = t('Invite link copied');
+      window.clearTimeout(inviteReset);
+      inviteReset = window.setTimeout((): void => {
+        target.textContent = t('Invite a friend');
+      }, INVITE_LINK.copiedMs);
+    };
+    const inviteButton: HTMLButtonElement = button(main, 'pause-btn', t('Invite a friend'), (): void => {
+      void copyPauseInvite(inviteButton);
+    });
+  }
   const feedback: (() => void) | null = hooks.feedback;
   if (feedback !== null) {
-    button(main, 'pause-btn', 'Comentarios', (): void => {
+    rows += 1;
+    button(main, 'pause-btn', t('Feedback'), (): void => {
       api.close();
       feedback();
     });
   }
-  button(main, 'pause-btn', 'Volver a la sala', (): void => {
+  button(main, 'pause-btn', t('Back to lobby'), (): void => {
     api.close();
     hooks.onTitle();
   });
@@ -191,27 +192,41 @@ export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu
     anchor.rel = 'noopener';
     anchor.textContent = link.label;
   }
-  card.style.setProperty('--pause-rows', String(feedback === null ? PAUSE_ROWS.base : PAUSE_ROWS.base + 1));
+  card.style.setProperty('--pause-rows', String(rows));
   card.classList.toggle('with-links', links.length > 0);
 
+  const fromPicker = (event: KeyboardEvent): boolean => event.target instanceof Element && card.contains(event.target) && event.target.closest(PICKER_SELECTOR) !== null;
+  const isPause = (event: KeyboardEvent): boolean => hooks.settings.keys().actionOf(event.code) === 'pause';
+  const pickerOwns = (event: KeyboardEvent): boolean => fromPicker(event) && (event.code === 'Escape' || !isPause(event));
+  const menuKey = (event: KeyboardEvent): void => {
+    if (event.type === 'keyup' || event.repeat) return;
+    if (event.code === 'Escape' || isPause(event)) {
+      if (view === 'settings') setView('main');
+      else resume();
+    }
+  };
   const onKey = (event: KeyboardEvent): void => {
     if (!isOpen) return;
+    if (!controls.capturing() && pickerOwns(event)) return;
     event.stopImmediatePropagation();
-    if (event.type === 'keyup' || event.repeat) return;
     if (controls.capturing()) {
+      if (event.type === 'keyup' || event.repeat) return;
       event.preventDefault();
       if (event.code === 'Escape') controls.cancel();
       else controls.bind(event.code);
       return;
     }
-    const isPause: boolean = hooks.settings.keys().actionOf(event.code) === 'pause';
-    if (event.code === 'Escape' || isPause) {
-      if (view === 'settings') setView('main');
-      else resume();
-    }
+    menuKey(event);
+  };
+  const onPickerKey = (event: KeyboardEvent): void => {
+    if (!isOpen || !pickerOwns(event)) return;
+    event.stopPropagation();
+    menuKey(event);
   };
   window.addEventListener('keydown', onKey, true);
   window.addEventListener('keyup', onKey, true);
+  card.addEventListener('keydown', onPickerKey);
+  card.addEventListener('keyup', onPickerKey);
   window.addEventListener('contextmenu', (event: MouseEvent): void => {
     if (isOpen) event.preventDefault();
   });
@@ -242,7 +257,6 @@ export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu
     },
     hide(): void {
       controls.cancel();
-      closeTransfer();
       isOpen = false;
       wanted = null;
       overlay.classList.remove('open');

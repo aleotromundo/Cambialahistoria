@@ -28,7 +28,7 @@ const TEACHES: Readonly<Record<string, readonly [string, string]>> = {
 
 function finish(world: World, quest: string): WorldEvent[] {
   const [flag, value] = must(TEACHES[quest], quest);
-  world.flags[flag] = value;
+  world.player.flags[flag] = value;
   return stepWorld(world, [], 1 / 60);
 }
 
@@ -40,13 +40,14 @@ function shapeOf(id: string): string {
   return `${skill.delivery.type}:${area}:${skill.press?.type ?? ''}:${skill.brand === null ? '' : 'brand'}`;
 }
 
-void test('the chart unlocks at least eight active skills beyond the basic attack and the roll, one place each, and each path at most four, each a different shape', (): void => {
+void test('the chart unlocks at least eight active skills beyond the basic attack and the roll, one place each, and at most four per path on the shared bar, each a different shape', (): void => {
   const offered: readonly string[] = chartSkills(content, content.skillTree.map((node): string => node.id));
   assert.ok(offered.length >= SKILL_BOOK.fewestSkills);
   assert.equal(new Set<string>(offered).size, offered.length);
   for (const path of content.chart.paths) {
     const unlocks: readonly string[] = content.skillTree.filter((node): boolean => node.path === path.id && node.unlock !== null && offered.includes(node.unlock)).map((node): string => node.unlock ?? '');
-    assert.ok(unlocks.length <= SKILL_BOOK.mostPerPath, path.id);
+    const shared: readonly string[] = unlocks.filter((id: string): boolean => !content.player.skillBar.some((slot): boolean => slot.whenLearned === true && slot.skill === id));
+    assert.ok(shared.length <= SKILL_BOOK.mostPerPath, path.id);
     assert.equal(new Set<string>(unlocks.map(shapeOf)).size, unlocks.length, path.id);
   }
 });
@@ -86,15 +87,15 @@ void test('levels give points but never a skill; a skill is learned only by taki
 void test('the roll is taught by play; the first moment and the lesson each grant a chart point, a place turns a point into a skill on the bar, and the next point must join it', (): void => {
   const world: World = worldIn(content, 'hall_of_time', 3);
   const roll: WorldEvent[] = finish(world, 'out_of_the_mist');
-  assert.deepEqual(roll.filter((event: WorldEvent): boolean => event.type === 'skill_unlocked'), [{ type: 'skill_unlocked', skill: 'dodge_roll', slot: 5 }]);
+  assert.deepEqual(roll.filter((event: WorldEvent): boolean => event.type === 'skill_unlocked'), [{ type: 'skill_unlocked', hero: world.player.id, skill: 'dodge_roll', slot: 5 }]);
   const moment: WorldEvent[] = finish(world, 'the_first_taker');
-  assert.deepEqual(moment.filter((event: WorldEvent): boolean => event.type === 'chart_point'), [{ type: 'chart_point', source: 'first_moment', points: 1 }]);
+  assert.deepEqual(moment.filter((event: WorldEvent): boolean => event.type === 'chart_point'), [{ type: 'chart_point', hero: world.player.id, source: 'first_moment', points: 1 }]);
   assert.deepEqual(world.player.learned, ['cleave', 'dodge_roll']);
   assert.equal(world.player.skillPoints, 1);
   assert.equal(finish(world, 'the_first_taker').filter((event: WorldEvent): boolean => event.type === 'chart_point').length, 0);
   const bolt = must(placeOf(content, 'storm_bolt'), 'bolt place');
   const taken: WorldEvent[] = stepWorld(world, [{ type: 'allocate', node: bolt.id }], 1 / 60);
-  assert.deepEqual(taken.filter((event: WorldEvent): boolean => event.type === 'skill_unlocked'), [{ type: 'skill_unlocked', skill: 'storm_bolt', slot: 1 }]);
+  assert.deepEqual(taken.filter((event: WorldEvent): boolean => event.type === 'skill_unlocked'), [{ type: 'skill_unlocked', hero: world.player.id, skill: 'storm_bolt', slot: 1 }]);
   assert.equal(world.player.skills[1]?.id, 'storm_bolt');
   finish(world, 'wardens_lesson');
   assert.equal(world.player.skillPoints, 1);
@@ -171,13 +172,13 @@ void test('no save brings back a skill without its place: an old kit on the bar 
   const learned: string[] = readLearned(content, ['cleave', 'thunderclap', 'storm_bolt', 'dodge_roll'], []);
   assert.deepEqual(learned, ['cleave', 'dodge_roll']);
   assert.deepEqual(readLearned(content, undefined, []), ['cleave']);
-  assert.deepEqual(readLearned(content, undefined, [must(placeOf(content, 'forkline'), 'fork').id]), ['cleave', 'forkline']);
+  assert.deepEqual(readLearned(content, undefined, [must(placeOf(content, 'static_field'), 'static field').id]), ['cleave', 'static_field']);
   assert.deepEqual(readBar(content, ['cleave', 'thunderclap', 'storm_bolt', null, null, 'dodge_roll'], learned), ['cleave', null, null, null, null, 'dodge_roll']);
   assert.deepEqual(readBar(content, ['held_breath', 'cleave', 'cleave', 42, null, 'nonsense'], learned), [null, 'cleave', null, null, null, null]);
 });
 
 void test('a newly learned skill never fills an emptied mouse slot unless that slot is its home', (): void => {
-  assert.deepEqual(content.player.skillBar.map((_binding, slot: number): boolean => pointerSlot(content, slot)), [true, false, false, false, false, false]);
+  assert.deepEqual(content.player.skillBar.map((_binding, slot: number): boolean => pointerSlot(content, slot)), [true, false, false, false, false, false, false]);
   assert.deepEqual(placeLearned(content, [null, null, null, null, null, null], 'thunderclap'), [null, 'thunderclap', null, null, null, null]);
   assert.deepEqual(placeLearned(content, [null, 'a', 'b', 'c', 'd', 'e'], 'thunderclap'), [null, 'a', 'b', 'c', 'd', 'e']);
   assert.deepEqual(placeLearned(content, [null, null, null, null, null, null], 'cleave'), ['cleave', null, null, null, null, null]);

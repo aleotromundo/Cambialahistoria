@@ -86,21 +86,22 @@ Humans (the hero, the townsfolk and the unfinished) stand on the Quaternius univ
 |---|---|---|---|
 | `public/models/characters/skeleton.glb` | The skeleton body of the skeleton monsters | "Free Pack - Human Skeleton" by PolyOne Studio, fitted to the rig, decimated and repainted in an earlier prototype; lower-detail copies stripped here by `tools/build-characters.ts` | CC BY 4.0 |
 | `public/models/characters/man.glb`, `public/models/characters/woman.glb` | The man's and the woman's bodies: head, neck, eyes and brows on the universal skeleton; the woman's neck reaches down to her collarbones so it runs under every neckline | Head, neck, eyes and brows of `Superhero_Male_FullBody.gltf` and `Superhero_Female_FullBody.gltf` with their own Superhero skin material and texture, from Universal Base Characters [Standard] by Quaternius; joint proportions from the Ranger outfits of Modular Character Outfits - Fantasy [Standard] by Quaternius; assembled by `tools/assemble-body.ts` from `tools/universal-bodies.json` | CC0 1.0 |
+| `public/models/characters/dawn-mage.glb` | Mage appearance with selectable hair and coat shapes | [3D Anime Female Mage Character](https://dawn-to-dusk-games.itch.io/3d-anime-female-mage-character) Tier 1 by Dawn to Dusk Games. Packages the original maps and adds hair and coat morph targets plus dodge, slip and recoil clips for the donor rig, whose fingers hold the fist the pack authored in `combat_idle_01`. The crossbow ready and shot poses fit the arms from Quaternius's `Pistol_Idle_Loop` and `Pistol_Shoot` to the Mage. The two-handed low carry fits the arms to the crossbow during the Mage's idle and running cycles. | [CC0 1.0](licenses/Dawn-to-Dusk-Games-CC0.txt) and CC0 1.0 for the Quaternius clips |
 | `public/models/characters/wight_man.glb`, `public/models/characters/wight_woman.glb` | The wights' bodies: a bare skull with a glowing eye in each socket and the bones of the neck, on the man's and the woman's skeletons, so every clip, outfit and head piece of those frames fits them | The skull is "Skull downloadable" by martinjario (CC BY 4.0), simplified and set into the head of `man.glb` and `woman.glb`, all of it bound to the head joint; the neck bones are the neck of `skeleton.glb` ("Free Pack - Human Skeleton" by PolyOne Studio, CC BY 4.0); the eyes are spheres made for this project; built by `tools/build-skull-body.ts` from `tools/skull-bodies.json` | CC BY 4.0 |
-| `public/models/wear/man/hair.glb`, `public/models/wear/woman/hair.glb` | The hairstyles and the beard, one mesh per style | The head-bone hairstyles of Universal Base Characters [Standard] by Quaternius, assembled by `tools/assemble-body.ts` | CC0 1.0 |
+| `public/models/wear/man/hair.glb`, `public/models/wear/woman/hair.glb` | The hairstyles and the man's three beard styles, one mesh per style | The head-bone hairstyles of Universal Base Characters [Standard] by Quaternius, assembled by `tools/assemble-body.ts`. Side Part and Swept Quiff reshape `Hair_SimpleParted`. High Knot and Half Tie reshape `Hair_Buns`. Low Tie uses its cap and a gathered lock from `Hair_Long`, which also supplies the layered Long Sweep and Long Waves. The man's Short, Cropped, Half Tie, Low Tie and Long Sweep reshape the front hairline to follow the forehead. Stubble and Short reshape `Hair_Beard` over the man's jaw, and the donor supplies Full. The body builder preserves the authored meshes from the tracked GLBs and binds them to the rebuilt head joint and existing hair atlases. | CC0 1.0 |
 | `public/models/wear/man/peasant.glb`, `public/models/wear/woman/peasant.glb` | The Peasant outfit, one mesh per part | Male and Female Peasant parts of Modular Character Outfits - Fantasy [Standard] by Quaternius, assembled by `tools/assemble-body.ts`, which fits the collar out over the body's neck in one smooth piece and flattens the normal map's baked relief where the fit reshapes the cloth | CC0 1.0 |
-| `public/models/wear/man/ranger.glb`, `public/models/wear/woman/ranger.glb` | The Ranger outfit, one mesh per part | Male and Female Ranger parts of Modular Character Outfits - Fantasy [Standard] by Quaternius, assembled by `tools/assemble-body.ts`, which fits the collar and hood out over the body's neck in one smooth piece and flattens the normal map's baked relief where the fit reshapes the cloth | CC0 1.0 |
+| `public/models/wear/man/ranger.glb`, `public/models/wear/woman/ranger.glb` | The Ranger outfit, open-collar Traveller coat, the woman's cropped Traveller coat, shorts and cuffed boots, Warden field gear, Penitent cowl and Wayfarer hood | Base meshes from the Male and Female Ranger parts of Modular Character Outfits - Fantasy [Standard] by Quaternius, assembled by `tools/assemble-body.ts`. The Traveller coat reshapes the collar and sleeves and fits the chest beneath the opening from the corresponding Universal Base Characters [Standard] body. The woman's shorter outfit hems the Traveller coat and Ranger trousers and fits the exposed waist and legs from `Superhero_Female_FullBody.gltf` in the same CC0 character pack. A Node.js script using Three.js lofts the Woman's Traveller boot shaft from cross-sections of the fitted `Traveller_Leg_Skin` and places the new vamp and sole around the Ranger foot and toe joints. glTF Transform writes the authored `Traveller_Cuffed_Boots` mesh directly to the tracked GLB with the original Ranger skeleton and atlas. Warden field gear reshapes the boot cuffs and shins, the breeches at the thighs, and the glove cuffs using the Ranger parts. The Penitent and Wayfarer variants reshape the Ranger hood crowns with the original face and neck openings. The Ranger build plans in `tools/universal-bodies.json` preserve these authored meshes from the tracked GLBs and bind them to the rebuilt Ranger skeleton and atlases. | CC0 1.0 |
 | `public/models/wear/man/headgear.glb`, `public/models/wear/woman/headgear.glb` | The head pieces (Lens Mask, Slit Mask, Iron Helm, Circlet, Keeper's Loupe, Crown of the Struck Hour), one mesh per piece, fitted to each body's head and skinned to its skeleton | Made for this game: original geometry written by `tools/build-headgear.ts` (shapes in `tools/headgear-designs.ts` and `tools/headgear-shapes.ts`) from the measured head of `public/models/characters/<frame>.glb`; untextured, dressed in game through `surfaces` | CC0 1.0 |
 | `public/models/wear/man/helms/spangenhelm.glb`, `public/models/wear/woman/helms/spangenhelm.glb`, `public/models/wear/man/helms/barbute.glb`, `public/models/wear/woman/helms/barbute.glb`, `public/models/wear/man/helms/visored_barbute.glb`, `public/models/wear/woman/helms/visored_barbute.glb`, `public/models/wear/man/helms/bascinet.glb`, `public/models/wear/woman/helms/bascinet.glb`, `public/models/wear/man/helms/gothic_bascinet.glb`, `public/models/wear/woman/helms/gothic_bascinet.glb`, `public/models/wear/man/helms/great_helm.glb`, `public/models/wear/woman/helms/great_helm.glb`, `public/models/wear/man/helms/hundsgugel.glb`, `public/models/wear/woman/helms/hundsgugel.glb`, `public/models/wear/man/helms/sallet.glb`, `public/models/wear/woman/helms/sallet.glb`, `public/models/wear/man/helms/norman_helm.glb`, `public/models/wear/woman/helms/norman_helm.glb`, `public/models/wear/man/helms/ornamented_great_helm.glb`, `public/models/wear/woman/helms/ornamented_great_helm.glb`, `public/models/wear/man/helms/horned_helm.glb`, `public/models/wear/woman/helms/horned_helm.glb`, `public/models/wear/man/helms/war_helm.glb`, `public/models/wear/woman/helms/war_helm.glb` | The modelled helmets, one file per helmet and body: spangenhelm from "Medieval Helmet"; barbute from "Barbuta Helmet"; visored_barbute from "Visored Barbuta Helmet"; bascinet from "Medieval Bascinet with Visor"; gothic_bascinet from "Gothic Bascinet asset"; great_helm from "Great Helm"; hundsgugel from "Bascinet Hundsgugel"; sallet from "Helmet - Archery"; norman_helm from "Norman Helmet"; ornamented_great_helm from "Ornamented Great Helm"; horned_helm from "Evil Helmet"; war_helm from "Rusty Iron Mask" with "Hel Crown" | Sketchfab models by the authors in Sources, scaled and placed over each body's head by `tools/build-helmets.ts` (plan in `tools/helmets.json`), bound rigidly to the head joint, textures resized to 512 px; the war_helm mask is also reshaped so its eye and mouth openings meet each body's eyes and mouth, and its left cheek is rebuilt as a mirror of the right | CC BY 4.0 |
 | `public/models/wear/man/charms.glb`, `public/models/wear/woman/charms.glb` | The charms worn at the neck (Gale Charm, Ember Charm, Gilded Token, Tidestone Charm, Storm Idol, Lantern of Second Sounds), each a pendant on a bail and a cord, one mesh per charm and per fit (`_Coat` over the coats and hauberks), fitted to each body and skinned to its skeleton | Made for this game: original geometry written by `tools/build-charms.ts` (pendants in `tools/charm-designs.ts`, the cord fit in `tools/charm-fit.ts`) from the bodies and the chest garments already in this repository; plain coloured materials, no textures | CC0 1.0 |
-| `public/models/animations/universal/Chop.glb`, `public/models/animations/universal/Claw_Lunge.glb`, `public/models/animations/universal/Death01.glb`, `public/models/animations/universal/Death_Collapse.glb`, `public/models/animations/universal/Death_Knockback.glb`, `public/models/animations/universal/Hit_Chest.glb`, `public/models/animations/universal/Hit_Head.glb`, `public/models/animations/universal/Idle_Loop.glb`, `public/models/animations/universal/Idle_Torch_Loop.glb`, `public/models/animations/universal/Jog_Fwd_Loop.glb`, `public/models/animations/universal/Jump_Land.glb`, `public/models/animations/universal/Leap.glb`, `public/models/animations/universal/Pistol_Idle_Loop.glb`, `public/models/animations/universal/Pistol_Shoot.glb`, `public/models/animations/universal/Punch_Cross.glb`, `public/models/animations/universal/Punch_Jab.glb`, `public/models/animations/universal/Roll.glb`, `public/models/animations/universal/Shield_Bash.glb`, `public/models/animations/universal/Shield_Block.glb`, `public/models/animations/universal/Shield_Break.glb`, `public/models/animations/universal/Shield_Idle_Loop.glb`, `public/models/animations/universal/Spell_Simple_Shoot.glb`, `public/models/animations/universal/Sprint_Loop.glb`, `public/models/animations/universal/Sword_Attack.glb`, `public/models/animations/universal/Sword_Block.glb`, `public/models/animations/universal/Sword_Combo_A.glb`, `public/models/animations/universal/Sword_Combo_B.glb`, `public/models/animations/universal/Sword_Combo_C.glb`, `public/models/animations/universal/Sword_Dash.glb`, `public/models/animations/universal/Sword_Idle.glb`, `public/models/animations/universal/Sword_Lunge.glb`, `public/models/animations/universal/Sword_Slam.glb`, `public/models/animations/universal/Sword_Slam_Charged.glb`, `public/models/animations/universal/Sword_Sweep.glb`, `public/models/animations/universal/Throw.glb`, `public/models/animations/universal/Walk_Loop.glb`, `public/models/animations/universal/Zombie_Idle_Loop.glb`, `public/models/animations/universal/Zombie_Scratch.glb`, `public/models/animations/universal/Zombie_Walk_Loop.glb` | The humans' clips, one clip per file | Universal Animation Library [Standard] and Universal Animation Library 2 [Standard] (Unreal-Godot glb) by Quaternius, built by the commands below | CC0 1.0 |
+| `public/models/animations/universal/Chop.glb`, `public/models/animations/universal/Claw_Lunge.glb`, `public/models/animations/universal/Consume.glb`, `public/models/animations/universal/Crouch_Idle_Loop.glb`, `public/models/animations/universal/Death01.glb`, `public/models/animations/universal/Death_Collapse.glb`, `public/models/animations/universal/Death_Knockback.glb`, `public/models/animations/universal/Hit_Chest.glb`, `public/models/animations/universal/Hit_Head.glb`, `public/models/animations/universal/Idle_FoldArms_Loop.glb`, `public/models/animations/universal/Idle_Loop.glb`, `public/models/animations/universal/Idle_No_Loop.glb`, `public/models/animations/universal/Idle_Rail_Call.glb`, `public/models/animations/universal/Idle_Talking_Loop.glb`, `public/models/animations/universal/Idle_Torch_Loop.glb`, `public/models/animations/universal/Interact.glb`, `public/models/animations/universal/Jog_Fwd_Loop.glb`, `public/models/animations/universal/Jump_Land.glb`, `public/models/animations/universal/Leap.glb`, `public/models/animations/universal/Pistol_Idle_Loop.glb`, `public/models/animations/universal/Pistol_Shoot.glb`, `public/models/animations/universal/Punch_Cross.glb`, `public/models/animations/universal/Punch_Jab.glb`, `public/models/animations/universal/Roll.glb`, `public/models/animations/universal/Shield_Bash.glb`, `public/models/animations/universal/Shield_Block.glb`, `public/models/animations/universal/Shield_Break.glb`, `public/models/animations/universal/Shield_Idle_Loop.glb`, `public/models/animations/universal/Sitting_Enter.glb`, `public/models/animations/universal/Sitting_Exit.glb`, `public/models/animations/universal/Sitting_Idle_Loop.glb`, `public/models/animations/universal/Sitting_Talking_Loop.glb`, `public/models/animations/universal/Spell_Simple_Shoot.glb`, `public/models/animations/universal/Sprint_Loop.glb`, `public/models/animations/universal/Sword_Attack.glb`, `public/models/animations/universal/Sword_Block.glb`, `public/models/animations/universal/Sword_Combo_A.glb`, `public/models/animations/universal/Sword_Combo_B.glb`, `public/models/animations/universal/Sword_Combo_C.glb`, `public/models/animations/universal/Sword_Dash.glb`, `public/models/animations/universal/Sword_Idle.glb`, `public/models/animations/universal/Sword_Lunge.glb`, `public/models/animations/universal/Sword_Slam.glb`, `public/models/animations/universal/Sword_Slam_Charged.glb`, `public/models/animations/universal/Sword_Sweep.glb`, `public/models/animations/universal/Throw.glb`, `public/models/animations/universal/Walk_Loop.glb`, `public/models/animations/universal/Yes.glb`, `public/models/animations/universal/Zombie_Idle_Loop.glb`, `public/models/animations/universal/Zombie_Scratch.glb`, `public/models/animations/universal/Zombie_Walk_Loop.glb` | The humans' clips, one clip per file, the gestures among them | Universal Animation Library [Standard] and Universal Animation Library 2 [Standard] (Unreal-Godot glb) by Quaternius, built by the commands below | CC0 1.0 |
 | `public/models/animations/universal/Spin_Mocap_In.glb`, `public/models/animations/universal/Spin_Mocap_Loop.glb`, `public/models/animations/universal/Spin_Mocap_Out.glb` | The Millwheel's mocap spin: wind-in, loop and release | Legs, hips and spine of SpinAntiClock_ID.bvh from The 100STYLE Dataset by Ian Mason, Sebastian Starke and Taku Komura, retargeted onto the universal skeleton; arms and hands from Idle_Loop and Sword_Heavy_Combo of Universal Animation Library [Standard] by Quaternius | CC BY 4.0 |
 | `public/models/animations/universal/Spin_Whirlwind_In.glb`, `public/models/animations/universal/Spin_Whirlwind_Loop.glb`, `public/models/animations/universal/Spin_Whirlwind_Out.glb` | The Millwheel's whirlwind: wind-in, loop and release | `2H_Melee_Attack_Spin` (0 to 0.6 s, and 1.6 to 2.4 s) and `2H_Melee_Attack_Spinning` of KayKit Adventurers Character Pack 1.0 by Kay Lousberg (https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0), its joints renamed onto the universal skeleton and its root heading removed; the fingers hold the closed grip of Idle_Loop of Universal Animation Library [Standard] by Quaternius | CC0 1.0 (`licenses/KayKit-Character-Pack-Adventurers.txt`) |
 | `public/models/animations/universal/Spin_Upright_In.glb`, `public/models/animations/universal/Spin_Upright_Loop.glb`, `public/models/animations/universal/Spin_Upright_Out.glb` | The Millwheel's whirlwind stood upright: wind-in, loop and release | The three `Spin_Whirlwind` clips above (KayKit Adventurers Character Pack 1.0 by Kay Lousberg, https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0), hand-polished in Blender on the universal skeleton: the feet held where the source plants them, the hips keyed forward over the feet and up to soft knees, and the spine keyed a few degrees forward at the key poses, then baked | CC0 1.0 (`licenses/KayKit-Character-Pack-Adventurers.txt`) |
 | `public/models/animations/universal/Quarrel_Fan.glb`, `public/models/animations/universal/Quarrel_Heave.glb` | The crossbow shots of Fanned Quarrel and Heavy Quarrel | `2H_Ranged_Shooting` (0.1 to 0.53 s) and `2H_Ranged_Shoot` (0.1 to 1.07 s) of KayKit Adventurers Character Pack 1.0 by Kay Lousberg (https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0), its joints renamed onto the universal skeleton and its root heading removed; the fingers hold the closed grip of Idle_Loop of Universal Animation Library [Standard] by Quaternius | CC0 1.0 (`licenses/KayKit-Character-Pack-Adventurers.txt`) |
 | `public/models/animations/universal/Spin_Skate_In.glb`, `public/models/animations/universal/Spin_Skate_Loop.glb`, `public/models/animations/universal/Spin_Skate_Out.glb`, `public/models/animations/universal/Spin_Twohand_In.glb`, `public/models/animations/universal/Spin_Twohand_Loop.glb`, `public/models/animations/universal/Spin_Twohand_Out.glb`, `public/models/animations/universal/Spin_Low_In.glb`, `public/models/animations/universal/Spin_Low_Loop.glb`, `public/models/animations/universal/Spin_Low_Out.glb` | The Millwheel's composed spins: wind-in, loop and release, each a held pose made of authored clip frames (Idle_Loop, Walk_Loop, Shield_Idle_Loop, Sword_Heavy_Combo) with the hands as their clips authored them | Universal Animation Library [Standard] and Universal Animation Library 2 [Standard] by Quaternius | CC0 1.0 |
 
-Build the human clips with the packs and a scratch folder outside this repository. Both libraries are read in their own skeleton (the `Unreal-Godot` glb of each pack). `scratch/universal.glb` below is the 17 kept clips of library 1 on that skeleton (the 15 the skeleton monsters use plus the one-handed aim and shot, `Pistol_Idle_Loop` and `Pistol_Shoot`, that a hand crossbow is held and fired with), not the older `humanoid.glb` of the skeleton monsters. `tools/universal-clips.json` maps every joint to itself. `retarget-clips.ts` still does all its steps on that map: it corrects the rest-pose difference between the two libraries (measured at 0.05 degrees at most, at a thumb joint), rescales the hip travel by the two hip heights (it logs the scale, 1.000 for these files), resamples at 30 frames a second, and cuts and joins the clips of library 2:
+Build the human clips with the packs and a scratch folder outside this repository. Both libraries are read in their own skeleton (the `Unreal-Godot` glb of each pack). `scratch/universal.glb` below is the 24 kept clips of library 1 on that skeleton (the 15 the skeleton monsters use, the one-handed aim and shot, `Pistol_Idle_Loop` and `Pistol_Shoot`, that a hand crossbow is held and fired with, and the seven gesture clips of `data/gestures.json`: talking, crouching, `Interact` and the four sitting clips), not the older `humanoid.glb` of the skeleton monsters. `tools/universal-clips.json` maps every joint to itself. `retarget-clips.ts` still does all its steps on that map: it corrects the rest-pose difference between the two libraries (measured at 0.05 degrees at most, at a thumb joint), rescales the hip travel by the two hip heights (it logs the scale, 1.000 for these files), resamples at 30 frames a second, and cuts and joins the clips of library 2, the five gesture clips (`Yes`, `Idle_No_Loop`, `Idle_FoldArms_Loop`, `Idle_Rail_Call`, `Consume`) among them. To add clips without touching the shipped ones, split into another scratch folder and copy only the new files into `public/models/animations/universal` before compressing them:
 
 ```bash
 node tools/build-characters.ts <UAL1_Standard.glb> <UAL1_Standard.glb> <scratch/unused-body.glb> <scratch/universal.glb>
@@ -110,7 +111,7 @@ node tools/split-clips.ts <scratch/universal.glb> <scratch/universal-combat.glb>
 node tools/compress-models.ts public/models/animations/universal/*.glb
 ```
 
-Build the bodies and the clothes with both Quaternius packs unpacked in one sources folder (`ffmpeg`, `sips` and `cwebp` on the path):
+Build the bodies and the clothes with both Quaternius packs unpacked in one sources folder (`ffmpeg`, `sips` and `cwebp` on the path). Start with the tracked `ranger.glb` and `hair.glb` for each frame in place. When building in a scratch directory, first copy them into the matching output paths so the builder can retain the authored coat, armour and hairstyles.
 
 ```bash
 node tools/assemble-body.ts tools/universal-bodies.json <sources-folder>
@@ -132,13 +133,25 @@ node tools/build-headgear.ts
 node tools/compress-models.ts public/models/wear/man/headgear.glb public/models/wear/woman/headgear.glb
 ```
 
-Build the modelled helmets from the Sketchfab downloads in Sources (the GLB with 1k textures of each, in one folder, named as `tools/helmets.json` names them), then thin the two dense ones and compress them all:
+Build the modelled helmets from the Sketchfab downloads in Sources (the GLB with 1k textures of each, in one folder, named as `tools/helmets.json` names them). Apply one simplification pass to each of the listed helmets before compression. The original Spangenhelm and Visored Barbute meshes are in commit `33fd6aa`. Together their four fitted meshes go from 24,606 to 19,502 triangles.
 
 ```bash
 node tools/build-helmets.ts <sources-folder>
 node tools/simplify-models.ts 0.25 0.01 public/models/wear/man/helms/horned_helm.glb public/models/wear/woman/helms/horned_helm.glb public/models/wear/man/helms/war_helm.glb public/models/wear/woman/helms/war_helm.glb
+node tools/simplify-models.ts 0.78 0.002 public/models/wear/man/helms/spangenhelm.glb public/models/wear/woman/helms/spangenhelm.glb public/models/wear/man/helms/visored_barbute.glb public/models/wear/woman/helms/visored_barbute.glb
 node tools/compress-models.ts public/models/wear/man/helms/*.glb public/models/wear/woman/helms/*.glb
+node tools/simplify-models.ts 0.78 0.003 public/models/wear/man/helms/gothic_bascinet.glb public/models/wear/man/helms/sallet.glb public/models/wear/woman/helms/gothic_bascinet.glb public/models/wear/woman/helms/sallet.glb
+node tools/compress-models.ts public/models/wear/man/helms/gothic_bascinet.glb public/models/wear/man/helms/sallet.glb public/models/wear/woman/helms/gothic_bascinet.glb public/models/wear/woman/helms/sallet.glb
+node tools/simplify-models.ts 0.80 0.0025 public/models/wear/man/helms/norman_helm.glb public/models/wear/woman/helms/norman_helm.glb
+node tools/simplify-models.ts 0.94 0.0005 public/models/wear/man/helms/hundsgugel.glb public/models/wear/woman/helms/hundsgugel.glb
+node tools/compress-models.ts public/models/wear/man/helms/norman_helm.glb public/models/wear/man/helms/hundsgugel.glb public/models/wear/woman/helms/norman_helm.glb public/models/wear/woman/helms/hundsgugel.glb
 ```
+
+The Gothic Bascinet for the man frame goes from 4,574 to 3,566 triangles. The Sallet for the man frame goes from 4,552 to 3,550 triangles. The Gothic Bascinet for the woman frame goes from 4,944 to 3,856 triangles. The Sallet for the woman frame goes from 4,552 to 3,550 triangles. Together they use 14,522 triangles, down from 18,622. Start with the compressed files in commit `6ad3564` for a rerun of the simplification pass. The source build commands above include this pass after the first compression.
+
+The Norman Helm for the man frame goes from 1,342 to 1,266 triangles. The Hundsgugel for the man frame goes from 3,775 to 3,579 triangles. The Norman Helm for the woman frame goes from 1,342 to 1,266 triangles. The Hundsgugel for the woman frame goes from 3,860 to 3,658 triangles. Together they use 9,769 triangles, down from 10,319. The Hundsgugel uses a gentler pass to preserve the highlights on its polished shell. For the mesh-only pass, start with these compressed GLBs from commit `a3ff580`. The source build above includes the helmet mesh pass after the first compression.
+
+The Norman Helm's cool steel finish keeps the source color, normal and metallic-roughness maps. Its color and metalness factors are set in `tools/helmets.json` for both frames.
 
 Build the charms the same way, after the bodies and the chest garments:
 
@@ -188,6 +201,16 @@ The creatures and their animation assets; some have their own skeleton and clips
 | `public/models/animations/cave_shade/Death.glb`, `public/models/animations/cave_shade/Fast_Flying.glb`, `public/models/animations/cave_shade/Flying_Idle.glb`, `public/models/animations/cave_shade/Headbutt.glb`, `public/models/animations/cave_shade/HitReact.glb` | The Shade's clips, one clip per file; the pack's No, Punch and Yes clips are not shipped | "Ghost" by Quaternius on Poly Pizza (https://poly.pizza/m/Iip30bDHmu), part of the Ultimate Monsters Bundle, the GLB download, built by the commands below with `--flat` | CC0 1.0 |
 | `public/models/creatures/drifter.glb` | The Drifter body and its skeleton, with no clips and no texture: one flat colour, eyes included | "Hywirl" by Quaternius on Poly Pizza (https://poly.pizza/m/zjr7CmWGER), part of the Ultimate Monsters Bundle, the GLB download, built by the commands below with `--flat` | CC0 1.0 |
 | `public/models/animations/drifter/Death.glb`, `public/models/animations/drifter/Fast_Flying.glb`, `public/models/animations/drifter/Flying_Idle.glb`, `public/models/animations/drifter/HitReact.glb`, `public/models/animations/drifter/Punch.glb` | The Drifter's clips, one clip per file; the pack's Headbutt, No and Yes clips are not shipped | "Hywirl" by Quaternius on Poly Pizza (https://poly.pizza/m/zjr7CmWGER), part of the Ultimate Monsters Bundle, the GLB download, built by the commands below with `--flat` | CC0 1.0 |
+| `public/models/creatures/serpent.glb` | The Hourfall viper body, spine and hinged jaw, with embedded pigment and scale normal maps | Made for this game in Blender with `blender/build_cave_serpent.py` and `blender/serpent_skin.py` | CC0 1.0 |
+| `public/models/animations/serpent/Snake_Attack.glb`, `public/models/animations/serpent/Snake_Idle.glb`, `public/models/animations/serpent/Snake_Walk.glb` | The viper watches from a low S-curve, slithers with a wave down the spine, and opens its jaw during the strike | Original animation authored with `blender/build_cave_serpent.py` | CC0 1.0 |
+| `public/models/creatures/sundercoil.glb` | Sundercoil, a fork-necked Hourfall viper with two jaw hinges, two pairs of folding fangs, and a copper collar | Original mesh and pigment authored with `blender/build_cave_serpent.py --twin`, `blender/serpent_fork.py` and `blender/serpent_skin.py` | CC0 1.0 |
+| `public/models/animations/sundercoil/Snake_Idle.glb`, `public/models/animations/sundercoil/Snake_Walk.glb`, `public/models/animations/sundercoil/Snake_Attack.glb`, `public/models/animations/sundercoil/Snake_Spit.glb`, `public/models/animations/sundercoil/Snake_Crush.glb` | Sundercoil’s watch, slither, bite, venom spit and coil slam | Original animation authored with the body in Blender | CC0 1.0 |
+| `public/models/creatures/golem.glb` | The Golem body, its colour materials and its skeleton, with no clips and no texture | "Goleling" by Quaternius on Poly Pizza (https://poly.pizza/m/71gomWolax), part of the Ultimate Monsters Bundle, the GLB download, built by the commands below | CC0 1.0 |
+| `public/models/animations/golem/Death.glb`, `public/models/animations/golem/Fast_Flying.glb`, `public/models/animations/golem/Flying_Idle.glb`, `public/models/animations/golem/Headbutt.glb`, `public/models/animations/golem/HitReact.glb`, `public/models/animations/golem/Punch.glb` | The Golem's clips, one clip per file; the pack's No and Yes clips are not shipped | "Goleling" by Quaternius on Poly Pizza (https://poly.pizza/m/71gomWolax), part of the Ultimate Monsters Bundle, the GLB download, built by the commands below | CC0 1.0 |
+| `public/models/creatures/imp.glb` | The Imp body, its colour materials and its skeleton, with no clips and no texture | "Demon" by Quaternius on Poly Pizza (https://poly.pizza/m/LnfIziKv4o), part of the Ultimate Monsters Bundle, the GLB download, built by the commands below | CC0 1.0 |
+| `public/models/animations/imp/Death.glb`, `public/models/animations/imp/HitReact.glb`, `public/models/animations/imp/Idle.glb`, `public/models/animations/imp/Punch.glb`, `public/models/animations/imp/Run.glb`, `public/models/animations/imp/Walk.glb`, `public/models/animations/imp/Weapon.glb` | The Imp's clips, one clip per file; the pack's Duck, Jump, Jump_Idle, Jump_Land, No, Wave and Yes clips are not shipped | "Demon" by Quaternius on Poly Pizza (https://poly.pizza/m/LnfIziKv4o), part of the Ultimate Monsters Bundle, the GLB download, built by the commands below | CC0 1.0 |
+| `public/models/creatures/beetle.glb` | The Beetle body, its colour materials and its skeleton, with no clips and no texture | "Armabee" by Quaternius on Poly Pizza (https://poly.pizza/m/42djT5zJnx), part of the Ultimate Monsters Bundle, the GLB download, built by the commands below | CC0 1.0 |
+| `public/models/animations/beetle/Death.glb`, `public/models/animations/beetle/Fast_Flying.glb`, `public/models/animations/beetle/Flying_Idle.glb`, `public/models/animations/beetle/Headbutt.glb`, `public/models/animations/beetle/HitReact.glb`, `public/models/animations/beetle/Punch.glb` | The Beetle's clips, one clip per file; the pack's No and Yes clips are not shipped | "Armabee" by Quaternius on Poly Pizza (https://poly.pizza/m/42djT5zJnx), part of the Ultimate Monsters Bundle, the GLB download, built by the commands below | CC0 1.0 |
 
 Build a creature from its pack file into a body and a clip folder. `tools/build-creature.ts` drops the clips from the body, writes each clip on bare joints under its plain action name (Blender writes `Armature|Armature|Action`), makes any material that a conversion left see-through or glowing opaque and unlit, and holds a clip of a single pose for a second so it can loop; `--flat #rrggbb` drops every texture and paints the body one colour; keep only the clip files the rig names. A pack that ships only FBX is first converted in Blender 4.4: import the FBX with automatic bone orientation off, then export GLB with every action as its own animation and sampling forced:
 
@@ -216,6 +239,57 @@ node tools/compress-models.ts public/models/creatures/{silt_ooze,spined_ooze,spo
 node tools/build-creature.ts <Ghost.glb from Poly Pizza> public/models/creatures/cave_shade.glb public/models/animations/cave_shade --flat '#2a2430'
 node tools/build-creature.ts <Hywirl.glb from Poly Pizza> public/models/creatures/drifter.glb public/models/animations/drifter --flat '#3d3442'
 node tools/compress-models.ts public/models/creatures/{cave_shade,drifter}.glb public/models/animations/{cave_shade,drifter}/*.glb
+node tools/simplify-models.ts 0.88 0.0008 public/models/creatures/crawler.glb
+node tools/simplify-models.ts 0.73 0.006 public/models/creatures/cave_shade.glb
+node tools/compress-models.ts public/models/creatures/crawler.glb public/models/creatures/cave_shade.glb
+blender -b --factory-startup --python-exit-code 1 --python blender/build_cave_serpent.py -- <scratch>/cave_serpent.glb
+node tools/build-creature.ts <scratch>/cave_serpent.glb public/models/creatures/serpent.glb public/models/animations/serpent
+blender -b --factory-startup --python-exit-code 1 --python blender/build_cave_serpent.py -- <scratch>/sundercoil.glb --twin
+node tools/build-creature.ts <scratch>/sundercoil.glb public/models/creatures/sundercoil.glb public/models/animations/sundercoil
+node tools/compress-models.ts public/models/creatures/sundercoil.glb public/models/animations/sundercoil/*.glb
+node tools/build-creature.ts <Goleling.glb from Poly Pizza> public/models/creatures/golem.glb public/models/animations/golem
+node tools/build-creature.ts <Demon.glb from Poly Pizza> public/models/creatures/imp.glb public/models/animations/imp
+node tools/build-creature.ts <Armabee.glb from Poly Pizza> public/models/creatures/beetle.glb public/models/animations/beetle
+node tools/compress-models.ts public/models/creatures/{serpent,golem,imp,beetle}.glb public/models/animations/{serpent,golem,imp,beetle}/*.glb
+node tools/simplify-models.ts 0.78 0.0045 public/models/creatures/imp.glb public/models/creatures/golem.glb
+node tools/compress-models.ts public/models/creatures/imp.glb public/models/creatures/golem.glb
+```
+
+The shared Rat body goes from 4,004 to 3,310 triangles. The shared Wolf body goes from 1,962 to 1,876 triangles. Together they use 5,186 triangles, down from 5,966. Start with the compressed GLBs from commit `9b7435d`, apply the listed passes once, then recompress. The optional seam pass welds identical indexed vertices and lets Meshopt simplify across attribute seams while it keeps open mesh borders locked.
+
+```bash
+node tools/simplify-models.ts 0.75 0.0025 --allow-seam-collapse public/models/creatures/rat.glb public/models/creatures/wolf.glb
+node tools/compress-models.ts public/models/creatures/rat.glb public/models/creatures/wolf.glb
+```
+
+The Drifter body goes from 3,296 to 2,602 triangles. The Beetle body goes from 2,280 to 1,966 triangles. Together they use 4,568 triangles, down from 5,576. For the mesh-only pass, start with these compressed GLBs from commit `a3ff580`. The source build above writes and compresses each body and its clips. Finish a source rebuild by applying the commands below to the two compressed bodies.
+
+```bash
+node tools/simplify-models.ts 0.78 0.0045 public/models/creatures/drifter.glb public/models/creatures/beetle.glb
+node tools/compress-models.ts public/models/creatures/drifter.glb public/models/creatures/beetle.glb
+```
+
+The shared Bat body goes from 1,046 to 954 triangles. The shared Silt Ooze body goes from 1,520 to 1,356 triangles. Together they use 2,310 triangles, down from 2,566. Start with the compressed GLBs from commit `420d964`, apply the listed passes once, then recompress. For a source rebuild, build and compress the bodies and clips with the commands above, then apply the listed passes to the two compressed bodies. Authored pack member counts total 69 Bats and Crackle Bats, and 56 Silt Oozes and Sluice Leeches.
+
+```bash
+node tools/simplify-models.ts 0.78 0.010 --allow-seam-collapse public/models/creatures/bat.glb public/models/creatures/silt_ooze.glb
+node tools/compress-models.ts public/models/creatures/bat.glb public/models/creatures/silt_ooze.glb
+```
+
+The shared Spider body goes from 2,712 to 2,410 triangles. The shared Spined Ooze body goes from 4,888 to 3,950 triangles. Together they use 6,360 triangles, down from 7,600. For a mesh-only pass, start with the compressed GLBs from commit `af26c7c`. For a source rebuild, build and compress the bodies and clips with the commands above, then apply the commands below once to the two compressed bodies.
+
+```bash
+node tools/simplify-models.ts 0.79 0.0045 --allow-seam-collapse public/models/creatures/spider.glb
+node tools/simplify-models.ts 0.78 0.007 public/models/creatures/spined_ooze.glb
+node tools/compress-models.ts public/models/creatures/spider.glb public/models/creatures/spined_ooze.glb
+```
+
+The Serpent body goes from 5,156 to 4,124 triangles. The Slagback body goes from 2,282 to 2,034 triangles. Together they use 6,158 triangles, down from 7,438. Start with the compressed GLBs from commit `9b7435d`, apply the listed passes once, then recompress.
+
+```bash
+node tools/simplify-models.ts 0.80 0.004 public/models/creatures/serpent.glb
+node tools/simplify-models.ts 0.80 0.0025 --allow-seam-collapse public/models/creatures/stegosaurus.glb
+node tools/compress-models.ts public/models/creatures/serpent.glb public/models/creatures/stegosaurus.glb
 ```
 
 The skeleton monsters' rig and clips:
@@ -265,31 +339,39 @@ node tools/compress-models.ts public/models/props/new_prop.glb
 
 The worn pieces were thinned once with `tools/simplify-models.ts <ratio> <error> <files>` (meshoptimizer's simplifier with the normals, texture coordinates and skin weights as weights, borders locked so the parts still meet and the UV seams stay), then compressed again with `compress-models.ts`. Triangle counts before and after, with the ratio asked for each file: `wear/{man,woman}/ranger.glb` 27,000 to 14,900 (0.55), `peasant.glb` 12,900 and 13,600 to 7,300 and 7,500 (0.55), `hair.glb` 10,200 to 6,300 (0.6), `headgear.glb` 14,700 to 7,600 (0.5), `charms.glb` 35,300 to 10,500 and 10,800 (0.4, most of it was the cord of each charm). Running it again thins the file again, so start from the originals in git history when changing a ratio.
 
-`characters/skeleton.glb` was thinned the same way (15,679 to 8,373 triangles, ratio 0.5). Textures that are large for how small a model is on screen are halved with `node tools/shrink-textures.ts 512 <files>`, which resizes every embedded image whose longer edge is over 512 and writes it back as WebP: `characters/skeleton.glb` (one 1024 texture) and `cave/{earth_roots_b,boulder_large,rock_face_a,rock_face_b,scree_shards,basket_lidded,rock_chunk_a,rock_chunk_b}.glb`. `cave/earth_roots_a.glb`, `shore/standing_stone_slender.glb` and `shore/standing_stone_broad.glb` keep their 1024 textures.
+In `imp.glb`, the Demon mesh goes from 6,200 to 4,892 triangles and the Trident goes from 512 to 398. The complete Imp asset goes from 6,712 to 5,290 triangles. The Golem goes from 3,696 to 2,890 triangles. The two files use 8,180 triangles, down from 10,408. For the mesh-only pass, start with these compressed GLBs from commit `a3ff580`. The source build above includes the creature mesh pass after the first compression.
+
+`characters/skeleton.glb` was thinned the same way (15,679 to 8,373 triangles, ratio 0.5). Textures that are large for how small a model is on screen are halved with `node tools/shrink-textures.ts 512 <files>`, which resizes every embedded image whose longer edge is over 512 and writes it back as WebP: `characters/skeleton.glb` (one 1024 texture) and `cave/{earth_roots_b,boulder_large,rock_face_a,rock_face_b,scree_shards,basket_lidded,rock_chunk_a,rock_chunk_b}.glb`. `cave/earth_roots_a.glb` keeps its 1024 textures.
+
+The Crawler goes from 4,368 to 4,264 triangles. The Shade goes from 3,192 to 2,398 triangles. Together they use 6,662 triangles, down from 7,560. Start with the compressed files in commit `6ad3564` for a rerun of the simplification pass. The source build commands above include this pass after the first compression.
 
 ## Weapons
 
 | File | Source | Author | Licence |
 |---|---|---|---|
+| `public/models/weapons/bearded_axe.glb` | Dropped blade heel on the hand axe recipe in `blender/build_weapons.py` | Made for this project | MIT |
 | `public/models/weapons/bone_javelin.glb` | Built by `blender/build_weapons.py` | Made for this project | MIT |
 | `public/models/weapons/broadsword.glb` | Built by `blender/build_weapons.py` | Made for this project | MIT |
+| `public/models/weapons/echo_bell_staff.glb` | Built by `blender/build_weapons.py` | Made for this project | MIT |
+| `public/models/weapons/field_hex_staff.glb` | Faceted crystal on the Hexwood recipe in `blender/build_weapons.py` | Made for this project | MIT |
 | `public/models/weapons/flanged_mace.glb` | Built by `blender/build_weapons.py` | Made for this project | MIT |
 | `public/models/weapons/greatsword.glb` | Built by `blender/build_weapons.py` | Made for this project | MIT |
 | `public/models/weapons/hand_axe.glb` | Built by `blender/build_weapons.py` | Made for this project | MIT |
 | `public/models/weapons/hand_crossbow.glb` | Built by `blender/build_weapons.py` | Made for this project | MIT |
 | `public/models/weapons/hex_staff.glb` | Built by `blender/build_weapons.py` | Made for this project | MIT |
+| `public/models/weapons/quarry_maul.glb` | Squared striking head on the war maul recipe in `blender/build_weapons.py` | Made for this project | MIT |
 | `public/models/weapons/rusted_blade.glb` | Built by `blender/build_weapons.py` | Made for this project | MIT |
 | `public/models/weapons/sword_1h.glb` | Built by `blender/build_weapons.py` | Made for this project | MIT |
 | `public/models/weapons/tower_shield.glb` | Built by `blender/build_weapons.py` | Made for this project | MIT |
 | `public/models/weapons/war_maul.glb` | Built by `blender/build_weapons.py` | Made for this project | MIT |
 | `public/models/weapons/plain_crossbow.glb` | "Medieval Crossbow" on Sketchfab, turned, scaled and placed with its grip at the hand by `tools/build-weapons.ts` (plan in `tools/weapons.json`), textures resized to 512 px | Zbrojmistrz | CC BY 4.0 |
-| `public/models/weapons/light_crossbow.glb` | "Medieval crossbow 01" on Sketchfab, turned, scaled and placed with its grip at the hand by `tools/build-weapons.ts` (plan in `tools/weapons.json`), textures resized to 512 px | Chellew | CC BY 4.0 |
+| `public/models/weapons/light_crossbow.glb` | "Medieval crossbow 01" on Sketchfab, turned, scaled and placed with its grip at the hand by `tools/build-weapons.ts` (plan in `tools/weapons.json`), with a cool metal finish over the original maps, textures resized to 512 px | Chellew | CC BY 4.0 |
 | `public/models/weapons/pale_crossbow.glb` | "Medieval Crossbow (Game Model)" on Sketchfab, turned, scaled and placed with its grip at the hand by `tools/build-weapons.ts` (plan in `tools/weapons.json`), textures resized to 512 px | Michael Makivic | CC BY 4.0 |
 | `public/models/weapons/banded_crossbow.glb` | "Medieval crossbow 02" on Sketchfab, turned, scaled and placed with its grip at the hand by `tools/build-weapons.ts` (plan in `tools/weapons.json`), textures resized to 512 px | Chellew | CC BY 4.0 |
 | `public/models/weapons/stocked_crossbow.glb` | "Crossbow" on Sketchfab, turned, scaled and placed with its grip at the hand by `tools/build-weapons.ts` (plan in `tools/weapons.json`), textures resized to 512 px | Charlie Tinley | CC BY 4.0 |
 | `public/models/weapons/windlass_crossbow.glb` | "Medieval crosbow" on Sketchfab, turned, scaled and placed with its grip at the hand by `tools/build-weapons.ts` (plan in `tools/weapons.json`), textures resized to 512 px | Cyril43 | CC BY 4.0 |
 | `public/models/weapons/heavy_crossbow.glb` | "Heavy Crossbow (Free)" on Sketchfab, turned, scaled and placed with its grip at the hand by `tools/build-weapons.ts` (plan in `tools/weapons.json`), textures resized to 512 px, then its seven materials packed into one with 1024 px texture atlases by `tools/atlas-model.ts` | wolfgar74 | CC BY 4.0 |
-| `public/models/weapons/walking_staff.glb` | "Wooden staff" on Sketchfab, turned, scaled and placed with its grip at the hand by `tools/build-weapons.ts` (plan in `tools/weapons.json`), textures resized to 512 px | Mikhail Antonov | CC BY 4.0 |
+| `public/models/weapons/walking_staff.glb` | "Wooden staff" on Sketchfab, turned, scaled and placed with its grip at the hand by `tools/build-weapons.ts` (plan in `tools/weapons.json`), with a salt-weathered finish over the original maps, textures resized to 512 px | Mikhail Antonov | CC BY 4.0 |
 | `public/models/weapons/serpent_staff.glb` | "Snakehead Staff" on Sketchfab, turned, scaled and placed with its grip at the hand by `tools/build-weapons.ts` (plan in `tools/weapons.json`), textures resized to 512 px | headfinger | CC BY 4.0 |
 | `public/models/weapons/crescent_staff.glb` | "Crescent Moon Staff" on Sketchfab, turned, scaled and placed with its grip at the hand by `tools/build-weapons.ts` (plan in `tools/weapons.json`), textures resized to 512 px | magiccc | CC BY 4.0 |
 | `public/models/weapons/antler_staff.glb` | "Dark Druid Staff" on Sketchfab, turned, scaled and placed with its grip at the hand by `tools/build-weapons.ts` (plan in `tools/weapons.json`), textures resized to 512 px | hellotaia | CC BY 4.0 |
@@ -319,8 +401,32 @@ Build the modelled weapons from the Sketchfab sources in Sources, saved as glb f
 ```bash
 node tools/build-weapons.ts <sources-folder>
 node tools/compress-models.ts public/models/weapons/plain_crossbow.glb public/models/weapons/light_crossbow.glb public/models/weapons/pale_crossbow.glb public/models/weapons/banded_crossbow.glb public/models/weapons/stocked_crossbow.glb public/models/weapons/windlass_crossbow.glb public/models/weapons/heavy_crossbow.glb public/models/weapons/walking_staff.glb public/models/weapons/serpent_staff.glb public/models/weapons/crescent_staff.glb public/models/weapons/antler_staff.glb public/models/weapons/orb_staff.glb public/models/weapons/skull_staff.glb public/models/weapons/crystal_staff.glb public/models/weapons/rootwood_rod.glb public/models/weapons/arming_sword.glb public/models/weapons/short_sword.glb public/models/weapons/side_sword.glb public/models/weapons/silver_dagger.glb public/models/weapons/messer.glb public/models/weapons/gilded_sword.glb public/models/weapons/longsword.glb public/models/weapons/broad_greatsword.glb public/models/weapons/flamberge.glb public/models/weapons/black_longsword.glb
+node tools/simplify-models.ts 0.63 0.010 public/models/weapons/messer.glb public/models/weapons/broad_greatsword.glb public/models/weapons/flamberge.glb
+node tools/compress-models.ts public/models/weapons/messer.glb public/models/weapons/broad_greatsword.glb public/models/weapons/flamberge.glb
+node tools/simplify-models.ts 0.68 0.008 public/models/weapons/light_crossbow.glb public/models/weapons/banded_crossbow.glb public/models/weapons/pale_crossbow.glb
+node tools/compress-models.ts public/models/weapons/light_crossbow.glb public/models/weapons/banded_crossbow.glb public/models/weapons/pale_crossbow.glb
 node tools/atlas-model.ts public/models/weapons/heavy_crossbow.glb
+node tools/simplify-models.ts 0.68 0.008 public/models/weapons/walking_staff.glb public/models/weapons/skull_staff.glb
+node tools/compress-models.ts public/models/weapons/walking_staff.glb public/models/weapons/skull_staff.glb
+node tools/simplify-models.ts 0.82 0.006 --allow-seam-collapse public/models/weapons/longsword.glb public/models/weapons/short_sword.glb
+node tools/compress-models.ts public/models/weapons/longsword.glb public/models/weapons/short_sword.glb
 ```
+
+The weapon build plan sets the triangle ratio for the arming sword, worn crossbow, and keeper rod. Their simplifier locks borders and weights the normals and UVs after the builder places each grip. The original meshes for comparison are in commit `7fd29ef`.
+
+The Warden Broadsword, Gale Repeater, and Longwatch Arbalest use the same attribute-aware pass. The Longwatch Arbalest runs it after its existing coarse reduction. The pre-simplification meshes for these three are also in commit `7fd29ef`.
+
+The Ashwood Stave, Rainmaker, and Warden staff use the same source-build pass. Their meshes go from 15,127 to 11,481 triangles. The compressed originals for these comparisons are in commit `33fd6aa`.
+
+The Tidecut Sabre goes from 3,004 to 1,892 triangles, Riverbreaker from 1,852 to 1,166, and Fordbreaker from 3,066 to 1,930. Together they use 4,988 triangles, down from 7,922. The build commands above simplify the three blades after their first compression, then compress them again. For a rerun of just those two steps, start with the compressed originals in commit `724b4b5`.
+
+The Reed Crossbow goes from 1,616 to 1,138 triangles. The Warden's Arbalest goes from 1,664 to 1,230 triangles. Quietshot goes from 2,808 to 1,908 triangles. Together they use 4,276 triangles, down from 6,088. Start with the compressed files in commit `6ad3564` for a rerun of the simplification pass. The source build commands above include this pass after the first compression.
+
+The Driftwood Staff goes from 1,410 to 958 triangles. The Deepwater Staff goes from 5,126 to 4,268 triangles. Together they use 5,226 triangles, down from 6,536. The simplifier detaches a primitive’s shared index buffer before reducing it, so a Deepwater Staff part keeps its original triangles until its own pass. For the mesh-only pass, start with these compressed GLBs from commit `a3ff580`. The source build above includes the staff mesh pass after the first compression.
+
+The Tempest Greatsword goes from 862 to 706 triangles. The Warden’s Shortsword goes from 534 to 436 triangles. Together they use 1,142 triangles, down from 1,396. These two swords enter the loot pool at levels three and one. Both models retain the original orientation, grip placement, material slots, and textures.
+
+The source build above includes the pass after the first compression. For a rerun of that pass, start with the compressed originals in commit `183689f`.
 
 ## Clothing and armour
 
@@ -328,18 +434,87 @@ Clothes are the modular parts in `public/models/wear/<frame>/` listed in the tab
 
 ## World
 
+### Arrival landmarks
+
+These original Blender models use the shared environment kit. The render-only placements in `src/render/horizons.ts` do not add navigation blockers. The gate rests on the existing pair of cairns. The other models stand beyond the walkable boundary.
+
+| File | Landmark | Source | Licence |
+|---|---|---|---|
+| `public/models/world/meridian_gate.glb` | Broken ceremonial arch, bronze meridian and pennants | `blender/build_horizons.py` | MIT |
+| `public/models/world/storm_crown.glb` | Terraced citadel with five lantern towers | `blender/build_horizons.py` | MIT |
+| `public/models/world/broken_viaduct.glb` | Still Reach aqueduct and watchtower | `blender/build_horizons.py` | MIT |
+| `public/models/world/caldera_forge.glb` | Lava Depths furnace bank on a basalt shelf | `blender/build_horizons.py` | MIT |
+
+Run from the repository root with Blender 4.4.3 and Node.
+
+```bash
+(
+set -euo pipefail
+out=$(mktemp -d)
+trap 'rm -rf -- "$out"' EXIT
+blender -b --factory-startup --python-exit-code 1 --python blender/build_horizons.py -- "$out"
+node tools/compress-models.ts "$out"/*.glb
+cp "$out"/*.glb public/models/world/
+)
+```
+
+### The Landing and regional stonework
+
+The current models below use original geometry from `blender/stonework.py` and the two Blender builders, under the same MIT licence as the base models. The cairn waypoint has a double ring with luminous studs, flanked by tapered piers. Broken radial paving continues at the obelisk and column waypoints. The upward arch has a ribbed archivolt with a gap over the damaged stone. The downward well has brackets and paired stone finials. Houses have overlapping slate courses, chimney caps, eaves and window frames.
+
+Rebuild these thirteen files with Blender 4.4.3 and Node. Use a temporary output directory because the marker builder also generates other landmarks. This recipe supersedes earlier simplification passes for these files. The decorative additions do not change navigation or the interactive marker nodes. If regenerating `data/footprints.json`, preserve the following keys from `07690f70`, including the wide lantern variant and the monument nodes.
+
+- `models/world/cairn.glb`
+- `models/world/column.glb`
+- `models/world/doorway.glb`
+- `models/world/hall_column.glb`
+- `models/world/house_a.glb`
+- `models/world/house_b.glb`
+- `models/world/post_lantern.glb`
+- `models/world/post_lantern_lit.glb`
+- `models/world/waypoint_obelisk.glb#monument`
+- `models/world/waypoint_columns.glb#monument`
+- `models/world/waypoint_cairn.glb#monument`
+- `wide/models/world/post_lantern_lit.glb`
+
+```bash
+(
+set -euo pipefail
+out=$(mktemp -d)
+trap 'rm -rf -- "$out"' EXIT
+blender -b --factory-startup --python-exit-code 1 --python blender/build_environment.py -- "$out" only=cairn,column,doorway,hall_column,house_a,house_b,post_lantern,post_lantern_lit
+blender -b --factory-startup --python-exit-code 1 --python blender/build_markers.py -- "$out"
+models=(cairn column doorway hall_column house_a house_b post_lantern post_lantern_lit way_down way_up waypoint_cairn waypoint_columns waypoint_obelisk)
+for model in "${models[@]}"; do
+  node tools/compress-models.ts "$out/$model.glb"
+done
+for model in "${models[@]}"; do
+  cp "$out/$model.glb" public/models/world/
+done
+)
+```
+
+### World model sources and other rebuilds
+
 The walls, pillars, stairs, lamps, furniture, graves, dead trees, houses and stalls are built from boxes, cylinders and noise by `blender/build_environment.py` (helpers in `blender/environment_kit.py`). They carry no textures of their own: each material in a file has a plain name (`stone`, `wood`, `iron`, `cloth`, `bark`), and `data/props.json` dresses that name in a surface from `data/surfaces.json`, so one wall model serves the town in one stone and the bastion in another.
 
-The waypoint, the ways down and up and the checkpoint stone are built by `blender/build_markers.py` in the same way. Their moving parts are separate nodes (`focal`, `seal`, `veil`, and the obelisk's `drum` and `crown`, each with an empty `<piece>_fallen` node marking where it lies while the waypoint sleeps), and `data/markers.json` names the parts that light up and the stone the zone's `markerSurfaces` may redress. Rebuild with `/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_markers.py -- "$PWD/public/models/world"`, then `node tools/compress-models.ts public/models/world/waypoint.glb public/models/world/waypoint_circle.glb public/models/world/waypoint_obelisk.glb public/models/world/waypoint_columns.glb public/models/world/waypoint_cairn.glb public/models/world/way_up.glb public/models/world/way_down.glb public/models/world/checkpoint_stone.glb`.
+The waypoint, the ways down and up and the checkpoint stone are built by `blender/build_markers.py` in the same way. Their moving parts are separate nodes (`focal`, `seal`, `veil`, and the obelisk's `drum` and `crown`, each with an empty `<piece>_fallen` node marking where it lies while the waypoint sleeps), and `data/markers.json` names the parts that light up and the stone the zone's `markerSurfaces` may redress. Run the temporary build above with the desired marker names in the models array. The remaining marker names are `waypoint`, `waypoint_circle` and `checkpoint_stone`.
+
+When rebuilding the checkpoint stone, run this additional pass after its first compression to reach 796 triangles.
+
+```bash
+node tools/simplify-models.ts 0.78 0.010 --allow-seam-collapse public/models/world/checkpoint_stone.glb
+node tools/compress-models.ts public/models/world/checkpoint_stone.glb
+```
 
 | File | What it is | Source | Licence |
 |---|---|---|---|
 | `public/models/world/banner.glb` | Hanging banner | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/banner_wide.glb` | Wide hanging banner with a boss | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/bench.glb` | Bench | Built by `blender/build_environment.py` | MIT |
-| `public/models/world/brazier.glb` | Iron brazier | Built by `blender/build_environment.py` | MIT |
+| `public/models/world/brazier.glb` | Iron brazier with a flared basin, splayed legs and three curled flames | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/bridge_broken.glb` | Broken timber bridge | Built by `blender/build_road.py` | MIT |
-| `public/models/world/cairn.glb` | Stacked stone post | Built by `blender/build_environment.py` | MIT |
+| `public/models/world/cairn.glb` | Octagonal stone votive with iron bands | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/checkpoint_stone.glb` | Checkpoint: a weathered stele with a broken, slanted top, leaning in a chipped socle sunk among cracked flagstones, a lit channel and cross marks cut in its face (`glyph`), and fallen chips | Made for this game: built by `blender/build_markers.py` | MIT |
 | `public/models/world/candles.glb` | Three candles | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/coins.glb` | Pile of coins (gold drops) | Built by `blender/build_environment.py` | MIT |
@@ -358,8 +533,8 @@ The waypoint, the ways down and up and the checkpoint stone are built by `blende
 | `public/models/world/grave_slab.glb` | Grave slab | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/gravestone.glb` | Headstone | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/great_doors.glb` | Great stone doors with a carved disc | Built by `blender/build_road.py` | MIT |
-| `public/models/world/great_lamp.glb` | Great lamp, dark | Built by `blender/build_environment.py` | MIT |
-| `public/models/world/great_lamp_lit.glb` | Great lamp, lit | Built by `blender/build_environment.py` | MIT |
+| `public/models/world/great_lamp.glb` | Great lamp with a flared roof and angled bars, dark | Built by `blender/build_environment.py` | MIT |
+| `public/models/world/great_lamp_lit.glb` | Great lamp with a flared roof and angled bars, lit | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/hall_column.glb` | Tall fluted hall column | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/hall_column_broken.glb` | Broken hall column, two drums standing | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/hall_column_fallen.glb` | Fallen hall column, drums and capital on the floor | Built by `blender/build_environment.py` | MIT |
@@ -376,8 +551,8 @@ The waypoint, the ways down and up and the checkpoint stone are built by `blende
 | `public/models/world/pillar.glb` | Square pillar | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/plinth.glb` | Stepped plinth | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/post.glb` | Wooden post with an arm | Built by `blender/build_environment.py` | MIT |
-| `public/models/world/post_lantern.glb` | Post with an unlit lantern | Built by `blender/build_environment.py` | MIT |
-| `public/models/world/post_lantern_lit.glb` | Post with a lit lantern | Built by `blender/build_environment.py` | MIT |
+| `public/models/world/post_lantern.glb` | Post with a flared, unlit hanging lantern | Built by `blender/build_environment.py` | MIT |
+| `public/models/world/post_lantern_lit.glb` | Post with a flared, lit hanging lantern | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/reeds.glb` | Clump of reeds | Built by `blender/build_road.py` | MIT |
 | `public/models/world/rubble_large.glb` | Large rubble heap | Built by `blender/build_environment.py` | MIT |
 | `public/models/world/rubble_small.glb` | Small rubble heap | Built by `blender/build_environment.py` | MIT |
@@ -388,7 +563,7 @@ The waypoint, the ways down and up and the checkpoint stone are built by `blende
 | `public/models/world/standing_clock.glb` | Standing case clock | Built by `blender/build_road.py` | MIT |
 | `public/models/world/standing_clock_tilted.glb` | Leaning standing clock with a cracked face | Built by `blender/build_road.py` | MIT |
 | `public/models/world/statue_base.glb` | Statue base | Built by `blender/build_environment.py` | MIT |
-| `public/models/world/still_figure.glb` | Still figure standing, in a hooded robe | Built from the MakeHuman base body and the "Monks Robe" and "Monks Hood" garments (Donitz, `suits02_cc0.zip`), posed, joined and decimated to about 1400 triangles with the textures dropped. The builder read the MakeHuman-era townsfolk body and wearables, which are no longer in this repository, so the two figures are kept as built and cannot be rebuilt from here | CC0 1.0 |
+| `public/models/world/still_figure.glb` | Still figure standing, in a hooded robe | Built from the MakeHuman base body and the "Monks Robe" and "Monks Hood" garments (Donitz, `suits02_cc0.zip`), posed, joined and decimated to about 1400 triangles with the textures dropped. The builder read the MakeHuman-era townsfolk body and wearables, which are no longer in this repository, so a source rebuild is unavailable. The simplification recipe below starts from the committed meshes | CC0 1.0 |
 | `public/models/world/still_figure_bowed.glb` | Still figure with bowed head, in a hooded robe | Built like `still_figure.glb` with the neck, head and spine turned forward | CC0 1.0 |
 | `public/models/world/sunken_cart.glb` | Cart sunk to its axle | Built by `blender/build_road.py` | MIT |
 | `public/models/world/table_broken.glb` | Broken trestle table | Built by `blender/build_environment.py` | MIT |
@@ -412,17 +587,169 @@ The waypoint, the ways down and up and the checkpoint stone are built by `blende
 | `public/models/world/warden_stone.glb` | Road marker stone with a lantern hook | Built by `blender/build_road.py` | MIT |
 | `public/models/world/wide_stair.glb` | Broad flight of worn steps | Built by `blender/build_road.py` | MIT |
 
-Rebuild with:
+For other environment models, use the temporary directory and copy and compression steps above with `only=<id>,<id>` for the selected models. Apply any additional per-model steps below.
+
+The brazier goes from 470 to 454 triangles. Keep its original outline in `data/footprints.json` from commit `183689f`.
+
+For a source rebuild, run the builder and initial compression below before the simplification pass.
 
 ```bash
-/Applications/Blender.app/Contents/MacOS/Blender -b --python blender/build_environment.py -- "$PWD/public/models/world"
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_environment.py -- "$PWD/public/models/world" only=brazier
+node tools/compress-models.ts public/models/world/brazier.glb
 ```
 
-Add `only=<id>,<id>` to rebuild some of them.
+To reproduce the reduction directly, start with the compressed brazier in commit `183689f`. Apply one pass and recompress.
+
+```bash
+node tools/simplify-models.ts 0.78 0.010 --allow-seam-collapse public/models/world/brazier.glb
+node tools/compress-models.ts public/models/world/brazier.glb
+```
+
+Only the broken and fallen hall columns still use the following simplification passes.
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_environment.py -- "$PWD/public/models/world" only=hall_column_broken,hall_column_fallen
+node tools/compress-models.ts public/models/world/hall_column_broken.glb public/models/world/hall_column_fallen.glb
+node tools/simplify-models.ts 0.60 0.005 public/models/world/hall_column_fallen.glb
+node tools/simplify-models.ts 0.60 0.0065 public/models/world/hall_column_broken.glb
+node tools/compress-models.ts public/models/world/hall_column_broken.glb public/models/world/hall_column_fallen.glb
+```
+
+Keep the existing hall column entries in `data/footprints.json` so collision uses the original outlines.
+
+The ground gold pile goes from 484 to 456 triangles. Ordinary gold drops share this pile mesh.
+
+For a source rebuild, run the builder and initial compression below before the simplification pass.
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_environment.py -- "$PWD/public/models/world" only=coins
+node tools/compress-models.ts public/models/world/coins.glb
+```
+
+To reproduce the reduction directly, start with the compressed GLBs in commit `183689f`. Apply one pass and recompress.
+
+```bash
+node tools/simplify-models.ts 0.92 0.012 --allow-seam-collapse public/models/world/coins.glb
+node tools/compress-models.ts public/models/world/coins.glb
+```
+
+The standing figure in the Stilled Reach goes from 1,380 to 958 triangles, and the bowed figure goes from 1,378 to 954. Together they use 1,912 triangles, down from 2,758. Start with the compressed originals in commit `724b4b5`, apply one simplification pass, then recompress.
+
+```bash
+node tools/simplify-models.ts 0.72 0.008 public/models/world/still_figure.glb public/models/world/still_figure_bowed.glb
+node tools/compress-models.ts public/models/world/still_figure.glb public/models/world/still_figure_bowed.glb
+```
+
+The wall of tablet niches goes from 2,028 to 1,740 triangles. The iron floor grate goes from 848 to 728 triangles. Together they use 2,468 triangles, down from 2,876. For a mesh-only pass, use the compressed originals from commit `420d964` and start with the second command block. Four niche walls line the Holding Vault. The grate appears three times in the Holding Vault, twice each in the Threshold and the Landing, and once each in the Sluice Yard and Crossing Works. If `tools/prop-footprints.ts` regenerates `data/footprints.json`, restore the two existing model entries from commit `420d964` to retain their authored outlines.
+
+For a source rebuild, generate and compress the two full-detail models first.
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_environment.py -- "$PWD/public/models/world" only=hall_niches,grate
+node tools/compress-models.ts public/models/world/hall_niches.glb public/models/world/grate.glb
+```
+
+Apply one simplification pass to each compressed model, then recompress.
+
+```bash
+node tools/simplify-models.ts 0.78 0.010 --allow-seam-collapse public/models/world/hall_niches.glb
+node tools/simplify-models.ts 0.82 0.006 --allow-seam-collapse public/models/world/grate.glb
+node tools/compress-models.ts public/models/world/hall_niches.glb public/models/world/grate.glb
+```
+
+The sunken cart goes from 2,168 to 1,750 triangles. The wall scaffold goes from 792 to 706 triangles. Together they use 2,456 triangles, down from 2,960. The cart appears on the shore, in Lampbreak Road, and in the Sluice Yard. Thirteen scaffolds appear across eight zones. If `tools/prop-footprints.ts` regenerates `data/footprints.json`, restore `models/world/sunken_cart.glb` and `models/world/wall_scaffold.glb` from commit `183689f`.
+
+For a source rebuild, run both builders and the initial compression below before the simplification pass.
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_road.py -- "$PWD/public/models/world" only=sunken_cart
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_environment.py -- "$PWD/public/models/world" only=wall_scaffold
+node tools/compress-models.ts public/models/world/sunken_cart.glb public/models/world/wall_scaffold.glb
+```
+
+To reproduce the reduction directly, start with the compressed GLBs in commit `183689f`. Apply one pass and recompress.
+
+```bash
+node tools/simplify-models.ts 0.78 0.010 --allow-seam-collapse public/models/world/sunken_cart.glb public/models/world/wall_scaffold.glb
+node tools/compress-models.ts public/models/world/sunken_cart.glb public/models/world/wall_scaffold.glb
+```
+
+The great door mesh goes from 4,076 to 3,904 triangles. The large rubble heap goes from 1,904 to 1,800 triangles. The small rubble heap goes from 1,024 to 920 triangles. Together they use 6,624 triangles, down from 7,004. The road builder supplies the great door mesh and the environment builder supplies the rubble. The commands below rebuild all three from source. To reproduce the recorded counts from the compressed GLBs in commit `a3ff580`, begin with the simplify command.
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_road.py -- "$PWD/public/models/world" only=great_doors
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_environment.py -- "$PWD/public/models/world" only=rubble_large,rubble_small
+node tools/compress-models.ts public/models/world/great_doors.glb public/models/world/rubble_large.glb public/models/world/rubble_small.glb
+node tools/simplify-models.ts 0.68 0.011 public/models/world/great_doors.glb public/models/world/rubble_large.glb public/models/world/rubble_small.glb
+node tools/compress-models.ts public/models/world/great_doors.glb public/models/world/rubble_large.glb public/models/world/rubble_small.glb
+```
+
+The broad stair goes from 792 to 678 triangles. The slag heap goes from 1,164 to 1,080 triangles. Together they use 1,758 triangles, down from 1,956. Start with the compressed GLBs from commit `9b7435d`, apply the listed passes once, then recompress.
+
+```bash
+node tools/simplify-models.ts 0.75 0.006 --allow-seam-collapse public/models/world/wide_stair.glb
+node tools/simplify-models.ts 0.78 0.012 --allow-seam-collapse public/models/cave/rubble_heap_b.glb
+node tools/compress-models.ts public/models/world/wide_stair.glb public/models/cave/rubble_heap_b.glb
+```
+
+The tablet shelf goes from 2,656 to 2,440 triangles. The tally stone goes from 2,616 to 2,366 triangles. Fifteen tally stones stand in the Columned Hall levels and Ledger Court, and one stands in The Loom. The Mended Ways and Storm Rim generation kits use both models. Together they use 4,806 triangles, down from 5,272. Start with the compressed GLBs from commit `af26c7c`, apply the listed passes once, then recompress.
+
+```bash
+node tools/simplify-models.ts 0.76 0.008 --allow-seam-collapse public/models/world/hall_shelf.glb
+node tools/simplify-models.ts 0.90 0.014 --allow-seam-collapse public/models/world/tally_stone.glb
+node tools/compress-models.ts public/models/world/hall_shelf.glb public/models/world/tally_stone.glb
+```
+
+Keep the existing tablet shelves and tally stones entries in `data/footprints.json` so collision uses the original outlines.
 
 ## Props from Poly Haven
 
-Scanned models from polyhaven.com, all CC0. `blender/import_polyhaven.py` keeps the objects named in `blender/polyhaven.json`, reduces each to the triangle count given there, moves its origin to the middle of its base, shrinks its textures to 256 or 512 pixels and writes one `.glb` with WebP textures. Scale is unchanged; `data/props.json` sets the size in the game.
+Scanned models from polyhaven.com, all CC0. `blender/import_polyhaven.py` keeps the objects named in `blender/polyhaven.json`, reduces each to the triangle count given there, moves its origin to the middle of its base, shrinks its textures to 256 or 512 pixels and writes one `.glb` with WebP textures. Scale is unchanged; `data/props.json` sets the size in the game. The shipped chair, dead log and fifth rock in Rock Moss Set 01 omit their source images. Each use in `data/props.json` assigns a shared surface to the named material.
+
+Rocks 1, 2, and 4 in Rock Moss Set 01 use 2,155 triangles together, down from 2,563. Start with the compressed originals in commit `33fd6aa`, apply one simplification pass, then recompress. Keep the existing outlines in `data/footprints.json` for their placement and collision.
+
+```bash
+node tools/simplify-models.ts 0.55 0.012 public/models/props/rock_set_1.glb public/models/props/rock_set_2.glb public/models/props/rock_set_4.glb
+node tools/compress-models.ts public/models/props/rock_set_1.glb public/models/props/rock_set_2.glb public/models/props/rock_set_4.glb
+```
+
+The Hideout fire pit goes from 2,374 to 1,470 triangles, the kindling from 1,425 to 1,029, and the long table from 952 to 590. Together they use 3,089 triangles, down from 4,751. Start with the compressed originals in commit `724b4b5`, apply one simplification pass, then recompress.
+
+```bash
+node tools/simplify-models.ts 0.62 0.010 public/models/props/fire_pit.glb public/models/props/table.glb public/models/props/branches.glb
+node tools/compress-models.ts public/models/props/fire_pit.glb public/models/props/table.glb public/models/props/branches.glb
+```
+
+The Hideout stash chest goes from 3,799 to 3,681 triangles. The wooden lantern goes from 855 to 835 triangles. Together they use 4,516 triangles, down from 4,654. Start with the compressed GLBs from commit `af26c7c`, apply the listed passes once, then recompress.
+
+```bash
+node tools/simplify-models.ts 0.76 0.008 --allow-seam-collapse public/models/props/chest.glb
+node tools/simplify-models.ts 0.90 0.004 --allow-seam-collapse public/models/props/lantern.glb
+node tools/compress-models.ts public/models/props/chest.glb public/models/props/lantern.glb
+```
+
+The Hideout wicker basket goes from 1,148 to 1,064 triangles, the market stall from 1,900 to 1,356, the Descent lean-to from 1,268 to 1,074, and the cask from 1,424 to 1,388. All four keep their original material slots. The basket and cask retain their embedded textures, and the stall and lean-to use shared surfaces. Start with the compressed meshes in commit `045be254`, apply one simplification pass, then recompress.
+
+```bash
+node tools/simplify-models.ts 0.58 0.035 --allow-seam-collapse public/models/props/basket.glb
+node tools/simplify-models.ts 0.56 0.010 --allow-seam-collapse public/models/world/stall.glb public/models/world/shelter.glb
+node tools/simplify-models.ts 0.64 0.026 public/models/props/cask.glb
+node tools/compress-models.ts public/models/props/basket.glb public/models/world/stall.glb public/models/world/shelter.glb public/models/props/cask.glb
+```
+
+The chain coil goes from 1,296 to 972 triangles by joining each link into a single smooth tube. Rebuild only the coil, then recompress it. Keep the five props' existing entries in `data/footprints.json` for placement and collision. The three basket placements and the four other placements in the Hideout together go from 9,332 to 7,982 triangles.
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/build_cave_dressing.py -- public/models/cave only=chain_coil
+node tools/compress-models.ts public/models/cave/chain_coil.glb
+```
+
+Rock 3 goes from 854 to 742 triangles. Rock 5 goes from 854 to 742 triangles. Together they use 1,484 triangles, down from 1,708. Start with the compressed files in commit `6ad3564` for a rerun of the simplification pass. Apply one pass and recompress.
+
+```bash
+node tools/simplify-models.ts 0.64 0.010 public/models/props/rock_set_3.glb public/models/props/rock_set_5.glb
+node tools/compress-models.ts public/models/props/rock_set_3.glb public/models/props/rock_set_5.glb
+```
 
 | File | Poly Haven asset | Authors | Licence |
 |---|---|---|---|
@@ -462,6 +789,36 @@ Rebuild with each asset's 1k glTF download (`https://api.polyhaven.com/files/<as
 
 ```bash
 /Applications/Blender.app/Contents/MacOS/Blender -b --python blender/import_polyhaven.py -- blender/polyhaven.json <downloads> public/models/props
+node tools/compress-models.ts public/models/props/crate_a.glb public/models/props/crate_b.glb
+node tools/simplify-models.ts 0.64 0.012 public/models/props/crate_a.glb public/models/props/crate_b.glb
+node tools/compress-models.ts public/models/props/crate_a.glb public/models/props/crate_b.glb
+```
+
+For the shipped deadwood meshes, start with the copies in commit `320f7eb` and run one simplification pass per file before recompressing. The fallen tree, dead log, and stump go from 8,549 to 5,331 triangles together. The dead log uses the shared bark surface through `data/props.json`.
+
+```bash
+node tools/simplify-models.ts 0.55 0.006 public/models/props/dead_tree_a.glb public/models/props/dead_log.glb
+node tools/simplify-models.ts 0.55 0.01 public/models/props/stump.glb
+node tools/compress-models.ts public/models/props/dead_tree_a.glb public/models/props/dead_log.glb public/models/props/stump.glb
+```
+
+The wooden crate goes from 760 to 716 triangles. The tall crate goes from 760 to 646 triangles. The broken cart goes from 1,432 to 1,024 triangles. Together they use 2,386 triangles, down from 2,952. A crate source rebuild uses the Poly Haven block above. To rerun just the crate simplification and recompression commands, take the two compressed crate files from commit `6ad3564`. For the cart, start the commands below with the compressed `broken_cart.glb` from that same commit.
+
+```bash
+node tools/simplify-models.ts 0.64 0.012 public/models/cave/broken_cart.glb
+node tools/compress-models.ts public/models/cave/broken_cart.glb
+```
+
+The crate models serve `crate` and `crate_tall` in zone, moment, and lobby dressing. Their zone placements include the Hideout, Holding Vault, the Landing, and the Next Moment. The cart mesh serves `hideout_cart_wreck`, `cave_cart`, `cave_cart_wreck`, `charred_cart`, and `lava_cart_wreck` in the Hideout, the lobby, Hourfall Caves, Sluice Yard, Crossing Works, and Lava Depths. Compare the two crate shapes and the three cart finishes up close and at gameplay scale. The gameplay captures for this pass cover the Hideout and Holding Vault crates and the cart with plain iron in the Hideout, rusted iron in Hourfall Caves, and charred wood in Crossing Works. The Landing and Next Moment use the same `crate` prop as the Hideout, and the lobby uses the same `crate` and `crate_tall` props as the captures. The lobby cart shares the Hideout cart mesh, surface map, and tint. Sluice Yard uses the same `cave_cart_wreck` prop as Hourfall Caves, and Lava Depths uses the same cart mesh and charred surface map captured in Crossing Works. These captures cover each mesh and material combination used by those placements.
+
+## The In-Between opening lightmap
+
+`public/textures/light-bakes/between-wake.webp` is an MIT-licensed Cycles bake of the placed ruins. Its 256 × 256 atlas covers a 12-metre square around the broken arch. RGB stores diffuse bounce, and alpha stores key-light visibility with contact occlusion.
+
+Rebuild from the repository root with Blender 4.4 and `cwebp`. Set `STORM_BLENDER` to the Blender executable if it is outside your path.
+
+```sh
+node tools/bake-zone-light.ts --wake
 ```
 
 ## Surface textures
@@ -503,6 +860,76 @@ sh tools/half-textures.sh
 
 Rocks, bones, containers, lamps and other dressing for the underground levels, in `public/models/cave/`. Every file is one `.glb` standing on its origin: the middle of its footprint at x and z and its lowest point at y = 0, scaled to the size it should have in the world. Each went through the same steps. The model was taken from the source below, its animations and skin were dropped, it was grouped under one node that carries the scale, the origin move and, for `pickaxe_old`, a turn onto its side, and `tools/compress-models.ts` compressed it. The scans from Poly Haven were first reduced to 1400 to 2850 triangles and their textures to at most 1024 pixels by `blender/import_polyhaven.py`. The models from Poly Pizza and Kenney keep the materials of their authors; where a material was metal 0.4 by default it was made non-metallic unless it is metal, gold or iron. `stalagmites_dark` had its 2048 pixel texture reduced to 1024.
 
+The barrel wreck goes from 564 to 486 triangles. The plank pile goes from 364 to 302 triangles. Together they use 788 triangles, down from 928. Start with the compressed GLBs from commit `af26c7c`, apply the listed passes once, then recompress.
+
+```bash
+node tools/simplify-models.ts 0.76 0.008 --allow-seam-collapse public/models/cave/barrel_wreck.glb
+node tools/simplify-models.ts 0.74 0.015 --allow-seam-collapse public/models/cave/plank_pile.glb
+node tools/compress-models.ts public/models/cave/barrel_wreck.glb public/models/cave/plank_pile.glb
+```
+
+The chain gibbet goes from 872 to 838 triangles. The debris pile goes from 424 to 350 triangles. Together they use 1,188 triangles, down from 1,296. Start with the compressed GLBs from commit `420d964`, apply the listed passes once, then recompress. For a source rebuild, generate the two meshes using `blender/build_cave_dressing.py`, then compress before applying this pass. The regular and tall gibbets share a mesh across 49 authored placements. The shared debris pile appears 126 times. If `tools/prop-footprints.ts` regenerates `data/footprints.json`, restore the two existing model entries from commit `420d964` to retain their authored outlines.
+
+```bash
+node tools/simplify-models.ts 0.78 0.012 --allow-seam-collapse public/models/cave/chain_gibbet.glb
+node tools/simplify-models.ts 0.78 0.010 --allow-seam-collapse public/models/cave/debris_pile.glb
+node tools/compress-models.ts public/models/cave/chain_gibbet.glb public/models/cave/debris_pile.glb
+```
+
+The pink cave mineral goes from 896 to 798 triangles. The skull and crossbones goes from 1,664 to 1,296 triangles. Together they use 2,094 triangles, down from 2,560. Start with the compressed GLBs from commit `9b7435d`, apply the listed passes once, then recompress.
+
+```bash
+node tools/simplify-models.ts 0.78 0.014 --allow-seam-collapse public/models/cave/mineral_pink.glb
+node tools/simplify-models.ts 0.78 0.006 --allow-seam-collapse public/models/cave/skull_crossbones.glb
+node tools/compress-models.ts public/models/cave/mineral_pink.glb public/models/cave/skull_crossbones.glb
+```
+
+The two loose rock chunks and scree shards use an additional simplification pass on their initially compressed versions from commit `7fd29ef`. Apply the pass once and recompress the three outputs.
+
+```bash
+node tools/simplify-models.ts 0.55 0.008 public/models/cave/rock_chunk_a.glb public/models/cave/rock_chunk_b.glb public/models/cave/scree_shards.glb
+node tools/compress-models.ts public/models/cave/rock_chunk_a.glb public/models/cave/rock_chunk_b.glb public/models/cave/scree_shards.glb
+```
+
+The root cluster, shelf mushrooms, and stalagmites go from 8,294 to 5,486 triangles. Start with the compressed originals in commit `6181a11`, apply this pass once, then recompress. The cave and basalt variants of the stalagmites still share the same model and get their materials from `data/props.json`.
+
+```bash
+node tools/simplify-models.ts 0.60 0.007 public/models/cave/earth_roots_b.glb public/models/cave/mushroom_shelf.glb public/models/cave/stalagmites_dark.glb
+node tools/compress-models.ts public/models/cave/earth_roots_b.glb public/models/cave/mushroom_shelf.glb public/models/cave/stalagmites_dark.glb
+```
+
+The coin pile goes from 3,220 to 3,118 triangles. The satchel goes from 1,232 to 1,146 triangles. Together they use 4,264 triangles, down from 4,452. Start with the compressed GLBs from commit `9b7435d`, apply the listed passes once, then recompress.
+
+```bash
+node tools/simplify-models.ts 0.75 0.0185 --allow-seam-collapse public/models/cave/coin_pile.glb
+node tools/simplify-models.ts 0.75 0.009 --allow-seam-collapse public/models/cave/satchel.glb
+node tools/compress-models.ts public/models/cave/coin_pile.glb public/models/cave/satchel.glb
+```
+
+The lidded basket, pale jug, and gold bag go from 7,752 to 5,964 triangles. Start with their compressed originals in commit `cfc2330`, simplify each once, then recompress. Cache rewards and opened appearances are defined in `data/props.json`.
+
+```bash
+node tools/simplify-models.ts 0.50 0.009 public/models/cave/basket_lidded.glb public/models/cave/jug_white.glb
+node tools/simplify-models.ts 0.50 0.007 public/models/cave/gold_bag.glb
+node tools/compress-models.ts public/models/cave/basket_lidded.glb public/models/cave/jug_white.glb public/models/cave/gold_bag.glb
+```
+
+The ribcage, loose bone, and giant ribs go from 3,224 to 2,368 triangles. Start with the compressed originals in commit `fdeca45`, simplify each once, then recompress. Cave, shore, and ash material assignments are defined in `data/props.json`.
+
+```bash
+node tools/simplify-models.ts 0.55 0.014 public/models/cave/ribcage.glb
+node tools/simplify-models.ts 0.60 0.009 public/models/cave/bone_a.glb
+node tools/simplify-models.ts 0.55 0.007 public/models/cave/giant_ribs.glb
+node tools/compress-models.ts public/models/cave/ribcage.glb public/models/cave/bone_a.glb public/models/cave/giant_ribs.glb
+```
+
+The old pickaxe, wooden ladder, and stacked sacks use 2,988 triangles together, down from 5,186. Start with the compressed originals in commit `33fd6aa`, apply one simplification pass, then recompress. Keep their existing entries in `data/footprints.json`.
+
+```bash
+node tools/simplify-models.ts 0.55 0.008 public/models/cave/pickaxe_old.glb public/models/cave/ladder_wood.glb public/models/cave/sacks_stack.glb
+node tools/compress-models.ts public/models/cave/pickaxe_old.glb public/models/cave/ladder_wood.glb public/models/cave/sacks_stack.glb
+```
+
 ### Scans from Poly Haven
 
 | File | Poly Haven asset | Authors | Licence |
@@ -521,6 +948,13 @@ Rocks, bones, containers, lamps and other dressing for the underground levels, i
 | `public/models/cave/basket_lidded.glb` | "Wicker Basket 02" (`wicker_basket_02`) | Kuutti Siitonen | CC0 1.0 |
 | `public/models/cave/pickaxe_old.glb` | "Picke Dirty 01" (`picke_dirty_01`) | Dennis Halbeck | CC0 1.0 |
 | `public/models/cave/ladder_wood.glb` | "Wooden Ladder 02" (`wooden_ladder_02`) | JN_3DPRINTINGNERD | CC0 1.0 |
+
+The rock face and exposed root bank on the opening shore use 3,702 triangles together, down from 5,698. Start with the compressed originals in commit `724b4b5`, apply one simplification pass, then recompress. This starts with the existing 512 px textures on the rock face and retains the embedded images byte for byte.
+
+```bash
+node tools/simplify-models.ts 0.65 0.010 public/models/cave/rock_face_a.glb public/models/cave/earth_roots_a.glb
+node tools/compress-models.ts public/models/cave/rock_face_a.glb public/models/cave/earth_roots_a.glb
+```
 
 ### Models by Quaternius and Kay Lousberg from Poly Pizza
 
@@ -564,6 +998,13 @@ Poly Pizza (https://poly.pizza) lists each model below with the licence CC0 1.0 
 | `public/models/cave/mushrooms_grey.glb` | "Mushroom" (https://poly.pizza/m/aOW08oSrd4) | Quaternius | CC0 1.0 | Scaled and set on the ground; materials made non-metallic where they are not metal |
 | `public/models/cave/mushroom_shelf.glb` | "Mushroom Laetiporus" (https://poly.pizza/m/mxDOl0n6zt) | Quaternius | CC0 1.0 | Scaled and set on the ground; materials made non-metallic where they are not metal |
 | `public/models/cave/mushroom_red.glb` | "Mushroom" (https://poly.pizza/m/db1tjMhmiA) | Quaternius | CC0 1.0 | Scaled and set on the ground; materials made non-metallic where they are not metal |
+
+The glowing cave mushrooms go from 880 to 692 triangles, and the stone shards go from 588 to 370. Together they use 1,062 triangles, down from 1,468. Start with the compressed originals in commit `724b4b5`, apply one simplification pass, then recompress.
+
+```bash
+node tools/simplify-models.ts 0.62 0.011 public/models/cave/mushrooms_grey.glb public/models/cave/shards_grey.glb
+node tools/compress-models.ts public/models/cave/mushrooms_grey.glb public/models/cave/shards_grey.glb
+```
 
 ### Models from Kenney's Graveyard Kit
 
@@ -632,6 +1073,26 @@ The open lava in the lava levels. The 1K JPEG download's colour and normal (Open
 
 Standing stones, arches, spires and steps for the opening area, in `public/models/shore/`. Every file is one `.glb` standing on its origin: the middle of its footprint at x and z and its lowest point at y = 0, scaled to the size it should have in the world, without animations, skins, cameras or lights. Each went through the same steps as the cave dressing: the model was taken from the source below, the wanted object was kept and its parents' transforms were baked in, it was turned upright where noted, scaled to its size (the paving slabs flattened to 0.14 m), reduced to the triangle count in the manifest, and its textures reduced to at most 1024 pixels (512 for the models from Poly Pizza) and written as WebP; `tools/compress-models.ts` compressed it. The scans from Poly Haven went through `blender/import_polyhaven.py`'s steps (weld, decimate to 2400 triangles, ARM maps rewired). On the Poly Pizza models `rock_spire_tall` has its snow material coloured as the rock, and `rock_pillar_faceted` has its palette texture replaced by a flat dark grey colour; materials were made non-metallic where they are not metal.
 
+Both standing stones keep the source material names. The game dresses them in the shared `hall_stone` surface, so their shipped models omit the source images.
+
+The stone steps goes from 2,061 to 1,707 triangles. The broken arch goes from 1,604 to 1,348 triangles. Together they use 3,055 triangles, down from 3,665. The opening route in the In-Between uses each mesh twice. If `tools/prop-footprints.ts` regenerates `data/footprints.json`, retain the original shore outlines from commit `183689f`.
+
+For a source rebuild, import the source objects for these two meshes using the shore workflow above and compress the GLBs before applying the pass.
+
+To reproduce the reduction directly, start with the compressed GLBs in commit `183689f`. Apply one pass and recompress.
+
+```bash
+node tools/simplify-models.ts 0.82 0.006 --allow-seam-collapse public/models/shore/stone_steps.glb public/models/shore/arch_ruined_broken.glb
+node tools/compress-models.ts public/models/shore/stone_steps.glb public/models/shore/arch_ruined_broken.glb
+```
+
+The two standing stones and stag statue use 4,830 triangles together, down from 8,790. Start with the compressed originals in commit `33fd6aa`, apply one simplification pass, then recompress. Keep their existing collision outlines in `data/footprints.json`.
+
+```bash
+node tools/simplify-models.ts 0.55 0.008 public/models/shore/standing_stone_slender.glb public/models/shore/standing_stone_broad.glb public/models/shore/statue_stag_plinth.glb
+node tools/compress-models.ts public/models/shore/standing_stone_slender.glb public/models/shore/standing_stone_broad.glb public/models/shore/statue_stag_plinth.glb
+```
+
 ### Scans from Poly Haven
 
 | File | Poly Haven asset | Authors | Licence |
@@ -670,7 +1131,9 @@ The game's own model, trained in `rl/` against the game's simulation and exporte
 
 | File | Source | Author | Licence |
 |---|---|---|---|
-| `public/models/rl/duel-pilot.bin` | `policy-u11000.pt` of the `trees-v1` training run (update 11000, contract v7, best check 63 of 64), exported by `rl/lost_storm_rl/export.py` | Made for this project | MIT |
+| `public/models/rl/duel-pilot.bin` | `policy-u00600.pt` of the `night-duel-1126` training run (update 600 on top of `press-v1` update 2850, contract v8; won 49 of 72 decided level-20 build duels against the `corners-v3` rival), exported by `rl/lost_storm_rl/export.py` | Made for this project | MIT |
+| `public/models/rl/resident-pilot.bin` | `policy-u07970.pt` of the `night-wayfarer-1126` training run (gathering drills in the Hideout, continuing `gather-v1`: reach a spot, meet a player, face them, keep clear of the people standing around; 228 of 256 evaluation drills won), exported by `rl/lost_storm_rl/export.py` | Made for this project | MIT |
+| `public/models/rl/shade-pilot.bin` | `latest.pt` of the `shade-pilot` training run (update 2688, shade contract v1, fingerprint `9f203e0e`; against the `hunt` pilot on 800 held-out arena seeds: 246 damage and 0.645 kills per shade against 223 and 0.618, the same 477 hero deaths), exported by `rl/lost_storm_rl/shade.py` | Made for this project | MIT |
 
 ## Assets that must not be committed
 

@@ -136,6 +136,12 @@ export function cuesForEvent(audio: AudioDef, world: World, event: WorldEvent): 
     case 'skill_impact':
       found = bySkill(audio.skillImpact, event.skill, event.origin);
       break;
+    case 'minion_strike':
+      found = bySkill(audio.skillStart, event.skill, event.pos);
+      break;
+    case 'minion_fade':
+      found = cues(audio.areaEnd, event.calledBy, event.pos);
+      break;
     case 'projectile_spawn':
       found = bySkill(audio.projectileSpawn, event.projectile.skill, event.projectile.pos, weaponOf(world, event.projectile.ownerId), event.projectile.skill.spent);
       break;
@@ -157,13 +163,13 @@ export function cuesForEvent(audio: AudioDef, world: World, event: WorldEvent): 
       break;
     case 'death':
       found = firstOf(audio.death, targetKeys(world, event.team, event.actorId), event.pos, null);
-      if (event.team === 'monster' && world.tailwind.tier > 0) found = found.concat(cues(audio.tailwindKill, tierId(world, world.tailwind.tier), event.pos));
+      if (event.team === 'monster' && world.player.tailwind.tier > 0) found = found.concat(cues(audio.tailwindKill, tierId(world, world.player.tailwind.tier), event.pos));
       break;
     case 'tailwind_rise':
-      found = cues(audio.tailwindRise, tierId(world, event.tier), null);
+      if (event.hero === world.player.id) found = cues(audio.tailwindRise, tierId(world, event.tier), null);
       break;
     case 'tailwind_end':
-      if (event.reason === 'faded') found = worldCues(audio, 'tailwind_faded', null);
+      if (event.reason === 'faded' && event.hero === world.player.id) found = worldCues(audio, 'tailwind_faded', null);
       break;
     case 'aggro': {
       const monster: MonsterState | undefined = monsterOf(world, event.monsterId);
@@ -179,16 +185,16 @@ export function cuesForEvent(audio: AudioDef, world: World, event: WorldEvent): 
       found = cues(audio.drop, groundKey(event.ground), event.ground.pos);
       break;
     case 'pickup':
-      found = cues(audio.pickup, groundKey(event.ground), null);
+      if (event.hero === world.player.id) found = cues(audio.pickup, groundKey(event.ground), null);
       break;
     case 'notice':
-      found = cues(audio.notice, event.reason, null);
+      if (event.hero === undefined || event.hero === world.player.id) found = cues(audio.notice, event.reason, null);
       break;
     case 'hero_step':
       found = stepCues(audio, world, event.pos);
       break;
     case 'level_up':
-      found = worldCues(audio, 'level_up', null);
+      if (event.hero === world.player.id) found = worldCues(audio, 'level_up', null);
       break;
     case 'surge':
       found = worldCues(audio, 'surge', null);
@@ -197,7 +203,7 @@ export function cuesForEvent(audio: AudioDef, world: World, event: WorldEvent): 
       found = worldCues(audio, 'surge_cleared', null);
       break;
     case 'player_respawn':
-      found = worldCues(audio, 'player_respawn', null);
+      if (event.hero === world.player.id) found = worldCues(audio, 'player_respawn', null);
       break;
     case 'flask_used':
       found = worldCues(audio, 'flask_used', event.pos);
@@ -206,19 +212,22 @@ export function cuesForEvent(audio: AudioDef, world: World, event: WorldEvent): 
       found = portalCues(audio, event.stage, event.pos);
       break;
     case 'quest_started':
-      found = worldCues(audio, 'quest_started', null);
+      if (event.hero === world.player.id) found = worldCues(audio, 'quest_started', null);
       break;
     case 'quest_advanced':
-      found = worldCues(audio, 'quest_advanced', null);
+      if (event.hero === world.player.id) found = worldCues(audio, 'quest_advanced', null);
       break;
     case 'quest_completed':
-      found = worldCues(audio, 'quest_completed', null);
+      if (event.hero === world.player.id) found = worldCues(audio, 'quest_completed', null);
       break;
     case 'waypoint_unlocked':
-      found = worldCues(audio, 'waypoint_unlocked', null);
+      if (event.hero === world.player.id) found = worldCues(audio, 'waypoint_unlocked', null);
       break;
     case 'item_identified':
       found = worldCues(audio, 'item_identified', null);
+      break;
+    case 'empowered':
+      if (event.hero === world.player.id) found = worldCues(audio, 'empowered', null);
       break;
     case 'moment_strike':
       found = worldCues(audio, event.moment.combat ? 'moment_strike' : 'moment_strike_soft', { x: event.moment.pos.x, z: event.moment.pos.z });
@@ -279,12 +288,14 @@ export function cuesForEvent(audio: AudioDef, world: World, event: WorldEvent): 
     case 'path_marked':
     case 'character_changed':
     case 'explored':
+    case 'flash_seam':
     case 'zone_changed':
     case 'checkpoint':
     case 'armed':
     case 'dialogue_line':
     case 'dialogue_closed':
     case 'act_ended':
+    case 'flags_changed':
     case 'triggered':
     case 'exit_locked':
     case 'boss_phase':
@@ -293,6 +304,7 @@ export function cuesForEvent(audio: AudioDef, world: World, event: WorldEvent): 
     case 'scene_lead':
     case 'scene_ward':
     case 'revive':
+    case 'minion_rise':
     case 'boss_held':
     case 'count_broken':
     case 'piece_unsealed':
@@ -309,6 +321,53 @@ export function channelSound(event: WorldEvent): ChannelSound | null {
   if (event.type === 'skill_start') return event.skill.press?.type === 'channel' ? { type: 'hold', actorId: event.actorId } : null;
   if (event.type === 'channel_end') return { type: 'release', actorId: event.actorId };
   return null;
+}
+
+const SKILL_TABLES: readonly CueTableName[] = ['skillStart', 'skillImpact', 'skillHit', 'projectileSpawn', 'projectileExpire', 'areaStart', 'areaPulse', 'areaStrike', 'areaEnd', 'brand'];
+
+function wordsIn(value: unknown, found: string[]): void {
+  if (typeof value === 'string') {
+    found.push(value);
+    return;
+  }
+  if (typeof value !== 'object' || value === null) return;
+  for (const inner of Object.values(value)) {
+    const part: unknown = inner;
+    wordsIn(part, found);
+  }
+}
+
+function skillsReachedFrom(skills: ReadonlyMap<string, SkillDef>, held: readonly SkillDef[]): ReadonlySet<string> {
+  const reached: Set<string> = new Set<string>();
+  const waiting: string[] = held.flatMap((skill: SkillDef): string[] => [skill.id, skill.form]);
+  const named: string[] = [];
+  for (const skill of held) wordsIn(skill, named);
+  for (const word of named) {
+    if (skills.has(word)) waiting.push(word);
+  }
+  for (let key: string | undefined = waiting.pop(); key !== undefined; key = waiting.pop()) {
+    if (reached.has(key)) continue;
+    reached.add(key);
+    const skill: SkillDef | undefined = skills.get(key);
+    if (skill === undefined) continue;
+    const words: string[] = [];
+    wordsIn(skill, words);
+    for (const word of words) {
+      if (skills.has(word) && !reached.has(word)) waiting.push(word);
+    }
+  }
+  return reached;
+}
+
+export function skillSoundIds(audio: AudioDef, skills: ReadonlyMap<string, SkillDef>, held: readonly SkillDef[]): readonly string[] {
+  const ids: Set<string> = new Set<string>();
+  const reached: ReadonlySet<string> = skillsReachedFrom(skills, held);
+  for (const name of SKILL_TABLES) {
+    for (const key of reached) {
+      for (const cue of audio[name].get(key) ?? []) ids.add(cue.sound);
+    }
+  }
+  return [...ids];
 }
 
 export function warmSoundIds(audio: AudioDef): readonly string[] {
@@ -341,6 +400,7 @@ export function uiActionForCommand(command: Command): UiAction | null {
     case 'equip':
     case 'hero':
     case 'unequip':
+    case 'arrange':
     case 'slot':
       action = 'equip';
       break;
@@ -359,6 +419,8 @@ export function uiActionForCommand(command: Command): UiAction | null {
     case 'talk':
     case 'advance':
     case 'replay':
+    case 'dialogue_jump':
+    case 'dialogue_close':
     case 'teleport':
     case 'respawn':
     case 'leave_duel':

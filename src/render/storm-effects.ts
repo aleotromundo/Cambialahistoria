@@ -11,8 +11,10 @@ import type { Actor, AreaState, EmpowerState, MonsterState, ProjectileState, Wor
 import { heldLook } from '../../sim/world/character.ts';
 import type { StunMarks } from './stun-marks.ts';
 import { createStunMarks } from './stun-marks.ts';
+import { renderBlink } from './blink-fx.ts';
 import { glow, groundArcs, lightningLine, skyBolt } from './effect-shapes.ts';
-import type { GroundLight, GroundLightForm } from './ground-light.ts';
+import type { GroundLight, GroundLightForm, GroundLightLook } from './ground-light.ts';
+import { AURA_LIGHT, auraForm, auraLook } from './aura-light.ts';
 import type { ShotTint } from './projectile-views.ts';
 import { createGroundLight, GROUND_LIGHT } from './ground-light.ts';
 import { lap, poolOf, splash, surge, swell, whirl, WATER_LOOK } from './water-look.ts';
@@ -92,7 +94,9 @@ export const STORM_EFFECTS = {
   veilLift: 0.45,
   veilWake: 1.6,
   veilCore: 0.35,
-  veilMoteRate: 6,
+  veilMoteRate: 16,
+  veilOnsetMotes: 34,
+  veilOnsetLight: 60,
   lashStagger: 0.035,
   crackleSparks: 6,
   crackleLight: 12,
@@ -141,7 +145,6 @@ interface BrandView {
   readonly mark: GroundLight;
 }
 
-const MIST: Color = new Color(0xc9d6e2);
 const WIND_DUST: Color = new Color(0x5d6b78);
 
 interface Spot {
@@ -266,55 +269,8 @@ export function createStormEffects(kit: StormKit): StormEffects {
     kit.flashLight(event.from.x, 1.5, event.from.z, color, 18);
   };
 
-  const shadowStep = (event: Extract<WorldEvent, { type: 'blink' }>, shadow: VfxShadow): void => {
-    const shade: Color = kit.colorOf(shadow.color);
-    const wake: Color = shade.clone().multiplyScalar(STORM_EFFECTS.veilWake);
-    const round: GroundLightForm = { kind: 'round', radius: STORM_EFFECTS.stepPool, inner: 0, arc: Math.PI * 2 };
-    for (const spot of [event.from, event.to]) {
-      const pool: GroundLight = createGroundLight(shade.clone().multiplyScalar(STORM_EFFECTS.poolTint), round, { fill: STORM_EFFECTS.poolFill, band: 0, width: STORM_EFFECTS.stepPool * STORM_EFFECTS.poolSoft, wobble: STORM_EFFECTS.stepPool * STORM_EFFECTS.poolWobble }, 'shade');
-      pool.mesh.position.set(spot.x, floorUp(spot.x, GROUND_LIGHT.height, spot.z), spot.z);
-      pool.setNow(shadow.strength);
-      pool.show(0);
-      kit.addObject(pool.mesh);
-      fading.push(pool);
-      kit.spray(spot.x, STORM_EFFECTS.wakeHeight, spot.z, wake, STORM_EFFECTS.stepMotes, { speed: { min: 0.3, max: 1.6 }, lift: { min: 0.4, max: 2 }, life: { min: 0.4, max: 0.8 }, size: { min: 0.4, max: 0.75 }, gravity: -0.4, drag: 1.5, jitter: 0.4 });
-    }
-    const span: number = Math.hypot(event.to.x - event.from.x, event.to.z - event.from.z);
-    const motes: number = Math.max(1, Math.ceil(span / STORM_EFFECTS.stepWakeEvery));
-    for (let mote: number = 0; mote <= motes; mote += 1) {
-      const along: number = mote / motes;
-      const x: number = event.from.x + (event.to.x - event.from.x) * along;
-      const z: number = event.from.z + (event.to.z - event.from.z) * along;
-      kit.spray(x, STORM_EFFECTS.stepWakeLift * Math.random(), z, wake, 1, { speed: { min: 0, max: 0.4 }, lift: { min: 0.2, max: 0.8 }, life: { min: 0.4, max: 0.8 }, size: { min: 0.45, max: 0.85 }, gravity: 0, drag: 1 });
-    }
-  };
-
-  const mistStep = (event: Extract<WorldEvent, { type: 'blink' }>, color: Color): void => {
-    for (const spot of [event.from, event.to]) {
-      kit.spray(spot.x, 0.9, spot.z, MIST, 26, { speed: { min: 0.4, max: 2.4 }, lift: { min: 0.2, max: 1.6 }, life: { min: 0.4, max: 0.9 }, size: { min: 0.8, max: 1.7 }, gravity: -0.6, drag: 2.4, jitter: 0.6 });
-    }
-    const lightning = event.skill.vfx.lightning;
-    if (lightning !== null) kit.kit.strike(placed(START, event.from, STORM_EFFECTS.blinkHeight), placed(END, event.to, STORM_EFFECTS.blinkHeight), color, lightning, 0);
-    else {
-      const streak = lightningLine(new Vector3(event.from.x, floorUp(event.from.x, STORM_EFFECTS.blinkHeight, event.from.z), event.from.z), new Vector3(event.to.x, floorUp(event.to.x, STORM_EFFECTS.blinkHeight, event.to.z), event.to.z), glow(color, 0.5), 0.15, 0.5);
-      kit.add(
-        streak,
-        STORM_EFFECTS.blinkTime,
-        (t: number): void => {
-          streak.material.opacity = (1 - t) * 0.5;
-        },
-        null,
-      );
-    }
-  };
-
   const onBlink = (event: Extract<WorldEvent, { type: 'blink' }>): void => {
-    const color: Color = kit.colorOf(event.skill.vfx.color);
-    const shadow: VfxShadow | null = event.skill.vfx.shadow;
-    if (shadow !== null) shadowStep(event, shadow);
-    else mistStep(event, color);
-    const delivery = event.skill.delivery;
-    if (delivery.type === 'blink' && delivery.radius > 0) kit.ring(event.to.x, event.to.z, delivery.radius, color, 0.35);
+    renderBlink(kit, fading, event);
   };
 
   const areaColor = (area: AreaState): Color => kit.colorOf(area.skill.vfx.color);
@@ -327,15 +283,15 @@ export function createStormEffects(kit: StormKit): StormEffects {
     const shadow: VfxShadow | null = poolOf(area.skill.vfx);
     const round: GroundLightForm = { kind: 'round', radius: delivery.radius, inner: 0, arc: Math.PI * 2 };
     const cover: VfxCover | null = area.skill.vfx.cover;
-    const light: GroundLight = createGroundLight(
-      color,
-      round,
-      cover !== null
-        ? { fill: STORM_EFFECTS.coverFill, band: 1, width: delivery.radius * STORM_EFFECTS.coverBandWidth, wobble: delivery.radius * cover.wobble }
-        : { fill: shadow !== null ? STORM_EFFECTS.poolEdgeFill : gap ? STORM_EFFECTS.gapFill : STORM_EFFECTS.areaFill, band: 1, width: delivery.radius * STORM_EFFECTS.areaBandWidth, wobble: delivery.radius * STORM_EFFECTS.areaWobble },
-    );
+    const aura: boolean = delivery.aura !== null;
+    const look: GroundLightLook = cover !== null
+      ? { fill: STORM_EFFECTS.coverFill, band: 1, width: delivery.radius * STORM_EFFECTS.coverBandWidth, wobble: delivery.radius * cover.wobble }
+      : aura
+        ? auraLook(delivery.radius)
+        : { fill: shadow !== null ? STORM_EFFECTS.poolEdgeFill : gap ? STORM_EFFECTS.gapFill : STORM_EFFECTS.areaFill, band: 1, width: delivery.radius * STORM_EFFECTS.areaBandWidth, wobble: delivery.radius * STORM_EFFECTS.areaWobble };
+    const light: GroundLight = createGroundLight(color, aura ? auraForm(delivery.radius) : round, look);
     light.mesh.position.set(area.pos.x, floorUp(area.pos.x, GROUND_LIGHT.height, area.pos.z), area.pos.z);
-    const shine: number = cover !== null ? cover.glow : shadow !== null ? STORM_EFFECTS.poolEdgeGlow : gap ? STORM_EFFECTS.gapGlow : STORM_EFFECTS.areaGlow;
+    const shine: number = cover !== null ? cover.glow : aura ? AURA_LIGHT.glow : shadow !== null ? STORM_EFFECTS.poolEdgeGlow : gap ? STORM_EFFECTS.gapGlow : STORM_EFFECTS.areaGlow;
     light.show(shine);
     kit.addObject(light.mesh);
     const pool: GroundLight | null = shadow === null ? null : createGroundLight(kit.colorOf(shadow.color).clone().multiplyScalar(STORM_EFFECTS.poolTint), round, { fill: STORM_EFFECTS.poolFill, band: 0, width: delivery.radius * STORM_EFFECTS.poolSoft, wobble: delivery.radius * STORM_EFFECTS.poolWobble }, 'shade');
@@ -560,6 +516,7 @@ export function createStormEffects(kit: StormKit): StormEffects {
   };
 
   const readVeil = (world: World): void => {
+    const was: boolean = veil.color !== null;
     const held: EmpowerState | undefined = world.player.powers.empowers.find((entry: EmpowerState): boolean => entry.look !== null);
     veil.heroId = world.player.id;
     veil.skills.clear();
@@ -569,6 +526,10 @@ export function createStormEffects(kit: StormKit): StormEffects {
     veil.wake.copy(veil.color).multiplyScalar(STORM_EFFECTS.veilWake);
     veil.core.copy(veil.color).lerp(white, STORM_EFFECTS.veilCore);
     for (const skill of world.player.skills) if (skill !== null && heldLook(world, skill.id) !== null) veil.skills.add(skill.id);
+    if (was) return;
+    const hero = world.player;
+    kit.spray(hero.pos.x, STORM_EFFECTS.wakeHeight, hero.pos.z, veil.spark, STORM_EFFECTS.veilOnsetMotes, { speed: { min: 1.5, max: 4 }, lift: { min: 1, max: 3.5 }, life: { min: 0.5, max: 0.95 }, size: { min: 0.25, max: 0.5 }, gravity: -0.4, drag: 1.2, jitter: 0.4 });
+    kit.flashLight(hero.pos.x, STORM_EFFECTS.bodyHeight, hero.pos.z, veil.wake, STORM_EFFECTS.veilOnsetLight);
   };
 
   const onShot = (projectile: ProjectileState): void => {
@@ -598,7 +559,7 @@ export function createStormEffects(kit: StormKit): StormEffects {
     const hero = world.player;
     for (let mote: number = dripsDue(STORM_EFFECTS.veilMoteRate, dt, Math.random()); mote > 0; mote -= 1) {
       const angle: number = Math.random() * Math.PI * 2;
-      kit.spray(hero.pos.x + Math.sin(angle) * hero.radius, STORM_EFFECTS.bodyHeight * Math.random(), hero.pos.z + Math.cos(angle) * hero.radius, veil.spark, 1, { speed: { min: 0, max: 0.2 }, lift: { min: 0.4, max: 1 }, life: { min: 0.5, max: 0.9 }, size: { min: 0.12, max: 0.25 }, gravity: -0.3, drag: 0.5, jitter: 0.1 });
+      kit.spray(hero.pos.x + Math.sin(angle) * hero.radius, STORM_EFFECTS.bodyHeight * Math.random(), hero.pos.z + Math.cos(angle) * hero.radius, veil.spark, 1, { speed: { min: 0, max: 0.2 }, lift: { min: 0.4, max: 1 }, life: { min: 0.5, max: 0.9 }, size: { min: 0.18, max: 0.36 }, gravity: -0.3, drag: 0.5, jitter: 0.1 });
     }
   };
 

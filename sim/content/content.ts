@@ -10,6 +10,7 @@ import monsters from '../../data/monsters.json' with { type: 'json' };
 import packRanks from '../../data/pack-ranks.json' with { type: 'json' };
 import runTable from '../../data/run-table.json' with { type: 'json' };
 import tailwind from '../../data/tailwind.json' with { type: 'json' };
+import minions from '../../data/minions.json' with { type: 'json' };
 import npcs from '../../data/npcs.json' with { type: 'json' };
 import player from '../../data/player.json' with { type: 'json' };
 import quests from '../../data/quests.json' with { type: 'json' };
@@ -26,10 +27,10 @@ import baseLayers from '../../data/base-layers.json' with { type: 'json' };
 import world from '../../data/world.json' with { type: 'json' };
 import markers from '../../data/markers.json' with { type: 'json' };
 import between from '../../data/zones/between.json' with { type: 'json' };
+import nextMoment from '../../data/zones/next_moment.json' with { type: 'json' };
 import hallOfTime from '../../data/zones/hall_of_time.json' with { type: 'json' };
 import hideout from '../../data/zones/hideout.json' with { type: 'json' };
 import provingGround from '../../data/zones/proving_ground.json' with { type: 'json' };
-import portalWorld from '../../data/zones/portal_world.json' with { type: 'json' };
 import keepersGate from '../../data/zones/keepers_gate.json' with { type: 'json' };
 import underHall from '../../data/zones/under_hall.json' with { type: 'json' };
 import ledgerCourt from '../../data/zones/ledger_court.json' with { type: 'json' };
@@ -41,6 +42,24 @@ import ledgerHall3 from '../../data/zones/ledger_hall_3.json' with { type: 'json
 import lavaDepths from '../../data/zones/lava_depths.json' with { type: 'json' };
 import lavaDepths2 from '../../data/zones/lava_depths_2.json' with { type: 'json' };
 import lavaDepths3 from '../../data/zones/lava_depths_3.json' with { type: 'json' };
+import stillReach from '../../data/zones/still_reach.json' with { type: 'json' };
+import stillReach2 from '../../data/zones/still_reach_2.json' with { type: 'json' };
+import stillReach3 from '../../data/zones/still_reach_3.json' with { type: 'json' };
+import stillHeart from '../../data/zones/still_heart.json' with { type: 'json' };
+import mendedWays from '../../data/zones/mended_ways.json' with { type: 'json' };
+import mendedWays2 from '../../data/zones/mended_ways_2.json' with { type: 'json' };
+import mendedWays3 from '../../data/zones/mended_ways_3.json' with { type: 'json' };
+import menderLoom from '../../data/zones/mender_loom.json' with { type: 'json' };
+import stormRim from '../../data/zones/storm_rim.json' with { type: 'json' };
+import stormRim2 from '../../data/zones/storm_rim_2.json' with { type: 'json' };
+import stormEye from '../../data/zones/storm_eye.json' with { type: 'json' };
+import theSearch from '../../data/zones/the_search.json' with { type: 'json' };
+import lampbreakRoad from '../../data/zones/lampbreak_road.json' with { type: 'json' };
+import sluiceYard from '../../data/zones/sluice_yard.json' with { type: 'json' };
+import holdingVault from '../../data/zones/holding_vault.json' with { type: 'json' };
+import crossingWorks from '../../data/zones/crossing_works.json' with { type: 'json' };
+import theThreshold from '../../data/zones/the_threshold.json' with { type: 'json' };
+import theLanding from '../../data/zones/the_landing.json' with { type: 'json' };
 import { contentProblems, parseContent } from './parse.ts';
 import type { RawContent } from './parse.ts';
 import { ContentError } from './read.ts';
@@ -48,11 +67,15 @@ import type { Content } from './types.ts';
 import { modelFootprints, withFootprints } from './footprints.ts';
 import type { ModelFootprint } from './footprints.ts';
 import { withMarkerFootprints } from './markers.ts';
+import { withContentText } from './content-text.ts';
+import type { ContentText, TextEntry } from './content-text.ts';
 
-export const RAW_CONTENT: RawContent = { skills, monsters, monsterMods, factions, items, skillTree, chart, rigs, attachments, wearables, baseLayers, surfaces, props, zones: [between, hallOfTime, hideout, provingGround, portalWorld, keepersGate, underHall, ledgerHall, underHall2, underHall3, ledgerHall2, ledgerHall3, lavaDepths, lavaDepths2, lavaDepths3, ledgerCourt], world, npcs, lines, quests, player, flasks, trade, books, moments, packRanks, runTable, tailwind, markers };
+const NO_CONTENT_TEXT: ContentText = new Map<string, TextEntry>();
 
-export function loadContent(): Content {
-  const parsed: Content = parseContent(RAW_CONTENT);
+export const RAW_CONTENT: RawContent = { skills, monsters, monsterMods, factions, items, skillTree, chart, rigs, attachments, wearables, baseLayers, surfaces, props, zones: [between, nextMoment, hallOfTime, hideout, provingGround, keepersGate, underHall, ledgerHall, underHall2, underHall3, ledgerHall2, ledgerHall3, lavaDepths, lavaDepths2, lavaDepths3, ledgerCourt, stillReach, stillReach2, stillReach3, stillHeart, mendedWays, mendedWays2, mendedWays3, menderLoom, stormRim, stormRim2, stormEye, theSearch, lampbreakRoad, sluiceYard, holdingVault, crossingWorks, theThreshold, theLanding], world, npcs, lines, quests, player, flasks, trade, books, moments, packRanks, runTable, tailwind, markers, minions };
+
+export function loadContent(text: ContentText = NO_CONTENT_TEXT): Content {
+  const parsed: Content = parseContent(withContentText(RAW_CONTENT, text));
   const measured: ReadonlyMap<string, ModelFootprint> = modelFootprints(footprints, 'footprints');
   const content: Content = { ...parsed, props: withFootprints(parsed.props, measured), markers: withMarkerFootprints(parsed.markers, measured) };
   const problems: string[] = contentProblems(content);

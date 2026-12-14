@@ -1,4 +1,5 @@
 import type { SaveData } from '../../sim/save.ts';
+import type { ItemInstance } from '../../sim/world/types.ts';
 import type { SaveFold } from './purse-read.ts';
 
 export type BackendState = 'offline' | 'cloud';
@@ -13,12 +14,17 @@ export interface Backend {
   reset(): Promise<void>;
   flush(): void;
   leave(): void;
+  close(): void;
   sync(): Promise<void>;
+  settled(): boolean;
+  account(): Promise<boolean>;
   onFold(listener: (fold: SaveFold) => void): void;
   state(): BackendState;
   subscribe(listener: (state: BackendState) => void): void;
   freshStart(): boolean;
   setAside(): boolean;
+  stash(): readonly (ItemInstance | null)[] | null;
+  gold(): number | null;
 }
 
 export interface KeyValueStore {

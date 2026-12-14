@@ -1,8 +1,8 @@
-import { channelSound, cuesForEvent, cuesForUi, warmSoundIds } from '../sim/audio.ts';
+import { channelSound, cuesForEvent, cuesForUi, skillSoundIds, warmSoundIds } from '../sim/audio.ts';
 import type { SoundCue } from '../sim/audio.ts';
 import type { AudioDef, UiAction, ZoneAmbience } from '../sim/content/audio.ts';
 import { loadAudio } from '../sim/content/audio.ts';
-import type { Content, LineDef } from '../sim/content/types.ts';
+import type { Content, LineDef, SkillDef } from '../sim/content/types.ts';
 import type { Vec2 } from '../sim/math.ts';
 import type { World, WorldEvent } from '../sim/world/types.ts';
 import type { Bed, BedChange, Beds } from './audio/beds.ts';
@@ -10,10 +10,12 @@ import { createBeds, LOBBY_BED, playBedChange } from './audio/beds.ts';
 import type { CuePlayer, HeldSounds, SoundTicket } from './audio/held.ts';
 import { createHeldSounds, playChannelled } from './audio/held.ts';
 import type { Listener } from './audio/listener.ts';
-import { createListener, locateNear } from './audio/listener.ts';
+import { createListener, createSpotter, locateNear } from './audio/listener.ts';
 import { readAssetBase } from './audio/manifest.ts';
 import type { Placement } from './audio/mix.ts';
-import { CENTRE, MIX } from './audio/mix.ts';
+import { CENTRE } from './audio/mix.ts';
+import type { SpeechHeard, Spot } from './audio/speech-mix.ts';
+import { speechPlacement } from './audio/speech-mix.ts';
 import type { AudioControls } from './audio/settings.ts';
 import { browserSettingsStorage, createSettingsStore } from './audio/settings.ts';
 import type { AudioSystem, StingerLocator, Trigger } from './audio/system.ts';
@@ -45,6 +47,7 @@ export interface GameAudio {
   readonly voice: VoicePlayer;
   readonly playCues: (cues: readonly SoundCue[]) => void;
   readonly playEvent: (event: WorldEvent) => void;
+  readonly updateAudio: (dt: number) => void;
   readonly releaseHeld: () => void;
   readonly playUi: (action: UiAction) => void;
   readonly startZoneAmbience: () => void;
@@ -52,7 +55,7 @@ export interface GameAudio {
   readonly quietBeds: () => void;
   readonly hushBeds: () => void;
   readonly unlockAudio: () => void;
-  readonly speakAt: (clip: ArrayBuffer, at: Vec2) => Promise<void>;
+  readonly speakAt: (clip: ArrayBuffer, heard: SpeechHeard) => Promise<void>;
 }
 
 export function createGameAudio(deps: GameAudioDeps): GameAudio {
@@ -66,7 +69,8 @@ export function createGameAudio(deps: GameAudioDeps): GameAudio {
     clock: (): number => performance.now() / GAME_AUDIO.millisecondsPerSecond,
   });
   audio.warm(warmSoundIds(audioDef), bookVoiceIds(content.books.values(), content.lines));
-  const listener: Listener = createListener(camera, canvas, (): Vec2 => world.player.pos);
+  const spot: (position: Vec2) => Spot = createSpotter(camera, canvas, (): Vec2 => world.player.pos);
+  const listener: Listener = createListener(spot);
   const placed = (cue: SoundCue): Placement | null => (cue.position === null ? CENTRE : listener(cue.position, cue.reach));
   const cuePlayer: CuePlayer = {
     play(cue: SoundCue): void {
@@ -83,6 +87,13 @@ export function createGameAudio(deps: GameAudioDeps): GameAudio {
   };
   const held: HeldSounds = createHeldSounds();
   const playEvent = (event: WorldEvent): void => playChannelled(held, channelSound(event), cuesForEvent(audioDef, world, event), cuePlayer);
+  let warmedBar: readonly (SkillDef | null)[] | null = null;
+  const updateAudio = (dt: number): void => {
+    const bar: readonly (SkillDef | null)[] = world.player.skills;
+    if (bar !== warmedBar) audio.warmFirst(skillSoundIds(audioDef, content.skills, bar.filter((skill: SkillDef | null): skill is SkillDef => skill !== null)));
+    warmedBar = bar;
+    audio.update(dt);
+  };
   const releaseHeld = (): void => held.releaseAll();
   const playUi = (action: UiAction): void => playCues(cuesForUi(audioDef, action));
   const beds: Beds = createBeds((): number => performance.now() / GAME_AUDIO.millisecondsPerSecond);
@@ -113,9 +124,9 @@ export function createGameAudio(deps: GameAudioDeps): GameAudio {
       audio.stopVoice();
     },
   };
-  const speakAt = (clip: ArrayBuffer, at: Vec2): Promise<void> => {
-    const place: Placement | null = listener(at, MIX.farDistance);
+  const speakAt = (clip: ArrayBuffer, heard: SpeechHeard): Promise<void> => {
+    const place: Placement | null = speechPlacement(heard, spot);
     return place === null ? Promise.resolve() : audio.playSpoken(clip, place).catch((): void => undefined);
   };
-  return { audioDef, controls, audio, sounds, voice, playCues, playEvent, releaseHeld, playUi, startZoneAmbience, lobbyBed, quietBeds, hushBeds, unlockAudio, speakAt };
+  return { audioDef, controls, audio, sounds, voice, playCues, playEvent, updateAudio, releaseHeld, playUi, startZoneAmbience, lobbyBed, quietBeds, hushBeds, unlockAudio, speakAt };
 }

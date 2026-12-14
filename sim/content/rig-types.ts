@@ -11,7 +11,10 @@ export interface RigActionClip {
 
 export interface RigStanceClips {
   readonly idle: string;
+  readonly run?: string;
   readonly actions: Readonly<Record<string, RigActionClip>>;
+  readonly actionClipOverrides?: Readonly<Record<string, string>>;
+  readonly sockets: Readonly<Record<string, RigSocket>>;
 }
 
 export interface RigClips {
@@ -45,6 +48,29 @@ export interface RigContact {
   readonly radius: number;
 }
 
+export interface RigChain {
+  readonly bones: readonly string[];
+  readonly stiffness: number;
+  readonly tipStiffness: number;
+  readonly damping: number;
+  readonly drag: number;
+  readonly gravity: number;
+  readonly wind: number;
+  readonly radius: number;
+  readonly maxAngleDegrees: number;
+}
+
+export interface RigCollider {
+  readonly from: string;
+  readonly to: string;
+  readonly radius: number;
+}
+
+export interface RigDynamics {
+  readonly chains: readonly RigChain[];
+  readonly colliders: readonly RigCollider[];
+}
+
 export const PICTURE_VIEWS = ['side', 'above'] as const;
 export type PictureView = (typeof PICTURE_VIEWS)[number];
 
@@ -74,6 +100,7 @@ export interface RigDef {
   readonly bodyParts: Readonly<Record<string, readonly string[]>>;
   readonly base: readonly string[];
   readonly contacts: readonly RigContact[];
+  readonly dynamics: RigDynamics;
   readonly lift: number;
   readonly skin: string;
 }

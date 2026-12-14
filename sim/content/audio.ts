@@ -10,13 +10,13 @@ import { BODY_MATERIALS, WEAPON_KINDS } from './types.ts';
 export const UI_ACTIONS = ['click', 'panel_open', 'panel_close', 'error', 'skill_point', 'equip', 'title_gone'] as const;
 export type UiAction = (typeof UI_ACTIONS)[number];
 
-export const WORLD_SOUND_EVENTS = ['hero_step', 'hero_burn', 'level_up', 'surge', 'surge_cleared', 'monster_spawn', 'player_respawn', 'flask_used', 'quest_started', 'quest_advanced', 'quest_completed', 'waypoint_unlocked', 'moment_calm', 'moment_hostile', 'moment_strike', 'moment_strike_soft', 'monster_stunned', 'wake_stir', 'wake_front', 'wake_standing', 'portal_opened', 'portal_entered', 'portal_arrived', 'portal_closed', 'portal_hum', 'item_identified', 'tailwind_faded'] as const;
+export const WORLD_SOUND_EVENTS = ['hero_step', 'hero_burn', 'level_up', 'surge', 'surge_cleared', 'monster_spawn', 'player_respawn', 'flask_used', 'quest_started', 'quest_advanced', 'quest_completed', 'waypoint_unlocked', 'moment_calm', 'moment_hostile', 'moment_strike', 'moment_strike_soft', 'monster_stunned', 'wake_stir', 'wake_front', 'wake_standing', 'portal_opened', 'portal_entered', 'portal_arrived', 'portal_closed', 'portal_hum', 'item_identified', 'empowered', 'tailwind_faded'] as const;
 export type WorldSoundEvent = (typeof WORLD_SOUND_EVENTS)[number];
 
 export const LIFE_SOUND_EVENTS = ['bats_disturbed', 'bat_flyby', 'lid_opened', 'lid_closed'] as const;
 export type LifeSoundEvent = (typeof LIFE_SOUND_EVENTS)[number];
 
-const NOTICE_KEYS: Readonly<Record<NoticeReason, true>> = { wrong_weapon: true, no_mana: true, on_cooldown: true, inventory_full: true, flask_empty: true, life_full: true, mana_full: true, no_gold: true, stash_full: true, legendary_limit: true, portal_town: true, portal_boss: true, run_refused: true, unidentified: true, duel_gear: true };
+const NOTICE_KEYS: Readonly<Record<NoticeReason, true>> = { wrong_weapon: true, wall_full: true, no_mana: true, on_cooldown: true, inventory_full: true, flask_empty: true, life_full: true, mana_full: true, no_gold: true, stash_full: true, legendary_limit: true, portal_town: true, portal_boss: true, run_refused: true, unidentified: true, duel_gear: true };
 const NOTICE_REASONS: readonly string[] = Object.keys(NOTICE_KEYS);
 
 export const PLAYER_KEY: string = 'player';
@@ -150,6 +150,7 @@ export interface KnownIds {
   readonly skills: ReadonlySet<string>;
   readonly projectileSkills: ReadonlySet<string>;
   readonly areaSkills: ReadonlySet<string>;
+  readonly endingSkills: ReadonlySet<string>;
   readonly monsters: ReadonlySet<string>;
   readonly rarities: ReadonlySet<string>;
   readonly zones: ReadonlySet<string>;
@@ -322,7 +323,7 @@ export function parseAudio(value: unknown, known: KnownIds): AudioDef {
     areaStart: read('areaStart', known.areaSkills),
     areaPulse: read('areaPulse', known.areaSkills),
     areaStrike: read('areaStrike', known.areaSkills),
-    areaEnd: read('areaEnd', known.areaSkills),
+    areaEnd: read('areaEnd', known.endingSkills),
     brand: read('brand', known.skills),
     silent: silentSkills(source['silent'], known.skills, `${where}.silent`),
     hit: read('hit', targets),
@@ -352,6 +353,7 @@ export function knownIdsOf(content: Content): KnownIds {
     skills: new Set<string>(skills),
     projectileSkills: new Set<string>(skills.filter((id: string): boolean => content.skills.get(id)?.delivery.type === 'projectile')),
     areaSkills: new Set<string>(skills.filter((id: string): boolean => content.skills.get(id)?.delivery.type === 'area')),
+    endingSkills: new Set<string>(skills.filter((id: string): boolean => content.skills.get(id)?.delivery.type === 'area' || content.skills.get(id)?.delivery.type === 'summon')),
     monsters: new Set<string>(content.monsters.keys()),
     rarities: new Set<string>(content.rarities.map((rarity: RarityDef): string => rarity.id)),
     zones: new Set<string>(content.zones.keys()),

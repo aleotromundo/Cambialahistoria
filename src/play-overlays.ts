@@ -1,11 +1,13 @@
-import type { Command, ItemInstance, World } from '../sim/world/types.ts';
+import type { Command, GroundItem, ItemInstance, World } from '../sim/world/types.ts';
 import { element } from './dom-element.ts';
 import { findLabel } from './hud/pickup-notes.ts';
 import type { Hud } from './hud/hud-api.ts';
 import type { Actors } from './render/actors.ts';
 import type { IsoCamera } from './render/iso-camera.ts';
 import type { Overlays } from './render/overlays.ts';
+import type { WorldTag } from './render/world-tag.ts';
 import { createOverlays } from './render/overlays.ts';
+import { HEAD_TOP } from './render/head-top.ts';
 import type { SettingsStore } from './settings/store.ts';
 
 export interface PlayOverlaysDeps {
@@ -16,16 +18,21 @@ export interface PlayOverlaysDeps {
   readonly actors: Actors;
   readonly hud: Hud;
   readonly send: (command: Command) => void;
+  readonly clickMarker: (x: number, z: number, hostile: boolean) => void;
 }
 
 export function createPlayOverlays(deps: PlayOverlaysDeps): Overlays {
-  const { world, camera, gameSettings, actors, hud, send } = deps;
-  return createOverlays(element('overlays', HTMLDivElement), camera, {
+  const { world, camera, gameSettings, actors, hud, send, clickMarker } = deps;
+  const root: HTMLDivElement = element('overlays', HTMLDivElement);
+  const overlays: Overlays = createOverlays(root, camera, {
     findLabel: findLabel(deps.touch),
     nameKeys: (): readonly string[] => gameSettings.keys().bindingsOf('names'),
     heightOf: (id: number): number => actors.heightOf(id),
+    labelRiseOf: (id: number, dt: number): number => actors.headRiseOf(id, dt) + HEAD_TOP.gap,
     onPickup: (groundId: number): void => {
       hud.hideGroundItem();
+      const ground: GroundItem | undefined = world.ground.find((entry: GroundItem): boolean => entry.id === groundId);
+      if (ground !== undefined) clickMarker(ground.pos.x, ground.pos.z, false);
       send({ type: 'pickup', groundId });
     },
     onLootEnter: (item: ItemInstance, x: number, y: number): void => hud.showGroundItem(item, x, y),
@@ -41,4 +48,11 @@ export function createPlayOverlays(deps: PlayOverlaysDeps): Overlays {
     },
     onUse: (prop: number): void => send({ type: 'use', prop }),
   }, hud.targets);
+  return {
+    ...overlays,
+    update(dt: number, current: World, hoveredId: number | null, tags?: readonly WorldTag[]): void {
+      root.classList.toggle('hushed', current.zone.flash !== null);
+      overlays.update(dt, current, hoveredId, tags);
+    },
+  };
 }

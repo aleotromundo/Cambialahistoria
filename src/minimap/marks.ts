@@ -8,8 +8,9 @@ import { encounterMarks, questMarks } from '../../sim/world/map-marks.ts';
 import { questPins } from '../../sim/world/quest-pins.ts';
 import type { QuestPin } from '../../sim/world/quest-pins.ts';
 import type { GroundItem, MomentState, World } from '../../sim/world/types.ts';
-import type { MapMatrix, MapPoint } from './projection.ts';
-import { edgeMark, headingOnMap, toMap } from './projection.ts';
+import type { MapMatrix, MapPoint, MapRadii } from './projection.ts';
+import { edgeMark, headingOnMap, mapRadii, toMap } from './projection.ts';
+import { key, t } from '../../sim/text/translate.ts';
 
 export const MARKS = {
   hero: 7,
@@ -50,7 +51,7 @@ export const MARKS = {
   placeLabelSize: 6,
   placeLabelGap: 1.6,
   placeLabelColour: '#efe6d6',
-  waypointLabel: 'Waypoint',
+  waypointLabel: key('Waypoint'),
 } as const;
 
 export interface MarkOptions {
@@ -144,12 +145,11 @@ function momentShown(world: World, moment: MomentState): number {
 
 function drawMoment(context: CanvasRenderingContext2D, matrix: MapMatrix, world: World, moment: MomentState): void {
   const at: MapPoint = toMap(matrix, moment.pos.x, moment.pos.z);
-  const rim: MapPoint = toMap(matrix, moment.pos.x + moment.def.radius, moment.pos.z);
   const shown: number = momentShown(world, moment);
-  const radius: number = Math.hypot(rim.x - at.x, rim.y - at.y) * (moment.phase === 'fading' ? 1 : shown);
+  const radii: MapRadii = mapRadii(matrix, moment.def.radius * (moment.phase === 'fading' ? 1 : shown));
   context.save();
   context.beginPath();
-  context.arc(at.x, at.y, radius, 0, Math.PI * 2);
+  context.ellipse(at.x, at.y, radii.horizontal, radii.vertical, 0, 0, Math.PI * 2);
   context.globalAlpha = MARKS.momentFill * shown;
   context.fillStyle = moment.def.tint;
   context.fill();
@@ -245,11 +245,11 @@ export function drawMarks(context: CanvasRenderingContext2D, matrix: MapMatrix, 
     if (options.labels && name !== undefined) placeLabel(context, at, MARKS.exit * unit * 0.55, 'below', name, options);
   }
   const waypoint = zone.waypoint;
-  if (waypoint !== null && (isExplored(world, waypoint.x, waypoint.z) || world.waypoints.includes(zone.id))) {
+  if (waypoint !== null && (isExplored(world, waypoint.x, waypoint.z) || world.player.waypoints.includes(zone.id))) {
     const at: MapPoint = toMap(matrix, waypoint.x, waypoint.z);
     if (placeShown(at, options, MARKS.waypoint * unit)) {
       diamond(context, at, MARKS.waypoint * unit, MARKS.waypointColour);
-      if (options.labels) placeLabel(context, at, MARKS.waypoint * unit, 'above', MARKS.waypointLabel, options);
+      if (options.labels) placeLabel(context, at, MARKS.waypoint * unit, 'above', t(MARKS.waypointLabel), options);
     } else if (options.labels) pointTo(context, at, options, MARKS.waypointColour);
   }
   for (const moment of world.moments) drawMoment(context, matrix, world, moment);

@@ -1,12 +1,14 @@
 import { inSentence } from '../../sim/name-text.ts';
-import { choicesOpen } from '../../sim/world/death.ts';
+import { choicesOpen, STORM_KILLER } from '../../sim/world/death.ts';
 import type { RespawnChoice, World } from '../../sim/world/types.ts';
 import { BACKDROPS } from '../dither/backdrops.ts';
 import type { DitherLayer } from '../dither/layer.ts';
 import { mountDither } from '../dither/layer.ts';
+import { keyLabel } from '../settings/bindings.ts';
 import { el, label, setText } from './dom.ts';
 import type { HudApi } from './hud-api.ts';
 import type { WorldStatus } from './status.ts';
+import { key, t } from '../../sim/text/translate.ts';
 
 const DEATH_PANEL: { readonly confirmKeys: readonly string[]; readonly backdropRatio: number } = {
   confirmKeys: ['Enter', 'Space'],
@@ -20,27 +22,28 @@ interface ChoiceButton {
 }
 
 const CHOICES: readonly ChoiceButton[] = [
-  { choice: 'checkpoint', text: 'Volver al punto de control', hint: 'Enter' },
-  { choice: 'town', text: 'Volver a la hoguera', hint: '' },
+  { choice: 'checkpoint', text: key('Return to checkpoint'), hint: 'Enter' },
+  { choice: 'town', text: key('Return to the fire'), hint: '' },
 ];
 
 function causeText(world: World): string {
-  const death = world.death;
+  const death = world.player.death;
   if (death === null) return '';
-  return `Slain by ${inSentence(death.killer)} with ${death.skill}`;
+  const killer: string = death.killer === STORM_KILLER ? t(STORM_KILLER) : death.killer;
+  return t('Slain by {killer} with {skill}', { killer: inSentence(killer), skill: death.skill });
 }
 
 function costText(world: World): string {
-  const death = world.death;
+  const death = world.player.death;
   if (death === null || death.xpLost <= 0) return '';
-  return `${death.xpLost.toLocaleString('es-419')} de experiencia perdida`;
+  return t('{amount} experience lost', { amount: death.xpLost.toLocaleString('en-US') });
 }
 
 export function createDeathPanel(parent: HTMLElement, api: HudApi): WorldStatus {
   const screen: HTMLDivElement = el('div', 'death-screen', parent);
   const backdrop: DitherLayer = mountDither(screen, { className: 'death-backdrop', layers: BACKDROPS.death, eager: false, marks: 'dithered', maxRatio: DEATH_PANEL.backdropRatio });
   const panel: HTMLDivElement = el('div', 'death-panel', screen);
-  label('death-title', 'Has caído', panel);
+  label('death-title', t('You have fallen'), panel);
   const cause: HTMLDivElement = el('div', 'death-cause', panel);
   const cost: HTMLDivElement = el('div', 'death-cost', panel);
   const actions: HTMLDivElement = el('div', 'death-actions', panel);
@@ -68,8 +71,8 @@ export function createDeathPanel(parent: HTMLElement, api: HudApi): WorldStatus 
   for (const entry of CHOICES) {
     const button: HTMLButtonElement = el('button', 'death-button', actions);
     button.type = 'button';
-    el('span', 'death-button-text', button).textContent = entry.text;
-    if (entry.hint !== '') el('span', 'death-button-hint', button).textContent = entry.hint;
+    el('span', 'death-button-text', button).textContent = t(entry.text);
+    if (entry.hint !== '') el('span', 'death-button-hint', button).textContent = keyLabel(entry.hint);
     button.addEventListener('click', (): void => {
       choose(entry.choice);
     });
@@ -84,7 +87,7 @@ export function createDeathPanel(parent: HTMLElement, api: HudApi): WorldStatus 
 
   return {
     update(world: World): void {
-      const fallen: boolean = !world.player.alive && world.death !== null;
+      const fallen: boolean = !world.player.alive && world.player.death !== null;
       if (fallen) {
         setText(cause, causeText(world), false);
         const lost: string = costText(world);

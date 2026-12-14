@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import player from '../data/player.json' with { type: 'json' };
 import { must } from '../test/support.ts';
+import { CREATOR_HAIR, DEFAULT_APPEARANCE } from './appearance.ts';
+import type { HeroAppearance } from './appearance.ts';
 import { loadContent, RAW_CONTENT } from './content/content.ts';
 import { contentProblems, parseContent } from './content/parse.ts';
 import { ContentError } from './content/read.ts';
@@ -25,6 +27,34 @@ const second: HeroDef = must(woman, 'second hero');
 function fresh(hero: string | null): World {
   return hero === null ? createWorld(content, { seed: 3, save: null, opening: true }) : createWorld(content, { seed: 3, save: null, opening: true, hero });
 }
+
+void test('both human creators apply and save appearance even when the body was already selected', (): void => {
+  const appearance: HeroAppearance = {
+    physique: 50, proportions: { shoulders: 68, chest: 42, waist: 29, hips: 77, arms: 55, legs: 84 },
+    hairStyle: 2, skinTone: 3, hairColor: 1, eyeColor: 2,
+  };
+  for (const hero of [first.id, second.id]) {
+    const world: World = fresh(hero);
+    const events = stepWorld(world, [{ type: 'hero', hero, appearance }], 0);
+    assert.ok(events.some((event): boolean => event.type === 'character_changed'));
+    const kept: HeroAppearance = hero === 'woman' ? { ...appearance, hairStyle: 0 } : appearance;
+    const saved = must(readSave(content, JSON.parse(JSON.stringify(toSave(world)))), 'saved appearance');
+    assert.deepEqual(saved.appearance, kept);
+    assert.deepEqual(createWorld(content, { seed: 3, save: saved }).player.appearance, kept);
+    world.player.level += 1;
+    assert.equal(chooseHero(world, hero, DEFAULT_APPEARANCE), false);
+    assert.deepEqual(world.player.appearance, kept);
+  }
+});
+
+void test('appearance in a save is bounded and legacy characters retain their previous rig', (): void => {
+  const legacy = toSave(fresh('wight_woman'));
+  assert.equal(legacy.appearance, undefined);
+  assert.deepEqual(readSave(content, { ...legacy, appearance: DEFAULT_APPEARANCE })?.hero, 'wight_woman');
+  assert.equal(readSave(content, { ...legacy, appearance: DEFAULT_APPEARANCE })?.appearance, undefined);
+  const save = { ...toSave(fresh('woman')), appearance: { physique: 101.5, hairStyle: CREATOR_HAIR.woman.length + 1, skinTone: 2, hairColor: '3', eyeColor: 3 } };
+  assert.deepEqual(readSave(content, save)?.appearance, { physique: 100, hairStyle: 0, skinTone: 2, hairColor: 0, eyeColor: 3 });
+});
 
 void test('the player lists its heroes, the first is the default, and each stands on a rig of its own', (): void => {
   assert.equal(content.player.hero, first);
@@ -57,7 +87,7 @@ void test('a player with no hero is refused, and a doubled hero or a hero on an 
   assert.throws((): Content => parseContent({ ...RAW_CONTENT, player: { ...player, heroes: [] } }), ContentError);
   const doubled: string[] = contentProblems(parseContent({ ...RAW_CONTENT, player: { ...player, heroes: [...player.heroes, ...player.heroes.slice(0, 1)] } }));
   assert.ok(doubled.includes('the player lists a hero twice'));
-  const lost: string[] = contentProblems(parseContent({ ...RAW_CONTENT, player: { ...player, heroes: [{ id: 'ghost', name: 'Ghost', rig: 'no_such_rig', names: 'man' }] } }));
+  const lost: string[] = contentProblems(parseContent({ ...RAW_CONTENT, player: { ...player, heroes: [{ id: 'ghost', name: 'Ghost', rig: 'no_such_rig', names: 'man', voice: 'iP95p4xoKVk53GoZ742B' }] } }));
   assert.ok(lost.includes('hero ghost uses unknown rig no_such_rig'));
   assert.ok(lost.some((problem: string): boolean => problem.includes('names unknown hero')));
 });

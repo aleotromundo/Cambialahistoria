@@ -1,4 +1,5 @@
 import type { Content } from '../../sim/content/types.ts';
+import type { HeroAppearance } from '../../sim/appearance.ts';
 import { heroRig } from '../../sim/hero.ts';
 import type { HeroStanding } from '../../sim/hero.ts';
 import { heroChoice, heroLocked, nameBodyOf, shownHero } from './hero-choice.ts';
@@ -12,41 +13,49 @@ export interface HeroPickParts {
   readonly standing: () => HeroStanding;
   readonly entered: () => boolean;
   readonly load: (id: string) => Promise<void>;
-  readonly keep: (id: string) => void;
+  readonly keep: (id: string, appearance?: HeroAppearance) => void;
   readonly restage: () => void;
   readonly settled: () => Promise<void>;
 }
 
 export interface HeroPick {
-  readonly chosen: string | null;
+  readonly chosen: string;
+  reset(chosen: string | null): void;
   choice(): HeroChoice | null;
   look(): LobbyLook;
-  choose(id: string): Promise<void>;
+  choose(id: string, appearance?: HeroAppearance): Promise<void>;
   preview(id: string | null): Promise<void>;
   body(): NameBody | null;
 }
 
 export function createHeroPick(parts: HeroPickParts): HeroPick {
-  let chosen: string | null = parts.chosen;
+  let picked: string | null = parts.chosen;
   let previewed: string | null = null;
-  const situation = (): HeroSituation => ({ standing: parts.standing(), chosen, entered: parts.entered() });
+  const current = (): string => picked ?? parts.content.player.hero.id;
+  const situation = (): HeroSituation => ({ standing: parts.standing(), chosen: current(), entered: parts.entered() });
   const choice = (): HeroChoice | null => heroChoice(parts.content, situation());
   return {
-    get chosen(): string | null {
-      return chosen;
+    get chosen(): string {
+      return current();
+    },
+    reset(next: string | null): void {
+      picked = next;
+      previewed = null;
     },
     choice,
     look(): LobbyLook {
-      const shown: string | null = shownHero(choice(), previewed) ?? chosen;
-      return { equipped: parts.standing().equipped, rig: heroRig(parts.content, shown), veiled: shown === null };
+      const shown: string = shownHero(choice(), previewed) ?? current();
+      return { equipped: parts.standing().equipped, rig: heroRig(parts.content, shown) };
     },
-    async choose(id: string): Promise<void> {
-      if (id === chosen || heroLocked(situation())) return;
-      chosen = id;
-      parts.keep(id);
+    async choose(id: string, appearance?: HeroAppearance): Promise<void> {
+      const switching: boolean = id !== picked;
+      if ((!switching && appearance === undefined) || heroLocked(situation())) return;
+      picked = id;
+      parts.keep(id, appearance);
+      if (!switching) return;
       parts.restage();
       await parts.load(id);
-      if (chosen !== id) return;
+      if (picked !== id) return;
       parts.restage();
       await parts.settled();
     },
@@ -59,7 +68,7 @@ export function createHeroPick(parts: HeroPickParts): HeroPick {
       if (previewed === id) parts.restage();
     },
     body(): NameBody | null {
-      return nameBodyOf(parts.content, chosen);
+      return nameBodyOf(parts.content, picked);
     },
   };
 }

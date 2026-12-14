@@ -1,7 +1,7 @@
 {
   "title": "El Árbol de habilidades",
   "pointsPerLevel": 2,
-  "revision": 9,
+  "revision": 11,
   "specialtyLimit": 3,
   "lowLife": 0.35,
   "twist": 0.08,
@@ -77,7 +77,8 @@
         "squall",
         "static_brand",
         "thunderhead",
-        "standing_storm"
+        "standing_storm",
+        "storm_fence"
       ]
     },
     {
@@ -93,6 +94,7 @@
       "id": "motion",
       "name": "habilidades de movimiento",
       "skills": [
+        "ember_swift",
         "dodge_roll",
         "mist_step",
         "downdraught"
@@ -145,8 +147,39 @@
       "skills": [
         "thunderclap",
         "fire_burst",
-        "fire_slam",
+        "thunderclap_gathered",
+        "firewall",
+        "firewall_segment",
+        "firewall_slam",
+        "bellows",
+        "flashover",
+        "flashover_burst",
         "banked_fire"
+      ]
+    },
+    {
+      "id": "wall",
+      "name": "wall skills",
+      "skills": [
+        "firewall",
+        "firewall_segment",
+        "firewall_slam",
+        "storm_fence",
+        "storm_fence_segment",
+        "storm_fence_slam"
+      ]
+    },
+    {
+      "id": "shadow",
+      "name": "shadow skills",
+      "skills": [
+        "ghost_wave",
+        "umbra",
+        "mist_step",
+        "dodge_roll_slip",
+        "call_shades",
+        "risen_shade",
+        "shade_strike"
       ]
     },
     {
@@ -188,7 +221,7 @@
     {"id": "fire_lesson", "when": [{"type": "flag", "flag": "fire_lesson", "is": "given"}], "points": 1}
   ],
   "retired": {
-    "places": {"blade_still_water": "blade_millrace"},
-    "skills": {"still_water": "millrace"}
+    "places": {"blade_still_water": "blade_millrace", "skirmisher_5": "wind_restless_mist"},
+    "skills": {"still_water": "millrace", "forkline": "static_field", "fire_slam": "firewall"}
   }
 }

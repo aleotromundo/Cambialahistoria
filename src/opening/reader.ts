@@ -3,13 +3,14 @@ import { promptText, use } from '../hud/prompts.ts';
 import { whenDropped } from '../hud/overlays.ts';
 import type { OverlayManager, OverlaySurface } from '../hud/overlays.ts';
 import readerCss from './reader.css?inline';
+import { key, t } from '../../sim/text/translate.ts';
 
 export const READER = {
   addressDelayMs: 1600,
   hintDelayMs: 2800,
   leaveMs: 520,
   nameSlot: '{name}',
-  hint: 'close',
+  hint: key('close'),
   hintKey: 'Enter',
 } as const;
 
@@ -79,7 +80,7 @@ export function createReader(root: HTMLElement, touch: boolean, overlays: Overla
       const address: string = addressLine(entry.page, entry.name);
       if (address !== '') addresses.push(line(sheet, 'reader-address', address));
     }
-    const hint: HTMLParagraphElement = line(sheet, 'reader-hint', promptText(touch, use(READER.hint, READER.hintKey)));
+    const hint: HTMLParagraphElement = line(sheet, 'reader-hint', promptText(touch, use(t(READER.hint), READER.hintKey)));
     veil.style.zIndex = surface.style.zIndex;
     root.append(veil);
     current = veil;

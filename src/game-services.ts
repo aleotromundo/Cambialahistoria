@@ -1,11 +1,20 @@
 import { element } from './dom-element.ts';
 import { loadContent } from '../sim/content/content.ts';
 import type { Content } from '../sim/content/types.ts';
+import type { LocalePack } from './locale/locale-pack.ts';
+import { languageSwitch, startLocale } from './locale/load-locale.ts';
+import type { LanguageSwitch } from './locale/load-locale.ts';
+import { contentForMode } from './portal-content.ts';
+import type { PorterSteering } from '../sim/world/porter.ts';
+import { warnInConsole } from './backend/console-log.ts';
+import { browserPorterSteering } from './porter-model.ts';
 import type { SaveData } from '../sim/save.ts';
 import type { AccountService } from './backend/account.ts';
 import { createSettingsStore as createGameSettings } from './settings/store.ts';
 import type { SettingsStore } from './settings/store.ts';
 import type { Backend, BackendState } from './backend/backend.ts';
+import { createSwitchableBackend } from './backend/switchable.ts';
+import type { SwitchableBackend } from './backend/switchable.ts';
 import { createBrowserAccount, createBrowserBackend, createBrowserMinter } from './backend/browser.ts';
 import { createMemoryBackend } from './backend/memory.ts';
 import type { Minter } from './backend/minter.ts';
@@ -17,6 +26,7 @@ import { createTitleSync } from './title-sync.ts';
 import { defaultBar } from '../sim/skill-book.ts';
 import type { Bar } from '../sim/skill-book.ts';
 import { shippedKeys, showTitleKeys, skillSlots, TITLE_KEYS, titleKeyRows, titleNames } from './title-keys.ts';
+import { translateStatic } from './title-static.ts';
 
 export interface GameServicesDeps {
   readonly title: HTMLDivElement;
@@ -26,21 +36,25 @@ export interface GameServicesDeps {
 
 export interface GameServices {
   readonly content: Content;
-  readonly backend: Backend;
+  readonly backend: SwitchableBackend;
   readonly account: AccountService | null;
   readonly showSync: (state: BackendState) => void;
   readonly loadingSave: Promise<SaveData | null>;
   readonly minter: Minter | null;
   readonly lobby: Lobby | null;
   readonly gameSettings: SettingsStore;
+  readonly steerPorter: PorterSteering;
   readonly titleBar: { current: Bar };
   readonly drawTitleKeys: () => void;
+  readonly language: (leave: () => void) => LanguageSwitch;
 }
 
-export function startGameServices(deps: GameServicesDeps): GameServices {
+export async function startGameServices(deps: GameServicesDeps): Promise<GameServices> {
   const { title, serverUrl, watching } = deps;
-  const content: Content = loadContent();
-  const backend: Backend = watching ? createMemoryBackend(content) : createBrowserBackend(content, serverUrl);
+  const locale: LocalePack = await startLocale(createBrowserStore(), navigator.languages, document.documentElement);
+  translateStatic(document);
+  const content: Content = contentForMode(loadContent(locale.content), import.meta.env.MODE);
+  const backend: SwitchableBackend = watching ? createSwitchableBackend((): Backend => createMemoryBackend(content)) : createBrowserBackend(content, serverUrl);
   const account: AccountService | null = createBrowserAccount(content, serverUrl);
   const showSync: (state: BackendState) => void = createTitleSync(element('title-sync', HTMLParagraphElement), createBrowserTimers());
   const loadingSave: Promise<SaveData | null> = backend.load();
@@ -54,5 +68,5 @@ export function startGameServices(deps: GameServicesDeps): GameServices {
   };
   drawTitleKeys();
   gameSettings.subscribe(drawTitleKeys);
-  return { content, backend, account, showSync, loadingSave, minter, lobby, gameSettings, titleBar, drawTitleKeys };
+  return { content, backend, account, showSync, loadingSave, minter, lobby, gameSettings, steerPorter: browserPorterSteering(warnInConsole), titleBar, drawTitleKeys, language: (leave: () => void): LanguageSwitch => languageSwitch(locale.id, createBrowserStore(), leave) };
 }

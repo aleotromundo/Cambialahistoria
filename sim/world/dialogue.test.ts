@@ -9,7 +9,7 @@ import { toSave } from '../save.ts';
 import type { SaveData } from '../save.ts';
 import { allHold } from './conditions.ts';
 import { createWorld } from './create.ts';
-import { canReplay, DIALOGUE, hasNews, nextTalk, replayable } from './dialogue.ts';
+import { canReplay, chatter, DIALOGUE, hasNews, nextTalk, replayable } from './dialogue.ts';
 import { activeQuests, currentObjective } from './quests.ts';
 import { stepWorld } from './step.ts';
 import type { Command, DialogueState, NpcState, World, WorldEvent } from './types.ts';
@@ -66,7 +66,7 @@ void test('the town has its people standing where the zone places them, and they
   assert.equal(new Set<string>(world.npcs.map((npc: NpcState): string => npc.def.id)).size, world.npcs.length);
   assert.equal(world.monsters.length, 0);
   assert.equal(world.dialogue, null);
-  assert.deepEqual(world.heard, []);
+  assert.deepEqual(world.player.heard, []);
   const ids: Set<number> = new Set<number>([world.player.id, ...world.npcs.map((npc: NpcState): number => npc.id)]);
   assert.equal(ids.size, world.npcs.length + 1);
 });
@@ -105,9 +105,9 @@ void test('advance steps through every line in order, then closes the conversati
   shown.push(...ofType(rest, 'dialogue_line').map((event): string => event.line.id));
   assert.deepEqual(shown, first.lines);
   assert.equal(must(ofType(rest, 'dialogue_line').at(-1), 'last line').last, true);
-  assert.deepEqual(ofType(rest, 'dialogue_closed'), [{ type: 'dialogue_closed', npcId: npcOf(world, 'keeper').id, npc: 'keeper', talk: first.id, finished: true, replay: false }]);
+  assert.deepEqual(ofType(rest, 'dialogue_closed'), [{ type: 'dialogue_closed', npcId: npcOf(world, 'keeper').id, npc: 'keeper', talk: first.id, finished: true, replay: false, heroes: [world.player.id] }]);
   assert.equal(world.dialogue, null);
-  assert.deepEqual(world.heard, [first.id]);
+  assert.deepEqual(world.player.heard, [first.id]);
   assert.equal(npcOf(world, 'keeper').facing, npcOf(world, 'keeper').homeFacing);
   assert.equal(send(world, { type: 'advance' }).length, 0);
 });
@@ -126,7 +126,7 @@ void test('a finished once conversation is not offered again; the repeatable one
     assert.equal(dialogueOf(world).talk.id, later.id);
     finish(world);
   }
-  assert.deepEqual(world.heard, [first.id]);
+  assert.deepEqual(world.player.heard, [first.id]);
 });
 
 void test('walking away half-way closes the conversation without using it up', (): void => {
@@ -138,7 +138,7 @@ void test('walking away half-way closes the conversation without using it up', (
   const events: WorldEvent[] = send(world, { type: 'move', held: false, dest: { x: 6, z: 20 } });
   assert.equal(world.dialogue, null);
   assert.deepEqual(ofType(events, 'dialogue_closed').map((event): boolean => event.finished), [false]);
-  assert.deepEqual(world.heard, []);
+  assert.deepEqual(world.player.heard, []);
   talkTo(world, 'keeper');
   const again = dialogueOf(world);
   assert.equal(again.talk.id, first.id);
@@ -152,7 +152,7 @@ void test('stop, a skill and talking to someone else each close an open conversa
     talkTo(world, 'keeper');
     send(world, closer);
     assert.equal(world.dialogue, null, closer.type);
-    assert.deepEqual(world.heard, []);
+    assert.deepEqual(world.player.heard, []);
   }
   const world: World = fresh();
   talkTo(world, 'keeper');
@@ -211,9 +211,9 @@ void test('talking to an npc that is not here does nothing, and the dead do not 
 
 function atTheFire(shipped: Content = SHIPPED): World {
   const world: World = withoutGlitches(worldIn(shipped, 'hideout', 3));
-  for (const quest of shipped.quests.values()) world.quests[quest.id] = quest.objectives.length;
-  world.quests = Object.fromEntries(Object.entries(world.quests).filter(([id]: [string, number]): boolean => id !== 'the_gate'));
-  world.quests['wardens_lesson'] = 0;
+  for (const quest of shipped.quests.values()) world.player.quests[quest.id] = quest.objectives.length;
+  world.player.quests = Object.fromEntries(Object.entries(world.player.quests).filter(([id]: [string, number]): boolean => id !== 'the_gate'));
+  world.player.quests['wardens_lesson'] = 0;
   world.events = [];
   return world;
 }
@@ -224,11 +224,16 @@ function heardFrom(world: World, id: string): string[] {
   return shown;
 }
 
+function chats(world: World, id: string, shown: readonly string[]): void {
+  assert.equal(shown.length, 1, id);
+  assert.ok(chatter(world, npcOf(world, id).def).flat().includes(shown[0] ?? ''), `${id} said ${shown.join(', ')}`);
+}
+
 void test('at the fire the Guide follows his lesson with the gap, then names the Reckoner and leaves the Gate on the tracker, and says one last thing once it falls', (): void => {
   const world: World = atTheFire();
   const guide: NpcDef = npcOf(world, 'warden_guide').def;
   assert.deepEqual(heardFrom(world, 'warden_guide'), ['warden_guide_lesson']);
-  assert.equal(world.flags['fire_lesson'], 'given');
+  assert.equal(world.player.flags['fire_lesson'], 'given');
   assert.equal(hasNews(world, guide), true);
   assert.deepEqual(heardFrom(world, 'warden_guide'), ['warden_guide_born', 'warden_guide_far_apart', 'warden_guide_gap', 'warden_guide_counting', 'warden_guide_no_one', 'warden_guide_ledger']);
   assert.equal(hasNews(world, guide), true);
@@ -237,27 +242,27 @@ void test('at the fire the Guide follows his lesson with the gap, then names the
   assert.ok(activeQuests(world).includes(gate));
   assert.equal(currentObjective(world, gate)?.type, 'defeat');
   assert.equal(hasNews(world, guide), false);
-  assert.deepEqual(heardFrom(world, 'warden_guide'), ['warden_guide_road']);
-  world.flags['keeper_defeated'] = 'yes';
+  chats(world, 'warden_guide', heardFrom(world, 'warden_guide'));
+  world.player.flags['keeper_defeated'] = 'yes';
   assert.equal(hasNews(world, guide), true);
   assert.deepEqual(heardFrom(world, 'warden_guide'), ['warden_guide_short']);
-  assert.deepEqual(heardFrom(world, 'warden_guide'), ['warden_guide_road']);
+  chats(world, 'warden_guide', heardFrom(world, 'warden_guide'));
 });
 
 void test('a hero who beat the Reckoner before the fire talks existed hears the gap and then the last word, never the warning', (): void => {
   const world: World = atTheFire();
-  world.quests['wardens_lesson'] = 1;
-  world.flags['fire_lesson'] = 'given';
-  world.flags['keeper_defeated'] = 'yes';
+  world.player.quests['wardens_lesson'] = 1;
+  world.player.flags['fire_lesson'] = 'given';
+  world.player.flags['keeper_defeated'] = 'yes';
   assert.deepEqual(heardFrom(world, 'warden_guide'), ['warden_guide_born', 'warden_guide_far_apart', 'warden_guide_gap', 'warden_guide_counting', 'warden_guide_no_one', 'warden_guide_ledger']);
   assert.deepEqual(heardFrom(world, 'warden_guide'), ['warden_guide_short']);
-  assert.deepEqual(heardFrom(world, 'warden_guide'), ['warden_guide_road']);
+  chats(world, 'warden_guide', heardFrom(world, 'warden_guide'));
 });
 
 void test('before his lesson the Guide has none of the fire talks to give', (): void => {
   const world: World = atTheFire();
-  world.quests = Object.fromEntries(Object.entries(world.quests).filter(([id]: [string, number]): boolean => id !== 'wardens_lesson'));
-  assert.equal(nextTalk(world, npcOf(world, 'warden_guide').def)?.id, 'warden_guide_talk');
+  world.player.quests = Object.fromEntries(Object.entries(world.player.quests).filter(([id]: [string, number]): boolean => id !== 'wardens_lesson'));
+  assert.equal(nextTalk(world, npcOf(world, 'warden_guide').def)?.pick, true);
 });
 
 const FIRE = {
@@ -277,7 +282,7 @@ function atTheGate(shipped: Content = SHIPPED): World {
 
 function settled(world: World): string {
   const save: SaveData = toSave(world);
-  return JSON.stringify({ save: { ...save, tally: { ...save.tally, played: 0 } }, quests: world.quests, flags: world.flags, heard: world.heard });
+  return JSON.stringify({ save: { ...save, tally: { ...save.tally, played: 0 } }, quests: world.player.quests, flags: world.player.flags, heard: world.player.heard });
 }
 
 void test('at each step the Guide offers again only the talks the hero has heard whose conditions still hold, never a later one', (): void => {
@@ -289,7 +294,7 @@ void test('at each step the Guide offers again only the talks the hero has heard
   assert.deepEqual(offered(world), ['warden_guide_between'], 'the warning was offered before it was heard');
   heardFrom(world, 'warden_guide');
   assert.deepEqual(offered(world), ['warden_guide_between', 'warden_guide_gate']);
-  world.flags['keeper_defeated'] = 'yes';
+  world.player.flags['keeper_defeated'] = 'yes';
   assert.deepEqual(offered(world), ['warden_guide_between'], 'the last word was offered before it was heard');
   heardFrom(world, 'warden_guide');
   assert.deepEqual(offered(world), ['warden_guide_between', 'warden_guide_after']);
@@ -298,7 +303,7 @@ void test('at each step the Guide offers again only the talks the hero has heard
 void test('hearing it again plays the step\'s lines in order as one conversation and changes nothing in the world, the quests, the flags or the save', (): void => {
   const world: World = atTheGate();
   const opened: WorldEvent[] = talkTo(world, 'warden_guide');
-  assert.deepEqual(ofType(opened, 'dialogue_line').map((event): string => event.line.id), ['warden_guide_road']);
+  chats(world, 'warden_guide', ofType(opened, 'dialogue_line').map((event): string => event.line.id));
   assert.ok(canReplay(world));
   const before: string = settled(world);
   const lines: EventOf<'dialogue_line'>[] = ofType(send(world, { type: 'replay' }), 'dialogue_line');
@@ -315,17 +320,17 @@ void test('hearing it again plays the step\'s lines in order as one conversation
 });
 
 void test('a replay never completes a talk objective, and a first hearing of the everyday line still does', (): void => {
-  const errand: QuestDef = { id: 'errand', name: 'An Errand', requires: [], when: [], objectives: [{ id: 'ask', type: 'talk', npc: 'warden_guide', talk: null, text: 'Ask', waiting: '', when: [], sets: { asked: 'yes' } }] };
+  const errand: QuestDef = { id: 'errand', name: 'An Errand', requires: [], when: [], objectives: [{ id: 'ask', type: 'talk', npc: 'warden_guide', talk: null, text: 'Ask', waiting: '', when: [], sets: { asked: 'yes' }, gift: null }] };
   const world: World = atTheGate({ ...SHIPPED, quests: new Map([...SHIPPED.quests, [errand.id, errand]]) });
-  world.quests['errand'] = 0;
+  world.player.quests['errand'] = 0;
   talkTo(world, 'warden_guide');
   send(world, { type: 'replay' });
   finish(world);
-  assert.equal(world.quests['errand'], 0);
-  assert.equal(world.flags['asked'], undefined);
+  assert.equal(world.player.quests['errand'], 0);
+  assert.equal(world.player.flags['asked'], undefined);
   talkTo(world, 'warden_guide');
   finish(world);
-  assert.equal(world.quests['errand'], 1);
+  assert.equal(world.player.quests['errand'], 1);
 });
 
 void test('a first hearing offers no replay, and with nothing of the step heard the command does nothing', (): void => {
@@ -337,9 +342,9 @@ void test('a first hearing offers no replay, and with nothing of the step heard 
   assert.deepEqual(ofType(send(world, { type: 'replay' }), 'dialogue_line'), []);
   assert.equal(dialogueOf(world).talk.id, 'warden_guide_between');
   const quiet: World = atTheFire();
-  quiet.quests['wardens_lesson'] = 1;
+  quiet.player.quests['wardens_lesson'] = 1;
   talkTo(quiet, 'warden_guide');
-  assert.equal(dialogueOf(quiet).talk.id, 'warden_guide_talk');
+  assert.equal(dialogueOf(quiet).talk.pick, true);
   assert.equal(canReplay(quiet), false, 'a replay was offered with nothing heard');
   assert.deepEqual(ofType(send(quiet, { type: 'replay' }), 'dialogue_line'), []);
   assert.equal(dialogueOf(quiet).replay, false);
@@ -353,4 +358,22 @@ void test('someone with nothing new and no everyday line tells the step\'s talks
   assert.ok(dialogueOf(world).replay);
   lines.push(...ofType(finish(world), 'dialogue_line').map((event): string => event.line.id));
   assert.deepEqual(lines, [...FIRE.between, ...FIRE.gate]);
+});
+
+void test('jumping back to an earlier line replays it and dismissing after reaching the end still finishes the talk', (): void => {
+  const world: World = atTheFire();
+  heardFrom(world, 'warden_guide');
+  talkTo(world, 'warden_guide');
+  const talk: TalkDef = dialogueOf(world).talk;
+  assert.ok(talk.lines.length >= 2);
+  while (dialogueOf(world).index < talk.lines.length - 1) send(world, { type: 'advance' });
+  const back: EventOf<'dialogue_line'>[] = ofType(send(world, { type: 'dialogue_jump', index: 0 }), 'dialogue_line');
+  assert.equal(back.length, 1);
+  const jumped: EventOf<'dialogue_line'> = must(back[0], 'jumped line');
+  assert.equal(jumped.index, 0);
+  assert.equal(jumped.line.id, talk.lines[0]);
+  const closed: EventOf<'dialogue_closed'>[] = ofType(send(world, { type: 'dialogue_close' }), 'dialogue_closed');
+  assert.equal(closed.length, 1);
+  assert.equal(must(closed[0], 'closed talk').finished, true);
+  assert.equal(world.dialogue, null);
 });

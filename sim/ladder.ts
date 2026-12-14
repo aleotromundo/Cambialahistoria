@@ -4,15 +4,16 @@ import type { SaveData } from './save.ts';
 import { computeStats, expectedHit, resolveSkill, skillCycle } from './stats.ts';
 import { heldGroup } from './weapons.ts';
 import { stepSkill } from './world/skills.ts';
+import { key } from './text/translate.ts';
 
 export const LADDER = {
   ceiling: 1_000_000_000,
   mainBinding: 'mouse_left',
 } as const;
 
-export const DAMAGE_EXPLAINED: string = 'Damage per second of your main attack against an unarmoured target';
+export const DAMAGE_EXPLAINED: string = key('Damage per second of your main attack against an unarmoured target');
 
-export const DAMAGE_NAME: string = 'Damage per second';
+export const DAMAGE_NAME: string = key('Damage per second');
 
 export type LadderSubject = Pick<SaveData, 'level' | 'equipped' | 'allocated' | 'changes' | 'bar'>;
 
@@ -36,7 +37,7 @@ export function mainAttack(content: Content, subject: LadderSubject): SkillDef |
   const id: string | null = subject.bar[slot] ?? content.player.skillBar[slot]?.skill ?? null;
   const base: SkillDef | undefined = id === null ? undefined : content.skills.get(id);
   if (base === undefined) return null;
-  return resolveSkill(content, base, subject.allocated, wornPowers(content, subject.equipped), wornVariants(content, subject.equipped), heldGroup(content, subject.equipped), subject.changes);
+  return resolveSkill(content, base, subject.allocated, wornPowers(content, subject.equipped), wornVariants(content, subject.equipped), heldGroup(content, subject.equipped), subject.changes, subject.level);
 }
 
 export function chainOf(skill: SkillDef): readonly SkillDef[] {

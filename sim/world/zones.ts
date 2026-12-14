@@ -1,9 +1,11 @@
 import type { Work } from '../work.ts';
 import { EMPTY_BUFFER } from './press-buffer.ts';
+import { partyMembers } from './party.ts';
 import { endTailwind } from './tailwind.ts';
 import { restoreDuelGear, wearDuelKit } from './duel-gear.ts';
 import { ContentError } from '../content/read.ts';
 import type { Content, ZoneCheckpoint, ZoneDef, ZoneExit, ZonePoint } from '../content/types.ts';
+import type { StoryFlags } from '../content/story-types.ts';
 import type { Vec2 } from '../math.ts';
 import { distance } from '../math.ts';
 import { nearestWalkable, navGridPrepared, navGridWork, prepareNavGrid } from '../nav/grid.ts';
@@ -24,7 +26,9 @@ import { leavingWith } from './scene.ts';
 import { freshRun } from './packs.ts';
 import { parkZone, restoreKept } from './portal-keep.ts';
 import { settleRunZone } from './run-state.ts';
-import { enterPortalTrial, leavePortalTrial, PORTAL_TRIAL_ZONE } from './portal-trial.ts';
+import { exitAllowed } from './exits.ts';
+import { writeFlags } from './flags.ts';
+import { startQuests } from './quests.ts';
 
 export function startZone(content: Content): ZoneDef {
   const zone: ZoneDef | undefined = content.zones.get(content.world.start);
@@ -91,10 +95,9 @@ export function respawnPosition(zone: ZoneDef, respawn: RespawnPoint): Vec2 {
   return { x: anchor.x, z: anchor.z };
 }
 
-export function placePlayer(world: World): void {
-  const player: PlayerState = world.player;
-  const anchor: Vec2 = respawnPosition(world.zone, world.respawn);
-  player.pos = nearestWalkable(world.grid, anchor, standingRoom(world.zone, world.respawn)) ?? anchor;
+export function placePlayer(world: World, player: PlayerState = world.player): void {
+  const anchor: Vec2 = respawnPosition(world.zone, player.respawn);
+  player.pos = nearestWalkable(world.grid, anchor, standingRoom(world.zone, player.respawn)) ?? anchor;
   player.knock = { x: 0, z: 0 };
   player.knockGrace = 0;
   player.intent = { type: 'idle' };
@@ -112,7 +115,7 @@ function restoreOnEntry(player: PlayerState): void {
 export function enterZone(world: World, zone: ZoneDef, respawn: RespawnPoint, keepRun: boolean = false): void {
   if (world.zone.duel !== null) world.heroes.splice(0, world.heroes.length, world.player);
   restoreDuelGear(world);
-  endTailwind(world, 'left');
+  for (const hero of partyMembers(world)) endTailwind(world, 'left', hero);
   parkZone(world);
   closeDialogue(world, false);
   world.scene = null;
@@ -133,15 +136,16 @@ export function enterZone(world: World, zone: ZoneDef, respawn: RespawnPoint, ke
   world.surgeTimer = null;
   world.zone = zone;
   world.grid = zoneGrid(world.content, zone);
-  world.respawn = respawn;
+  for (const hero of partyMembers(world)) hero.respawn = respawn;
   settleRunZone(world, keepRun);
   world.shift = { x: 0, z: 0 };
-  const arrival: VoidArrival = world.visited.includes(zone.id) ? 'return' : 'first';
-  if (arrival === 'first') world.visited.push(zone.id);
-  placePlayer(world);
-  if (zone.restoresOnEntry && world.player.alive) restoreOnEntry(world.player);
+  const arrival: VoidArrival = world.player.visited.includes(zone.id) ? 'return' : 'first';
+  for (const hero of partyMembers(world)) if (!hero.visited.includes(zone.id)) hero.visited.push(zone.id);
+  for (const hero of partyMembers(world)) placePlayer(world, hero);
+  if (zone.restoresOnEntry) for (const hero of partyMembers(world)) if (hero.alive) restoreOnEntry(hero);
   beginVoid(world, arrival);
   for (const item of carried) dropOnGround(world, world.player.pos, { kind: 'item', item }).kept = true;
+  for (const hero of partyMembers(world)) startQuests(world, hero);
   spawnNpcs(world);
   if (world.escort !== null) arriveWith(world, world.escort);
   world.escort = null;
@@ -168,23 +172,22 @@ export function zonePrepared(content: Content, zone: ZoneDef): boolean {
 
 export function travelThrough(world: World, exit: ZoneExit): void {
   const target: ZoneDef | undefined = world.content.zones.get(exit.to);
-  if (target === undefined) return;
+  const sets: StoryFlags | undefined = exit.sets;
+  if (target === undefined || (sets !== undefined && !exitAllowed(world, exit))) return;
   const from: string = world.zone.id;
-  const enteringPortalTrial: boolean = target.id === PORTAL_TRIAL_ZONE && world.portalTrial === null;
-  const leavingPortalTrial: boolean = world.zone.id === PORTAL_TRIAL_ZONE && world.portalTrial !== null && target.id === world.content.world.town;
-  if (enteringPortalTrial) enterPortalTrial(world);
   world.escort = leavingWith(world, exit.id);
+  if (sets !== undefined) {
+    for (const hero of partyMembers(world)) writeFlags(world, sets, hero);
+  }
   enterZone(world, target, { type: 'exit', exit: exit.toExit });
-  if (leavingPortalTrial) leavePortalTrial(world);
   world.events.push({ type: 'zone_changed', from, to: target.id });
 }
 
-export function stepCheckpoints(world: World): void {
-  const player: PlayerState = world.player;
+export function stepCheckpoints(world: World, player: PlayerState = world.player): void {
   for (const checkpoint of world.zone.checkpoints) {
-    if (world.respawn.type === 'checkpoint' && world.respawn.checkpoint === checkpoint.id) continue;
+    if (player.respawn.type === 'checkpoint' && player.respawn.checkpoint === checkpoint.id) continue;
     if (distance(player.pos, checkpoint) > checkpoint.radius) continue;
-    world.respawn = { type: 'checkpoint', checkpoint: checkpoint.id };
-    world.events.push({ type: 'checkpoint', checkpoint: checkpoint.id, pos: { x: checkpoint.x, z: checkpoint.z } });
+    player.respawn = { type: 'checkpoint', checkpoint: checkpoint.id };
+    world.events.push({ type: 'checkpoint', hero: player.id, checkpoint: checkpoint.id, pos: { x: checkpoint.x, z: checkpoint.z } });
   }
 }

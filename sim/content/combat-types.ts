@@ -1,3 +1,4 @@
+import type { FollowUp } from './minion-types.ts';
 export interface MarkDelivery {
   readonly type: 'mark';
   readonly range: number;
@@ -55,6 +56,7 @@ export interface SkillEchoing {
   readonly echo: number;
   readonly echoTurn: number;
   readonly echoShare: number;
+  readonly followUps: readonly FollowUp[];
 }
 
 export interface SkillCommit {
@@ -80,6 +82,23 @@ export interface MonsterElement {
   readonly type: 'storm' | 'frost';
   readonly share: number;
   readonly resist: number;
+}
+
+export const TRAIL_FROM = ['feet', 'aim'] as const;
+export type TrailFrom = (typeof TRAIL_FROM)[number];
+
+export interface SkillFlare {
+  readonly areas: string;
+  readonly burst: string;
+}
+
+export interface SkillTrail {
+  readonly skill: string;
+  readonly every: number;
+  readonly limit: number;
+  readonly stopAtLimit: boolean;
+  readonly from: TrailFrom;
+  readonly range: number;
 }
 
 export interface MonsterTrail {
@@ -110,11 +129,16 @@ export interface MonsterModDef {
   readonly line: string;
 }
 
+export const REVIVE_KINDS = ['kin', 'any'] as const;
+export type ReviveKind = (typeof REVIVE_KINDS)[number];
+
 export interface ReviveDelivery {
   readonly type: 'revive';
   readonly range: number;
   readonly count: number;
   readonly lifeShare: number;
+  readonly raises: ReviveKind;
+  readonly cost: number;
 }
 
 export interface FieldDelivery {

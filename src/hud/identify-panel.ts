@@ -3,7 +3,7 @@ import { itemName, rarityOf } from '../../sim/items.ts';
 import type { ItemPlace } from '../../sim/world/service-types.ts';
 import type { ItemInstance, World } from '../../sim/world/types.ts';
 import type { HudContext, PanelView } from './context.ts';
-import { el, label, retrigger, setClass, setText } from './dom.ts';
+import { el, label, retrigger, setAttr, setClass, setText } from './dom.ts';
 import { iconSvg } from './icons.ts';
 import type { IdentifyRow, IdentifyView, RevealLine } from './identify-view.ts';
 import { IDENTIFY_TEXT, identifyView, justRevealed, revealLines } from './identify-view.ts';
@@ -11,6 +11,7 @@ import type { ItemCell } from './item-cell.ts';
 import { createItemCell, showItem } from './item-cell.ts';
 import { shownTitle } from './npc-title.ts';
 import { promptText, use } from './prompts.ts';
+import { t } from '../../sim/text/translate.ts';
 
 interface Row {
   readonly uid: number;
@@ -40,7 +41,8 @@ function writeIn(node: HTMLElement, text: string): number {
 function showLines(node: HTMLElement, lines: readonly RevealLine[], after: number): void {
   node.textContent = '';
   lines.forEach((line: RevealLine, at: number): void => {
-    const row: HTMLDivElement = label(line.best ? 'appraise-line best' : 'appraise-line', line.text, node);
+    const row: HTMLDivElement = el('div', line.best ? 'appraise-line best' : 'appraise-line', node);
+    el('span', '', row).textContent = line.text;
     row.style.setProperty('--i', String(at));
     row.style.setProperty('--after', String(after));
   });
@@ -48,7 +50,7 @@ function showLines(node: HTMLElement, lines: readonly RevealLine[], after: numbe
 
 export function createIdentifyPanel(parent: HTMLElement, context: HudContext): PanelView {
   const element: HTMLDivElement = el('div', 'hud-panel right beside trade-panel appraise-panel', parent);
-  element.dataset['tab'] = 'Identify';
+  element.dataset['tab'] = t('Identify');
   element.addEventListener('contextmenu', (event: MouseEvent): void => {
     event.preventDefault();
   });
@@ -60,12 +62,13 @@ export function createIdentifyPanel(parent: HTMLElement, context: HudContext): P
   el('span', 'gold-icon', purse).innerHTML = iconSvg('coin');
   const gold: HTMLSpanElement = el('span', 'gold-text', purse);
   const list: HTMLDivElement = el('div', 'appraise-list', element);
-  const empty: HTMLDivElement = label('appraise-empty', IDENTIFY_TEXT.empty, element);
+  const empty: HTMLDivElement = label('appraise-empty', t(IDENTIFY_TEXT.empty), list);
   const foot: HTMLDivElement = el('div', 'appraise-foot', element);
   const allShort: HTMLDivElement = label('appraise-short', '', foot);
   const allButton: HTMLButtonElement = el('button', 'appraise-all', foot);
   allButton.type = 'button';
   allButton.addEventListener('click', (): void => {
+    if (allButton.getAttribute('aria-disabled') === 'true') return;
     if (allButton.classList.contains('short')) retrigger(allButton, 'deny');
     context.tooltip.hide();
     context.api.send({ type: 'trade', action: { type: 'identify_all' } });
@@ -76,18 +79,14 @@ export function createIdentifyPanel(parent: HTMLElement, context: HudContext): P
 
   const leave = (row: Row): void => {
     if (row.leaving) return;
+    row.spot = null;
     row.leaving = true;
     row.element.classList.add('leaving');
-    row.element.addEventListener('animationend', (event: AnimationEvent): void => {
-      if (event.target !== row.element) return;
-      row.element.remove();
-      rows.delete(row.uid);
-    });
   };
 
   const makeRow = (item: ItemInstance): Row => {
     const box: HTMLDivElement = el('div', 'appraise-row', list);
-    const view: ItemCell = createItemCell(context, box, (shown: ItemInstance): string => (rows.get(shown.uid)?.revealed === true ? '' : promptText(context.api.touch, use('identificar'))));
+    const view: ItemCell = createItemCell(context, box, (shown: ItemInstance): string => (rows.get(shown.uid)?.revealed === true ? '' : promptText(context.api.touch, use(t('identify')))));
     const text: HTMLDivElement = el('div', 'appraise-text', box);
     const name: HTMLDivElement = label('appraise-name', '', text);
     const kind: HTMLDivElement = label('appraise-kind', '', text);
@@ -105,6 +104,11 @@ export function createIdentifyPanel(parent: HTMLElement, context: HudContext): P
     };
     button.addEventListener('click', identify);
     view.cell.addEventListener('click', identify);
+    box.addEventListener('animationend', (event: AnimationEvent): void => {
+      if (event.target !== box || event.animationName !== 'appraise-out' || !row.leaving || rows.get(row.uid) !== row) return;
+      box.remove();
+      rows.delete(row.uid);
+    });
     rows.set(item.uid, row);
     return row;
   };
@@ -117,17 +121,23 @@ export function createIdentifyPanel(parent: HTMLElement, context: HudContext): P
     showItem(context, row.view, item);
     const letters: number = writeIn(row.name, itemName(world.content, item));
     showLines(row.lines, revealLines(world.content, item), letters);
-    setText(row.button, IDENTIFY_TEXT.done, true);
+    setText(row.button, t(IDENTIFY_TEXT.done), true);
+    row.button.setAttribute('aria-disabled', 'true');
+    setClass(row.button, 'short', false);
     setText(row.short, '', false);
     setClass(row.short, 'shown', false);
   };
 
   const showRow = (world: World, row: Row, entry: IdentifyRow): void => {
+    if (row.leaving) {
+      row.leaving = false;
+      row.element.classList.remove('leaving');
+    }
     row.spot = { place: entry.place, index: entry.index };
     showItem(context, row.view, entry.item);
     row.element.style.setProperty('--rarity', rarityOf(world.content, entry.item).color);
     setText(row.name, entry.name, false);
-    setText(row.kind, entry.place === 'stash' ? `${entry.kind} · ${IDENTIFY_TEXT.stash}` : entry.kind, false);
+    setText(row.kind, entry.place === 'stash' ? IDENTIFY_TEXT.stash(entry.kind) : entry.kind, false);
     setText(row.button, IDENTIFY_TEXT.button(entry.cost), true);
     setClass(row.button, 'short', entry.short > 0);
     setText(row.short, entry.short > 0 ? IDENTIFY_TEXT.short(entry.short) : row.short.textContent, entry.short > 0);
@@ -138,6 +148,7 @@ export function createIdentifyPanel(parent: HTMLElement, context: HudContext): P
     for (const row of rows.values()) row.element.remove();
     rows.clear();
     hidden = new Set<number>();
+    list.scrollTop = 0;
   };
 
   return {
@@ -169,9 +180,9 @@ export function createIdentifyPanel(parent: HTMLElement, context: HudContext): P
       }
       hidden = listed;
       const any: boolean = view.rows.length > 0;
-      setClass(empty, 'shown', rows.size === 0);
-      setClass(foot, 'shown', any);
-      setText(allButton, IDENTIFY_TEXT.all(view.total), any);
+      if (empty.hidden !== (rows.size > 0)) empty.hidden = rows.size > 0;
+      setText(allButton, any ? IDENTIFY_TEXT.all(view.total) : t(IDENTIFY_TEXT.allIdle), any);
+      setAttr(allButton, 'aria-disabled', String(!any));
       setClass(allButton, 'short', view.allShort > 0);
       setText(allShort, view.allShort > 0 ? IDENTIFY_TEXT.short(view.allShort) : allShort.textContent, view.allShort > 0);
       setClass(allShort, 'shown', view.allShort > 0);

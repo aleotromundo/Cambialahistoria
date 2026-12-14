@@ -7,6 +7,7 @@ import { ContentError } from './content/read.ts';
 import type { Content, WearableDef } from './content/types.ts';
 import { emptyEquipment, generateItem } from './items.ts';
 import { createRng } from './rng.ts';
+import { MAGE_RIG } from './mage-looks.ts';
 import type { Look } from './wear.ts';
 import { baseLayerOf, frameOf, heldGear, heroBase, hiddenBodyParts, lookOf, wearKey, wornBasesOf, wornWearables, zoneCharacterNeeds } from './wear.ts';
 import { ITEM_SLOTS } from './content/types.ts';
@@ -47,6 +48,31 @@ void test('the starting items dress the hero in the traveller clothes and the bl
   assert.deepEqual([...look.wearables].toSorted(), ['traveller_boots', 'traveller_coat', 'traveller_trousers']);
   assert.deepEqual(look.hidden, []);
   assert.ok(look.held.includes(must(must(content.itemBases.get('rusted_blade'), 'blade').visual, 'blade visual')));
+});
+
+void test('the human heroes get their own Traveller coat fit and the wights keep the closed coat', (): void => {
+  const open = must(content.wearables.get('traveller_coat'), 'open coat');
+  const closed = must(content.wearables.get('traveller_coat_closed'), 'closed coat');
+  assert.deepEqual(open.pieces.filter((piece: string): boolean => piece.startsWith('Traveller_')), ['Traveller_Body', 'Traveller_Arms', 'Traveller_Collar_Skin', 'Traveller_Arm_Skin']);
+  assert.ok(closed.pieces.includes('Ranger_Body') && closed.pieces.includes('Ranger_Arms'));
+  assert.ok(wornWearables(content, 'hero_man', [], starter()).includes(open.id));
+  for (const frame of ['man', 'woman']) {
+    const old = wornWearables(content, `hero_wight_${frame}`, [], starter());
+    assert.ok(old.includes(closed.id) && !old.includes(open.id));
+  }
+  const wight: readonly string[] = wornWearables(content, 'hero_wight_woman', [], starter());
+  assert.ok(wight.includes('traveller_trousers') && wight.includes('traveller_boots'));
+  assert.ok(wornWearables(content, 'human_woman', ['traveller_coat', 'traveller_trousers'], null).includes('traveller_coat'));
+});
+
+void test('item wear overrides name both a known rig and a wearable for the item slot', (): void => {
+  const base = must(content.itemBases.get('traveller_coat'), 'traveller_coat');
+  const modified = new Map(content.itemBases);
+  modified.set(base.id, { ...base, wearByRig: new Map([['no_rig', ['no_piece']], ['hero_wight_woman', ['traveller_trousers']]]) });
+  const problems: readonly string[] = contentProblems({ ...content, itemBases: modified });
+  assert.ok(problems.includes('item traveller_coat overrides wear for unknown rig no_rig'));
+  assert.ok(problems.includes('item traveller_coat on no_rig wears unknown wearable no_piece'));
+  assert.ok(problems.includes('item traveller_coat in slot chest wears traveller_trousers, which covers legs'));
 });
 
 void test('taking off each slot in turn shows the base layer there and leaves the rest', (): void => {
@@ -91,7 +117,7 @@ void test('every slot can dress its own region and unequipping brings the clothe
     feet: item('strider_boots'),
   };
   const worn: string[] = wornWearables(content, UNLAYERED, BASE_LAYER, equipped);
-  assert.deepEqual(worn.toSorted(), ['leather_boots', 'leather_bracers', 'leather_hood', 'leather_leggings', 'linen_shirt']);
+  assert.deepEqual(worn.toSorted(), ['leather_bracers', 'leather_hood', 'leather_leggings', 'linen_shirt', 'strider_boots']);
   const bare: string[] = wornWearables(content, UNLAYERED, BASE_LAYER, { ...equipped, chest: null, legs: null });
   assert.ok(!bare.includes('linen_shirt') && bare.includes('rag_trousers'));
 });
@@ -178,7 +204,7 @@ void test('the hero body brings its own hair, a hood or a helm covers it, and a 
   const hooded: readonly string[] = lookOf(content, content.player.hero.rig, base, { ...emptyEquipment(), head: item('wayfarer_hood') }).wearables;
   assert.ok(hooded.includes('leather_hood') && !hooded.includes('hair_short'));
   const helmed: readonly string[] = lookOf(content, content.player.hero.rig, base, { ...emptyEquipment(), head: item('iron_helm') }).wearables;
-  assert.ok(helmed.includes('iron_helm') && !helmed.includes('hair_short'));
+  assert.ok(helmed.includes('field_iron_helm') && !helmed.includes('hair_short'));
   const masked: readonly string[] = lookOf(content, content.player.hero.rig, base, { ...emptyEquipment(), head: item('lens_mask') }).wearables;
   assert.ok(masked.includes('lens_mask') && masked.includes('hair_short'));
 });
@@ -242,7 +268,7 @@ void test('a wearable may only cover a wear region and dress its materials in su
 void test('a charm over a coat is drawn in its coat fit, and over a shirt or bare in its own', (): void => {
   const charms: string[] = [...content.itemBases.values()].filter((base): boolean => base.slot === 'charm' && base.wear.length > 0).map((base): string => base.id);
   assert.ok(charms.length > 0);
-  for (const rig of content.player.heroes.map((hero): string => hero.rig)) {
+  for (const rig of content.player.heroes.map((hero): string => hero.rig).filter((heroRigId: string): boolean => heroRigId !== MAGE_RIG)) {
     for (const charm of charms) {
       const own: string = must(content.itemBases.get(charm)?.wear[0], charm);
       const fitted: string = must(content.wearables.get(own)?.fits['coat'], own);

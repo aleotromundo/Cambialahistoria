@@ -1,4 +1,4 @@
-export const VFX_STYLES = ['slash', 'claw', 'shockwave', 'bolt', 'orb', 'roll', 'fork', 'mist', 'wind', 'storm', 'heave', 'brand', 'beam', 'gap', 'mend', 'gale', 'wave', 'fire'] as const;
+export const VFX_STYLES = ['slash', 'claw', 'shockwave', 'bolt', 'orb', 'roll', 'fork', 'mist', 'wind', 'storm', 'heave', 'brand', 'beam', 'gap', 'mend', 'gale', 'blaze', 'wave', 'fire', 'firebird'] as const;
 export type VfxStyle = (typeof VFX_STYLES)[number];
 
 export const VFX_CUES = ['none', 'hand', 'ground', 'blade'] as const;
@@ -91,4 +91,5 @@ export interface SkillVfx {
   readonly shadow: VfxShadow | null;
   readonly water: VfxWater | null;
   readonly cover: VfxCover | null;
+  readonly rim: boolean;
 }

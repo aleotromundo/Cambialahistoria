@@ -1,14 +1,14 @@
 import { attacksHeld } from './glitch-hold.ts';
 import type { AmbushBehaviour, StalkerBehaviour, SummonDef, SwarmBehaviour } from '../content/combat-types.ts';
-import type { MonsterDef, RangedBehaviour, SkillDef, SurgeRules, ZonePack } from '../content/types.ts';
+import type { BossDef, MonsterDef, RangedBehaviour, SkillDef, SurgeRules, ZonePack } from '../content/types.ts';
 import type { Vec2 } from '../math.ts';
 import { clamp, directionOf, distance, facingOf, fartherThan, normalize, rotate, within } from '../math.ts';
 import { isWalkable, lineOfSight, lineWalkable, nearestWalkable, routedGrid } from '../nav/grid.ts';
 import type { NavGrid } from '../nav/grid.ts';
 import { findPath } from '../nav/path.ts';
-import { lifePhase, pickBossSkill } from './boss.ts';
+import { lifePhase, openerQueued, pickBossSkill } from './boss.ts';
 import { aggroPack, findActor } from './combat.ts';
-import { anchoredGoal, onBeat, passOver, stepMeasure } from './count.ts';
+import { anchoredGoal, onBeat, passOver, stepMeasureAfter } from './count.ts';
 import { allHold } from './conditions.ts';
 import type { Steering, SteerStep } from './movement.ts';
 import { beingKnocked, faceToward, steerAlong, steerToward, stepKnock, stepTimers } from './movement.ts';
@@ -22,13 +22,15 @@ import { mayStrike } from './factions.ts';
 import type { Side } from './factions.ts';
 import { homeReached, LEASH, shellPoint, shutOut } from './leash.ts';
 import { wardedFrom } from './wards.ts';
-import { revivable } from './revive.ts';
+import { canPay, revivable } from './revive.ts';
+import { hasWoundedAlly } from './heal.ts';
 import { ledAim } from './lead.ts';
 import { roomAhead } from './queue.ts';
 import { insideShell } from './shell.ts';
 import { heldInUnison, lookTogether } from './unison.ts';
 import type { Actor, MomentState, MonsterStance, MonsterState, World, WorldEvent } from './types.ts';
 import { canReach, sameFloor } from './floors.ts';
+import { wadePace } from './wade.ts';
 
 const MONSTERS = {
   anchorRest: 0.4,
@@ -79,7 +81,7 @@ function travel(world: World, monster: MonsterState, direction: Vec2, speed: num
     face(monster, foe, dt);
     return;
   }
-  const step: SteerStep = steerToward(routedGrid(world.grid), monster, facingOf(direction), speed * dt, dt, STEERING);
+  const step: SteerStep = steerToward(routedGrid(world.grid), monster, facingOf(direction), speed * wadePace(world, monster) * dt, dt, STEERING);
   monster.lastTravel = step.tried;
   monster.moving = step.moved > MONSTERS.stillStep || (step.tried > 0 && monster.stuckTime < MONSTERS.blockedGrace);
 }
@@ -101,7 +103,7 @@ function approach(world: World, monster: MonsterState, target: Vec2, dt: number)
     face(monster, target, dt);
     return;
   }
-  const step: SteerStep = steerAlong(routedGrid(world.grid), monster, monster.path, monster.def.moveSpeed * dt, dt, STEERING);
+  const step: SteerStep = steerAlong(routedGrid(world.grid), monster, monster.path, monster.def.moveSpeed * wadePace(world, monster) * dt, dt, STEERING);
   if (monster.path.length === 0) monster.repathTimer = 0;
   monster.lastTravel = step.tried;
   monster.moving = step.moved > MONSTERS.stillStep || (step.tried > 0 && monster.stuckTime < MONSTERS.blockedGrace);
@@ -117,7 +119,7 @@ function attack(world: World, monster: MonsterState, skill: SkillDef, foe: Actor
   }
   startSkill(world, monster, skill, toward);
   monster.nextSkill = null;
-  stepMeasure(world, monster);
+  stepMeasureAfter(world, monster, skill);
   return true;
 }
 
@@ -391,9 +393,23 @@ function wake(world: World, monster: MonsterState): boolean {
   return roused;
 }
 
+function supportSkill(monster: MonsterState): string | null {
+  const boss: BossDef | null = monster.def.boss;
+  if (boss === null) return monster.def.support;
+  return boss.phases[lifePhase(monster, boss)]?.support ?? monster.def.support;
+}
+
 function support(world: World, monster: MonsterState): boolean {
-  const skill: SkillDef | undefined = monster.def.support === null ? undefined : world.content.skills.get(monster.def.support);
-  if (skill === undefined || skill.delivery.type !== 'revive' || blockedReason(monster, skill) !== null) return false;
+  if (openerQueued(monster)) return false;
+  const chosen: string | null = supportSkill(monster);
+  const skill: SkillDef | undefined = chosen === null ? undefined : world.content.skills.get(chosen);
+  if (skill === undefined || blockedReason(monster, skill) !== null) return false;
+  if (skill.delivery.type === 'nova' && skill.delivery.side === 'allies' && skill.mend !== null) {
+    if (!hasWoundedAlly(world, sideOfMonster(monster), { skill, mend: skill.mend, origin: monster.pos, radius: skill.delivery.radius })) return false;
+    startSkill(world, monster, skill, directionOf(monster.facing));
+    return true;
+  }
+  if (skill.delivery.type !== 'revive' || !canPay(monster, skill.delivery)) return false;
   const fallen: MonsterState | undefined = revivable(world, monster.def.faction, skill.delivery, monster.pos)[0];
   if (fallen === undefined) return false;
   startSkill(world, monster, skill, { x: fallen.pos.x - monster.pos.x, z: fallen.pos.z - monster.pos.z });

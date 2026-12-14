@@ -1,9 +1,10 @@
 import { conditions } from './parse-conditions.ts';
 import type { Fields } from './read.ts';
-import { choice, ContentError, each, fields, flag, fraction, nonNegative, positive, share, text } from './read.ts';
-import type { BeamDelivery, BlinkDelivery, BrandDef, BurnDef, ChainDelivery, AreaAnchor, AreaDelivery, AreaStoke, MomentumDef, MomentumSpend, MomentumTier, PressDef, SkillUnlock, SoakDef } from './shape-types.ts';
+import { choice, ContentError, each, fields, flag, fraction, nonNegative, positive, share, text, textList } from './read.ts';
+import type { BeamDelivery, BlinkDelivery, BrandDef, BurnDef, ChainDelivery, AreaAnchor, AreaAura, AreaDelivery, AreaExposure, AreaStoke, AreaWade, MomentumDef, MomentumSpend, MomentumTier, PressDef, SkillUnlock, SoakDef } from './shape-types.ts';
 import { AREA_ANCHORS } from './shape-types.ts';
-import type { Content, SkillBinding, SkillDef, SkillTreeNodeDef } from './types.ts';
+import { skillMod, skillTarget, statMod } from './parse-mods.ts';
+import type { Content, LevelCooldown, SkillBinding, SkillDef, SkillTreeNodeDef } from './types.ts';
 
 export const SHAPE_LIMITS = {
   shortestPulse: 0.1,
@@ -25,6 +26,26 @@ function stokeOf(value: unknown, where: string): AreaStoke {
   return { perPulse: positive(source, 'perPulse', where), max: positive(source, 'max', where) };
 }
 
+function exposure(value: unknown, where: string): AreaExposure {
+  const source: Fields = fields(value, where);
+  return { target: skillTarget(source, where), value: positive(source, 'value', where) };
+}
+
+function wadeOf(value: unknown, where: string): AreaWade {
+  return { slow: share(fields(value, where), 'slow', where) };
+}
+
+function auraOf(value: unknown, where: string): AreaAura {
+  const source: Fields = fields(value, where);
+  const aura: AreaAura = {
+    statMods: source['statMods'] === undefined ? [] : each(source['statMods'], `${where}.statMods`, statMod),
+    skillMods: source['skillMods'] === undefined ? [] : each(source['skillMods'], `${where}.skillMods`, skillMod),
+    exposes: source['exposes'] === undefined ? [] : each(source['exposes'], `${where}.exposes`, exposure),
+  };
+  if (aura.statMods.length + aura.skillMods.length + aura.exposes.length === 0) throw new ContentError(where, 'expected an aura that changes something');
+  return aura;
+}
+
 function area(source: Fields, where: string): AreaDelivery {
   const duration: number = positive(source, 'duration', where);
   const pulse: number = nonNegative(source, 'pulse', where);
@@ -37,6 +58,21 @@ function area(source: Fields, where: string): AreaDelivery {
   const pull: number = nonNegative(source, 'pull', where);
   if (length > 0 && anchor !== 'ground') throw new ContentError(`${where}.length`, 'expected a lane to lie on the ground');
   if (length > 0 && pull > 0) throw new ContentError(`${where}.length`, 'expected a lane that does not pull');
+  const fork = source['fork'] === undefined ? null : fields(source['fork'], `${where}.fork`);
+  const opening: boolean = source['opening'] === undefined ? false : flag(source, 'opening', where);
+  if (fork !== null && (length === 0 || !opening)) throw new ContentError(`${where}.fork`, 'expected a lane that hits on opening');
+  const degrees: number = fork === null ? 0 : positive(fork, 'degrees', `${where}.fork`);
+  if (degrees >= 90) throw new ContentError(`${where}.fork.degrees`, 'expected two forward-facing branches');
+  const pushForward: boolean = source['pushForward'] === undefined ? false : flag(source, 'pushForward', where);
+  if (pushForward && length === 0) throw new ContentError(`${where}.pushForward`, 'expected a lane with a direction to push along');
+  const blocks: boolean = source['blocks'] === undefined ? false : flag(source, 'blocks', where);
+  if (blocks && length === 0) throw new ContentError(`${where}.blocks`, 'expected only a lane to block the way');
+  const slam: string | null = source['slam'] === undefined ? null : text(source, 'slam', where);
+  if (slam !== null && !blocks) throw new ContentError(`${where}.slam`, 'expected only a lane that blocks the way to be slammed into');
+  const aura: AreaAura | null = source['aura'] === undefined ? null : auraOf(source['aura'], `${where}.aura`);
+  if (aura !== null && anchor !== 'caster') throw new ContentError(`${where}.aura`, 'expected an aura to stand around its caster');
+  const wade: AreaWade | null = source['wade'] === undefined ? null : wadeOf(source['wade'], `${where}.wade`);
+  if (wade !== null && anchor !== 'ground') throw new ContentError(`${where}.wade`, 'expected water to wade through to lie on the ground');
   return {
     type: 'area',
     range: nonNegative(source, 'range', where),
@@ -47,9 +83,15 @@ function area(source: Fields, where: string): AreaDelivery {
     slow: fraction(source, 'slow', where),
     weaken: source['weaken'] === undefined ? 0 : share(source, 'weaken', where),
     anchor,
-    opening: source['opening'] === undefined ? false : flag(source, 'opening', where),
+    opening,
+    ...(fork === null ? {} : { fork: { degrees, length: nonNegative(fork, 'length', `${where}.fork`) } }),
     stoke,
     length,
+    pushForward,
+    blocks,
+    slam,
+    aura,
+    ...(wade === null ? {} : { wade }),
   };
 }
 
@@ -74,11 +116,15 @@ function pressHint(source: Fields, where: string): string | null {
 function press(value: unknown, where: string): PressDef | null {
   if (value === undefined || value === null) return null;
   const source: Fields = fields(value, where);
-  const type: PressDef['type'] = choice(source, 'type', ['charge', 'channel'] as const, where);
+  const type: PressDef['type'] = choice(source, 'type', ['charge', 'channel', 'travel'] as const, where);
+  if (type === 'travel') return { type, max: positive(source, 'max', where), move: positive(source, 'move', where), land: source['land'] === undefined ? null : text(source, 'land', where), hint: pressHint(source, where) };
   if (type === 'channel') {
     const interval: number = positive(source, 'interval', where);
     if (interval < SHAPE_LIMITS.shortestInterval) throw new ContentError(`${where}.interval`, `expected at least ${SHAPE_LIMITS.shortestInterval} seconds`);
-    return { type, interval, max: positive(source, 'max', where), move: source['move'] === undefined ? 0 : fraction(source, 'move', where), passThrough: source['passThrough'] === undefined ? false : flag(source, 'passThrough', where), hint: pressHint(source, where) };
+    const move: number = source['move'] === undefined ? 0 : fraction(source, 'move', where);
+    const strafe: boolean = source['strafe'] !== undefined && flag(source, 'strafe', where);
+    if (strafe && move === 0) throw new ContentError(where, 'a strafing channel needs a movement speed');
+    return { type, interval, max: positive(source, 'max', where), move, ...(strafe ? { strafe } : {}), passThrough: source['passThrough'] === undefined ? false : flag(source, 'passThrough', where), hint: pressHint(source, where) };
   }
   return { type, max: positive(source, 'max', where), damageScale: positive(source, 'damageScale', where), areaScale: positive(source, 'areaScale', where), hint: pressHint(source, where) };
 }
@@ -164,12 +210,26 @@ export function shapeProblems(content: Content): string[] {
     if (used.press?.type === 'channel') need(used.combo === null && used.leap === null, `skill ${used.id} is channelled, so it cannot combo or leap`);
     if (used.momentum !== null) need(used.press?.type === 'channel', `skill ${used.id} builds momentum, so it must be channelled`);
     if (used.spend !== null) need(used.momentum === null && used.press === null, `skill ${used.id} spends momentum, so it can neither build it nor be held`);
+    if (used.press?.type === 'travel' && used.press.land !== null) {
+      const landing: SkillDef | undefined = content.skills.get(used.press.land);
+      need(landing !== undefined, `skill ${used.id} lands with unknown skill ${used.press.land}`);
+      if (landing !== undefined) need((landing.delivery.type === 'nova' || landing.delivery.type === 'arc') && landing.press === null && landing.leap === null, `skill ${used.id} lands with ${landing.id}, which must be a nova or an arc that is neither held nor leaps`);
+    }
     if (used.brand === null) continue;
     const burst: SkillDef | undefined = content.skills.get(used.brand.burst);
     need(burst !== undefined, `skill ${used.id} brands with unknown burst skill ${used.brand.burst}`);
     if (burst !== undefined) need(burst.delivery.type === 'nova' && burst.brand === null, `skill ${used.id} brands with ${burst.id}, which must be a nova that brands nothing itself`);
   }
   return problems;
+}
+
+export function levelCooldown(value: unknown, where: string): LevelCooldown {
+  const source: Fields = fields(value, where);
+  return {
+    recoveryPerLevel: nonNegative(source, 'recoveryPerLevel', where),
+    requiresAny: textList(source, 'requiresAny', where),
+    skills: textList(source, 'skills', where),
+  };
 }
 
 export function skillUnlock(value: unknown, where: string): SkillUnlock {
@@ -184,13 +244,21 @@ export function bookProblems(content: Content): string[] {
   const need = (ok: boolean, problem: string): void => {
     if (!ok) problems.push(problem);
   };
+  for (const entry of content.player.skillBook) {
+    need(content.skills.has(entry.skill), `skill book uses unknown skill ${entry.skill}`);
+  }
+  for (const id of content.player.levelCooldown.requiresAny) need(content.skillTree.some((node): boolean => node.id === id), `level cooldown names unknown place ${id}`);
+  for (const id of content.player.levelCooldown.skills) need(content.skills.has(id), `level cooldown names unknown skill ${id}`);
   const book: ReadonlyMap<string, number> = new Map<string, number>(content.player.skillBook.map((entry: SkillUnlock): [string, number] => [entry.skill, entry.level]));
   need(book.size === content.player.skillBook.length, 'skill book lists a skill twice');
   const slotted: string[] = content.player.skillBar.flatMap((binding: SkillBinding): string[] => (binding.skill === null ? [] : [binding.skill]));
   need(new Set<string>(slotted).size === slotted.length, 'skill bar starts with a skill in two slots');
-  for (const skill of slotted) need(book.has(skill), `skill bar keeps a home slot for ${skill}, which is not in the skill book`);
   need(content.player.skillBook.some((entry: SkillUnlock): boolean => entry.level === 1 && entry.when.length === 0), 'skill book teaches nothing at the start');
   const unlocks: string[] = content.skillTree.flatMap((node: SkillTreeNodeDef): string[] => (node.unlock === null ? [] : [node.unlock]));
+  for (const binding of content.player.skillBar) {
+    if (binding.whenLearned === true) need(binding.skill !== null, 'a slot that opens on learning needs a home skill');
+    if (binding.skill !== null) need(book.has(binding.skill) || unlocks.includes(binding.skill), `skill bar keeps a home slot for unknown unlock ${binding.skill}`);
+  }
   need(new Set<string>(unlocks).size === unlocks.length, 'two chart places unlock the same skill');
   for (const skill of unlocks) {
     need(content.skills.has(skill), `a chart place unlocks unknown skill ${skill}`);

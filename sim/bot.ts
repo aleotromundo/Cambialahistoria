@@ -15,6 +15,7 @@ import { choicesOpen } from './world/death.ts';
 import { stepWorld } from './world/step.ts';
 import { fightZones, nearestFight } from './world/moments.ts';
 import { heldIn } from './world/bubble.ts';
+import { isLeaving } from './world/dialogue.ts';
 import { glidesWith } from './world/momentum.ts';
 import { harmful, hazardDue, SPIN_DODGE, spinStep, wheelReach } from './bot-spin.ts';
 import { heldAtLine, holdersOf, strikeWaiting } from './world/count.ts';
@@ -104,7 +105,7 @@ function planned(bot: Bot, commands: readonly Command[]): Command[] {
     return first === null ? [...commands] : [...commands, { type: 'allocate', node: first.id }];
   }
   const steered: boolean = commands.some((command: Command): boolean => command.type === 'steer');
-  const extra: Command[] = [...flaskCommands(world, plan), ...shopCommands(world), ...(steered ? [] : releaseCommands(world))];
+  const extra: Command[] = [...flaskCommands(world, plan), ...shopCommands(world), ...(steered ? [] : releaseCommands(world, bot.focus, plan.keepGap))];
   const place: string | null = nextPlace(world.content, plan, world.player.allocated, world.player.skillPoints);
   if (place !== null) extra.push({ type: 'allocate', node: place });
   if (plan.loot && bot.bagChanged && world.player.action === null) {
@@ -148,7 +149,7 @@ function tick(bot: Bot, commands: readonly Command[]): WorldEvent[] {
   for (const event of events) {
     if (event.type === 'damage' && (event.sourceId === bot.focus || event.targetId === bot.focus)) bot.progressAt = bot.world.time;
     if (event.type === 'death' && event.actorId === player.id) bot.deaths += 1;
-    if (event.type === 'pickup' || event.type === 'level_up') bot.bagChanged = true;
+    if ((event.type === 'pickup' || event.type === 'level_up') && event.hero === player.id) bot.bagChanged = true;
   }
   if (bot.bagChanged) revealCarried(bot.world);
   bot.events.push(...events);
@@ -230,12 +231,13 @@ function struck(hero: PlayerState, skill: SkillDef, origin: ReadonlyVec2, direct
       return false;
     }
     case 'area': {
+      if (delivery.pulse === 0 && !delivery.opening) return false;
       if (delivery.length > 0) {
         const along: number = dot(offset, direction);
-        return delivery.pulse > 0 && along >= delivery.range - reach && along <= delivery.range + delivery.length + reach && Math.abs(offset.x * direction.z - offset.z * direction.x) <= delivery.radius + reach;
+        return along >= delivery.range - reach && along <= delivery.range + delivery.length + reach && Math.abs(offset.x * direction.z - offset.z * direction.x) <= delivery.radius + reach;
       }
       const centre: ReadonlyVec2 = delivery.anchor === 'caster' ? origin : (target ?? origin);
-      return delivery.pulse > 0 && Math.hypot(pos.x - centre.x, pos.z - centre.z) <= delivery.radius + reach;
+      return Math.hypot(pos.x - centre.x, pos.z - centre.z) <= delivery.radius + reach;
     }
     case 'beam': {
       const along: number = dot(offset, direction);
@@ -249,6 +251,7 @@ function struck(hero: PlayerState, skill: SkillDef, origin: ReadonlyVec2, direct
     }
     case 'dash':
     case 'revive':
+    case 'summon':
       return false;
   }
   return false;
@@ -511,7 +514,7 @@ function through(bot: Bot, exit: ZoneExit): boolean {
 export function botShop(bot: Bot): boolean {
   const world: World = bot.world;
   if (world.zone.kind !== 'town' || !anyUpgradeReady(world.content, world.player)) return false;
-  const npc: NpcState | undefined = world.npcs.find((candidate: NpcState): boolean => candidate.def.service === 'vendor');
+  const npc: NpcState | undefined = world.npcs.find((candidate: NpcState): boolean => candidate.def.service === 'vendor' && !isLeaving(world, candidate));
   if (npc === undefined) return false;
   const steps: number = Math.round(BOT.talkLimit / BOT.step);
   let sinceOrder: number = BOT.idleRepeat;
@@ -547,7 +550,7 @@ function talking(world: World): boolean {
 
 export function botTalk(bot: Bot, npcId: string): boolean {
   const world: World = bot.world;
-  const npc: NpcState | undefined = world.npcs.find((candidate: NpcState): boolean => candidate.def.id === npcId);
+  const npc: NpcState | undefined = world.npcs.find((candidate: NpcState): boolean => candidate.def.id === npcId && !isLeaving(world, candidate));
   if (npc === undefined) return false;
   const steps: number = Math.round(BOT.talkLimit / BOT.step);
   let sinceOrder: number = BOT.idleRepeat;
@@ -571,7 +574,7 @@ function botHearOut(bot: Bot, npcId: string, done: () => boolean): boolean {
 }
 
 function zoneOfNpc(world: World, npcId: string): string | null {
-  if (world.npcs.some((npc: NpcState): boolean => npc.def.id === npcId)) return world.zone.id;
+  if (world.npcs.some((npc: NpcState): boolean => npc.def.id === npcId && !isLeaving(world, npc))) return world.zone.id;
   for (const zone of world.content.zones.values()) {
     if (zone.npcs.some((placed): boolean => placed.npc === npcId && allHold(world, placed.when))) return zone.id;
   }

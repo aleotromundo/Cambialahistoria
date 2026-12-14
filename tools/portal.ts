@@ -4,6 +4,7 @@ import type { Plugin, ResolvedConfig, Rollup } from 'vite';
 import { BRIDGE } from '../src/playgama/bridge.ts';
 import { Y8_SDK } from '../src/portal-sdk-y8.ts';
 import { GD_SDK } from '../src/portal-sdk-gamedistribution.ts';
+import { CRAZYGAMES_MODE } from '../src/portal-content.ts';
 
 export const PORTAL = {
   mode: 'portal',
@@ -12,7 +13,7 @@ export const PORTAL = {
   page: { from: 'play/index.html', to: 'index.html' },
   withheldEnv: ['VITE_SERVER_URL', 'VITE_ASSET_BASE', 'VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY'],
   privateFolders: ['models/local/', 'audio/local/'],
-  siteOnly: ['privacy.html', 'terms.html', 'og.jpg', 'site.webmanifest', 'icon-512.png', 'icon-maskable-512.png'],
+  siteOnly: ['privacy.html', 'terms.html', 'og.jpg', 'site.webmanifest', 'icon-512.png', 'icon-maskable-512.png', 'f4573ab2a0d691d5fe89778ec24c91fd.txt', 'BingSiteAuth.xml'],
   siteOnlyPage: /^[^/]+\.html$/,
   limits: { files: 1000, totalBytes: 500 * 1024 * 1024, fileBytes: 200 * 1024 * 1024 },
 } as const;
@@ -81,12 +82,12 @@ export const GAMEDISTRIBUTION: PortalTarget = {
 const CRAZYGAMES_SCRIPT: string = 'https://sdk.crazygames.com/crazygames-sdk-v3.js';
 
 export const CRAZYGAMES: PortalTarget = {
-  mode: 'crazygames',
+  mode: CRAZYGAMES_MODE,
   outDir: 'dist-crazygames',
   zip: 'the-lost-storm-crazygames.zip',
   sealed: true,
-  leftOut: ['landing/', 'textures/'],
-  keptIn: ['textures/half/'],
+  leftOut: ['landing/', 'textures/', 'models/characters/dawn-mage.glb'],
+  keptIn: ['textures/half/', 'textures/light-bakes/between-wake.webp'],
   swaps: {
     ...GAMEPIX.swaps,
     'src/render/texture-set.ts': 'src/render/texture-set-half.ts',
@@ -118,7 +119,19 @@ export const PLAYGAMA: PortalTarget = {
   hostFiles: { [BRIDGE.config]: `${JSON.stringify(PLAYGAMA_BRIDGE_CONFIG, null, 2)}\n` },
 };
 
-export const PORTAL_TARGETS: readonly PortalTarget[] = [{ mode: PORTAL.mode, outDir: PORTAL.outDir, zip: PORTAL.zip, sealed: false, leftOut: [], swaps: {} }, GAMEPIX, Y8, YANDEX, GAMEDISTRIBUTION, CRAZYGAMES, PLAYGAMA];
+export const OFFLINE: PortalTarget = {
+  mode: 'offline',
+  outDir: 'dist-offline',
+  zip: 'the-lost-storm-double-click.zip',
+  sealed: false,
+  leftOut: ['landing/'],
+  swaps: {
+    'src/porter-worker-launch.ts': 'src/porter-worker-launch-offline.ts',
+    'src/render/asset-url.ts': 'src/render/asset-url-offline.ts',
+  },
+};
+
+export const PORTAL_TARGETS: readonly PortalTarget[] = [{ mode: PORTAL.mode, outDir: PORTAL.outDir, zip: PORTAL.zip, sealed: false, leftOut: [], swaps: {} }, OFFLINE, GAMEPIX, Y8, YANDEX, GAMEDISTRIBUTION, CRAZYGAMES, PLAYGAMA];
 
 export const INERT_ADDRESSES: Readonly<Record<string, string>> = {
   'http://www.w3.org/2000/svg': 'the SVG namespace, a name and never fetched',

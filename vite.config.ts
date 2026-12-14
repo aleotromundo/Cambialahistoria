@@ -4,6 +4,7 @@ import type { ConfigEnv, Plugin, ResolvedConfig, ServerOptions, UserConfig } fro
 import { PORTAL, portalPage, portalTarget, swapModules } from './tools/portal.ts';
 import type { PortalTarget } from './tools/portal.ts';
 import { assetVersionDefine } from './tools/asset-versions.ts';
+import { devJsonImports } from './tools/dev-json-imports.ts';
 import links from './data/links.json' with { type: 'json' };
 import { readServerUrl } from './src/backend/server-url.ts';
 import { readLinks } from './src/launch/links.ts';
@@ -14,6 +15,7 @@ import { defaultKeys, titleKeyRows, titleKeysHtml, titleNames } from './src/titl
 import { fillShell, guideInputs } from './tools/guide/site.ts';
 import { fillHome } from './tools/site/head.ts';
 import { robotsTxt, sitemapXml } from './tools/site/crawl.ts';
+import { LLMS_PATH, llmsTxt } from './tools/site/llms.ts';
 
 const ROOT: string = import.meta.dirname;
 function pageLinks(linksOut: boolean): Plugin {
@@ -42,14 +44,20 @@ function guidePages(): Plugin {
 }
 
 function siteFiles(): Plugin {
+  let hasServer: boolean = false;
   return {
     name: 'lost-storm-site-files',
+    configResolved(config: ResolvedConfig): void {
+      const raw: unknown = config.env['VITE_SERVER_URL'];
+      hasServer = readServerUrl(typeof raw === 'string' ? raw : undefined).kind === 'ok';
+    },
     transformIndexHtml(html: string): string {
-      return fillHome(html);
+      return fillHome(html, hasServer);
     },
     generateBundle(): void {
       this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemapXml() });
       this.emitFile({ type: 'asset', fileName: 'robots.txt', source: robotsTxt() });
+      this.emitFile({ type: 'asset', fileName: LLMS_PATH.slice(1), source: llmsTxt(hasServer) });
     },
   };
 }
@@ -72,7 +80,7 @@ function siteConfig(): UserConfig {
   return {
     base: process.env['VITE_BASE'] ?? '/',
     server: SERVER,
-    plugins: [guidePages(), siteFiles(), pageLinks(true), assetVersions()],
+    plugins: [guidePages(), siteFiles(), pageLinks(true), assetVersions(), devJsonImports()],
     build: {
       target: BUILD_TARGET,
       chunkSizeWarningLimit: CHUNK_WARNING_KB,

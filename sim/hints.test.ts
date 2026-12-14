@@ -46,7 +46,7 @@ void test('a fresh game shows the move hint first and removes it once the player
 });
 
 void test('the next hint is the person to talk to, and talking completes it', (): void => {
-  const errand: QuestDef = { id: 'errand', name: 'An Errand', requires: [], when: [], objectives: [{ id: 'ask', type: 'talk', npc: 'keeper', talk: null, text: 'Ask', waiting: '', when: [], sets: {} }] };
+  const errand: QuestDef = { id: 'errand', name: 'An Errand', requires: [], when: [], objectives: [{ id: 'ask', type: 'talk', npc: 'keeper', talk: null, text: 'Ask', waiting: '', when: [], sets: {}, gift: null }] };
   const world: World = worldIn({ ...TOWN_CONTENT, quests: new Map<string, QuestDef>([[errand.id, errand]]) }, 'hub', 1);
   startQuests(world);
   world.monsters = [];
@@ -103,7 +103,7 @@ void test('a save that has already played skips the first-minute hints', (): voi
 
 void test('a save that has finished a quest skips the first-minute hints even at level one', (): void => {
   const world: World = fresh();
-  world.quests = { out_of_the_mist: 1 };
+  world.player.quests = { out_of_the_mist: 1 };
   const state: HintState = createHintState([]);
   seedVeteran(defs, state, world);
   assert.ok(defs.hints.filter((hint): boolean => hint.forNewPlayers).every((hint): boolean => state.seen.has(hint.id)));
@@ -223,7 +223,7 @@ void test('time spent in a conversation does not count toward a hint stepping as
   const state: HintState = createHintState([]);
   assert.equal(shown(stepHints(defs, world, state, IDLE)), 'move');
   const npc = must(content.npcs.values().next().value, 'an npc');
-  world.dialogue = { npcId: 0, npc, talk: must(npc.talks[0], 'a talk'), replay: false, index: 0 };
+  world.dialogue = { npcId: 0, npc, talk: must(npc.talks[0], 'a talk'), replay: false, index: 0, furthest: 0 };
   world.time += HINTS.maxShowSeconds * 2;
   assert.deepEqual(stepHints(defs, world, state, IDLE), []);
   world.dialogue = null;

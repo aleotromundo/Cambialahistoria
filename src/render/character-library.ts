@@ -1,21 +1,27 @@
 import type { AnimationClip, Object3D, SkinnedMesh } from 'three';
-import { BufferGeometry, Material, Mesh, MeshStandardMaterial, PropertyBinding } from 'three';
+import { BufferGeometry, FileLoader, LoaderUtils, Material, Mesh, MeshStandardMaterial, PropertyBinding } from 'three';
 import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import type { AttachmentDef, Content, HeroDef, RigActionClip, RigDef, RigGait, RigStanceClips, WearableDef } from '../../sim/content/types.ts';
 import type { CharacterNeeds } from '../../sim/wear.ts';
 import { wearFrames, wearKey, wearModel } from '../../sim/wear.ts';
+import { heroRig } from '../../sim/hero.ts';
+import type { PlayerState } from '../../sim/world/types.ts';
 import { clipUrl, rigClipNames } from '../../sim/content/clips.ts';
 import { renderBudget } from '../mobile/quality.ts';
 import { disposeMaterialTextures, shrinkModelTextures } from '../mobile/textures.ts';
 import { groupBodies, skinnedMeshes } from './wearables.ts';
 import type { BodyGroupings } from './wearables.ts';
 import { createBrowserTimers } from '../browser-timers.ts';
-import { STALL, withStallLimit } from './stall-limit.ts';
+import type { LoadAttempt } from './stall-limit.ts';
+import { STALL, withStallRetries } from './stall-limit.ts';
+import type { FetchLane, FetchLanes } from './fetch-lanes.ts';
+import { createFetchLanes, FETCH_LANES } from './fetch-lanes.ts';
 import { addBoxUvs } from './box-uv.ts';
 import { assetUrl } from './asset-url.ts';
 import { fitClip } from './clip-fit.ts';
 import { dressPiece } from './dress-piece.ts';
+import { tintWearPieces } from './wear-tints.ts';
 import { mergeRigidAlike, mergeSkinnedAlike } from './merge-alike.ts';
 import type { PrivateClips, PrivateClipSource } from './private-clips.ts';
 import { usePrivateActions } from './private-clips.ts';
@@ -37,6 +43,7 @@ export interface GaitClip {
 
 export interface StanceClipSet {
   readonly idle: AnimationClip;
+  readonly run?: AnimationClip;
   readonly actions: Map<string, ActionClip>;
 }
 
@@ -107,10 +114,16 @@ export function usePrivateClips(library: CharacterLibrary, rigIds: Iterable<stri
   for (const rig of library.rigs.values()) withPrivateClips(rig);
 }
 
-export function loadModel(loader: GLTFLoader, path: string, gate: TurnGate = OPEN_GATE): Promise<GLTF> {
+const lanes: FetchLanes = createFetchLanes(FETCH_LANES.backgroundAtOnce);
+
+export function loadModel(loader: GLTFLoader, path: string, gate: TurnGate = OPEN_GATE, receiving?: () => void, lane: FetchLane = 'foreground'): Promise<GLTF> {
   const cached: Promise<GLTF> | undefined = pending.get(path);
-  if (cached !== undefined) return cached;
-  const started: Promise<GLTF> = withStallLimit((progress: () => void): Promise<GLTF> => loader.loadAsync(assetUrl(path), progress), createBrowserTimers(), STALL.limitMs, path).then(async (gltf: GLTF): Promise<GLTF> => {
+  if (cached !== undefined) {
+    if (lane === 'foreground') lanes.promote(path);
+    return cached;
+  }
+  const fetched: Promise<GLTF> = lanes.run(lane, path, async (): Promise<GLTF> => loader.parseAsync(await downloadModel(loader, path, receiving), LoaderUtils.extractUrlBase(assetUrl(path))));
+  const started: Promise<GLTF> = fetched.then(async (gltf: GLTF): Promise<GLTF> => {
     await gate.turn();
     return shrinkModel(gltf);
   });
@@ -121,6 +134,17 @@ export function loadModel(loader: GLTFLoader, path: string, gate: TurnGate = OPE
   return started;
 }
 
+function downloadModel(loader: GLTFLoader, path: string, receiving: (() => void) | undefined): Promise<string | ArrayBuffer> {
+  return withStallRetries((progress: () => void, attempt: number): LoadAttempt<string | ArrayBuffer> => {
+    const files: FileLoader = new FileLoader(loader.manager).setResponseType('arraybuffer').setRequestHeader(loader.requestHeader).setWithCredentials(loader.withCredentials);
+    const done: Promise<string | ArrayBuffer> = files.loadAsync(assetUrl(path, attempt), (event: ProgressEvent): void => {
+      progress();
+      if (event.loaded > 0) receiving?.();
+    });
+    return { done, abort: (): void => void files.abort() };
+  }, createBrowserTimers(), STALL.limitMs, path, STALL.attempts);
+}
+
 function shrinkModel(gltf: GLTF): GLTF {
   addBoxUvs(gltf.scene);
   shrinkModelTextures(gltf.scene, renderBudget().maxModelTextureSize);
@@ -129,9 +153,9 @@ function shrinkModel(gltf: GLTF): GLTF {
 
 const kept: Set<string> = new Set<string>();
 
-export function loadKeptModel(loader: GLTFLoader, path: string, gate: TurnGate = OPEN_GATE): Promise<GLTF> {
+export function loadKeptModel(loader: GLTFLoader, path: string, gate: TurnGate = OPEN_GATE, receiving?: () => void, lane: FetchLane = 'foreground'): Promise<GLTF> {
   kept.add(path);
-  return loadModel(loader, path, gate);
+  return loadModel(loader, path, gate, receiving, lane);
 }
 
 export function forgetModel(path: string): void {
@@ -191,10 +215,24 @@ interface ClipSource {
   readonly scene: Object3D;
 }
 
-async function loadRig(loader: GLTFLoader, def: RigDef, gate: TurnGate = OPEN_GATE): Promise<LoadedRig> {
-  const main: GLTF = await loadKeptModel(loader, def.url, gate);
-  const embedded: ReadonlySet<string> = new Set<string>(main.animations.map((clip: AnimationClip): string => clip.name));
-  const extras: GLTF[] = await Promise.all(rigClipNames(def).filter((clip: string): boolean => !embedded.has(clip)).map((clip: string): Promise<GLTF> => loadKeptModel(loader, clipUrl(def, clip), gate)));
+export function loadRigFiles<T>(loadBody: (receiving: () => void) => Promise<T>, loadClips: () => Promise<T[]>): Promise<[T, T[]]> {
+  let receiving: () => void = ignoreFailure;
+  const firstBytes: Promise<void> = new Promise<void>((resolve: () => void): void => {
+    receiving = resolve;
+  });
+  const body: Promise<T> = loadBody(receiving);
+  const clips: Promise<T[]> = Promise.race([firstBytes, body]).then(loadClips);
+  return Promise.all([body, clips]);
+}
+
+async function loadRig(loader: GLTFLoader, def: RigDef, backgroundGate?: TurnGate): Promise<LoadedRig> {
+  const gate: TurnGate = backgroundGate ?? OPEN_GATE;
+  const lane: FetchLane = backgroundGate === undefined ? 'foreground' : 'background';
+  const externalClips: readonly string[] = def.clipFolder === '' ? [] : rigClipNames(def);
+  const [main, extras] = await loadRigFiles(
+    (receiving: () => void): Promise<GLTF> => loadKeptModel(loader, def.url, gate, backgroundGate === undefined ? receiving : undefined, lane),
+    (): Promise<GLTF[]> => Promise.all(externalClips.map((clip: string): Promise<GLTF> => loadKeptModel(loader, clipUrl(def, clip), gate, undefined, lane))),
+  );
   const sources: ClipSource[] = extras.flatMap((extra: GLTF): ClipSource[] => extra.animations.map((clip: AnimationClip): ClipSource => ({ clip, scene: extra.scene })));
   const fitted: AnimationClip[] = await eachInTurn(sources, gate, (source: ClipSource): AnimationClip => fitClip(source.clip, source.scene, main.scene));
   const available: AnimationClip[] = [...main.animations, ...fitted];
@@ -208,6 +246,19 @@ async function loadRig(loader: GLTFLoader, def: RigDef, gate: TurnGate = OPEN_GA
     return actions;
   };
   const actions: Map<string, ActionClip> = actionSet(def.clips.actions);
+  const stanceSet = (key: string, stance: RigStanceClips): StanceClipSet => {
+    const run: Pick<StanceClipSet, 'run'> = stance.run === undefined ? {} : { run: clip(`${key}.run`, stance.run) };
+    const stanceActions: Map<string, ActionClip> = actionSet(stance.actions);
+    if (stance.actionClipOverrides !== undefined) {
+      for (const [name, entry] of Object.entries(def.clips.actions)) {
+        const replacement: string | undefined = stance.actionClipOverrides[entry.clip];
+        if (replacement === undefined || stanceActions.has(name)) continue;
+        const adapted: AnimationClip = clip(`${key}.${name}`, replacement);
+        stanceActions.set(name, { clip: adapted, impactTime: adapted.duration * entry.impactFraction });
+      }
+    }
+    return { idle: clip(`${key}.idle`, stance.idle), ...run, actions: stanceActions };
+  };
   const bare: RigStanceClips | null = def.clips.unarmed;
   await gate.turn();
   const template: Object3D = cloneSkinned(main.scene);
@@ -224,8 +275,8 @@ async function loadRig(loader: GLTFLoader, def: RigDef, gate: TurnGate = OPEN_GA
       death: def.clips.death.map((wanted: string): AnimationClip => clip('death', wanted)),
       rise: def.clips.rise === null ? null : clip('rise', def.clips.rise),
       actions,
-      unarmed: bare === null ? null : { idle: clip('unarmed.idle', bare.idle), actions: actionSet(bare.actions) },
-      stances: new Map<string, StanceClipSet>(Object.entries(def.clips.stances).map(([name, stance]: [string, RigStanceClips]): [string, StanceClipSet] => [name, { idle: clip(`stances.${name}.idle`, stance.idle), actions: actionSet(stance.actions) }])),
+      unarmed: bare === null ? null : stanceSet('unarmed', bare),
+      stances: new Map<string, StanceClipSet>(Object.entries(def.clips.stances).map(([name, stance]: [string, RigStanceClips]): [string, StanceClipSet] => [name, stanceSet(`stances.${name}`, stance)])),
     },
     bodyParts: grouping.names,
     bodyMasks: grouping.masks,
@@ -237,12 +288,13 @@ function isPiece(mesh: SkinnedMesh, names: ReadonlySet<string>): boolean {
   return names.size === 0 || names.has(mesh.name) || names.has(mesh.parent?.name ?? '');
 }
 
-async function loadWearable(loader: GLTFLoader, dresser: Dresser, def: WearableDef, frame: string, gate: TurnGate = OPEN_GATE): Promise<LoadedWearable> {
+async function loadWearable(loader: GLTFLoader, dresser: Dresser, def: WearableDef, frame: string, gate: TurnGate = OPEN_GATE, lane: FetchLane = 'foreground'): Promise<LoadedWearable> {
   const path: string = wearModel(def, frame);
-  const model: GLTF = await loadKeptModel(loader, path, gate);
+  const model: GLTF = await loadKeptModel(loader, path, gate, undefined, lane);
   const names: Set<string> = new Set<string>(def.pieces.map((name: string): string => PropertyBinding.sanitizeNodeName(name)));
   await gate.turn();
-  const pieces: SkinnedMesh[] = skinnedMeshes(model.scene).filter((mesh: SkinnedMesh): boolean => isPiece(mesh, names)).map((mesh: SkinnedMesh): SkinnedMesh => dressPiece(mesh, dresser, def.surfaces));
+  const dressed: SkinnedMesh[] = skinnedMeshes(model.scene).filter((mesh: SkinnedMesh): boolean => isPiece(mesh, names)).map((mesh: SkinnedMesh): SkinnedMesh => dressPiece(mesh, dresser, def.surfaces));
+  const pieces: readonly SkinnedMesh[] = tintWearPieces(dressed, def.pieceTints, def.pieceTintsByFrame?.get(frame));
   if (pieces.length === 0) throw new Error(`Wearable "${def.id}" has no skinned mesh in ${path}`);
   const beside: Set<string> = new Set<string>(def.iconWith.map((name: string): string => PropertyBinding.sanitizeNodeName(name)));
   const iconWith: SkinnedMesh[] = beside.size === 0 ? [] : skinnedMeshes(model.scene).filter((mesh: SkinnedMesh): boolean => isPiece(mesh, beside));
@@ -257,15 +309,25 @@ interface FramedWearable {
 
 export type Dresser = (dress: Readonly<Record<string, string>>, material: Material) => Material;
 
-async function loadAttachment(loader: GLTFLoader, dresser: Dresser, def: AttachmentDef, gate: TurnGate = OPEN_GATE): Promise<LoadedAttachment> {
-  const model: GLTF = await loadKeptModel(loader, def.model, gate);
-  await gate.turn();
-  model.scene.traverse((object: Object3D): void => {
+export function dressAttachment(source: Object3D, dresser: Dresser, surfaces: Readonly<Record<string, string>>): Object3D {
+  const template: Object3D = source.clone(true);
+  const materials: Map<Material, Material> = new Map();
+  template.traverse((object: Object3D): void => {
     if (!(object instanceof Mesh)) return;
     object.castShadow = true;
-    if (object.material instanceof MeshStandardMaterial) object.material = dresser(def.surfaces, object.material);
+    const material: unknown = object.material;
+    if (!(material instanceof MeshStandardMaterial)) return;
+    const dressed: Material = materials.get(material) ?? dresser(surfaces, material.clone());
+    materials.set(material, dressed);
+    object.material = dressed;
   });
-  return { def, template: mergeRigidAlike(model.scene) };
+  return mergeRigidAlike(template);
+}
+
+async function loadAttachment(loader: GLTFLoader, dresser: Dresser, def: AttachmentDef, gate: TurnGate = OPEN_GATE, lane: FetchLane = 'foreground'): Promise<LoadedAttachment> {
+  const model: GLTF = await loadKeptModel(loader, def.model, gate, undefined, lane);
+  await gate.turn();
+  return { def, template: dressAttachment(model.scene, dresser, def.surfaces) };
 }
 
 function usedRigs(content: Content): Set<string> {
@@ -348,8 +410,8 @@ export function remainingLoads(loader: GLTFLoader, content: Content, dresser: Dr
   const unworn: FramedWearable[] = everyWearable(content).filter((worn: FramedWearable): boolean => !library.wearables.has(wearKey(worn.frame, worn.def.id)));
   return [
     ...rigDefs(content, rigIds).map((def: RigDef): NamedLoad => ({ what: `Rig ${def.id}`, load: async (): Promise<void> => void library.rigs.set(def.id, await loadRig(loader, def, gate)) })),
-    ...unworn.map((worn: FramedWearable): NamedLoad => ({ what: `Wearable ${worn.def.id} on ${worn.frame}`, load: async (): Promise<void> => void library.wearables.set(wearKey(worn.frame, worn.def.id), await loadWearable(loader, dresser, worn.def, worn.frame, gate)) })),
-    ...attachmentDefs(content, heldIds).map((def: AttachmentDef): NamedLoad => ({ what: `Attachment ${def.id}`, load: async (): Promise<void> => void library.attachments.set(def.id, await loadAttachment(loader, dresser, def, gate)) })),
+    ...unworn.map((worn: FramedWearable): NamedLoad => ({ what: `Wearable ${worn.def.id} on ${worn.frame}`, load: async (): Promise<void> => void library.wearables.set(wearKey(worn.frame, worn.def.id), await loadWearable(loader, dresser, worn.def, worn.frame, gate, 'background')) })),
+    ...attachmentDefs(content, heldIds).map((def: AttachmentDef): NamedLoad => ({ what: `Attachment ${def.id}`, load: async (): Promise<void> => void library.attachments.set(def.id, await loadAttachment(loader, dresser, def, gate, 'background')) })),
   ];
 }
 
@@ -359,4 +421,8 @@ export function loadRemainingCharacters(loader: GLTFLoader, content: Content, dr
 
 export function hasWear(library: CharacterLibrary, frame: string, wearableIds: readonly string[], gear: readonly string[]): boolean {
   return wearableIds.every((id: string): boolean => library.wearables.has(wearKey(frame, id))) && gear.every((id: string): boolean => library.attachments.has(id));
+}
+
+export function loadedHeroRig(content: Content, library: CharacterLibrary, hero: PlayerState): LoadedRig | undefined {
+  return library.rigs.get(heroRig(content, hero.hero));
 }

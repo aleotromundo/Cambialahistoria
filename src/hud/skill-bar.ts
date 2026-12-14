@@ -2,7 +2,7 @@ import type { SkillDef } from '../../sim/content/types.ts';
 import { usable } from '../../sim/world/hud.ts';
 import type { Command, PlayerState } from '../../sim/world/types.ts';
 import { rowPress } from './row-press.ts';
-import { slotAction } from '../settings/bindings.ts';
+import { BINDING, slotAction } from '../settings/bindings.ts';
 import type { HudContext } from './context.ts';
 import { clamp01, el, label, pulseClass, setClass, setText } from './dom.ts';
 import { iconSvg } from './icons.ts';
@@ -19,20 +19,27 @@ import { createChangeList } from './change-list.ts';
 import type { ChangeList } from './change-list.ts';
 import { skillChanges } from './skill-changes.ts';
 import type { SkillChanges } from './skill-changes.ts';
+import { t } from '../../sim/text/translate.ts';
 
-const SKILL_BAR = {
+export const SKILL_BAR = {
   pressMs: 110,
   holdMs: 480,
   holdSlop: 10,
   swapMs: 320,
+  readyMs: 560,
+  readyMinCooldown: 1.5,
   learnedMs: 1400,
   fullTurn: 360,
   coolingEpsilon: 0.001,
 } as const;
 
+export function shouldPulseReady(wasCooling: boolean | null, cooling: boolean, cooldown: number, changedSkill: boolean): boolean {
+  return !changedSkill && wasCooling === true && !cooling && cooldown >= SKILL_BAR.readyMinCooldown;
+}
+
 const KEY_GLYPHS: ReadonlyMap<string, string> = new Map<string, string>([
-  ['LMB', 'mouse_left'],
-  ['RMB', 'mouse_right'],
+  [BINDING.leftMouse, 'mouse_left'],
+  [BINDING.rightMouse, 'mouse_right'],
 ]);
 
 interface SlotView {
@@ -69,9 +76,9 @@ export interface SkillBar {
   closePicker(): boolean;
 }
 
-function emptyTooltip(context: HudContext, index: number, key: string): HTMLElement {
-  const root: HTMLElement = clearDetails(pointerSlotOf(context, index), key === '' ? 'Espacio vacío' : `Espacio vacío · ${key}`);
-  label('tip-line', `${promptText(context.api.touch, use('elige una habilidad para este espacio'))}.`, root);
+function emptyTooltip(context: HudContext, index: number, keyName: string): HTMLElement {
+  const root: HTMLElement = clearDetails(pointerSlotOf(context, index), keyName === '' ? t('Empty slot') : t('Empty slot · {key}', { key: keyName }));
+  label('tip-line', t('{prompt}.', { prompt: promptText(context.api.touch, use(t('choose a skill for this slot'))) }), root);
   return root;
 }
 
@@ -105,12 +112,14 @@ export function createSkillBar(parent: HTMLElement, context: HudContext, track: 
     return true;
   };
 
-  const paintKey = (view: SlotView, key: string): void => {
+  const paintKey = (view: SlotView, index: number): void => {
+    const code: string = context.api.settings.keys().bindingsOf(slotAction(index))[0] ?? '';
+    const key: string = `${code} ${keyOf(index)}`;
     if (view.key === key) return;
     view.key = key;
-    const glyph: string | undefined = KEY_GLYPHS.get(key);
+    const glyph: string | undefined = KEY_GLYPHS.get(code);
     view.keyNode.classList.toggle('glyph', glyph !== undefined);
-    if (glyph === undefined) setText(view.keyNode, key, true);
+    if (glyph === undefined) setText(view.keyNode, keyOf(index), true);
     else view.keyNode.innerHTML = iconSvg(glyph);
   };
 
@@ -164,11 +173,11 @@ export function createSkillBar(parent: HTMLElement, context: HudContext, track: 
     const badge: HTMLDivElement = el('div', 'slot-changes', root);
     const families: HTMLDivElement = el('div', 'slot-families', root);
     const view: SlotView = { root, icon, cost, cooldown, keyNode, badge, families, familyKey: '', key: null, skill: null, empty: null, iconId: '', angle: -1, cooling: null, dim: null };
-    paintKey(view, keyOf(index));
+    paintKey(view, index);
     attachTooltip(context.tooltip, root, (): HTMLElement | null => {
       if (picker.slot !== null) return null;
       if (view.skill === null) return emptyTooltip(context, index, keyOf(index));
-      const details: HTMLElement = skillDetails(view.skill, `Skill · ${keyOf(index)} · click to change`, null, strongerLine(context.api.world.content, empoweredBy(view.skill, context.api.world.content.skills.get(baseOf(index) ?? '') ?? view.skill)));
+      const details: HTMLElement = skillDetails(view.skill, t('Skill · {key} · click to change', { key: keyOf(index) }), null, strongerLine(context.api.world.content, empoweredBy(view.skill, context.api.world.content.skills.get(baseOf(index) ?? '') ?? view.skill)));
       appendForms(details, context.api.world.content, context.api.world.content.skills.get(baseOf(index) ?? '') ?? null, context.api.world.player.wielding);
       return details;
     });
@@ -207,7 +216,7 @@ export function createSkillBar(parent: HTMLElement, context: HudContext, track: 
       if (view !== undefined) pulseClass(view.root, 'learned', SKILL_BAR.learnedMs);
     },
     refreshKeys(): void {
-      slots.forEach((view: SlotView, index: number): void => paintKey(view, keyOf(index)));
+      slots.forEach((view: SlotView, index: number): void => paintKey(view, index));
     },
     update(player: PlayerState): void {
       if (slots.length !== player.skills.length) {
@@ -225,12 +234,19 @@ export function createSkillBar(parent: HTMLElement, context: HudContext, track: 
       slots.forEach((view: SlotView, index: number): void => {
         const held: SkillDef | null = player.skills[index] ?? null;
         const skill: SkillDef | null = held !== null && usable(player, held) ? held : null;
-        if (view.skill !== skill || view.empty === null) applySkill(view, skill);
+        const changedSkill: boolean = view.skill !== skill || view.empty === null;
+        if (changedSkill) applySkill(view, skill);
         paintFamilies(view, skill === null ? null : baseOf(index), player.wielding);
         const count: number = skill === null ? 0 : (changesOf(index)?.choices.length ?? 0);
         if (count > 0) setText(view.badge, String(count), true);
         setClass(view.root, 'changes', count > 0);
-        if (skill === null) return;
+        if (skill === null) {
+          if (view.cooling !== false) {
+            view.cooling = false;
+            view.root.classList.remove('cooling');
+          }
+          return;
+        }
         const remaining: number = player.cooldowns[skill.id] ?? 0;
         const cooling: boolean = remaining > SKILL_BAR.coolingEpsilon;
         const fraction: number = skill.cooldown > 0 ? clamp01(remaining / skill.cooldown) : 0;
@@ -240,8 +256,10 @@ export function createSkillBar(parent: HTMLElement, context: HudContext, track: 
           view.cooldown.style.setProperty('--cd', `${angle}deg`);
         }
         if (cooling !== view.cooling) {
+          const becameReady: boolean = shouldPulseReady(view.cooling, cooling, skill.cooldown, changedSkill);
           view.cooling = cooling;
           view.root.classList.toggle('cooling', cooling);
+          if (becameReady) pulseClass(view.root, 'ready', SKILL_BAR.readyMs);
         }
         const dim: boolean = player.mana < skill.manaCost;
         if (dim !== view.dim) {

@@ -2,6 +2,7 @@ import { hintSegments, hintWording } from '../../sim/content/hints.ts';
 import type { HintDef, HintPanel, HintsDef, HintSegment, HintTrigger } from '../../sim/content/hints.ts';
 import { createHintState, rememberedSeen, seedVeteran, stepHints, stillTeaches } from '../../sim/hints.ts';
 import type { HintChange, HintState } from '../../sim/hints.ts';
+import { hintShown } from '../../sim/world/hud.ts';
 import type { World, WorldEvent } from '../../sim/world/types.ts';
 import type { HintStore } from '../hints-store.ts';
 import type { ResolvedKeys } from '../settings/bindings.ts';
@@ -17,6 +18,7 @@ import { keyLabel, touchLabel } from './key-labels.ts';
 export interface Hints {
   update(world: World, events: readonly WorldEvent[]): void;
   teaches(trigger: HintTrigger['type']): boolean;
+  reread(): void;
 }
 
 function showTouch(parent: HTMLElement, label: TouchLabel): void {
@@ -69,6 +71,10 @@ export function createHints(parent: HTMLElement, defs: HintsDef, store: HintStor
   );
 
   return {
+    reread(): void {
+      state = null;
+      swap.hide();
+    },
     teaches(trigger: HintTrigger['type']): boolean {
       return state !== null && stillTeaches(defs, state, trigger, store.isEnabled());
     },
@@ -87,7 +93,7 @@ export function createHints(parent: HTMLElement, defs: HintsDef, store: HintStor
           swap.hide();
         }
       }
-      if (state.active !== null && !swap.busy()) setShown(world.dialogue === null);
+      if (state.active !== null && !swap.busy()) setShown(hintShown(world));
     },
   };
 }

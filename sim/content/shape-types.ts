@@ -1,5 +1,7 @@
 import type { Condition } from './condition-types.ts';
 import type { SkillCommit, SkillLeap } from './combat-types.ts';
+import type { SkillTarget } from './chart-types.ts';
+import type { SkillMod, StatMod } from './types.ts';
 
 export interface ChainDelivery {
   readonly type: 'chain';
@@ -17,6 +19,26 @@ export interface AreaStoke {
   readonly max: number;
 }
 
+export interface AreaWade {
+  readonly slow: number;
+}
+
+export interface AreaExposure {
+  readonly target: SkillTarget;
+  readonly value: number;
+}
+
+export interface AreaAura {
+  readonly statMods: readonly StatMod[];
+  readonly skillMods: readonly SkillMod[];
+  readonly exposes: readonly AreaExposure[];
+}
+
+export interface LaneFork {
+  readonly degrees: number;
+  readonly length: number;
+}
+
 export interface AreaDelivery {
   readonly type: 'area';
   readonly range: number;
@@ -28,8 +50,14 @@ export interface AreaDelivery {
   readonly weaken: number;
   readonly anchor: AreaAnchor;
   readonly opening: boolean;
+  readonly pushForward: boolean;
+  readonly fork?: LaneFork;
   readonly stoke: AreaStoke | null;
   readonly length: number;
+  readonly blocks: boolean;
+  readonly slam: string | null;
+  readonly aura: AreaAura | null;
+  readonly wade?: AreaWade;
 }
 
 export interface BlinkDelivery {
@@ -57,11 +85,20 @@ export interface ChannelPress {
   readonly interval: number;
   readonly max: number;
   readonly move: number;
+  readonly strafe?: boolean;
   readonly passThrough: boolean;
   readonly hint: string | null;
 }
 
-export type PressDef = ChargePress | ChannelPress;
+export interface TravelPress {
+  readonly type: 'travel';
+  readonly max: number;
+  readonly move: number;
+  readonly land: string | null;
+  readonly hint: string | null;
+}
+
+export type PressDef = ChargePress | ChannelPress | TravelPress;
 
 export interface BrandDef {
   readonly duration: number;

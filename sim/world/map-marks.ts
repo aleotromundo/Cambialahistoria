@@ -3,7 +3,8 @@ import { objectivePaths } from '../content/road.ts';
 import type { ZoneEncounter } from '../content/story-types.ts';
 import type { Vec2 } from '../math.ts';
 import { allHold } from './conditions.ts';
-import { exitShown } from './exits.ts';
+import { isLeaving } from './dialogue.ts';
+import { exitAllowed, exitShown } from './exits.ts';
 import { fightZones, nearestFight, strikeGround } from './moments.ts';
 import { activeQuests, currentObjective } from './quests.ts';
 import type { EncounterState, GroundItem, MonsterState, NpcState, World } from './types.ts';
@@ -38,7 +39,7 @@ function pathZones(world: World, objective: PathObjective): string[] {
 }
 
 function talkTarget(world: World, npcId: string): Vec2 | null {
-  const npc: NpcState | undefined = world.npcs.find((candidate: NpcState): boolean => candidate.def.id === npcId);
+  const npc: NpcState | undefined = world.npcs.find((candidate: NpcState): boolean => candidate.def.id === npcId && !isLeaving(world, candidate));
   return npc === undefined ? null : { x: npc.pos.x, z: npc.pos.z };
 }
 
@@ -139,7 +140,7 @@ function markOf(world: World, met: ZoneEncounter, state: EncounterState): Encoun
     case 'exit': {
       const exitId: string = met.find.exit;
       const exit: ZoneExit | undefined = world.zone.exits.find((entry: ZoneExit): boolean => entry.id === exitId);
-      if (exit !== undefined && exitShown(world, exit)) mark = { encounter: met.id, kind: 'exit', pos: { x: exit.x, z: exit.z }, open: allHold(world, exit.requires), exit: exit.id, ground: null };
+      if (exit !== undefined && exitShown(world, exit)) mark = { encounter: met.id, kind: 'exit', pos: { x: exit.x, z: exit.z }, open: exitAllowed(world, exit), exit: exit.id, ground: null };
       break;
     }
     case 'item': {

@@ -28,6 +28,7 @@ const FACES_AIM: Readonly<Record<Delivery['type'], boolean>> = {
   dash: false,
   revive: false,
   blink: false,
+  summon: false,
 };
 
 export function facesAim(delivery: Delivery): boolean {
@@ -39,6 +40,7 @@ export function turnRateOf(world: World, actor: Actor): number {
 }
 
 export function needsPivot(actor: Actor, skill: SkillDef, direction: Vec2): boolean {
+  if (actor.kind === 'player' && skill.delivery.type === 'area' && skill.delivery.anchor === 'caster') return false;
   if (!facesAim(skill.delivery) || Math.hypot(direction.x, direction.z) <= TURNING.still) return false;
   return Math.abs(angleBetween(actor.facing, facingOf(direction))) > TURNING.castCone;
 }

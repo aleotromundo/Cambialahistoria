@@ -1,42 +1,42 @@
+import { dressing, prop } from './parse-props.ts';
 import { markerLibrary } from './parse-markers.ts';
 import { markerProblems } from './markers.ts';
 import { packRanks, rankProblems } from './parse-ranks.ts';
 import { runTable, runTableProblems } from './parse-run-table.ts';
 import { tailwind, tailwindProblems } from './parse-tailwind.ts';
-import { propCache, propLid } from './parse-cache.ts';
-import { propClimb } from './parse-climb.ts';
-import { propLight } from './parse-light.ts';
 import { atlasProblems } from './atlas.ts';
 import { affix, dropLean, family, itemBase, rarity } from './parse-items.ts';
 import { itemProblems } from './item-rules.ts';
 import { fitProblems } from './fit-rules.ts';
 import { powerRuleProblems } from './power-rules.ts';
+import { auraProblems } from './aura-rules.ts';
 import { leanProblems } from './lean-rules.ts';
 import { books } from './parse-story.ts';
 import { storyFlagNames, storyProblems } from './story.ts';
 import { bossPackProblems, conditionProblems, roadProblems } from './road.ts';
 import { parseFlasks } from './flasks.ts';
 import { boss, pieceStrikes } from './parse-boss.ts';
-import { combatProblems, fieldDelivery, markDelivery, monsterMod, monsterTraits, reviveDelivery, skillMotion } from './parse-combat.ts';
+import { combatProblems, fieldDelivery, markDelivery, monsterMod, monsterTraits, reviveDelivery, skillHarm, skillMotion } from './parse-combat.ts';
 import { faction, factionProblems } from './parse-factions.ts';
 import { momentLibrary } from './parse-moments.ts';
+import { minion, minionProblems, summonDelivery } from './parse-minions.ts';
 import { rig } from './parse-rigs.ts';
+import { seatProblems } from './seat.ts';
 import { momentProblems } from './moments.ts';
 import { sceneProblems } from './parse-scene.ts';
 import { chartDef, chartProblems, treeNode } from './parse-chart.ts';
 import { skillEmpowerment, statMod } from './parse-mods.ts';
-import { bookProblems, shapeDelivery, shapeProblems, SHAPE_TYPES, skillPress, skillUnlock } from './parse-shapes.ts';
-import type { Fields } from './read.ts';
+import { bookProblems, levelCooldown, shapeDelivery, shapeProblems, SHAPE_TYPES, skillPress, skillUnlock } from './parse-shapes.ts';
+import { flashProblems } from './parse-flash.ts';
 import { PICTURE_VIEWS } from './rig-types.ts';
 import { surface } from './parse-surface.ts';
-import { line, npcs, quest, worldDef, zone } from './parse-world.ts';
+import { line, npcs, quest, worldDef, zone, zoneNpcProblems } from './parse-world.ts';
 import { skillVfx } from './parse-vfx.ts';
 import { mendProblems, skillMend } from './mend.ts';
 import { NOVA_SIDES } from './mend-types.ts';
-import { service, trade, tradeProblems } from './parse-trade.ts';
+import { trade, tradeProblems } from './parse-trade.ts';
 import { xpAfter } from './parse-xp.ts';
-import { RISE_SIDES } from './prop-types.ts';
-import { byId, choice, choiceList, colour, ContentError, each, fields, flag, fraction, nonNegative, nullableText, numeric, positive, share, text, textList } from './read.ts';
+import { byId, choice, choiceList, colour, ContentError, each, type Fields, fields, flag, fraction, nonNegative, nullableText, numeric, positive, share, text, textList } from './read.ts';
 import type {
   ActDef,
   AttachmentDef,
@@ -48,6 +48,7 @@ import type {
   Condition,
   Content,
   Delivery,
+  ItemScaling,
   ItemSlot,
   LineDef,
   MapPlace,
@@ -56,27 +57,29 @@ import type {
   NpcDef,
   FirstDropDef,
   HeroDef, PlayerDef,
-  PropClimb,
+  ObjectiveDef,
+  ObjectiveGift,
   PropDef,
   RarityDef,
   ResistanceRules,
+  RestraintMark,
   SkillCap,
   StatCap,
-  RigClips,
-  RigDef,
+  RigClips, RigDef,
   SkillBinding,
   SkillCombo,
   SkillDef,
   StatBlock,
   TalkDef,
-  WearableDef,
-  WearRegion,
+  WearAccent,
+  WearMark,
+  WearableDef, WearRegion,
   ZoneExit,
   ZoneDuel,
   ZoneReturn,
   XpGap,
 } from './types.ts';
-import { BODY_MATERIALS, DAMAGE_TYPES, MANA_SHOWS, NAME_STYLES, SKILL_CATEGORIES, SKILL_MOD_FIELDS, STAT_IDS, WEAR_REGIONS } from './types.ts';
+import { BODY_MATERIALS, MANA_SHOWS, NAME_STYLES, SKILL_CATEGORIES, SKILL_MOD_FIELDS, STAT_IDS, WEAR_REGIONS } from './types.ts';
 
 export interface RawContent {
   readonly skills: unknown;
@@ -106,11 +109,12 @@ export interface RawContent {
   readonly runTable: unknown;
   readonly tailwind: unknown;
   readonly markers: unknown;
+  readonly minions: unknown;
 }
 
 function delivery(value: unknown, where: string): Delivery {
   const source: Fields = fields(value, where);
-  const type: Delivery['type'] = choice(source, 'type', ['arc', 'nova', 'projectile', 'dash', 'mark', 'revive', 'field', ...SHAPE_TYPES] as const, where);
+  const type: Delivery['type'] = choice(source, 'type', ['arc', 'nova', 'projectile', 'dash', 'mark', 'revive', 'field', 'summon', ...SHAPE_TYPES] as const, where);
   if (type === 'chain' || type === 'area' || type === 'blink' || type === 'beam') return shapeDelivery(type, source, where);
   if (type === 'dash') {
     const duration: number = positive(source, 'duration', where);
@@ -121,6 +125,7 @@ function delivery(value: unknown, where: string): Delivery {
   if (type === 'mark') return markDelivery(source, where);
   if (type === 'revive') return reviveDelivery(source, where);
   if (type === 'field') return fieldDelivery(source, where);
+  if (type === 'summon') return summonDelivery(source, where);
   if (type === 'arc') return { type, reach: numeric(source, 'reach', where), arcDegrees: numeric(source, 'arcDegrees', where) };
   if (type === 'nova') return { type, radius: numeric(source, 'radius', where), side: source['side'] === undefined ? 'foes' : choice(source, 'side', NOVA_SIDES, where) };
   return {
@@ -160,7 +165,6 @@ function skillCombo(value: unknown, where: string): SkillCombo | null {
 
 function skill(value: unknown, where: string): SkillDef {
   const source: Fields = fields(value, where);
-  const damage: Fields = fields(source['damage'], `${where}.damage`);
   return {
     id: text(source, 'id', where),
     form: text(source, 'id', where),
@@ -176,7 +180,7 @@ function skill(value: unknown, where: string): SkillDef {
     scalesWithAttackSpeed: flag(source, 'scalesWithAttackSpeed', where),
     engageRange: numeric(source, 'engageRange', where),
     delivery: delivery(source['delivery'], `${where}.delivery`),
-    damage: { type: damage['type'] === undefined ? 'physical' : choice(damage, 'type', DAMAGE_TYPES, `${where}.damage`), weaponPercent: numeric(damage, 'weaponPercent', where), flatMin: numeric(damage, 'flatMin', where), flatMax: numeric(damage, 'flatMax', where) },
+    ...skillHarm(source, where),
     knockback: numeric(source, 'knockback', where),
     stagger: numeric(source, 'stagger', where),
     shake: numeric(source, 'shake', where),
@@ -240,6 +244,31 @@ function attachment(value: unknown, where: string): AttachmentDef {
   return { id: text(source, 'id', where), model: text(source, 'model', where), socket: text(source, 'socket', where), stance: source['stance'] === undefined ? null : nullableText(source, 'stance', where), view: source['view'] === undefined ? 'side' : choice(source, 'view', PICTURE_VIEWS, where), surfaces: dressing(source['surfaces'], `${where}.surfaces`) };
 }
 
+function wearMark(value: unknown, where: string): WearMark {
+  const source: Fields = fields(value, where);
+  const u: number = share(source, 'u', where);
+  const v: number = share(source, 'v', where);
+  const halfWidth: number = positive(source, 'halfWidth', where);
+  const halfHeight: number = positive(source, 'halfHeight', where);
+  if (u - halfWidth < 0 || u + halfWidth > 1 || v - halfHeight < 0 || v + halfHeight > 1) throw new ContentError(where, 'the mark must fit inside the texture');
+  return { u, v, halfWidth, halfHeight };
+}
+
+function wearAccent(value: unknown, where: string): WearAccent {
+  const source: Fields = fields(value, where);
+  return { material: text(source, 'material', where), color: colour(source, 'color', where), strength: positive(source, 'strength', where), mark: source['mark'] === undefined ? null : wearMark(source['mark'], `${where}.mark`) };
+}
+
+function wearPieceTints(value: unknown, where: string): Readonly<Record<string, string>> {
+  const source: Fields = fields(value, where);
+  return Object.fromEntries(Object.keys(source).map((piece: string): [string, string] => [piece, colour(source, piece, where)]));
+}
+
+function wearFrameTints(value: unknown, where: string): ReadonlyMap<string, Readonly<Record<string, string>>> {
+  return new Map(Object.entries(fields(value, where)).map(([frame, tints]: [string, unknown]): [string, Readonly<Record<string, string>>] =>
+    [frame, wearPieceTints(tints, `${where}.${frame}`)]));
+}
+
 function wearable(value: unknown, where: string): WearableDef {
   const source: Fields = fields(value, where);
   return {
@@ -253,8 +282,11 @@ function wearable(value: unknown, where: string): WearableDef {
     surfaces: dressing(source['surfaces'], `${where}.surfaces`),
     tint: text(source, 'tint', where),
     hides: textList(source, 'hides', where),
+    ...(source['pieceTints'] === undefined ? {} : { pieceTints: wearPieceTints(source['pieceTints'], `${where}.pieceTints`) }),
+    ...(source['pieceTintsByFrame'] === undefined ? {} : { pieceTintsByFrame: wearFrameTints(source['pieceTintsByFrame'], `${where}.pieceTintsByFrame`) }),
     wakeLamps: source['wakeLamps'] === undefined ? 1 : share(source, 'wakeLamps', where),
     iconWith: source['iconWith'] === undefined ? [] : textList(source, 'iconWith', where),
+    ...(source['accent'] === undefined ? {} : { accent: wearAccent(source['accent'], `${where}.accent`) }),
   };
 }
 
@@ -268,50 +300,6 @@ function baseLayers(value: unknown, where: string): ReadonlyMap<string, readonly
     return null;
   });
   return layers;
-}
-
-function dressing(value: unknown, where: string): Record<string, string> {
-  if (value === undefined) return {};
-  const source: Fields = fields(value, where);
-  const mapped: Record<string, string> = {};
-  for (const key of Object.keys(source)) mapped[key] = text(source, key, where);
-  return mapped;
-}
-
-function prop(value: unknown, where: string): PropDef {
-  const source: Fields = fields(value, where);
-  const blockRadius: number = numeric(source, 'blockRadius', where);
-  const blockLength: number = source['blockLength'] === undefined ? 0 : numeric(source, 'blockLength', where);
-  if (blockRadius < 0 || blockLength < 0) throw new ContentError(`${where}.blockRadius`, 'a collider cannot be negative');
-  if (blockLength > 0 && blockRadius === 0) throw new ContentError(`${where}.blockRadius`, 'a collider with a length needs a radius above zero to block anything');
-  const model: string = text(source, 'model', where);
-  const walkOn: boolean = source['walkOn'] === undefined ? false : flag(source, 'walkOn', where);
-  const solid: boolean | null = source['solid'] === undefined ? null : flag(source, 'solid', where);
-  if (walkOn && solid !== null) throw new ContentError(`${where}.walkOn`, 'a prop the hero walks on never blocks, so it cannot also say whether it is solid');
-  const climb: PropClimb | null = propClimb(source['climb'], `${where}.climb`);
-  if (climb !== null && (walkOn || solid !== null)) throw new ContentError(`${where}.climb`, 'a prop the hero climbs is blocked only by its own walls, so it cannot also be walkOn or say whether it is solid');
-  return {
-    id: text(source, 'id', where),
-    model,
-    footprint: source['footprint'] === undefined ? model : text(source, 'footprint', where),
-    scale: numeric(source, 'scale', where),
-    blockRadius,
-    blockLength,
-    solid,
-    walkOn,
-    climb,
-    rises: source['rises'] === undefined ? null : choice(source, 'rises', RISE_SIDES, where),
-    shadow: source['shadow'] === undefined ? true : flag(source, 'shadow', where),
-    footprints: [],
-    height: 0,
-    light: propLight(source['light'], `${where}.light`),
-    surfaces: dressing(source['surfaces'], `${where}.surfaces`),
-    tint: source['tint'] === undefined ? null : colour(source, 'tint', where),
-    service: service(source, where),
-    label: nullableText(source, 'label', where),
-    cache: propCache(source['cache'], `${where}.cache`),
-    lid: propLid(source['lid'], `${where}.lid`),
-  };
 }
 
 function statBlock(value: unknown, where: string): StatBlock {
@@ -338,7 +326,7 @@ function statBlock(value: unknown, where: string): StatBlock {
 
 function skillBinding(value: unknown, where: string): SkillBinding {
   const source: Fields = fields(value, where);
-  return { skill: nullableText(source, 'skill', where), bindings: textList(source, 'bindings', where), label: text(source, 'label', where) };
+  return { ...(source['whenLearned'] === undefined ? {} : { whenLearned: flag(source, 'whenLearned', where) }), skill: nullableText(source, 'skill', where), bindings: textList(source, 'bindings', where), label: text(source, 'label', where) };
 }
 
 function resistanceRules(value: unknown, where: string): ResistanceRules {
@@ -360,7 +348,7 @@ function player(value: unknown, where: string): PlayerDef {
   const penalty: Fields = fields(source['deathPenalty'], `${where}.deathPenalty`);
   const heroes: HeroDef[] = each(source['heroes'], `${where}.heroes`, (entry: unknown, entryWhere: string): HeroDef => {
     const hero: Fields = fields(entry, entryWhere);
-    return { id: text(hero, 'id', entryWhere), name: text(hero, 'name', entryWhere), rig: text(hero, 'rig', entryWhere), names: choice(hero, 'names', NAME_STYLES, entryWhere) };
+    return { id: text(hero, 'id', entryWhere), name: text(hero, 'name', entryWhere), rig: text(hero, 'rig', entryWhere), names: choice(hero, 'names', NAME_STYLES, entryWhere), voice: text(hero, 'voice', entryWhere) };
   });
   const [first] = heroes;
   if (first === undefined) throw new ContentError(`${where}.heroes`, 'the player needs at least one hero');
@@ -371,6 +359,7 @@ function player(value: unknown, where: string): PlayerDef {
     baseStats: statBlock(source['baseStats'], `${where}.baseStats`),
     perLevel: each(source['perLevel'], `${where}.perLevel`, statMod),
     skillBar: each(source['skillBar'], `${where}.skillBar`, skillBinding),
+    levelCooldown: levelCooldown(source['levelCooldown'], `${where}.levelCooldown`),
     skillBook: each(source['skillBook'], `${where}.skillBook`, skillUnlock),
     xp: { base: numeric(xp, 'base', `${where}.xp`), growth: numeric(xp, 'growth', `${where}.xp`), after: xpAfter(xp['after'], `${where}.xp.after`), maxLevel: numeric(xp, 'maxLevel', `${where}.xp`), gap: xpGap(xp['gap'], `${where}.xp.gap`) },
     startingItems: textList(source, 'startingItems', where),
@@ -418,6 +407,12 @@ function xpGap(value: unknown, where: string): XpGap {
   return { band: nonNegative(source, 'band', where), widenEvery: positive(source, 'widenEvery', where), soft: positive(source, 'soft', where), power: positive(source, 'power', where), floor, above: flag(source, 'above', where) };
 }
 
+function itemScaling(source: Fields): ItemScaling {
+  const implicitRatioMax: number = positive(source, 'implicitRatioMax', 'items.scaling');
+  if (implicitRatioMax < 1) throw new ContentError('items.scaling.implicitRatioMax', 'expected at least 1');
+  return { implicitPerLevel: nonNegative(source, 'implicitPerLevel', 'items.scaling'), implicitRatioMax };
+}
+
 export function parseContent(raw: RawContent): Content {
   const itemFields: Fields = fields(raw.items, 'items');
   const scaling: Fields = fields(itemFields['scaling'], 'items.scaling');
@@ -433,7 +428,7 @@ export function parseContent(raw: RawContent): Content {
     leaning: itemFields['leaning'] === undefined ? false : flag(itemFields, 'leaning', 'items'),
     leans: [...byId(each(itemFields['leans'] ?? [], 'items.leans', dropLean), 'items.leans').values()],
     affixes: byId(each(itemFields['affixes'], 'items.affixes', affix), 'items.affixes'),
-    itemScaling: { implicitPerLevel: numeric(scaling, 'implicitPerLevel', 'items.scaling') },
+    itemScaling: itemScaling(scaling),
     skillTree: each(raw.skillTree, 'skillTree', (value: unknown, where: string): SkillTreeNodeDef => treeNode(value, where, chart.common.places)),
     chart,
     rigs: byId(each(raw.rigs, 'rigs', rig), 'rigs'),
@@ -456,6 +451,7 @@ export function parseContent(raw: RawContent): Content {
     runTable: runTable(raw.runTable, 'runTable'),
     tailwind: tailwind(raw.tailwind, 'tailwind'),
     markers: markerLibrary(raw.markers, 'markers'),
+    minions: byId(each(raw.minions, 'minions', minion), 'minions'),
   };
 }
 
@@ -499,13 +495,14 @@ export function contentProblems(content: Content): string[] {
     need(content.skills.has(def.skill), `monster ${def.id} uses unknown skill ${def.skill}`);
     need(content.rigs.has(def.rig), `monster ${def.id} uses unknown rig ${def.rig}`);
     animates(`monster ${def.id}`, def.rig, def.skill);
-    for (const phase of def.boss?.phases ?? []) for (const id of [...phase.skills.map((entry: BossSkill): string => entry.skill), ...phase.measure]) animates(`boss ${def.id}`, def.rig, id);
+    for (const phase of def.boss?.phases ?? []) for (const id of [...phase.skills.map((entry: BossSkill): string => entry.skill), ...phase.measure, ...(phase.support === null ? [] : [phase.support]), ...(phase.opener === null ? [] : [phase.opener])]) animates(`boss ${def.id}`, def.rig, id);
     for (const held of def.gear) fits(`monster ${def.id}`, def.rig, held);
     wears(`monster ${def.id}`, def.rig, def.wear);
   }
   need(new Set<string>(content.player.heroes.map((hero: HeroDef): string => hero.id)).size === content.player.heroes.length, 'the player lists a hero twice');
   for (const hero of content.player.heroes) {
     need(content.rigs.has(hero.rig), `hero ${hero.id} uses unknown rig ${hero.rig}`);
+    need(/^[A-Za-z0-9]{20}$/.test(hero.voice), `hero ${hero.id} names voice ${hero.voice}, which is not a speech voice id`);
     for (const held of content.player.gear) fits(`hero ${hero.id}`, hero.rig, held);
     if (content.player.unarmedVisual !== null) fits(`hero ${hero.id}`, hero.rig, content.player.unarmedVisual);
     for (const base of content.itemBases.values()) {
@@ -517,19 +514,19 @@ export function contentProblems(content: Content): string[] {
   }
   for (const base of content.itemBases.values()) {
     need((base.slot !== null && WORN_SLOTS.has(base.slot)) === (base.material !== null), `item ${base.id} in slot ${base.slot ?? 'none'} ${base.material === null ? 'needs a material' : 'cannot have a material'}`);
+    for (const [rigId, wearableIds] of base.wearByRig ?? []) {
+      need(content.rigs.has(rigId), `item ${base.id} overrides wear for unknown rig ${rigId}`);
+      wears(`item ${base.id} on ${rigId}`, rigId, wearableIds);
+    }
   }
   for (const [body, layer] of content.baseLayers) {
     const rigDef: RigDef | undefined = [...content.rigs.values()].find((candidate: RigDef): boolean => candidate.url === body);
     need(rigDef !== undefined, `base layer names body ${body}, which no rig uses`);
     if (rigDef !== undefined) wears(`base layer of ${body}`, rigDef.id, layer);
   }
-  for (const entry of content.player.skillBook) {
-    need(content.skills.has(entry.skill), `skill book uses unknown skill ${entry.skill}`);
-  }
   for (const base of content.player.startingItems) need(content.itemBases.has(base), `starting item ${base} is unknown`);
   need(content.rarities.length > 0, 'items need at least one rarity');
-  problems.push(...itemProblems(content));
-  problems.push(...powerRuleProblems(content));
+  problems.push(...itemProblems(content), ...powerRuleProblems(content), ...auraProblems(content), ...minionProblems(content));
   problems.push(...leanProblems(content));
   problems.push(...chartProblems(content));
   const setFlags: ReadonlySet<string> = storyFlagNames(content);
@@ -551,14 +548,22 @@ export function contentProblems(content: Content): string[] {
     need(def.stance === null || [...content.rigs.values()].some((rigDef: RigDef): boolean => rigDef.clips.stances[def.stance ?? ''] !== undefined), `attachment ${def.id} is held in stance ${def.stance ?? ''}, which no rig has`);
     for (const [material, surfaceId] of Object.entries(def.surfaces)) need(content.surfaces.has(surfaceId), `attachment ${def.id} dresses ${material} in unknown surface ${surfaceId}`);
   }
-  for (const def of content.wearables.values()) for (const [material, surfaceId] of Object.entries(def.surfaces)) need(content.surfaces.has(surfaceId), `wearable ${def.id} dresses ${material} in unknown surface ${surfaceId}`);
+  const frames: ReadonlySet<string> = new Set([...content.rigs.values()].map((rigDef: RigDef): string => rigDef.frame).filter((frame: string): boolean => frame !== ''));
+  for (const def of content.wearables.values()) {
+    for (const [material, surfaceId] of Object.entries(def.surfaces)) need(content.surfaces.has(surfaceId), `wearable ${def.id} dresses ${material} in unknown surface ${surfaceId}`);
+    for (const [frame, tints] of def.pieceTintsByFrame ?? []) {
+      need(frames.has(frame), `wearable ${def.id} tints unknown frame ${frame}`);
+      if (def.pieces.length === 0) continue;
+      for (const piece of Object.keys(tints)) need(def.pieces.includes(piece), `wearable ${def.id} tints unselected piece ${piece} on frame ${frame}`);
+    }
+  }
   for (const problem of fitProblems(content)) problems.push(problem);
   need(content.zones.has(content.world.start), `world starts in unknown zone ${content.world.start}`);
   need(content.world.opening === null || content.zones.get(content.world.opening)?.kind === 'void', `world opens in ${content.world.opening ?? ''}, which is not a void zone`);
   need(content.zones.get(content.world.town)?.kind === 'town', `world names ${content.world.town} as its town, which is not a town zone`);
   need(content.world.acts.length > 0, 'world has no act');
   for (const problem of atlasProblems(content)) problems.push(problem);
-  for (const problem of [...combatProblems(content), ...rankProblems(content), ...tailwindProblems(content), ...markerProblems(content), ...factionProblems(content), ...shapeProblems(content), ...mendProblems(content), ...bookProblems(content)]) problems.push(problem);
+  for (const problem of [...combatProblems(content), ...rankProblems(content), ...tailwindProblems(content), ...markerProblems(content), ...factionProblems(content), ...shapeProblems(content), ...mendProblems(content), ...bookProblems(content), ...seatProblems(content.rigs.values())]) problems.push(problem);
   for (const problem of storyProblems(content)) problems.push(problem);
   for (const zoneDef of content.zones.values()) {
     const at: string = `zone ${zoneDef.id}`;
@@ -583,6 +588,7 @@ export function contentProblems(content: Content): string[] {
       need(def !== undefined, `${at} places unknown prop ${placed.prop}`);
       known(`${at} prop ${placed.prop}`, placed.when);
       if (def !== undefined && placed.when.length > 0) need(def.blockRadius === 0, `${at} places prop ${placed.prop} with a condition, but it blocks the way; a prop that comes and goes cannot block`);
+      if (def?.float === true) need(placed.when.length === 0, `${at} places floating prop ${placed.prop} with a condition; a floating prop must be ordinary scenery`);
     }
     for (const scatter of zoneDef.scatter) {
       for (const id of scatter.props) {
@@ -603,12 +609,12 @@ export function contentProblems(content: Content): string[] {
     const places: number = content.world.acts.filter((act: ActDef): boolean => act.atlas.places.some((place: MapPlace): boolean => place.zone === zoneDef.id)).length;
     if (zoneDef.kind === 'void') need(places <= 1, `${at} is a void: it has at most one place on the world map`);
     else if (zoneDef.duel !== null) need(places === 0, `${at} holds a duel: it has no place on the world map`);
+    else if (zoneDef.flash !== null) need(places === 0, `${at} is a flash: it has no place on the world map`);
     else need(places === 1, `${at} needs one place on the world map`);
     for (const met of zoneDef.void?.encounters ?? []) known(`${at} encounter ${met.id}`, met.when);
-    for (const placed of zoneDef.npcs) {
-      need(content.npcs.has(placed.npc), `${at} places unknown npc ${placed.npc}`);
-      known(`${at} npc ${placed.npc}`, placed.when);
-    }
+    known(`${at} flash`, zoneDef.flash?.when ?? []);
+    for (const problem of flashProblems(at, zoneDef, content.zones)) need(false, problem);
+    problems.push(...zoneNpcProblems(content, flagNames, zoneDef));
     for (const exit of zoneDef.exits) {
       known(`${at} exit ${exit.id}`, exit.requires);
       const far: ZoneExit | undefined = content.zones.get(exit.to)?.exits.find((candidate: ZoneExit): boolean => candidate.id === exit.toExit);
@@ -632,7 +638,7 @@ export function contentProblems(content: Content): string[] {
     const lastWord: number = def.talks.findIndex((entry: TalkDef): boolean => !entry.once && entry.when.length === 0);
     need(lastWord >= 0, `npc ${def.id} has no repeatable conversation without conditions`);
     for (const unreachable of lastWord < 0 ? [] : def.talks.slice(lastWord + 1)) need(false, `conversation ${unreachable.id} of ${def.id} can never play: it comes after the repeatable conversation ${def.talks[lastWord]?.id ?? ''}, which has no conditions`);
-    for (const [kind, lineId] of Object.entries(def.remarks)) {
+    for (const [kind, lineIds] of Object.entries(def.remarks)) for (const lineId of lineIds) {
       const said: LineDef | undefined = content.lines.get(lineId);
       need(said !== undefined, `npc ${def.id} remark ${kind} uses unknown line ${lineId}`);
       if (said !== undefined) need(said.speaker === def.id, `npc ${def.id} remark ${kind} uses line ${lineId}, which is spoken by ${said.speaker}`);
@@ -663,7 +669,7 @@ export function contentProblems(content: Content): string[] {
     const at: string = `boss ${def.id}`;
     need(content.rarities.some((entry: RarityDef): boolean => entry.id === def.boss?.drop.floor), `${at} drops unknown rarity ${def.boss.drop.floor}`);
     for (const phase of def.boss.phases) {
-      for (const id of [...phase.skills.map((entry: BossSkill): string => entry.skill), ...phase.measure]) need(content.skills.has(id), `${at} uses unknown skill ${id}`);
+      for (const id of [...phase.skills.map((entry: BossSkill): string => entry.skill), ...phase.measure, ...(phase.opener === null ? [] : [phase.opener])]) need(content.skills.has(id), `${at} uses unknown skill ${id}`);
       for (const id of [...phase.holds, ...phase.unseal, ...(phase.anchor === null ? [] : [phase.anchor.monster])]) need(content.monsters.has(id) && id !== def.id, `${at} names unknown piece ${id}`);
     }
     for (const lineId of [...def.boss.barks.aggro, ...def.boss.barks.death, ...def.boss.phases.flatMap((phase: BossPhase): readonly string[] => phase.barks)]) {
@@ -673,9 +679,14 @@ export function contentProblems(content: Content): string[] {
     }
   }
   for (const book of content.books.values()) for (const page of book.pages) known(`book ${book.id} page ${page.id}`, page.when);
+  content.world.restraint.forEach((mark: RestraintMark, index: number): void => known(`world restraint mark ${index}`, mark.when));
   for (const questDef of content.quests.values()) {
     known(`quest ${questDef.id}`, questDef.when);
     for (const required of questDef.requires) need(content.quests.has(required) && required !== questDef.id, `quest ${questDef.id} requires unknown quest ${required}`);
+    for (const objective of questDef.objectives) {
+      const gifts: readonly ObjectiveGift[] = [objective, ...(objective.type === 'either' ? objective.paths : [])].flatMap((step: ObjectiveDef): ObjectiveGift[] => (step.gift === null ? [] : [step.gift]));
+      for (const gift of gifts) need(content.rarities.some((entry: RarityDef): boolean => entry.id === gift.rarity), `quest ${questDef.id} objective ${objective.id} gives unknown rarity ${gift.rarity}`);
+    }
   }
   problems.push(...tradeProblems(content));
   problems.push(...runTableProblems(content));

@@ -1,3 +1,4 @@
+import { HERO_WALK, setDestination, startMove, stepWalk } from './hero-walk.ts';
 import { tailwindPace } from './tailwind.ts';
 import type { RigDef, SkillDef, ZoneExit } from '../content/types.ts';
 import { forceStrike } from './moments.ts';
@@ -7,25 +8,21 @@ import { cacheAt, cacheReach, openCache } from './caches.ts';
 import type { Cache } from './caches.ts';
 import type { Vec2 } from '../math.ts';
 import { distance } from '../math.ts';
-import { isWalkable, lineWalkable } from '../nav/grid.ts';
-import { directPath, nearFace } from '../nav/path.ts';
-import { blockerInReach, chasePath, chaseStalled, freshChase, walkPath } from './chase.ts';
-import { pastBlocks, roundPast, stillRound } from './stick.ts';
-import { allocateNode, chooseChange, dropFromInventory, equipFromInventory, refundNode, respecChart, slotSkill, unequip } from './character.ts';
+import { blockerInReach, chasePath, chaseStalled, freshChase } from './chase.ts';
+import { allocateNode, arrangeInventory, chooseChange, dropFromInventory, equipFromInventory, refundNode, respecChart, slotSkill, unequip } from './character.ts';
 import { findActor } from './combat.ts';
 import { canDash, dashAim } from './dash.ts';
-import { dodgesAtOnce, givesWayToDodge, isDodge } from './dodge.ts';
+import { dodgesAtOnce, givesWayToDodge, isDodge, recoveringFromDodge } from './dodge.ts';
 import type { Buffered, PressRank, Taken } from './press-buffer.ts';
 import { bufferPress, takePress } from './press-buffer.ts';
 import { respawnPlayer } from './death.ts';
 import { leaveDuel } from './duel-zone.ts';
-import { advanceDialogue, closeDialogue, DIALOGUE, findNpc, replayDialogue } from './dialogue.ts';
-import { pickUp } from './finds.ts';
+import { exitAllowed } from './exits.ts';
+import { advanceDialogue, closeDialogue, DIALOGUE, dismissDialogue, jumpDialogue, replayDialogue, talkable } from './dialogue.ts';
+import { pickUp, yoursToTake } from './finds.ts';
 import { useFlask } from './flasks.ts';
-import type { Steering, SteerStep } from './movement.ts';
-import { beingKnocked, faceToward, steerAlong, stepKnock, stepTimers } from './movement.ts';
-import { allHold } from './conditions.ts';
-import { blockedReason, isHeld, startSkill, steerAction, stepAction, stepPivot } from './skills.ts';
+import { stepKnock, stepTimers } from './movement.ts';
+import { blockedReason, endTravel, isHeld, startSkill, steerAction, stepAction, stepPivot } from './skills.ts';
 import { aimGlide, glide, glidesWith, stepMomentum } from './momentum.ts';
 import type { ActionState, Actor, Command, GroundItem, MomentState, NoticeReason, NpcState, PlayerState, SkillCommand, World } from './types.ts';
 import { handlePurse } from './purse.ts';
@@ -45,97 +42,18 @@ import { sameFloor } from './floors.ts';
 import { goThrough, portalEndHere, stepChannel, useItem } from './portal.ts';
 import { readyBenchHero } from './bench-hero.ts';
 import { isPrimary } from './heroes.ts';
+import { isMember } from './party.ts';
 
 const PLAYER = {
-  moveDeadZone: 0.7,
-  faceDeadZone: 0.1,
-  faceTurn: 0.35,
-  resumeDistance: 1.4,
-  repathInterval: 0.2,
   goldDelay: 0.45,
   stride: 2.5,
   firstStepFraction: 0.95,
-  stuckStep: 1e-4,
   spawnAhead: 7,
 } as const;
 
+const MEMBER_COMMANDS: ReadonlySet<Command['type']> = new Set<Command['type']>(['pickup', 'respawn']);
 const HERO_COMMANDS: ReadonlySet<Command['type']> = new Set<Command['type']>(['flask', 'hold', 'steer', 'move', 'walk', 'stop', 'skill']);
 
-const STEERING: Steering = {
-  maxTurnRate: 24,
-  minTurnRate: 2,
-  turnGain: 24,
-  fullSpeedAngle: 0.35,
-  sharpAngle: 0.9,
-  sharpSpeed: 0,
-  passRadius: 0.45,
-  settleRadius: 0.3,
-};
-
-function heroSteering(world: World): Steering {
-  return { ...STEERING, maxTurnRate: world.content.player.walkTurnRate };
-}
-
-function setDestination(world: World, player: PlayerState, dest: Vec2): void {
-  player.path = walkPath(world, player.pos, dest);
-  player.repathTimer = PLAYER.repathInterval;
-}
-
-function heldAim(world: World, player: PlayerState, dest: Vec2): Vec2 {
-  const walkable: boolean = isWalkable(world.grid, dest.x, dest.z);
-  return walkable ? dest : (nearFace(world.grid, player.pos, dest) ?? dest);
-}
-
-interface HeldWay {
-  readonly path: Vec2[] | null;
-  readonly pressing: boolean;
-}
-
-function roundWay(world: World, player: PlayerState, dest: Vec2): Vec2[] | null {
-  if (lineWalkable(world.grid, player.pos, dest)) return null;
-  const openings: Vec2[] = pastBlocks(world.grid, player.pos, dest);
-  if (openings.length === 0) return null;
-  const going: boolean = player.intent.type === 'move' && player.path.length > 0;
-  if (going && (stillRound(player.path, openings) || player.repathTimer > 0)) return player.path;
-  if (player.repathTimer > 0) return null;
-  player.repathTimer = PLAYER.repathInterval;
-  return roundPast(world.grid, player.pos, openings);
-}
-
-function heldWay(world: World, player: PlayerState, dest: Vec2, around: boolean): HeldWay {
-  const round: Vec2[] | null = around ? roundWay(world, player, dest) : null;
-  if (round !== null) return { path: round, pressing: false };
-  const pressing: boolean = !isWalkable(world.grid, dest.x, dest.z);
-  const aim: Vec2 = heldAim(world, player, dest);
-  const direct: Vec2[] | null = directPath(world.grid, player.pos, aim);
-  if (direct !== null) return { path: direct, pressing };
-  if (player.repathTimer > 0) return { path: player.path.length > 0 ? player.path : null, pressing };
-  player.repathTimer = PLAYER.repathInterval;
-  return { path: walkPath(world, player.pos, aim), pressing };
-}
-
-function startMove(world: World, player: PlayerState, dest: Vec2, held: boolean, around: boolean): void {
-  const way: HeldWay = held || around ? heldWay(world, player, dest, around) : { path: walkPath(world, player.pos, dest), pressing: false };
-  const path: Vec2[] | null = way.path;
-  if (path === null) return;
-  const goal: Vec2 = path.at(-1) ?? player.pos;
-  const reach: number = distance(player.pos, goal);
-  const standing: boolean = player.path.length === 0;
-  const pressing: boolean = way.pressing;
-  const deadZone: number = pressing ? PLAYER.faceDeadZone : PLAYER.moveDeadZone;
-  const tooClose: boolean = reach < deadZone || (held && !pressing && standing && reach < PLAYER.resumeDistance);
-  if (tooClose) {
-    if (pressing) faceToward(player, { x: dest.x - player.pos.x, z: dest.z - player.pos.z }, PLAYER.faceTurn);
-    if (!held || reach < deadZone) {
-      player.intent = { type: 'idle' };
-      player.path = [];
-    }
-    return;
-  }
-  player.intent = { type: 'move', dest };
-  player.path = path;
-  if (!held && !around) player.repathTimer = PLAYER.repathInterval;
-}
 
 function fire(world: World, player: PlayerState, skill: SkillDef, aim: Vec2, slot: number): boolean {
   const reason: NoticeReason | null = blockedReason(player, skill);
@@ -144,9 +62,11 @@ function fire(world: World, player: PlayerState, skill: SkillDef, aim: Vec2, slo
     return false;
   }
   if (isPrimary(world, player)) closeDialogue(world, false);
+  const walk: Vec2 | null = skill.press?.type === 'channel' && skill.press.strafe === true && player.intent.type === 'move' ? player.intent.dest : null;
   player.intent = { type: 'idle' };
   player.path = [];
   startSkill(world, player, skill, { x: aim.x - player.pos.x, z: aim.z - player.pos.z }, slot);
+  if (walk !== null) aimGlide(player, walk);
   return true;
 }
 
@@ -161,6 +81,7 @@ function useSkill(world: World, player: PlayerState, command: SkillCommand): voi
     if (clicked !== null && clicked.alive) startMove(world, player, clicked.pos, false, false);
     return;
   }
+  if (skill.press?.type === 'travel' && !player.held.includes(command.slot)) return;
   if (skill.delivery.type === 'dash') {
     if (canDash(player)) fire(world, player, skill, dashAim(player, command.aim, player.path), command.slot);
     return;
@@ -180,6 +101,7 @@ function useSkill(world: World, player: PlayerState, command: SkillCommand): voi
     return;
   }
   if (isPrimary(world, player)) closeDialogue(world, false);
+  if (recoveringFromDodge(player.action)) player.action = null;
   if (player.intent.type !== 'attack') player.chase = freshChase(player.pos);
   player.intent = { type: 'attack', slot: command.slot, targetId: target.id };
   chaseTarget(world, player, target);
@@ -187,7 +109,7 @@ function useSkill(world: World, player: PlayerState, command: SkillCommand): voi
 
 function chaseTarget(world: World, player: PlayerState, target: Actor): void {
   player.path = chasePath(world, player, target);
-  player.repathTimer = PLAYER.repathInterval;
+  player.repathTimer = HERO_WALK.repathInterval;
 }
 
 function strikeBlocker(world: World, player: PlayerState, target: Actor, skill: SkillDef, slot: number): boolean {
@@ -225,7 +147,7 @@ function act(world: World, player: PlayerState, command: Command): void {
     case 'travel': {
       const exit: ZoneExit | null = findExit(world.zone, command.exit);
       if (exit === null) return;
-      if (!allHold(world, exit.requires)) {
+      if (!exitAllowed(world, exit)) {
         world.events.push({ type: 'exit_locked', exit: exit.id, hint: exit.lockedHint });
         return;
       }
@@ -234,7 +156,7 @@ function act(world: World, player: PlayerState, command: Command): void {
       return;
     }
     case 'talk': {
-      const npc: NpcState | null = findNpc(world, command.npcId);
+      const npc: NpcState | null = talkable(world, command.npcId);
       if (npc === null) return;
       player.intent = { type: 'talk', npcId: npc.id };
       setDestination(world, player, npc.pos);
@@ -281,10 +203,13 @@ function act(world: World, player: PlayerState, command: Command): void {
     case 'bench':
     case 'advance':
     case 'replay':
+    case 'dialogue_jump':
+    case 'dialogue_close':
     case 'equip':
     case 'hero':
     case 'unequip':
     case 'drop':
+    case 'arrange':
     case 'allocate':
     case 'refund':
     case 'respec':
@@ -304,20 +229,27 @@ function cutByDodge(player: PlayerState, command: Command | null): boolean {
   return skill !== undefined && dodgesAtOnce(skill, command.targetId !== null) && canDash(player) && blockedReason(player, skill) === null;
 }
 
+function mayCommand(world: World, player: PlayerState, command: Command): boolean {
+  return isPrimary(world, player) || HERO_COMMANDS.has(command.type) || (isMember(world, player) && MEMBER_COMMANDS.has(command.type));
+}
+
 export function handleCommand(world: World, player: PlayerState, command: Command): void {
-  if (!isPrimary(world, player) && !HERO_COMMANDS.has(command.type)) return;
+  if (!mayCommand(world, player, command)) return;
   switch (command.type) {
     case 'equip':
       equipFromInventory(world, command.inventoryIndex);
       return;
     case 'hero':
-      chooseHero(world, command.hero);
+      chooseHero(world, command.hero, command.appearance);
       return;
     case 'unequip':
       unequip(world, command.slot);
       return;
     case 'drop':
       dropFromInventory(world, command.inventoryIndex);
+      return;
+    case 'arrange':
+      arrangeInventory(world, command.from, command.to);
       return;
     case 'allocate':
       allocateNode(world, command.node);
@@ -337,8 +269,14 @@ export function handleCommand(world: World, player: PlayerState, command: Comman
     case 'replay':
       replayDialogue(world);
       return;
+    case 'dialogue_jump':
+      jumpDialogue(world, command.index);
+      return;
+    case 'dialogue_close':
+      dismissDialogue(world);
+      return;
     case 'respawn':
-      respawnPlayer(world, command.choice);
+      respawnPlayer(world, command.choice, player);
       return;
     case 'leave_duel':
       leaveDuel(world);
@@ -380,6 +318,7 @@ export function handleCommand(world: World, player: PlayerState, command: Comman
       slotSkill(world, command.slot, command.skill);
       return;
     case 'hold':
+      if (!command.down && player.action?.slot === command.slot && player.action.skill.press?.type === 'travel') endTravel(world, player, player.action);
       player.held = command.down ? [...player.held.filter((slot: number): boolean => slot !== command.slot), command.slot] : player.held.filter((slot: number): boolean => slot !== command.slot);
       return;
     case 'steer':
@@ -398,7 +337,11 @@ export function handleCommand(world: World, player: PlayerState, command: Comman
     case 'enter_portal':
       if (!player.alive) return;
       if (command.type !== 'skill' && isPrimary(world, player)) closeDialogue(world, false);
-      if ((command.type === 'move' || command.type === 'walk') && aimGlide(player, command.dest)) return;
+      if (steerMovement(player, command)) {
+        player.buffered = { ...player.buffered, move: null };
+        return;
+      }
+      if (command.type === 'skill' && player.action?.skill.press?.type === 'travel') return;
       if (cutByDodge(player, command)) player.action = null;
       if (player.action !== null) {
         player.buffered = bufferPress(player.buffered, pressOf(world, player, command));
@@ -407,6 +350,11 @@ export function handleCommand(world: World, player: PlayerState, command: Comman
       act(world, player, command);
       return;
   }
+}
+
+function steerMovement(player: PlayerState, command: Command): boolean {
+  if (command.type === 'stop') return aimGlide(player, player.pos);
+  return (command.type === 'walk' || command.type === 'move') && aimGlide(player, command.dest);
 }
 
 function rankOf(player: PlayerState, command: Command): PressRank {
@@ -474,7 +422,7 @@ function stepIntent(world: World, player: PlayerState, dt: number): void {
       if (distance(player.pos, ground.pos) <= world.content.player.pickupRadius) {
         player.intent = { type: 'idle' };
         player.path = [];
-        pickUp(world, ground);
+        pickUp(world, ground, player);
         return;
       }
       pursue(world, player, ground.pos, dt);
@@ -487,7 +435,7 @@ function stepIntent(world: World, player: PlayerState, dt: number): void {
         player.path = [];
         return;
       }
-      if (!allHold(world, exit.requires)) {
+      if (!exitAllowed(world, exit)) {
         player.intent = { type: 'idle' };
         player.path = [];
         return;
@@ -504,7 +452,7 @@ function stepIntent(world: World, player: PlayerState, dt: number): void {
       return;
     }
     case 'talk': {
-      const npc: NpcState | null = findNpc(world, intent.npcId);
+      const npc: NpcState | null = talkable(world, intent.npcId);
       if (npc === null) {
         player.intent = { type: 'idle' };
         player.path = [];
@@ -579,7 +527,7 @@ function useProp(world: World, player: PlayerState, index: number, dt: number): 
 function collectGold(world: World, player: PlayerState): void {
   for (const ground of world.ground) {
     if (ground.content.kind !== 'gold' || ground.age < PLAYER.goldDelay) continue;
-    if (distance(player.pos, ground.pos) <= world.content.player.goldMagnetRadius) pickUp(world, ground);
+    if (yoursToTake(ground, player) && distance(player.pos, ground.pos) <= world.content.player.goldMagnetRadius) pickUp(world, ground, player);
   }
 }
 
@@ -608,8 +556,20 @@ function emitSteps(world: World, player: PlayerState, travelled: number): void {
   player.stridePhase += travelled / stride.metres;
   while (player.stridePhase >= 1) {
     player.stridePhase -= 1;
-    world.events.push({ type: 'hero_step', pos: { x: player.pos.x, z: player.pos.z } });
+    const movement: Vec2 | null = player.motion === 'stride' && player.action === null ? { ...player.walked } : null;
+    world.events.push({ type: 'hero_step', hero: player.id, pos: { x: player.pos.x, z: player.pos.z }, stride: movement });
   }
+}
+
+function takeBufferedPress(world: World, player: PlayerState): void {
+  const landing: boolean = recoveringFromDodge(player.action);
+  if (player.action !== null && (!landing || (player.buffered.skill === null && player.buffered.dodge === null))) return;
+  const taken: Taken = takePress(player.buffered, world.time, (command: Command): boolean => canTake(player, command));
+  if (landing && (taken.press?.command.type !== 'skill' || !canTake(player, taken.press.command))) return;
+  player.buffered = taken.rest;
+  if (taken.press !== null) act(world, player, taken.press.command);
+  const move: Buffered | null = player.buffered.move;
+  if (move !== null && steerMovement(player, move.command)) player.buffered = { ...player.buffered, move: null };
 }
 
 export function stepPlayer(world: World, player: PlayerState, dt: number): void {
@@ -625,34 +585,25 @@ export function stepPlayer(world: World, player: PlayerState, dt: number): void 
   stepTimers(player, dt);
   stepMomentum(player, dt);
   stepKnock(world.grid, player, dt);
+  if (recoveringFromDodge(player.action)) takeBufferedPress(world, player);
+  const previous: ActionState | null = player.action;
+  const afterLanding: number = previous?.phase === 'windup' && isDodge(previous.skill) && player.tempo > 0 ? Math.max(0, dt - previous.timeLeft / player.tempo) : dt;
   stepAction(world, player, dt * player.tempo);
   stepPivot(world, player, dt * player.tempo);
   player.moving = false;
   const startX: number = player.pos.x;
   const startZ: number = player.pos.z;
   if (cutByDodge(player, player.buffered.dodge?.command ?? null)) player.action = null;
-  if (player.action === null) {
-    const taken: Taken = takePress(player.buffered, world.time, (command: Command): boolean => canTake(player, command));
-    player.buffered = taken.rest;
-    if (taken.press !== null) act(world, player, taken.press.command);
-  }
+  takeBufferedPress(world, player);
   if (player.action === null) {
     stepIntent(world, player, dt);
-    if (!isBusy(player) && !beingKnocked(player) && player.root <= 0 && player.tempo > 0 && player.path.length > 0) {
-      const step: SteerStep = steerAlong(world.grid, player, player.path, player.stats.moveSpeed * tailwindPace(world) * player.tempo * dt, dt, heroSteering(world));
-      const stuck: boolean = step.tried > PLAYER.stuckStep && step.moved <= PLAYER.stuckStep;
-      player.moving = !stuck && (player.path.length > 0 || step.moved > PLAYER.stuckStep);
-      if (stuck) {
-        player.path = [];
-        player.repathTimer = PLAYER.repathInterval;
-      } else if (player.path.length === 0) player.repathTimer = 0;
-    }
-  } else if (glide(world.grid, player, dt, world.content.player.turnRate, tailwindPace(world))) player.moving = true;
+    if (!isBusy(player)) stepWalk(world, player, dt);
+  } else if (glide(world.grid, player, player.action === previous ? dt : afterLanding, world.content.player.turnRate, tailwindPace(world, player))) player.moving = true;
   player.walked = player.moving ? { x: player.pos.x - startX, z: player.pos.z - startZ } : { x: 0, z: 0 };
-  if (player.moving) emitSteps(world, player, Math.hypot(player.pos.x - startX, player.pos.z - startZ));
+  if (player.moving && player.action?.skill.press?.type !== 'travel') emitSteps(world, player, Math.hypot(player.pos.x - startX, player.pos.z - startZ));
   else player.stridePhase = PLAYER.firstStepFraction;
-  if (!isPrimary(world, player)) return;
+  if (!isMember(world, player)) return;
   collectGold(world, player);
-  stepCheckpoints(world);
-  stepWaypoints(world);
+  stepCheckpoints(world, player);
+  stepWaypoints(world, player);
 }

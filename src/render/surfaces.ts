@@ -6,6 +6,8 @@ import { shrinkTexture } from '../mobile/textures.ts';
 import type { BitmapTextures } from './bitmap-texture.ts';
 import { browserBitmaps, browserImageLoad, createBitmapTextures } from './bitmap-texture.ts';
 import { assetUrl } from './asset-url.ts';
+import type { SharedImage, SharedImages } from './shared-images.ts';
+import { createSharedImages } from './shared-images.ts';
 import { TEXTURE_SET } from './texture-set.ts';
 import { PROP_SURFACE, withPropLook } from './prop-surface.ts';
 import { glowingGround } from './surface-glow.ts';
@@ -17,6 +19,8 @@ export const SURFACES = {
   overlayOffset: -2,
   metalFrom: 0.5,
   matteRoughness: 1,
+  groundRoughness: 0.76,
+  groundOcclusion: 1.12,
   wetGloss: 0.62,
 } as const;
 
@@ -42,6 +46,10 @@ interface Loading {
 
 const textures: Map<string, Loading> = new Map<string, Loading>();
 const bitmaps: BitmapTextures = createBitmapTextures(browserBitmaps(), browserImageLoad);
+const images: SharedImages = createSharedImages(
+  (url: string, loaded: (texture: Texture) => void, failed: () => void): Texture => bitmaps.load(url, loaded, failed),
+  (loaded: Texture): void => void shrinkTexture(loaded, renderBudget().maxTextureSize),
+);
 interface Made {
   readonly surface: string;
   readonly material: MeshStandardMaterial;
@@ -59,21 +67,7 @@ function loadTexture(path: string, metres: number, colour: boolean): Texture {
   const key: string = textureKey(path, metres);
   const cached: Loading | undefined = textures.get(key);
   if (cached !== undefined) return cached.texture;
-  const started: Texture[] = [];
-  const done: Promise<void> = new Promise<void>((resolve: () => void): void => {
-    started.push(
-      bitmaps.load(
-        assetUrl(texturePath(path, TEXTURE_SET.halfOnly || renderBudget().halfTextures)),
-        (loaded: Texture): void => {
-          shrinkTexture(loaded, renderBudget().maxTextureSize);
-          resolve();
-        },
-        resolve,
-      ),
-    );
-  });
-  const texture: Texture | undefined = started[0];
-  if (texture === undefined) throw new Error(`Texture ${path} did not start loading`);
+  const { texture, done }: SharedImage = images.use(assetUrl(texturePath(path, TEXTURE_SET.halfOnly || renderBudget().halfTextures)));
   texture.wrapS = RepeatWrapping;
   texture.wrapT = RepeatWrapping;
   texture.repeat.set(1 / metres, 1 / metres);
@@ -102,7 +96,7 @@ export function floorArraySizeNow(): number {
 }
 
 export function floorRoughness(def: SurfaceDef, wet: number): number {
-  return wetRoughness(Math.max(def.roughness, SURFACES.matteRoughness), wet);
+  return wetRoughness(Math.max(def.roughness, SURFACES.groundRoughness), wet);
 }
 
 export function metalSurface(def: SurfaceDef): boolean {
@@ -126,9 +120,10 @@ export function surfaceMaterial(def: SurfaceDef, use: SurfaceUse, wet: number = 
     normalMap: def.normal === null ? null : surfaceTexture(def, def.normal, false),
     normalScale: new Vector2(def.normalScale, def.normalScale),
     aoMap: orm,
+    aoMapIntensity: use === 'solid' ? 1 : SURFACES.groundOcclusion,
     roughnessMap: metal ? orm : null,
     metalnessMap: metal ? orm : null,
-    roughness: wetRoughness(metal ? def.roughness : Math.max(def.roughness, SURFACES.matteRoughness), wet),
+    roughness: use !== 'solid' && !metal ? floorRoughness(def, wet) : wetRoughness(metal ? def.roughness : Math.max(def.roughness, SURFACES.matteRoughness), wet),
     metalness: metal ? def.metalness : 0,
     vertexColors: use !== 'solid',
   });

@@ -11,14 +11,23 @@
   cursor: pointer;
   pointer-events: none;
   opacity: 0;
+  visibility: hidden;
   transform: translate(-50%, 16px) scale(0.98);
-  transition: opacity var(--spring-smooth-ms) var(--spring-smooth), transform var(--spring-bouncy-ms) var(--spring-bouncy);
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    transform var(--spring-bouncy-ms) var(--spring-bouncy),
+    visibility 0s linear var(--spring-smooth-ms);
 }
 
 .hud-dialogue.open {
   pointer-events: auto;
   opacity: 1;
+  visibility: visible;
   transform: translate(-50%, 0) scale(1);
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    transform var(--spring-bouncy-ms) var(--spring-bouncy),
+    visibility 0s;
 }
 
 .dialogue-head {
@@ -26,6 +35,70 @@
   align-items: baseline;
   gap: 10px;
   margin-bottom: 6px;
+}
+
+.dialogue-close {
+  margin: -2px -4px 0 auto;
+  padding: 2px 7px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  transition: color var(--spring-snappy-ms) var(--spring-snappy), background-color var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.dialogue-close:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.dialogue-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dialogue-lines {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dialogue-lines.hidden {
+  display: none;
+}
+
+.dialogue-step {
+  min-width: 22px;
+  height: 20px;
+  padding: 0 5px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-dim);
+  font-family: var(--sans);
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    color var(--spring-snappy-ms) var(--spring-snappy),
+    border-color var(--spring-snappy-ms) var(--spring-snappy),
+    background-color var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.dialogue-step:hover {
+  color: var(--text);
+  border-color: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.dialogue-step.active {
+  color: var(--ember);
+  border-color: var(--ember);
+  background: rgba(227, 178, 92, 0.14);
 }
 
 .dialogue-name {
@@ -114,6 +187,17 @@ body.touch .dialogue-foot {
 body.touch .dialogue-again {
   padding: 10px 14px;
   font-size: 13px;
+}
+
+body.touch .dialogue-step {
+  min-width: 30px;
+  height: 28px;
+  font-size: 12px;
+}
+
+body.touch .dialogue-close {
+  padding: 6px 10px;
+  font-size: 20px;
 }
 
 .dialogue-hint {

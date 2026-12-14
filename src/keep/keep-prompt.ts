@@ -1,6 +1,7 @@
 import { distance } from '../../sim/math.ts';
 import type { ReadonlyVec2 } from '../../sim/math.ts';
 import type { KeyValueStore } from '../backend/backend.ts';
+import { key } from '../../sim/text/translate.ts';
 
 export const KEEP_PROMPT = {
   key: 'the-lost-storm.keep-prompt.v1',
@@ -9,12 +10,12 @@ export const KEEP_PROMPT = {
   calmSeconds: 6,
   fightRadius: 16,
   showSeconds: 30,
-  sheetLine: 'Este personaje solo se conserva en este navegador. Iniciá sesión y será tuyo en cualquier dispositivo.',
-  cardTitle: 'Conservar este personaje',
-  cardLine: 'Solo existe en este navegador. Iniciá sesión y será tuyo en cualquier dispositivo.',
-  signIn: 'Iniciar sesión',
-  later: 'Ahora no',
-  titleNote: 'Iniciá sesión para conservar este personaje.',
+  sheetLine: key('This character is kept only in this browser. Sign in and it is yours on any device.'),
+  cardTitle: key('Keep this character'),
+  cardLine: key('It lives only in this browser. Sign in and it is yours on any device.'),
+  signIn: key('Sign in'),
+  later: key('Not now'),
+  titleNote: key('Sign in to keep this character.'),
 } as const;
 
 export interface KeepFacts {

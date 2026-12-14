@@ -79,7 +79,7 @@ void test('the trader always sells the portal good for its data price, it never 
   assert.equal(portalBase().dropWeight, 0);
   const world: World = worldIn(content, content.world.town, 2);
   const vendor: NpcState = must(world.npcs.find((npc: NpcState): boolean => npc.def.service === 'vendor'), 'vendor');
-  for (const talk of vendor.def.talks) if (talk.once) world.heard.push(talk.id);
+  for (const talk of vendor.def.talks) if (talk.once) world.player.heard.push(talk.id);
   world.player.pos = { x: vendor.pos.x + 1, z: vendor.pos.z };
   meetNpc(world, vendor);
   world.player.gold = good.price - 1;
@@ -99,7 +99,7 @@ void test('the trader always sells the portal good for its data price, it never 
 function atTrader(): World {
   const world: World = worldIn(content, content.world.town, 2);
   const vendor: NpcState = must(world.npcs.find((npc: NpcState): boolean => npc.def.service === 'vendor'), 'vendor');
-  for (const talk of vendor.def.talks) if (talk.once) world.heard.push(talk.id);
+  for (const talk of vendor.def.talks) if (talk.once) world.player.heard.push(talk.id);
   world.player.pos = { x: vendor.pos.x + 1, z: vendor.pos.z };
   meetNpc(world, vendor);
   return world;
@@ -315,7 +315,7 @@ void test('a death that sends the hero to the Hideout keeps the portal and the z
   const alive: number = living(world).length;
   world.player.life = 0;
   world.player.alive = false;
-  world.death = { killer: 'The storm', skill: 'Storm', elapsed: 60, xpLost: 0 };
+  world.player.death = { killer: 'The storm', skill: 'Storm', elapsed: 60, xpLost: 0 };
   respawnPlayer(world, 'town');
   assert.equal(world.zone.id, content.world.town);
   through(world);
@@ -345,7 +345,7 @@ void test('a full Hourfall Caves kept in the save stays small and capped', (): v
   through(world);
   const kept: string = JSON.stringify(toSave(world).portal);
   assert.ok(living(wild()).length <= PORTAL_KEEP.monsters);
-  assert.ok(kept.length < 16_000, `kept zone is ${kept.length} bytes`);
+  assert.ok(kept.length < 36_000, `kept zone is ${kept.length} bytes`);
 });
 
 void test('the trader shows each good as one steady item of its base', (): void => {

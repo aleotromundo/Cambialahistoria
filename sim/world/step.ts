@@ -1,3 +1,4 @@
+import { stepMinions } from './minions.ts';
 import { grantPoints, learnSkills } from './learning.ts';
 import { stepBosses } from './boss.ts';
 import { stepDeath } from './death.ts';
@@ -15,18 +16,24 @@ import { recordPath } from './path-log.ts';
 import { separateActors, settleGaits, strideOf } from './movement.ts';
 import { handleCommand, stepPlayer } from './player.ts';
 import { stepQuests } from './quests.ts';
+import { flashHolds, stepFlash } from './flash.ts';
 import { stepVoices } from './voices.ts';
-import { stepEchoes, stepProjectiles } from './skills.ts';
+import { stepEchoes, stepProjectiles, strikeFrom } from './skills.ts';
 import { stepTrade } from './trade.ts';
 import type { ActorState, Command, MomentState, PlayerState, World, WorldEvent } from './types.ts';
 import type { Vec2 } from '../math.ts';
 import { bindEchoes, heldIn, holdHero } from './bubble.ts';
 import { keepOut } from './leash.ts';
 import { keepOutOfWards, stepWards } from './wards.ts';
+import { holdBehindWalls } from './walls.ts';
 import { stepVoid } from './void.ts';
 import { stepMoments } from './moments.ts';
+import type { LootFilter } from '../loot-filter.ts';
+import { stepPorter } from './porter.ts';
+import type { PorterSteering } from './porter.ts';
 import { stepNpcs } from './npc-walk.ts';
 import { stepScene } from './scene.ts';
+import { easeLeaving } from './dialogue.ts';
 import { stepDrifts, stepTriggers } from './terrain.ts';
 import { acceptsCommand, hurryWake } from './wake.ts';
 import { stepPowerState } from '../powers.ts';
@@ -34,13 +41,22 @@ import { stepStances } from '../stances.ts';
 import { refreshHero } from './character.ts';
 import { heroFor, isPrimary } from './heroes.ts';
 import { stepTally } from '../tally.ts';
+import { partyMembers } from './party.ts';
 import { stepTailwind } from './tailwind.ts';
 import { announceArming } from './arming.ts';
-import { endChannels } from './channels.ts';
+import { endChannels, stepChannelTrails } from './channels.ts';
 
 export const MAX_STEP: number = 1 / 30;
 
-export function stepWorld(world: World, commands: readonly Command[], dt: number): WorldEvent[] {
+interface StepContext {
+  readonly now: number;
+  readonly loot: LootFilter;
+  readonly steerPorter?: PorterSteering;
+}
+
+export function stepWorld(world: World, commands: readonly Command[], dt: number, context?: StepContext): WorldEvent[] {
+  world.now = Math.max(context?.now ?? 0, world.now + dt * 1000);
+  if (context !== undefined) world.lootFilter = context.loot;
   world.events = [];
   announceArming(world);
   world.time += dt;
@@ -48,6 +64,7 @@ export function stepWorld(world: World, commands: readonly Command[], dt: number
   for (const command of commands) {
     const hero: PlayerState | null = heroFor(world, command);
     if (hero === null) continue;
+    if (flashHolds(world, command)) continue;
     if (acceptsCommand(world, command)) handleCommand(world, hero, command);
     else if (isPrimary(world, hero)) hurryWake(world, command);
   }
@@ -76,12 +93,14 @@ export function stepWorld(world: World, commands: readonly Command[], dt: number
   stepProjectiles(world, dt);
   stepHazards(world, dt);
   stepEchoes(world, dt);
+  stepMinions(world, dt, strikeFrom);
   stepAreas(world, dt);
   stepHeat(world);
   stepBurns(world, dt);
   bindEchoes(world, dt, starts);
   keepOut(world);
   keepOutOfWards(world);
+  holdBehindWalls(world, starts);
   holdHero(world, start, bubble);
   settleGaits(starts, dt);
   stepDeath(world, dt);
@@ -92,19 +111,25 @@ export function stepWorld(world: World, commands: readonly Command[], dt: number
   stepPackReturns(world, dt);
   stepWaitingPacks(world);
   stepScene(world, dt);
+  easeLeaving(world, dt);
   stepWards(world, dt);
   stepMoments(world, dt);
+  stepPorter(world, context?.steerPorter);
   stepNpcs(world, dt);
   stepBosses(world);
   stepVoices(world);
   stepTriggers(world);
   stepQuests(world);
-  learnSkills(world);
-  grantPoints(world);
+  stepFlash(world, dt);
+  for (const hero of partyMembers(world)) {
+    learnSkills(world, hero);
+    grantPoints(world, hero);
+  }
   stepTrade(world);
   stepGlitch(world, dt);
   recordPath(world, dt);
   stepTally(world, dt);
+  stepChannelTrails(world);
   endChannels(world);
   return world.events;
 }

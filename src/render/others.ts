@@ -1,4 +1,4 @@
-import type { Scene } from 'three';
+import type { AnimationClip, Scene } from 'three';
 import { Color, Vector2 } from 'three';
 import type { Content } from '../../sim/content/types.ts';
 import { heroRig } from '../../sim/hero.ts';
@@ -12,20 +12,27 @@ import type { CharacterLibrary, LoadedRig } from './character-loader.ts';
 import { hasWear, instantiateRig } from './character-loader.ts';
 import type { GhostUniforms } from './ghost-material.ts';
 import { createGhostUniforms } from './ghost-material.ts';
+import { createWayfarerBlink } from './wayfarer-blink.ts';
+import type { Blink } from './wayfarer-blink.ts';
 import type { IsoCamera } from './iso-camera.ts';
 import type { Track, TrackPose, TrackSample } from './other-track.ts';
-import { createTrack, fadeToward, placeTrack, poseAt, pushSample, TRACK } from './other-track.ts';
+import { createTrack, fadeToward, placeTrack, pushSample, stepTrack, trackTime } from './other-track.ts';
 import type { Sight } from './sight.ts';
 import type { ElementSize } from './element-size.ts';
 import { watchSize } from './element-size.ts';
 import { keepTagInView } from './label-edge.ts';
+import { HEAD_TOP } from './head-top.ts';
+import type { WorldTag } from './world-tag.ts';
 import type { MapCharacter } from '../minimap/marks.ts';
 import { SEES_ALL } from './sight.ts';
+import type { GestureClips } from './gesture-clips.ts';
+import type { ClipTimes, GestureCue, GestureState } from './other-gesture.ts';
+import { createGestureState, gestureNeeds, holdsPlace, placeAct, plantedBy, queueAct, shownPose, stepGesture } from './other-gesture.ts';
 
 export const OTHERS = {
-  labelLift: 0.45,
   hiddenBelow: 0.01,
   labelClass: 'player-label',
+  holderClass: 'player-plate',
   residentClass: 'resident',
   leavingClass: 'leaving',
   litClass: 'lit',
@@ -47,6 +54,12 @@ export interface ScreenAnchor {
   readonly bottom: number;
 }
 
+export interface OtherHead {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}
+
 export interface OtherTarget {
   readonly id: string;
   readonly name: string;
@@ -63,6 +76,8 @@ interface PickBox {
 
 export type LoadNeeds = (needs: CharacterNeeds) => Promise<void>;
 
+export type FloorAt = (x: number, z: number) => number;
+
 export interface OthersOptions {
   readonly scene: Scene;
   readonly library: CharacterLibrary;
@@ -73,11 +88,12 @@ export interface OthersOptions {
   readonly load: LoadNeeds;
   readonly clock: () => number;
   readonly sight?: Sight;
+  readonly gestures?: GestureClips;
 }
 
 export interface Others {
   handle(event: LiveEvent): void;
-  update(dt: number, floor: number): void;
+  update(dt: number, floorAt: FloorAt): void;
   clear(): void;
   count(): number;
   playerAt(point: ScreenPoint): string | null;
@@ -88,6 +104,18 @@ export interface Others {
   residents(): readonly MapCharacter[];
   anchorOf(id: string): ScreenAnchor | null;
   groundOf(id: string): { readonly x: number; readonly z: number } | null;
+  headOf(id: string): OtherHead | null;
+  residentId(name: string): string | null;
+  holderOf(id: string): HTMLElement | null;
+  tags(): readonly WorldTag[];
+}
+
+interface OtherTag {
+  readonly element: HTMLElement;
+  x: number;
+  y: number;
+  z: number;
+  shown: boolean;
 }
 
 interface Fade {
@@ -96,16 +124,21 @@ interface Fade {
 }
 
 interface Figure {
+  readonly blink: Blink | null;
   readonly view: ActorView;
   readonly ghost: GhostUniforms;
   readonly key: string;
   readonly presence: Fade;
+  readonly loaded: LoadedRig;
+  cued: number;
+  bare: boolean;
 }
 
 interface Other {
   readonly id: string;
   readonly track: Track;
   readonly label: HTMLDivElement;
+  readonly holder: HTMLDivElement;
   name: HTMLElement;
   called: string;
   username: string | null;
@@ -122,6 +155,8 @@ interface Other {
   here: boolean;
   figure: Figure | null;
   plate: ElementSize | null;
+  readonly gesture: GestureState;
+  readonly tag: OtherTag;
 }
 
 interface Dressed {
@@ -144,7 +179,12 @@ function needsOf(content: Content, dressed: Dressed): CharacterNeeds {
 }
 
 function poseFrom(pose: TrackPose): ActorPose {
-  return { pos: { x: pose.x, z: pose.z }, facing: pose.facing, motion: pose.speed >= TRACK.walkFrom ? 'stride' : 'still', gait: pose.speed, knockTime: 0, busy: false, held: false, beat: null, deadTime: 0 };
+  return { pos: { x: pose.x, z: pose.z }, facing: pose.facing, motion: pose.moving ? 'stride' : 'still', gait: pose.speed, knockTime: 0, busy: false, held: false, beat: null, deadTime: 0 };
+}
+
+function disposeFigure(figure: Figure): void {
+  figure.blink?.dispose();
+  figure.view.dispose();
 }
 
 export function createOthers(options: OthersOptions): Others {
@@ -159,7 +199,7 @@ export function createOthers(options: OthersOptions): Others {
   const screen: ElementSize = watchSize(options.labels);
   const plateOf = (other: Other): ElementSize => {
     if (other.plate !== null) return other.plate;
-    const plate: Element | null = other.label.firstElementChild;
+    const plate: Element | null = other.holder.lastElementChild;
     const measured: ElementSize = plate instanceof HTMLElement ? { width: plate.offsetWidth, height: plate.offsetHeight } : { width: 0, height: 0 };
     if (measured.width > 0) other.plate = measured;
     return measured;
@@ -177,7 +217,8 @@ export function createOthers(options: OthersOptions): Others {
     view.setShadowOpacity(0);
     scene.add(view.rig.root);
     const presence: Fade = { value: 0, target: other.here ? 1 : 0 };
-    return { view, ghost, key: dressed.key, presence };
+    const blink: Blink | null = other.resident && other.called === 'Wayfarer' ? createWayfarerBlink(view.rig.root) : null;
+    return { view, ghost, blink, key: dressed.key, presence, loaded, cued: -1, bare: true };
   };
 
   const request = (dressed: Dressed): void => {
@@ -236,6 +277,7 @@ export function createOthers(options: OthersOptions): Others {
       known.resident = player.resident === true;
       known.label.classList.toggle(OTHERS.residentClass, known.resident);
       rename(known, player.name);
+      placeAct(known.gesture, player.act ?? null);
       known.shown.target = 1;
       if (known.figure !== null) known.figure.presence.target = 1;
       return;
@@ -247,10 +289,15 @@ export function createOthers(options: OthersOptions): Others {
     const name: HTMLElement = document.createElement('b');
     name.textContent = player.name;
     inner.append(name);
-    label.append(inner);
+    const holder: HTMLDivElement = document.createElement('div');
+    holder.className = OTHERS.holderClass;
+    holder.append(inner);
+    label.append(holder);
     label.style.opacity = '0';
     options.labels.append(label);
-    others.set(player.id, { id: player.id, track: createTrack(sample), label, name, called: player.name, username: player.username, resident: player.resident === true, shown: { value: 0, target: 1 }, box: { minX: 0, minY: 0, maxX: 0, maxY: 0, depth: 0 }, pickable: false, anchor: new Vector2(), feet: 0, ground: null, old: [], hero: player.hero, worn: player.worn, here: true, figure: null, plate: null });
+    others.set(player.id, { id: player.id, track: createTrack(sample), label, holder, name, called: player.name, username: player.username, resident: player.resident === true, shown: { value: 0, target: 1 }, box: { minX: 0, minY: 0, maxX: 0, maxY: 0, depth: 0 }, pickable: false, anchor: new Vector2(), feet: 0, ground: null, old: [], hero: player.hero, worn: player.worn, here: true, figure: null, plate: null, gesture: createGestureState(), tag: { element: label, x: 0, y: 0, z: 0, shown: false } });
+    const added: Other | undefined = others.get(player.id);
+    if (added !== undefined) placeAct(added.gesture, player.act ?? null);
   };
 
   const depart = (other: Other): void => {
@@ -260,9 +307,36 @@ export function createOthers(options: OthersOptions): Others {
     if (other.figure !== null) other.figure.presence.target = 0;
   };
 
-  const move = (step: LiveMove, at: number): void => {
+  const move = (step: LiveMove, arrival: number): void => {
     const other: Other | undefined = others.get(step.id);
-    if (other !== undefined && other.here) pushSample(other.track, { at, x: step.x, z: step.z, facing: step.facing });
+    if (other === undefined || !other.here) return;
+    const at: number = trackTime(other.track, arrival, step.placedAt);
+    pushSample(other.track, { at, x: step.x, z: step.z, facing: step.facing });
+    queueAct(other.gesture, at, step.act ?? null);
+  };
+
+  const cueFigure = (figure: Figure, cue: GestureCue): void => {
+    const gestures: GestureClips | undefined = options.gestures;
+    if (figure.cued === cue.serial || gestures === undefined) return;
+    const once: AnimationClip | null = cue.once === null || figure.bare ? null : gestures.clip(figure.loaded, cue.once);
+    const hold: AnimationClip | null = cue.hold === null ? null : gestures.clip(figure.loaded, cue.hold);
+    if ((cue.hold !== null && hold === null) || (!figure.bare && cue.once !== null && once === null)) return;
+    figure.view.gesture(once, hold);
+    figure.cued = cue.serial;
+    figure.bare = false;
+  };
+
+  const gesture = (other: Other, at: number, dt: number, pose: TrackPose): TrackPose => {
+    const loaded: LoadedRig | null = other.figure?.loaded ?? null;
+    const gestures: GestureClips | undefined = options.gestures;
+    const times: ClipTimes = (name: string): number | null => (loaded === null || gestures === undefined ? null : (gestures.clip(loaded, name)?.duration ?? null));
+    if (loaded !== null && gestureNeeds(other.gesture)) gestures?.want(loaded);
+    stepGesture(other.gesture, at, dt, pose, pose.moving, times);
+    if (other.figure !== null) {
+      cueFigure(other.figure, other.gesture.cue);
+      other.figure.view.rig.setPlanted(plantedBy(other.gesture));
+    }
+    return shownPose(other.gesture, pose);
   };
 
   const shownTarget = (id: string): Other | null => {
@@ -272,8 +346,8 @@ export function createOthers(options: OthersOptions): Others {
 
   const forget = (other: Other): void => {
     if (lit === other.id) lit = null;
-    other.figure?.view.dispose();
-    for (const figure of other.old.splice(0, other.old.length)) figure.view.dispose();
+    if (other.figure !== null) disposeFigure(other.figure);
+    for (const figure of other.old.splice(0, other.old.length)) disposeFigure(figure);
     other.label.remove();
     others.delete(other.id);
   };
@@ -324,47 +398,58 @@ export function createOthers(options: OthersOptions): Others {
         case 'refused':
         case 'friends':
         case 'trade':
+        case 'party':
+        case 'copy':
+        case 'voice':
           return;
       }
     },
-    update(dt: number, floor: number): void {
+    update(dt: number, floorAt: FloorAt): void {
       sight.refresh();
-      const at: number = options.clock() - TRACK.delayMs;
-      const show = (figure: Figure, pose: TrackPose): number => {
+      const now: number = options.clock();
+      const show = (figure: Figure, pose: TrackPose, floor: number): number => {
         figure.presence.value = fadeToward(figure.presence.value, figure.presence.target, dt);
         const presence: number = figure.presence.value;
         figure.ghost.dissolve.value = 1 - presence;
         figure.view.setShadowOpacity(presence);
+        figure.blink?.update(now);
         figure.view.rig.root.visible = presence > OTHERS.hiddenBelow;
         figure.view.sync(dt, poseFrom(pose), { rise: 1, floor, turnRate: ACTOR.npcTurnRate, seen: sight.sees(pose.x, floor + figure.view.height / 2, pose.z, figure.view.height) });
         return presence;
       };
       for (const other of others.values()) {
-        const pose: TrackPose | null = poseAt(other.track, at);
-        if (pose === null) continue;
-        if (other.here) redress(other, pose.facing);
+        const tracked: TrackPose | null = stepTrack(other.track, dt, holdsPlace(other.gesture));
+        if (tracked === null) continue;
+        if (other.here) redress(other, tracked.facing);
+        const pose: TrackPose = gesture(other, other.track.head, dt, tracked);
+        const floor: number = floorAt(pose.x, pose.z);
         other.shown.value = fadeToward(other.shown.value, other.shown.target, dt);
         for (let index: number = other.old.length - 1; index >= 0; index -= 1) {
           const figure: Figure | undefined = other.old[index];
-          if (figure === undefined || show(figure, pose) > OTHERS.hiddenBelow) continue;
-          figure.view.dispose();
+          if (figure === undefined || show(figure, pose, floor) > OTHERS.hiddenBelow) continue;
+          disposeFigure(figure);
           other.old.splice(index, 1);
         }
         const figure: Figure | null = other.figure;
-        const presence: number = figure === null ? 0 : show(figure, pose);
+        const presence: number = figure === null ? 0 : show(figure, pose, floor);
         other.ground = { x: pose.x, z: pose.z };
         const shown: number = Math.min(other.shown.value, presence);
         other.pickable = false;
         if (figure !== null) {
-          camera.project(pose.x, floor + figure.view.height + OTHERS.labelLift, pose.z, point);
+          const rise: number = figure.view.headRise(dt);
+          const tag: OtherTag = other.tag;
+          tag.x = pose.x;
+          tag.y = floor + rise + HEAD_TOP.gap;
+          tag.z = pose.z;
+          tag.shown = shown > OTHERS.hiddenBelow;
+          camera.project(tag.x, tag.y, tag.z, point);
           if (other.resident) {
             const plate: ElementSize = plateOf(other);
             const [x, y] = keepTagInView(point.x, point.y, plate.width, plate.height, screen);
             point.set(x, y);
           }
-          other.label.style.transform = `translate3d(${point.x.toFixed(2)}px, ${point.y.toFixed(2)}px, 0)`;
           other.anchor.copy(point);
-          const head: boolean = camera.project(pose.x, floor + figure.view.height, pose.z, point);
+          const head: boolean = camera.project(pose.x, floor + rise, pose.z, point);
           const feet: boolean = camera.project(pose.x, floor, pose.z, foot);
           if (head && feet && other.here && !other.resident && shown >= OTHERS.pickableFrom) {
             const half: number = Math.max(OTHERS.pickMinWidth, Math.abs(foot.y - point.y) * OTHERS.pickWidth) / 2;
@@ -428,6 +513,23 @@ export function createOthers(options: OthersOptions): Others {
     },
     groundOf(id: string): { readonly x: number; readonly z: number } | null {
       return shownTarget(id)?.ground ?? null;
+    },
+    headOf(id: string): OtherHead | null {
+      const other: Other | null = shownTarget(id);
+      return other === null || other.figure === null || !other.tag.shown ? null : { x: other.tag.x, y: other.tag.y, z: other.tag.z };
+    },
+    holderOf(id: string): HTMLElement | null {
+      return shownTarget(id)?.holder ?? null;
+    },
+    residentId(name: string): string | null {
+      const key: string = name.toLowerCase();
+      for (const other of others.values()) if (other.here && other.resident && other.called.toLowerCase() === key) return other.id;
+      return null;
+    },
+    tags(): readonly WorldTag[] {
+      const found: OtherTag[] = [];
+      for (const other of others.values()) if (other.figure !== null) found.push(other.tag);
+      return found;
     },
   };
 }

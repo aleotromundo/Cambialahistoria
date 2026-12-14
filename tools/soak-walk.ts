@@ -3,7 +3,9 @@ import { fileURLToPath } from 'node:url';
 import { fields, flag, items, numeric, text, textList } from '../sim/content/read.ts';
 import type { Fields } from '../sim/content/read.ts';
 import type { Cdp, Chrome, Served } from './chrome-page.ts';
-import { CHROME_PAGE, connect, enterPlay, evaluate, pageSocket, startChrome, startServer } from './chrome-page.ts';
+import { CHROME_PAGE, connect, enterPlay, evaluate, pageSocket, pause, startChrome, startServer } from './chrome-page.ts';
+import type { SoakProgress, Standing } from './soak-progress.ts';
+import { slowestLine, SOAK_PROGRESS, stallOf, standAt, startProgress } from './soak-progress.ts';
 import type { SoakArgs, SoakSample, SoakVerdict } from './soak-report.ts';
 import { judgeSoak, readSample, SOAK, soakArgs } from './soak-report.ts';
 import type { KeptThing } from './soak-trace.ts';
@@ -32,14 +34,37 @@ async function sample(cdp: Cdp, lap: number, ms: number): Promise<SoakSample> {
   return readSample(lap, ms, memory, await pageMetrics(cdp), numeric(heap, 'usedSize', 'heap usage'));
 }
 
+interface LapWatch {
+  progress: SoakProgress;
+  done: boolean;
+}
+
+async function standing(cdp: Cdp): Promise<Standing> {
+  const read: Fields = fields(await evaluate(cdp, '({ zone: window.storm.world.zone.id, clock: window.storm.world.time })'), 'standing');
+  return { zone: text(read, 'zone', 'standing'), clock: numeric(read, 'clock', 'standing') };
+}
+
+async function watchLap(cdp: Cdp, watch: LapWatch): Promise<never> {
+  await pause(SOAK_PROGRESS.pollMs);
+  const seen: Standing | null = await standing(cdp).catch((): null => null);
+  if (watch.done) return new Promise<never>((): void => undefined);
+  const now: number = performance.now();
+  if (seen !== null) watch.progress = standAt(watch.progress, seen, now);
+  const stall: string | null = stallOf(watch.progress, now);
+  if (stall !== null) throw new Error(stall);
+  return watchLap(cdp, watch);
+}
+
 async function oneLap(cdp: Cdp, lap: number, laps: number, into: SoakSample[]): Promise<string | null> {
   await evaluate(cdp, traceLap(lap));
   const started: number = performance.now();
-  const walked: Fields = fields(await evaluate(cdp, 'window.storm === undefined ? Promise.reject(new Error("no window.storm: soak a dev build")) : window.storm.soak()', SOAK.lapWaitMs), 'soak lap');
+  const watch: LapWatch = { progress: startProgress(started), done: false };
+  const lapping: Promise<unknown> = evaluate(cdp, 'window.storm === undefined ? Promise.reject(new Error("no window.storm: soak a dev build")) : window.storm.soak()', SOAK.lapWaitMs).finally((): void => void (watch.done = true));
+  const walked: Fields = fields(await Promise.race([lapping, watchLap(cdp, watch)]), 'soak lap');
   if (!flag(walked, 'ok', 'soak lap')) return `lap ${lap} stopped: ${textList(walked, 'problems', 'soak lap').join('; ')}`;
   const taken: SoakSample = await sample(cdp, lap, performance.now() - started);
   into.push(taken);
-  console.log(`lap ${lap} of ${laps}: ${numeric(walked, 'visits', 'soak lap')} zones, heap ${taken.heapMb.toFixed(1)} MB, GPU ${taken.gpuMb.toFixed(1)} MB`);
+  console.log(`lap ${lap} of ${laps}: ${numeric(walked, 'visits', 'soak lap')} zones, heap ${taken.heapMb.toFixed(1)} MB, GPU ${taken.gpuMb.toFixed(1)} MB, ${Math.round(taken.ms / 1000)} s; ${slowestLine(watch.progress, started + taken.ms)}`);
   return null;
 }
 

@@ -8,6 +8,13 @@ import { readServerUrl } from '../backend/server-url.ts';
 import type { ServerUrl } from '../backend/server-url.ts';
 import { parseSyncRecord, SYNC_KEY } from '../backend/sync-record.ts';
 import { createBrowserStore } from '../storage.ts';
+import { readHeroName } from '../lobby/hero-name.ts';
+import { mountTitleInviteBanner } from '../party/invite-banner.ts';
+import { buildInviteUrl, captureInviteFromLocation, createSessionStore, INVITE_LINK, stripSearchParam } from '../party/invite-link.ts';
+import { discordLinkOf, dismissNudge, IDLE_NUDGE, readSeenNudges, stepNudge, writeSeenNudges } from './community-nudge.ts';
+import type { NudgeState } from './community-nudge.ts';
+import { createCommunityNudgeView } from './community-nudge-view.ts';
+import type { CommunityNudgeView } from './community-nudge-view.ts';
 import { feedbackBody, isSliceComplete, LAUNCH_KEY, readLaunchState, serializeLaunchState, takeEnd } from './alpha.ts';
 import type { CountedEvent, Device, FeedbackContext, LaunchState, Progress, Rating } from './alpha.ts';
 import { createAskView } from './ask-view.ts';
@@ -39,6 +46,8 @@ export interface Launch {
   note(event: CountedEvent): void;
   open(mode: CardMode): void;
   forgetPlayed(): void;
+  keepPlayed(): void;
+  rereadPlayed(): void;
 }
 
 const LAUNCH = { observeEvery: 1, saveEvery: 30, requestMs: 8000, secondsPerMinute: 60, maxFrame: 0.1, endDelay: 6 } as const;
@@ -91,9 +100,17 @@ export function startLaunch(options: LaunchOptions): Launch {
     ask = spendAsk(ask);
     keepAskSpent(store);
   };
+  const inviteUrl = (): string | null => buildInviteUrl(LINK_SET.share, readHeroName(store));
+  const sessionStore: KeyValueStore = createSessionStore();
+  const pendingInviter: string | null = captureInviteFromLocation(window.location.search, sessionStore);
+  if (pendingInviter !== null) {
+    if (sessionStore.write(INVITE_LINK.storageKey, pendingInviter)) stripSearchParam(INVITE_LINK.param);
+    mountTitleInviteBanner(options.title, pendingInviter);
+  }
   const hooks: CardHooks = {
     links: LINK_SET.outbound,
     site: LINK_SET.share,
+    shareUrl: inviteUrl,
     timers: createBrowserTimers(),
     send:
       loop === null
@@ -106,6 +123,16 @@ export function startLaunch(options: LaunchOptions): Launch {
   const card: FeedbackCard = createFeedbackCard(options.hud, 'game', hooks);
   const titleCard: FeedbackCard | null = loop === null ? null : createFeedbackCard(options.title, 'title', hooks);
   const takeEndCard: (progress: Progress) => boolean = loop === null ? endOnDevice(store) : (progress: Progress): boolean => loop.takeEndCard(progress);
+  let nudge: NudgeState = { ...IDLE_NUDGE, seen: readSeenNudges(store) };
+  const nudgeView: CommunityNudgeView = createCommunityNudgeView(options.hud, {
+    inviteUrl,
+    discordHref: discordLinkOf(LINK_SET.outbound),
+    onDismiss: (): void => {
+      nudge = dismissNudge(nudge);
+      writeSeenNudges(store, nudge.seen);
+      nudgeView.show(null);
+    },
+  });
   const askView: AskView = createAskView(options.hud, {
     rate: (rating: Rating): void => {
       spend();
@@ -115,12 +142,18 @@ export function startLaunch(options: LaunchOptions): Launch {
   });
   const feedbackSent = (): boolean => loop !== null && (loop.state().counted.includes('sent_feedback') || loop.state().pending.includes('sent_feedback'));
   const stepAskLine = (world: World, dt: number, playing: boolean): void => {
-    const worth: boolean = worthAsking({ canSend: loop !== null, spent: ask.spent, sent: feedbackSent(), minutes: Math.floor(played / LAUNCH.secondsPerMinute), level, zone, flags: world.flags });
+    const worth: boolean = worthAsking({ canSend: loop !== null, spent: ask.spent, sent: feedbackSent(), minutes: Math.floor(played / LAUNCH.secondsPerMinute), level, zone, flags: world.player.flags });
     const onScreen: boolean = playing && world.player.alive && world.dialogue === null && !hudHidden(world) && options.quiet() && !card.isOpen;
     const next: AskPrompt = stepAsk(ask, { worth, onScreen, calm: calm(world.monsters, world.player.pos, world.time - world.glitch.lastFight), dt: Math.min(LAUNCH.maxFrame, dt) });
     if (next.spent && !ask.spent) keepAskSpent(store);
     ask = next;
     askView.setShown(ask.visible);
+    const isCalm: boolean = calm(world.monsters, world.player.pos, world.time - world.glitch.lastFight);
+    const showNudge: boolean = onScreen && !ask.visible;
+    const nextNudge: NudgeState = stepNudge(nudge, { zone, level, endedActs: endedActs(world).size, onScreen: showNudge, calm: isCalm, dt: Math.min(LAUNCH.maxFrame, dt) });
+    if (nextNudge.seen.length !== nudge.seen.length) writeSeenNudges(store, nextNudge.seen);
+    nudge = nextNudge;
+    nudgeView.show(showNudge ? nudge.active : null);
   };
   let endTaken: boolean = false;
   let endWait: number = 0;
@@ -147,7 +180,7 @@ export function startLaunch(options: LaunchOptions): Launch {
       played = addPlayed(played, dt);
       unsaved += dt;
       if (unsaved > LAUNCH.saveEvery) savePlayed();
-      const progress: Progress = { flags: world.flags, ended: endedActs(world) };
+      const progress: Progress = { flags: world.player.flags, ended: endedActs(world) };
       if (!endTaken && isSliceComplete(ALPHA_RULES, progress)) endWait += dt;
       if (!endTaken && endWait >= LAUNCH.endDelay && takeEndCard(progress)) {
         endTaken = true;
@@ -157,10 +190,15 @@ export function startLaunch(options: LaunchOptions): Launch {
       sinceObserved += dt;
       if (sinceObserved < LAUNCH.observeEvery) return;
       sinceObserved = 0;
-      loop?.observe({ zone: world.zone.id, flags: world.flags, alive: world.player.alive });
+      loop?.observe({ zone: world.zone.id, flags: world.player.flags, alive: world.player.alive });
     },
     note: (event: CountedEvent): void => loop?.note(event),
     open: (mode: CardMode): void => card.open(mode),
+    keepPlayed: savePlayed,
+    rereadPlayed: (): void => {
+      played = readPlayed(store.read(PLAYED_KEY));
+      unsaved = 0;
+    },
     forgetPlayed: (): void => {
       played = 0;
       unsaved = 0;

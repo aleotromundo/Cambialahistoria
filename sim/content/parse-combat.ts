@@ -1,9 +1,12 @@
 import type { Fields } from './read.ts';
-import { choice, ContentError, fields, flag, nullableText, numeric, positive, text, textList } from './read.ts';
-import type { AlarmDef, BodyCrust, DormantDef, FieldDelivery, GuardDef, MarkDelivery, MonsterElement, MonsterModDef, MonsterPoise, MonsterTrail, ReviveDelivery, SkillCommit, SkillEchoing, SkillLeap, SummonDef } from './combat-types.ts';
+import { choice, ContentError, each, fields, flag, fraction, nullableText, numeric, positive, text, textList } from './read.ts';
+import type { FollowUp } from './minion-types.ts';
+import type { AlarmDef, BodyCrust, DormantDef, FieldDelivery, GuardDef, MarkDelivery, MonsterElement, MonsterModDef, MonsterPoise, MonsterTrail, ReviveDelivery, ReviveKind, SkillCommit, SkillEchoing, SkillFlare, SkillLeap, SkillTrail, SummonDef, TrailFrom } from './combat-types.ts';
+import { REVIVE_KINDS, TRAIL_FROM } from './combat-types.ts';
 import type { MonsterRank } from './rank-types.ts';
 import { bodyCrust } from './parse-crust.ts';
-import type { Content, MonsterDef, SkillDef } from './types.ts';
+import type { BossPhase, Content, DamageType, MonsterDef, SkillDamage, SkillDef, SkillElement } from './types.ts';
+import { DAMAGE_TYPES, SKILL_ELEMENTS } from './types.ts';
 
 const STEADY: MonsterPoise = { knockback: 1, stagger: 1, resolve: 0 };
 
@@ -43,15 +46,39 @@ export function reviveDelivery(source: Fields, where: string): ReviveDelivery {
   if (!Number.isInteger(count)) throw new ContentError(`${where}.count`, 'expected a whole number');
   const lifeShare: number = share(source, 'lifeShare', where);
   if (lifeShare === 0) throw new ContentError(`${where}.lifeShare`, 'a raised body needs some life');
-  return { type: 'revive', range: positive(source, 'range', where), count, lifeShare };
+  const raises: ReviveKind = source['raises'] === undefined ? 'kin' : choice(source, 'raises', REVIVE_KINDS, where);
+  const cost: number = source['cost'] === undefined ? 0 : share(source, 'cost', where);
+  if (cost * count >= 1) throw new ContentError(`${where}.cost`, 'raising the whole count must leave the caster some life');
+  return { type: 'revive', range: positive(source, 'range', where), count, lifeShare, raises, cost };
 }
 
 export function fieldDelivery(source: Fields, where: string): FieldDelivery {
   return { type: 'field', range: zeroOrMore(source, 'range', where), radius: positive(source, 'radius', where), duration: positive(source, 'duration', where), slow: share(source, 'slow', where) };
 }
 
+function followUp(value: unknown, where: string): FollowUp {
+  const source: Fields = fields(value, where);
+  return { delay: positive(source, 'delay', where), share: share(source, 'share', where) };
+}
+
 function commit(source: Fields, where: string): SkillCommit {
   return { at: share(source, 'at', where), breakStagger: positive(source, 'breakStagger', where) };
+}
+
+export interface SkillHarm {
+  readonly damage: SkillDamage;
+  readonly element: SkillElement;
+  readonly lifeStrike: number;
+}
+
+export function skillHarm(source: Fields, where: string): SkillHarm {
+  const damage: Fields = fields(source['damage'], `${where}.damage`);
+  const type: DamageType = damage['type'] === undefined ? 'physical' : choice(damage, 'type', DAMAGE_TYPES, `${where}.damage`);
+  return {
+    damage: { type, weaponPercent: numeric(damage, 'weaponPercent', where), flatMin: numeric(damage, 'flatMin', where), flatMax: numeric(damage, 'flatMax', where) },
+    element: source['element'] === undefined ? type : choice(source, 'element', SKILL_ELEMENTS, where),
+    lifeStrike: source['lifeStrike'] === undefined ? 0 : fraction(source, 'lifeStrike', where),
+  };
 }
 
 export interface SkillMotion extends SkillEchoing {
@@ -63,6 +90,8 @@ export interface SkillMotion extends SkillEchoing {
   readonly leech: number;
   readonly commit: SkillCommit | null;
   readonly leaves: string | null;
+  readonly trail: SkillTrail | null;
+  readonly flare: SkillFlare | null;
 }
 
 export function skillMotion(source: Fields, where: string): SkillMotion {
@@ -74,10 +103,13 @@ export function skillMotion(source: Fields, where: string): SkillMotion {
     echo: zeroOrMore(source, 'echo', where),
     echoTurn: source['echoTurn'] === undefined ? 0 : numeric(source, 'echoTurn', where),
     echoShare: source['echoShare'] === undefined ? 1 : share(source, 'echoShare', where),
+    followUps: source['followUps'] === undefined ? [] : each(source['followUps'], `${where}.followUps`, followUp),
     lifeOnHit: zeroOrMore(source, 'lifeOnHit', where),
     leech: source['leech'] === undefined ? 0 : share(source, 'leech', where),
     commit: optional(source['commit'], `${where}.commit`, commit),
     leaves: source['leaves'] === undefined ? null : text(source, 'leaves', where),
+    trail: optional(source['trail'], `${where}.trail`, skillTrail),
+    flare: optional(source['flare'], `${where}.flare`, skillFlare),
   };
 }
 
@@ -116,6 +148,19 @@ const ELEMENTS = ['storm', 'frost'] as const;
 
 function element(source: Fields, where: string): MonsterElement {
   return { type: choice(source, 'type', ELEMENTS, where), share: share(source, 'share', where), resist: share(source, 'resist', where) };
+}
+
+function skillTrail(source: Fields, where: string): SkillTrail {
+  const limit: number = positive(source, 'limit', where);
+  if (!Number.isInteger(limit)) throw new ContentError(`${where}.limit`, 'expected a whole number');
+  const from: TrailFrom = source['from'] === undefined ? 'feet' : choice(source, 'from', TRAIL_FROM, where);
+  const stopAtLimit: boolean = source['stopAtLimit'] === undefined ? false : flag(source, 'stopAtLimit', where);
+  if (stopAtLimit && from !== 'aim') throw new ContentError(`${where}.stopAtLimit`, 'expected a drawn trail');
+  return { skill: text(source, 'skill', where), every: positive(source, 'every', where), limit, stopAtLimit, from, range: from === 'aim' ? positive(source, 'range', where) : 0 };
+}
+
+function skillFlare(source: Fields, where: string): SkillFlare {
+  return { areas: text(source, 'areas', where), burst: text(source, 'burst', where) };
 }
 
 function trail(source: Fields, where: string): MonsterTrail {
@@ -223,10 +268,11 @@ export function combatProblems(content: Content): string[] {
     blasts(content, `monster ${def.id}`, def.deathSkill, need);
     summons(content, `monster ${def.id}`, def.summon, need);
     trails(content, `monster ${def.id}`, def.trail, need);
-    if (def.support !== null) {
-      const helper: SkillDef | undefined = content.skills.get(def.support);
-      need(helper !== undefined, `monster ${def.id} supports with unknown skill ${def.support}`);
-      if (helper !== undefined) need(helper.delivery.type === 'revive', `monster ${def.id} supports with skill ${def.support}, which raises nobody`);
+    for (const support of [def.support, ...(def.boss?.phases ?? []).map((phase: BossPhase): string | null => phase.support)]) {
+      if (support === null) continue;
+      const helper: SkillDef | undefined = content.skills.get(support);
+      need(helper !== undefined, `monster ${def.id} supports with unknown skill ${support}`);
+      if (helper !== undefined) need(helper.delivery.type === 'revive' || (helper.delivery.type === 'nova' && helper.delivery.side === 'allies' && helper.mend !== null), `monster ${def.id} supports with skill ${support}, which neither raises nor mends allies`);
     }
     need(def.dormant === null || def.boss === null, `boss ${def.id} cannot be dormant`);
     need(def.alarm === null || def.boss === null, `boss ${def.id} cannot raise an alarm`);
@@ -269,6 +315,20 @@ export function combatProblems(content: Content): string[] {
       need(left !== undefined, `skill ${used.id} leaves unknown skill ${used.leaves}`);
       if (left !== undefined) need(left.delivery.type === 'area' && left.leaves === null, `skill ${used.id} leaves ${used.leaves}, which is not a lasting area that leaves nothing itself`);
     }
+    if (used.trail !== null) {
+      const left: SkillDef | undefined = content.skills.get(used.trail.skill);
+      need(used.press?.type === 'channel', `skill ${used.id} leaves a trail, but only a held channel lays one`);
+      need(left !== undefined, `skill ${used.id} leaves a trail of unknown skill ${used.trail.skill}`);
+      if (left !== undefined) need(left.delivery.type === 'area' && left.delivery.anchor === 'ground' && left.leaves === null && left.trail === null, `skill ${used.id} leaves a trail of ${used.trail.skill}, which is not a lasting area on the ground that leaves nothing itself`);
+      if (left !== undefined && used.trail.from === 'aim') need(left.delivery.type === 'area' && left.delivery.length > 0, `skill ${used.id} draws a trail of ${used.trail.skill} where it aims, which is not a lane`);
+    }
+    if (used.flare !== null) {
+      const areas: SkillDef | undefined = content.skills.get(used.flare.areas);
+      const burst: SkillDef | undefined = content.skills.get(used.flare.burst);
+      need(areas !== undefined && areas.delivery.type === 'area', `skill ${used.id} flares ${used.flare.areas}, which is not a lasting area`);
+      need(burst !== undefined && burst.delivery.type === 'nova', `skill ${used.id} flares with ${used.flare.burst}, which is not a nova`);
+    }
+    if (used.delivery.type === 'area' && used.delivery.slam !== null) need(content.skills.has(used.delivery.slam), `skill ${used.id} slams with unknown skill ${used.delivery.slam}`);
   }
   return problems;
 }

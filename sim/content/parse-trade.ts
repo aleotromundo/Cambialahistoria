@@ -10,15 +10,26 @@ export function service(source: Fields, where: string): ServiceKind | null {
   return choice(source, 'service', SERVICE_KINDS, where);
 }
 
-export function remarks(source: Fields, where: string): Readonly<Partial<Record<RemarkKind, string>>> {
+function remarkLines(said: Fields, key: string, where: string): readonly string[] {
+  const value: unknown = said[key];
+  if (!Array.isArray(value)) return [text(said, key, where)];
+  const lines: string[] = value.map((entry: unknown, index: number): string => {
+    if (typeof entry !== 'string' || entry.length === 0) throw new ContentError(`${where}.${key}[${index}]`, 'expected a line id');
+    return entry;
+  });
+  if (lines.length === 0) throw new ContentError(`${where}.${key}`, 'expected at least one line id');
+  return lines;
+}
+
+export function remarks(source: Fields, where: string): Readonly<Partial<Record<RemarkKind, readonly string[]>>> {
   const value: unknown = source['remarks'];
   if (value === undefined) return {};
   const said: Fields = fields(value, `${where}.remarks`);
-  const kept: Partial<Record<RemarkKind, string>> = {};
+  const kept: Partial<Record<RemarkKind, readonly string[]>> = {};
   for (const key of Object.keys(said)) {
     const kind: RemarkKind | undefined = REMARK_KINDS.find((candidate: RemarkKind): boolean => candidate === key);
     if (kind === undefined) throw new ContentError(`${where}.remarks.${key}`, `expected one of ${REMARK_KINDS.join(', ')}`);
-    kept[kind] = text(said, key, `${where}.remarks`);
+    kept[kind] = remarkLines(said, key, `${where}.remarks`);
   }
   return kept;
 }
@@ -73,7 +84,19 @@ function good(value: unknown, where: string): TradeGood {
 
 export function trade(value: unknown, where: string): TradeDef {
   const source: Fields = fields(value, where);
+  const porterWhere: string = `${where}.porter`;
+  const porter = fields(source['porter'], porterWhere);
   return {
+    porter: {
+      npc: text(porter, 'npc', porterWhere),
+      price: count(porter, 'price', porterWhere),
+      durationMs: count(porter, 'durationMs', porterWhere),
+      capacity: count(porter, 'capacity', porterWhere),
+      pace: positive(porter, 'pace', porterWhere),
+      searchRadius: positive(porter, 'searchRadius', porterWhere),
+      pickupReach: positive(porter, 'pickupReach', porterWhere),
+      followGap: positive(porter, 'followGap', porterWhere),
+    },
     stashSize: count(source, 'stashSize', where),
     stockSize: count(source, 'stockSize', where),
     buybackSize: count(source, 'buybackSize', where),
@@ -87,6 +110,8 @@ export function trade(value: unknown, where: string): TradeDef {
 
 export function tradeProblems(content: Content): string[] {
   const problems: string[] = [];
+  const porter: string = content.trade.porter.npc;
+  if (content.npcs.get(porter)?.service !== 'porter') problems.push('trade porter must name a porter NPC: ' + porter);
   const rarities: Set<string> = new Set<string>(content.rarities.map((rarity): string => rarity.id));
   for (const rarity of rarities) if (content.trade.price.rarity[rarity] === undefined) problems.push(`trade has no price for rarity ${rarity}`);
   for (const key of Object.keys(content.trade.price.rarity)) if (!rarities.has(key)) problems.push(`trade prices unknown rarity ${key}`);

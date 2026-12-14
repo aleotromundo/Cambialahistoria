@@ -56,6 +56,7 @@ void test('Fire Burst blasts on the deepest hit and its flames flare on the crac
   assert.ok(delivery.type === 'area');
   const duration: number = delivery.duration;
   assert.ok(Math.abs(fire.windup + duration - 1.58) < 0.05);
+  assert.ok(Math.abs(duration - 1.3) < 0.05);
   const last: VfxFlare = must(look.flares.at(-1), 'last flare');
   assert.ok(last.at < duration);
   const strengths: number[] = look.flares.map((flare: VfxFlare): number => flare.strength);

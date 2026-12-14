@@ -7,7 +7,6 @@
   "scatter": [
     {"type":"around","props":["rubble_chip","rubble_shard"],"anchors":["hall_column_broken","hall_column_fallen","hall_rubble_large","hall_loose_blocks"],"each":10,"spread":0.8,"size":{"least":0.9,"most":1.2}}
   ],
-  "packReturn": {"after":90,"away":30},
   "surge": null,
   "ambience": {"background":"#07080b","abyss":"#030305","fogNear":36,"fogFar":96,"skyColor":"#8494b4","groundColor":"#1e2129","skyIntensity":4.6,"keyColor":"#a8b8d8","keyIntensity":1.7},
   "weather": {"lightning":null,"rain":0,"wet":0.05,"mistWall":null},
@@ -234,9 +233,13 @@
     {"prop":"hall_column","x":116,"z":57,"y":0,"rotationDegrees":0},
     {"prop":"hall_column","x":116,"z":71,"y":0,"rotationDegrees":0},
     {"prop":"hall_gallery","x":18,"z":51.1,"y":0,"rotationDegrees":0},
+    {"prop":"cache_landing","x":18,"z":48.85,"y":3.3,"rotationDegrees":0},
     {"prop":"hall_gallery","x":42,"z":51.1,"y":0,"rotationDegrees":0},
+    {"prop":"cache_landing","x":42,"z":48.85,"y":3.3,"rotationDegrees":0},
     {"prop":"hall_gallery","x":66,"z":51.1,"y":0,"rotationDegrees":0},
+    {"prop":"cache_landing","x":66,"z":48.85,"y":3.3,"rotationDegrees":0},
     {"prop":"hall_gallery","x":114,"z":51.1,"y":0,"rotationDegrees":0},
+    {"prop":"cache_landing","x":114,"z":48.85,"y":3.3,"rotationDegrees":0},
     {"prop":"hall_brazier","x":36,"z":64,"y":0,"rotationDegrees":0},
     {"prop":"hall_brazier","x":60,"z":64,"y":0,"rotationDegrees":0},
     {"prop":"hall_brazier","x":112,"z":64,"y":0,"rotationDegrees":0},
@@ -260,11 +263,17 @@
     {"prop":"hall_clock_tilted","x":16,"z":112,"y":0,"rotationDegrees":80},
     {"prop":"hall_brazier","x":38,"z":96,"y":0,"rotationDegrees":0},
     {"prop":"hall_tiers","x":77.6,"z":128,"y":0,"rotationDegrees":90},
+    {"prop":"cache_gold_bag","x":76.3,"z":128,"y":2.2,"rotationDegrees":90},
     {"prop":"hall_tiers","x":114.4,"z":128,"y":0,"rotationDegrees":270},
+    {"prop":"cache_gold_bag","x":115.7,"z":128,"y":2.2,"rotationDegrees":270},
     {"prop":"hall_tiers","x":77.6,"z":136,"y":0,"rotationDegrees":90},
+    {"prop":"cache_gold_bag","x":76.3,"z":136,"y":2.2,"rotationDegrees":90},
     {"prop":"hall_tiers","x":114.4,"z":136,"y":0,"rotationDegrees":270},
+    {"prop":"cache_gold_bag","x":115.7,"z":136,"y":2.2,"rotationDegrees":270},
     {"prop":"hall_tiers","x":77.6,"z":144,"y":0,"rotationDegrees":90},
+    {"prop":"cache_gold_bag","x":76.3,"z":144,"y":2.2,"rotationDegrees":90},
     {"prop":"hall_tiers","x":114.4,"z":144,"y":0,"rotationDegrees":270},
+    {"prop":"cache_gold_bag","x":115.7,"z":144,"y":2.2,"rotationDegrees":270},
     {"prop":"hall_brazier","x":89,"z":129,"y":0,"rotationDegrees":0},
     {"prop":"hall_brazier","x":103,"z":129,"y":0,"rotationDegrees":0},
     {"prop":"hall_brazier","x":89,"z":143,"y":0,"rotationDegrees":0},
@@ -340,7 +349,14 @@
     {"x":46,"z":112,"members":[{"monster":"timekeeper_rank","count":4},{"monster":"timekeeper_tallier","count":2}],"level":26},
     {"x":140,"z":160,"members":[{"monster":"timekeeper_duelist","count":4}],"level":27},
     {"x":72,"z":106,"members":[{"monster":"timekeeper_rank","count":5}],"level":26,"row":{"x":2.2,"z":0}},
-    {"x":124,"z":136,"members":[{"monster":"timekeeper_tallier","count":4},{"monster":"timekeeper_custodian","count":2}],"level":27}
+    {"x":124,"z":136,"members":[{"monster":"timekeeper_tallier","count":4},{"monster":"timekeeper_custodian","count":2}],"level":27},
+    {"x":88,"z":62,"members":[{"monster":"ossuary_brute","count":1},{"monster":"bone_sentinel","count":2},{"monster":"bone_hurler","count":2}],"level":25},
+    {"x":98,"z":66,"members":[{"monster":"bone_sentinel","count":2},{"monster":"risen_thrall","count":3},{"monster":"bone_hurler","count":2}],"level":25},
+    {"x":80,"z":70,"members":[{"monster":"stoneling","count":3},{"monster":"risen_thrall","count":3}],"level":25},
+    {"x":96,"z":160,"members":[{"monster":"stoneling","count":3},{"monster":"risen_thrall","count":3}],"level":27},
+    {"x":104,"z":166,"members":[{"monster":"ossuary_brute","count":1},{"monster":"bone_sentinel","count":2},{"monster":"bone_hurler","count":2}],"level":27},
+    {"x":100,"z":120,"members":[{"monster":"risen_thrall","count":4},{"monster":"bone_hurler","count":2}],"level":26},
+    {"x":32,"z":138,"members":[{"monster":"stoneling","count":3}],"level":26}
   ],
   "exits": [
     {"id":"up","x":90,"z":12.6,"radius":2.2,"to":"lava_depths_3","toExit":"down","arrival":{"x":90,"z":18},"requires":[]},
@@ -355,5 +371,9 @@
   "waypoint": {"x":90,"z":27,"radius":1.8},
   "markerSurfaces": {"stone":"hall_marble"},
   "deathReturn": null,
-  "npcs": []
+  "npcs": [],
+  "voices": [
+    {"id":"columned_count","x":90,"z":22,"radius":9,"lines":["timekeeper_tallier_came_short","timekeeper_tallier_kept_here"],"when":[]},
+    {"id":"columned_gold","x":90,"z":30,"radius":10,"lines":["timekeeper_tallier_left_gold"],"when":[{"type":"restraint","atLeast":1}]}
+  ]
 }

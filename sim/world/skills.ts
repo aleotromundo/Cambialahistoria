@@ -1,3 +1,4 @@
+import { isDodge, recoveringFromDodge } from './dodge.ts';
 import { isEmpty } from './press-buffer.ts';
 import type { SkillLeap } from '../content/combat-types.ts';
 import type { AreaDelivery, PressDef } from '../content/shape-types.ts';
@@ -9,13 +10,14 @@ import { gridFor } from './movement.ts';
 import { canReach, sameFloor } from './floors.ts';
 import type { Offence } from './combat.ts';
 import type { TargetFilter } from './combat.ts';
-import { applyHit, offenceOf, targetsWhere, teamOf } from './combat.ts';
+import { applyHit, findActor, offenceOf, targetsWhere, teamOf } from './combat.ts';
+import { callMinions } from './minions.ts';
 import { clearSpot, passesThrough, stepDash } from './dash.ts';
 import { refreshHero } from './character.ts';
-import { firePowers } from '../powers.ts';
+import { firePowers, leftBehind } from '../powers.ts';
 import { effectiveAttackSpeed } from '../stats.ts';
 import { widenedSkill } from '../widen.ts';
-import { placeArea, timeScaleAt } from './areas.ts';
+import { openArea, placeArea, timeScaleAt } from './areas.ts';
 import { placeHazard, placeMarks } from './hazards.ts';
 import { raiseFallen } from './revive.ts';
 import { mendAllies } from './heal.ts';
@@ -24,11 +26,12 @@ import { rankSize } from './ranks.ts';
 import { feedMomentum, glidesWith, MOMENTUM, momentumOf, momentumStep, settleTurn, spendMomentum } from './momentum.ts';
 import type { MomentumStep } from './momentum.ts';
 import { resolveBeam, resolveBlink, resolveChain } from './shapes.ts';
-import { beginChannel, endChannels } from './channels.ts';
+import { aimChannel, beginChannel, drawCapacity, endChannels } from './channels.ts';
+import { flareAreas } from './flare.ts';
 import { needsPivot, turnInPlace, turnRateOf } from './pivot.ts';
 import type { PivotState } from './pivot.ts';
 import { turnToward } from './movement.ts';
-import type { ActionState, Actor, EchoState, NoticeReason, PlayerState, ProjectileState, QueuedShot, Team, World } from './types.ts';
+import type { ActionState, Actor, ForkedLane, EchoState, NoticeReason, PlayerState, ProjectileState, QueuedShot, Team, World } from './types.ts';
 
 export const SKILLS = {
   projectileOrigin: 0.9,
@@ -44,7 +47,9 @@ export function blockedReason(actor: Actor, skill: SkillDef): NoticeReason | nul
 
 export function readyToRepeat(player: PlayerState, skill: SkillDef | null | undefined): boolean {
   if (skill === undefined || skill === null || skill.press !== null) return false;
-  return player.action === null && isEmpty(player.buffered) && blockedReason(player, skill) === null;
+  if (blockedReason(player, skill) !== null) return false;
+  if (player.action === null) return isEmpty(player.buffered);
+  return isDodge(player.action.skill) && !isDodge(skill) && player.buffered.skill === null && player.buffered.dodge === null;
 }
 
 export function comboHits(actor: Actor, skill: SkillDef): number {
@@ -98,6 +103,7 @@ function aimedRange(delivery: Delivery): number | null {
     case 'dash':
     case 'beam':
     case 'revive':
+    case 'summon':
       return null;
   }
   return null;
@@ -160,7 +166,13 @@ function clearReach(world: World, actor: Actor, aim: ReadonlyVec2, wanted: numbe
 }
 
 export function startSkill(world: World, actor: Actor, requested: SkillDef, direction: ReadonlyVec2, slot: number | null = null): void {
-  if (needsPivot(actor, requested, direction)) {
+  if (drawCapacity(world, actor, requested.trail) <= 0) {
+    actor.pivot = null;
+    if (actor === world.player) world.events.push({ type: 'notice', reason: 'wall_full' });
+    return;
+  }
+  const turnOnStart: boolean = actor.kind === 'player' && (recoveringFromDodge(actor.action) || requested.press?.type === 'travel' || (requested.press?.type === 'channel' && requested.press.strafe === true));
+  if (!turnOnStart && needsPivot(actor, requested, direction)) {
     actor.pivot = { skill: requested, at: { x: actor.pos.x + direction.x, z: actor.pos.z + direction.z }, slot };
     return;
   }
@@ -183,11 +195,15 @@ export function startSkill(world: World, actor: Actor, requested: SkillDef, dire
   const goal: Vec2 | null = glidesWith(skill.press) ? { x: actor.pos.x + direction.x, z: actor.pos.z + direction.z } : null;
   if (actor.kind === 'monster') braceThrough(actor, windup);
   const action: ActionState = { skill, phase: 'windup', timeLeft: windup, windup, recovery, direction: aim, target, travelSpeed, travelLeft: skill.leap === null ? 0 : reach, slot, elapsed: 0, goal, turned: 0, steeredAt: 0 };
+  if (skill.press?.type === 'travel') {
+    action.phase = 'channel';
+    action.timeLeft = skill.press.max;
+  }
   actor.action = action;
   actor.combo = requested.combo === null ? null : { skill: requested.id, hits: hits + 1, timeLeft: windup + recovery + requested.combo.window };
   endChannels(world);
   world.events.push({ type: 'skill_start', actorId: actor.id, skill, direction: aim, windup, recovery });
-  beginChannel(world, actor, action);
+  beginChannel(world, actor, action, { x: actor.pos.x + direction.x, z: actor.pos.z + direction.z });
 }
 
 const VOLLEY_SCATTER: number = (Math.sqrt(5) - 1) / 2;
@@ -202,7 +218,7 @@ function launch(world: World, projectile: ProjectileState): void {
   world.events.push({ type: 'projectile_spawn', projectile });
 }
 
-function spawnProjectiles(world: World, origin: ReadonlyVec2, skill: SkillDef, delivery: ProjectileDelivery, direction: ReadonlyVec2, offence: Offence): void {
+function spawnProjectiles(world: World, origin: ReadonlyVec2, skill: SkillDef, delivery: ProjectileDelivery, direction: ReadonlyVec2, offence: Offence, echo: boolean): void {
   const count: number = Math.max(1, Math.round(delivery.count));
   const order: readonly number[] = volleyOrder(count, delivery.interval);
   order.forEach((index: number, rank: number): void => {
@@ -225,6 +241,7 @@ function spawnProjectiles(world: World, origin: ReadonlyVec2, skill: SkillDef, d
       distanceLeft: delivery.range,
       pierceLeft: delivery.pierce,
       hitIds: [],
+      echo,
     };
     world.nextId += 1;
     const wait: number = rank * delivery.interval;
@@ -272,7 +289,7 @@ function strike(world: World, impact: Impact): number {
       return hits;
     }
     case 'projectile':
-      spawnProjectiles(world, origin, skill, delivery, direction, offence);
+      spawnProjectiles(world, origin, skill, delivery, direction, offence, impact.echo);
       return 0;
     case 'dash':
       return 0;
@@ -284,43 +301,67 @@ function strike(world: World, impact: Impact): number {
       return 0;
     case 'revive':
       return offence.faction === null ? 0 : raiseFallen(world, offence.sourceId, offence.faction, delivery, origin);
-    case 'area':
-      placeArea(world, offence, skill, areaStart(delivery, origin, direction, impact.target), direction);
-      return 0;
+    case 'area': {
+      const opened = openArea(world, offence, skill, areaStart(delivery, origin, direction, impact.target), direction);
+      leave(world, impact, opened?.area.fork);
+      return delivery.pushForward ? (opened?.hits ?? 0) : 0;
+    }
     case 'chain':
       return resolveChain(world, origin, skill, delivery, impact.target ?? origin, offence);
     case 'beam':
       return resolveBeam(world, origin, skill, delivery, direction, offence);
     case 'blink':
       return resolveBlink(world, impact.actor, origin, skill, delivery, impact.target, offence);
+    case 'summon':
+      return callMinions(world, offence, skill, delivery, origin);
   }
   return hits;
 }
 
-function leave(world: World, impact: Impact): void {
+function leave(world: World, impact: Impact, fork?: ForkedLane): void {
   if (impact.echo || impact.skill.leaves === null) return;
   const left: SkillDef | undefined = world.content.skills.get(impact.skill.leaves);
   if (left === undefined) return;
   const parent: Delivery = impact.skill.delivery;
   const at: ReadonlyVec2 = parent.type === 'area' && parent.length > 0 ? areaStart(parent, impact.origin, impact.direction, impact.target) : impact.origin;
-  placeArea(world, impact.offence, left, at, impact.direction);
+  placeArea(world, impact.offence, leftBehind(world, impact.offence.sourceId, impact.skill, left), at, impact.direction, null, fork);
 }
 
 function resolve(world: World, impact: Impact, team: Team): number {
   const hits: number = strike(world, impact);
-  leave(world, impact);
+  if (impact.skill.delivery.type !== 'area') leave(world, impact);
   const { offence, skill, origin, direction, target } = impact;
   world.events.push({ type: 'skill_impact', actorId: offence.sourceId, team, skill, origin: { x: origin.x, z: origin.z }, direction: { x: direction.x, z: direction.z }, hits, echo: impact.echo });
-  if (impact.echo || skill.echo <= 0) return hits;
+  if (impact.echo) return hits;
+  const aimed: Vec2 | null = target === null ? null : { x: target.x, z: target.z };
+  for (const follow of skill.followUps) world.echoes.push({ ownerId: offence.sourceId, ...offence, skill: followedSkill(skill, follow.share), origin: { x: origin.x, z: origin.z }, direction: { x: direction.x, z: direction.z }, target: aimed, timeLeft: follow.delay, follows: true });
+  if (skill.echo <= 0) return hits;
   const turned: Vec2 = skill.echoTurn === 0 ? { x: direction.x, z: direction.z } : rotate(direction, skill.echoTurn * DEGREES_TO_RADIANS);
-  world.echoes.push({ ownerId: offence.sourceId, ...offence, skill: echoedSkill(skill), origin: { x: origin.x, z: origin.z }, direction: turned, target: target === null ? null : { x: target.x, z: target.z }, timeLeft: skill.echo });
+  world.echoes.push({ ownerId: offence.sourceId, ...offence, skill: echoedSkill(skill), origin: { x: origin.x, z: origin.z }, direction: turned, target: aimed, timeLeft: skill.echo, follows: false });
   return hits;
 }
 
-export function echoedSkill(skill: SkillDef): SkillDef {
-  if (skill.echoShare >= 1) return skill;
-  const share: number = skill.echoShare;
+export function strikeFrom(world: World, offence: Offence, skill: SkillDef, origin: ReadonlyVec2, direction: ReadonlyVec2, target: ReadonlyVec2): number {
+  return resolve(world, { actor: null, offence, skill, origin, direction, target, echo: true }, offence.team);
+}
+
+export function sharedSkill(skill: SkillDef, share: number): SkillDef {
+  if (share >= 1) return skill;
   return { ...skill, damage: { ...skill.damage, weaponPercent: skill.damage.weaponPercent * share, flatMin: skill.damage.flatMin * share, flatMax: skill.damage.flatMax * share } };
+}
+
+export function followedSkill(skill: SkillDef, share: number): SkillDef {
+  const shared: SkillDef = sharedSkill(skill, share);
+  return { ...shared, shake: skill.shake * share, hitStop: skill.hitStop * share };
+}
+
+export function echoedSkill(skill: SkillDef): SkillDef {
+  return sharedSkill(skill, skill.echoShare);
+}
+
+function echoOrigin(world: World, echo: EchoState): Vec2 {
+  const owner: Actor | null = echo.follows ? findActor(world, echo.ownerId) : null;
+  return owner === null || !owner.alive ? { x: echo.origin.x, z: echo.origin.z } : { x: owner.pos.x, z: owner.pos.z };
 }
 
 export function spunSkill(actor: Actor, skill: SkillDef): SkillDef {
@@ -345,6 +386,7 @@ export function turnRate(actor: Actor, action: ActionState): number {
 
 function resolveImpact(world: World, actor: Actor, action: ActionState, skill: SkillDef): void {
   const hits: number = resolve(world, { actor, offence: offenceOf(actor), skill: spendMomentum(actor, spunSkill(actor, skill)), origin: actor.pos, direction: action.direction, target: action.target, echo: false }, teamOf(actor));
+  flareAreas(world, offenceOf(actor), skill, actor.pos);
   feedMomentum(world, actor, skill, hits);
 }
 
@@ -357,8 +399,9 @@ export function stepEchoes(world: World, dt: number): void {
     return false;
   });
   for (const echo of due) {
-    const offence: Offence = { sourceId: echo.ownerId, team: echo.team, faction: echo.faction, damageMin: echo.damageMin, damageMax: echo.damageMax, damagePercent: echo.damagePercent, critChance: echo.critChance, critMultiplier: echo.critMultiplier, from: { x: echo.origin.x, z: echo.origin.z } };
-    resolve(world, { actor: null, offence, skill: echo.skill, origin: echo.origin, direction: echo.direction, target: echo.target, echo: true }, echo.team);
+    const origin: Vec2 = echoOrigin(world, echo);
+    const offence: Offence = { sourceId: echo.ownerId, team: echo.team, faction: echo.faction, damageMin: echo.damageMin, damageMax: echo.damageMax, damagePercent: echo.damagePercent, critChance: echo.critChance, critMultiplier: echo.critMultiplier, from: origin };
+    resolve(world, { actor: null, offence, skill: echo.skill, origin, direction: echo.direction, target: echo.target, echo: true }, echo.team);
   }
 }
 
@@ -444,9 +487,25 @@ export function stepPivot(world: World, actor: Actor, dt: number): void {
   if (blockedReason(actor, pivot.skill) === null) startSkill(world, actor, pivot.skill, direction, pivot.slot);
 }
 
+export function endTravel(world: World, actor: Actor, action: ActionState): void {
+  if (actor.action === action) actor.action = null;
+  const press: PressDef | null = action.skill.press;
+  if (press?.type !== 'travel' || press.land === null || !actor.alive) return;
+  const landing: SkillDef | undefined = world.content.skills.get(press.land);
+  if (landing === undefined) return;
+  resolveImpact(world, actor, action, leftBehind(world, actor.id, action.skill, landing));
+}
+
 export function stepAction(world: World, actor: Actor, dt: number): void {
   const action = actor.action;
   if (action === null) return;
+  if (action.skill.press?.type === 'travel') {
+    action.elapsed += dt;
+    action.timeLeft -= dt;
+    if (action.timeLeft <= 0) endTravel(world, actor, action);
+    else if (!isHeld(actor, action)) actor.action = null;
+    return;
+  }
   const passing: boolean = passesThrough(actor);
   stepDash(gridFor(world, actor), actor, action, dt);
   action.timeLeft -= dt;
@@ -485,7 +544,8 @@ export function steerAction(world: World, actor: Actor, aim: ReadonlyVec2): void
   const toward: Vec2 = directionOf(turned);
   action.direction = toward;
   actor.facing = turned;
-  if (action.goal !== null) action.goal = { x: aim.x, z: aim.z };
+  if (glidesWith(action.skill.press)) action.goal = { x: aim.x, z: aim.z };
+  aimChannel(world, actor, aim);
   if (action.target === null || action.skill.leap !== null) return;
   const planned: number = reachOf(action.skill, null, Math.hypot(offset.x, offset.z));
   const reach: number = walksTo(action.skill) ? clearReach(world, actor, toward, planned) : planned;

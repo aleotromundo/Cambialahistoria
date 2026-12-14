@@ -1,12 +1,24 @@
-import type { BossDef } from '../../sim/content/types.ts';
+import type { BossAffinity, BossDef, SkillElement } from '../../sim/content/types.ts';
 import type { MonsterState, World } from '../../sim/world/types.ts';
 import { pickTarget } from '../../sim/world/target.ts';
 import type { Target } from '../../sim/world/target.ts';
+import { createBossPieces } from './boss-pieces.ts';
+import type { BossPieces } from './boss-pieces.ts';
 import { clamp01, el, setClass, setText } from './dom.ts';
+import { key, t } from '../../sim/text/translate.ts';
 
 const BOSS_BAR = {
   step: 0.002,
 } as const;
+
+const ELEMENT_WORDS: Readonly<Record<SkillElement, string>> = {
+  physical: key('physical'),
+  storm: key('storm'),
+  frost: key('frost'),
+  fire: key('fire'),
+  shadow: key('shadow'),
+  tide: key('tide'),
+};
 
 export interface BossBar {
   readonly element: HTMLElement;
@@ -18,6 +30,10 @@ export function plateTitle(name: string, title: string): string | null {
   return shown === '' || shown.toLocaleLowerCase() === name.trim().toLocaleLowerCase() ? null : shown;
 }
 
+export function affinityLine(affinity: BossAffinity): string {
+  return t('Resists {resists} · Weak to {weakTo}', { resists: t(ELEMENT_WORDS[affinity.resists]), weakTo: t(ELEMENT_WORDS[affinity.weakTo]) });
+}
+
 function fighting(world: World): MonsterState | null {
   const picked: Target | null = pickTarget(world.monsters, null, null, 0);
   return picked !== null && picked.kind === 'boss' ? picked.monster : null;
@@ -27,10 +43,12 @@ export function createBossBar(root: HTMLElement): BossBar {
   const element: HTMLDivElement = el('div', 'hud-boss', root);
   const name: HTMLDivElement = el('div', 'boss-name', element);
   const title: HTMLDivElement = el('div', 'boss-title', element);
+  const affinity: HTMLDivElement = el('div', 'boss-affinity', element);
   const track: HTMLDivElement = el('div', 'boss-track', element);
   const chip: HTMLDivElement = el('div', 'boss-chip', track);
   const fill: HTMLDivElement = el('div', 'boss-fill', track);
   const marks: HTMLDivElement = el('div', 'boss-marks', track);
+  const pieces: BossPieces = createBossPieces(element);
   let shownId: number | null = null;
   let shownRatio: number = -1;
   let visible: boolean = false;
@@ -40,6 +58,7 @@ export function createBossBar(root: HTMLElement): BossBar {
     const shown: string | null = plateTitle(monster.def.name, boss.title);
     if (shown !== null) setText(title, shown, false);
     setClass(title, 'absent', shown === null);
+    setText(affinity, affinityLine(boss.affinity), false);
     marks.replaceChildren();
     for (const phase of boss.phases.slice(1)) {
       const mark: HTMLElement = el('i', 'boss-mark', marks);
@@ -53,6 +72,7 @@ export function createBossBar(root: HTMLElement): BossBar {
       const monster: MonsterState | null = fighting(world);
       const boss: BossDef | null = monster?.def.boss ?? null;
       const show: boolean = monster !== null && boss !== null;
+      pieces.update(world, show ? monster : null);
       if (show !== visible) {
         visible = show;
         element.classList.toggle('visible', show);

@@ -29,8 +29,8 @@ function pin(condition: string, pick: string | null = null): RunPin {
 
 function atTable(gold: number, seed: number = 4): World {
   const world: World = worldIn(content, content.world.town, seed);
-  world.waypoints.push(CAVE, DEEPER);
-  world.visited.push(CAVE, DEEPER);
+  world.player.waypoints.push(CAVE, DEEPER);
+  world.player.visited.push(CAVE, DEEPER);
   world.player.gold = gold;
   world.service = { kind: 'descent', owner: 'descent_table', anchor: { x: 0, z: 0 } };
   return world;
@@ -57,7 +57,7 @@ void test('the run table data names real levels, modifiers and picks', (): void 
 void test('only levels whose waypoint the character holds can be shaped', (): void => {
   const world: World = worldIn(content, content.world.town, 1);
   assert.deepEqual(reachedLevels(world), []);
-  world.waypoints.push(DEEPER, 'hall_of_time');
+  world.player.waypoints.push(DEEPER, 'hall_of_time');
   assert.deepEqual(reachedLevels(world).map((zone: ZoneDef): string => zone.id), [DEEPER]);
 });
 
@@ -242,7 +242,7 @@ void test('a run lasts through death and the thread home, and ends on walking ou
   const world: World = atTable(100000, 6);
   setOut(world, { zone: CAVE, pins: [pin('swift')] });
   world.player.alive = false;
-  world.death = { killer: 'x', skill: 'y', elapsed: 99, xpLost: 0 };
+  world.player.death = { killer: 'x', skill: 'y', elapsed: 99, xpLost: 0 };
   respawnPlayer(world, 'checkpoint');
   assert.equal(world.player.alive, true);
   assert.equal(world.zone.id, CAVE);
@@ -255,7 +255,7 @@ void test('a run lasts through death and the thread home, and ends on walking ou
   assert.equal(world.zone.id, CAVE);
   assert.notEqual(world.run.active, null);
   world.player.alive = false;
-  world.death = { killer: 'x', skill: 'y', elapsed: 99, xpLost: 0 };
+  world.player.death = { killer: 'x', skill: 'y', elapsed: 99, xpLost: 0 };
   respawnPlayer(world, 'town');
   assert.equal(world.zone.id, content.world.town);
   assert.notEqual(world.run.active, null);

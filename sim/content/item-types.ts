@@ -60,6 +60,7 @@ export interface ItemBaseDef {
   readonly implicit: readonly StatMod[];
   readonly visual: string | null;
   readonly wear: readonly string[];
+  readonly wearByRig?: ReadonlyMap<string, readonly string[]>;
   readonly wornModel: boolean;
   readonly ground: GroundLook;
   readonly power: PowerDef | null;
@@ -161,8 +162,10 @@ export interface AffixDef {
   readonly min: number;
   readonly max: number;
   readonly perLevel: number;
+  readonly minLevel: number;
 }
 
 export interface ItemScaling {
   readonly implicitPerLevel: number;
+  readonly implicitRatioMax: number;
 }

@@ -21,6 +21,7 @@ import type { MapMatrix } from './projection.ts';
 import { mapMatrix, toWorld } from './projection.ts';
 import type { ElementSize } from '../render/element-size.ts';
 import { watchSize } from '../render/element-size.ts';
+import { t } from '../../sim/text/translate.ts';
 
 export const MINIMAP = {
   zoomStart: 3.6,
@@ -110,7 +111,7 @@ export function createMinimap(root: HTMLElement, hooks: MinimapHooks): Minimap {
   const close: HTMLButtonElement = el('button', 'minimap-close', holder);
   tagPart(close, 'minimap');
   close.type = 'button';
-  close.setAttribute('aria-label', 'Cerrar mapa');
+  close.setAttribute('aria-label', t('Close map'));
   close.innerHTML = CLOSE_ICON;
   const layer: MapLayer = createMapLayer(hooks.touch ? TOUCH_LOOK : LAYER);
   let seenKey: string = '';
@@ -227,10 +228,10 @@ export function createMinimap(root: HTMLElement, hooks: MinimapHooks): Minimap {
   };
 
   const touchFit = (width: number, height: number): MapFit | null => {
-    const key: string = `${world.zone.id}:${world.exploredRevision}`;
+    const key: string = `${world.zone.id}:${world.player.exploredRevision}`;
     if (key !== seenKey) {
       seenKey = key;
-      const cells: Uint8Array | undefined = world.explored[world.zone.id];
+      const cells: Uint8Array | undefined = world.player.explored[world.zone.id];
       seen = cells === undefined ? null : seenBox(cells, exploreGrid(world.zone));
     }
     if (seen === null) return null;

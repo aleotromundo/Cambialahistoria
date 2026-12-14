@@ -1,3 +1,5 @@
+import { horizonHeight, horizons, type Horizon } from './horizons.ts';
+import { createVerges } from './verges.ts';
 import { liftAt, useTerrain } from './terrain-lift.ts';
 import type { FigureSize } from './figure-gauge.ts';
 import { propCell } from './prop-cells.ts';
@@ -36,16 +38,15 @@ import { scatterStones } from './zone-scatter.ts';
 import { momentSurfaces, zoneModels, zoneSurfaces } from './zone-assets.ts';
 import { renderBudget } from '../mobile/quality.ts';
 import type { GraphicsPreset } from '../settings/settings.ts';
-import { createBrowserTimers } from '../browser-timers.ts';
-import { warnInConsole } from '../backend/console-log.ts';
-import { STALL, withStallLimit } from './stall-limit.ts';
 import type { LifeEvent, LifeView } from './life-view.ts';
 import { createLifeView, lifeDensity } from './life-view.ts';
 import { LIFE } from './life-data.ts';
 import { placesFor } from './life-kinds.ts';
 import type { TunnelRoofs } from './tunnel-roofs.ts';
 import { createTunnelRoofs } from './tunnel-roofs.ts';
-import { tickGlow } from './surface-glow.ts';
+import type { PropFloatUpdate } from './prop-float.ts';
+import { createPropFloat } from './prop-float.ts';
+import { GLOW_CLOCK, tickGlow } from './surface-glow.ts';
 import type { LavaFalls } from './lava-falls.ts';
 import { buildLavaFalls } from './lava-falls.ts';
 import type { Embers } from './embers.ts';
@@ -54,9 +55,6 @@ import type { Hero } from './life-motion.ts';
 import type { LiddedPlacement, LiddedProps } from './lidded-props.ts';
 import { createLiddedProps } from './lidded-props.ts';
 import { flamePoint, lightLevel, lightPoint } from './prop-lights.ts';
-import type { SatanActor, SatanPlacement } from './satan-actor.ts';
-import { createSatanActor } from './satan-actor.ts';
-import type { MistCompanion } from './mist-field.ts';
 
 export const ZONE_VIEW = {
   abyssDepth: -1.06,
@@ -73,6 +71,7 @@ interface Placement {
 
 interface Batch {
   readonly prop: string;
+  readonly horizon?: Horizon;
   readonly castShadow: boolean;
   readonly list: Placement[];
 }
@@ -104,7 +103,7 @@ export interface ViewFocus {
   readonly look: Vec2 | null;
   readonly figure: FigureSize;
   readonly flash: number;
-  readonly companions?: readonly MistCompanion[];
+  readonly wakeMist?: number;
 }
 
 export interface ZoneView {
@@ -237,14 +236,9 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   const placements: Map<string, Batch> = new Map<string, Batch>();
   const latePlacements: Map<string, Batch> = new Map<string, Batch>();
   const group: Group = new Group();
-  const satanPlacements: SatanPlacement[] = [];
-  const satanRigTestPlacements: SatanPlacement[] = [];
-  const locoPlacements: SatanPlacement[] = [];
-  let satan: SatanActor | null = null;
-  let satanRigTest: SatanActor | null = null;
-  let loco: SatanActor | null = null;
   const sources: Source[] = [];
   const instances: InstancedMesh[] = [];
+  const floating: PropFloatUpdate[] = [];
   const conditionals: Conditional[] = [];
   const tintedMaterials: MeshStandardMaterial[] = [];
   const occluders: Object3D[] = [];
@@ -281,13 +275,14 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   };
 
   useTerrain(zone, content.props);
+  const verges = createVerges(zone, quality === 'mobile');
+  for (const patch of verges?.patches ?? []) {
+    group.add(patch.mesh);
+    if (patch.roots !== null) group.add(patch.roots);
+  }
   const ground: Ground = buildGround(content, zone);
   for (const mesh of ground.meshes) group.add(mesh);
-  if (renderer !== null) {
-    await withStallLimit((_progress: () => void): Promise<void> => ground.prepare(renderer), createBrowserTimers(), STALL.limitMs, `Preparing the ground of ${zone.id}`).catch((error: unknown): void => {
-      warnInConsole(`Preparing the ground of ${zone.id} failed: ${String(error)}`);
-    });
-  }
+  if (renderer !== null) await ground.prepare(renderer);
   const falls: LavaFalls = buildLavaFalls(content, zone);
   group.add(falls.group);
   const terrainSight: TerrainSight | null = createTerrainSight(zone);
@@ -312,14 +307,6 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   zone.props.forEach((prop: ZoneProp, index: number): void => {
     const def: PropDef | undefined = content.props.get(prop.prop);
     if (def === undefined) return;
-    if ((prop.prop === 'satan_podium' || prop.prop === 'satan_rig_test' || prop.prop === 'loco_podium') && prop.when.length === 0 && def.cache === null) {
-      const placement: SatanPlacement = { model: def.model, x: prop.x, y: prop.y + liftAt(zone, prop.x, prop.z), z: prop.z, yaw: prop.rotationDegrees * DEGREES, scale: def.scale };
-      if (prop.prop === 'satan_rig_test') satanRigTestPlacements.push(placement);
-      else if (prop.prop === 'loco_podium') locoPlacements.push(placement);
-      else satanPlacements.push(placement);
-      if (def.light !== null) sources.push(lightSource(def.light, prop.x, prop.y + liftAt(zone, prop.x, prop.z), prop.z, prop.rotationDegrees * DEGREES, null));
-      return;
-    }
     const cache: PropCache | null = def.cache;
     if (prop.when.length === 0 && cache === null && def.lid !== null) {
       const lifted: number = prop.y + liftAt(zone, prop.x, prop.z);
@@ -335,6 +322,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     const opened: PropDef | undefined = cache?.opened === null || cache?.opened === undefined ? undefined : content.props.get(cache.opened);
     if (opened !== undefined) showWhen({ ...prop, prop: opened.id }, opened, (world: World): boolean => allHold(world, prop.when) && world.cachesOpened.includes(index));
   });
+
   const pool: PointLight[] = [];
   for (let index: number = 0; index < Math.min(ZONE_VIEW.lightBudget, renderBudget().zoneLights); index += 1) {
     const light: PointLight = new PointLight(0xffffff, 0, 1);
@@ -344,10 +332,16 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   const ranked: Source[] = [...sources];
   let activeLights: number = pool.length;
 
+  for (const horizon of horizons(zone)) {
+    const key: string = horizon.model;
+    const batch: Batch = placements.get(key) ?? { prop: key, horizon, castShadow: horizon.foreground, list: [] };
+    batch.list.push({ matrix: transform(horizon.x, horizonHeight(zone, horizon), horizon.z, horizon.yaw, horizon.scale) });
+    placements.set(key, batch);
+  }
   const loaded: [Batch, GLTF][] = await Promise.all(
     [...placements.values()].map(async (batch: Batch): Promise<[Batch, GLTF]> => {
       const def: PropDef | undefined = content.props.get(batch.prop);
-      return [batch, await loadModel(loader, def?.model ?? '')];
+      return [batch, await loadModel(loader, batch.horizon?.model ?? def?.model ?? '')];
     }),
   );
 
@@ -355,7 +349,8 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   const addBatch = (batch: Batch, gltf: GLTF): void => {
     const propId: string = batch.prop;
     const list: Placement[] = batch.list;
-    const dress: Readonly<Record<string, string>> = content.props.get(propId)?.surfaces ?? {};
+    const def: PropDef | undefined = content.props.get(propId);
+    const dress: Readonly<Record<string, string>> = batch.horizon?.surfaces ?? def?.surfaces ?? {};
     gltf.scene.updateMatrixWorld(true);
     gltf.scene.traverse((object: Object3D): void => {
       if (!(object instanceof Mesh)) return;
@@ -363,7 +358,17 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       const material: unknown = object.material;
       if (!(material instanceof MeshStandardMaterial) || !isGeometry(geometry)) return;
       const lookKey: string = `${propId}:${object.uuid}`;
-      const look: Material = looks.get(lookKey) ?? cutFor(content.props.get(propId), finish(content.props.get(propId), dressedProp(content, dress, material, scattered.has(propId) ? loose : dressing)));
+      let look: Material | undefined = looks.get(lookKey);
+      if (look === undefined) {
+        const surface: Material = dressedProp(content, dress, material, scattered.has(propId) ? loose : dressing);
+        if (batch.horizon?.foreground === true && surface instanceof MeshStandardMaterial) {
+          const own: MeshStandardMaterial = carryLook(surface, surface.clone());
+          tintedMaterials.push(own);
+          look = withCutaway(own);
+        } else {
+          look = cutFor(def, finish(def, surface));
+        }
+      }
       looks.set(lookKey, look);
       const instanced: InstancedMesh = new InstancedMesh(geometry, look, list.length);
       list.forEach((placement: Placement, index: number): void => {
@@ -373,27 +378,17 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       instanced.castShadow = batch.castShadow;
       instanced.receiveShadow = true;
       instanced.computeBoundingSphere();
-      if (isTall(content.props.get(propId)?.height ?? 0)) occluders.push(instanced);
+      if (def?.float === true) {
+        const update: PropFloatUpdate = createPropFloat(instanced, list.map((placement: Placement): Matrix4 => placement.matrix), object.matrixWorld);
+        update(GLOW_CLOCK.value);
+        floating.push(update);
+      }
+      if (batch.horizon?.foreground === true || isTall(def?.height ?? 0)) occluders.push(instanced);
       instances.push(instanced);
       group.add(instanced);
     });
   };
   for (const [batch, gltf] of loaded) addBatch(batch, gltf);
-  const satanPlacement: SatanPlacement | undefined = satanPlacements[0];
-  if (satanPlacement !== undefined) {
-    satan = await createSatanActor(loader, satanPlacement);
-    group.add(satan.object);
-  }
-  const satanRigTestPlacement: SatanPlacement | undefined = satanRigTestPlacements[0];
-  if (satanRigTestPlacement !== undefined) {
-    satanRigTest = await createSatanActor(loader, satanRigTestPlacement);
-    group.add(satanRigTest.object);
-  }
-  const locoPlacement: SatanPlacement | undefined = locoPlacements[0];
-  if (locoPlacement !== undefined) {
-    loco = await createSatanActor(loader, locoPlacement);
-    group.add(loco.object);
-  }
   let live: boolean = true;
   const dressLate = async (): Promise<void> => {
     const batches: Batch[] = [...latePlacements.values()];
@@ -476,6 +471,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     ready: Promise.resolve(),
     setGraphics(preset: GraphicsPreset): void {
       activeLights = Math.min(pool.length, Math.max(0, preset.lights));
+      verges?.setDensity(preset.effectsDensity);
       life.setDensity(lifeDensity(preset.effectsDensity, quality === 'mobile'));
     },
     get torches(): readonly Vector3[] {
@@ -493,10 +489,8 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       lids.dispose();
       roofs.dispose();
       life.dispose();
-      satan?.dispose();
-      satanRigTest?.dispose();
-      loco?.dispose();
       group.removeFromParent();
+      verges?.dispose();
       ground.dispose();
       falls.dispose();
       for (const instanced of instances) instanced.dispose();
@@ -511,16 +505,15 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       embers.dispose();
     },
     update(time: number, dt: number, world: World, focus: ViewFocus): void {
+      verges?.update(time);
       ground.update(world.time);
       tickGlow(time);
+      for (const update of floating) update(GLOW_CLOCK.value);
       embers.update(time, world.player.pos.x, groundAt(world.player.pos.x, world.player.pos.z), world.player.pos.z);
       mistWall?.update(time, focus.flash);
       life.update(time, dt, world.player.pos, groundAt, fightsInto(world, fights));
       roofs.update(world.player.pos.x, world.player.pos.z, dt);
       lids.update(world.service, time, dt);
-      satan?.update(dt);
-      satanRigTest?.update(dt);
-      loco?.update(dt);
       for (const conditional of conditionals) {
         const wanted: boolean = conditional.wanted(world);
         if (conditional.on === null) conditional.shown = wanted ? 1 : 0;

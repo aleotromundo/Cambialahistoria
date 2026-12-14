@@ -9,6 +9,7 @@ import { loadContent } from '../content/content.ts';
 import { withheldZones } from '../content/withheld.ts';
 import type { BossDef, BossPhase, Condition, Content, LineDef, MonsterDef, QuestDef, ZoneDef, ZonePack } from '../content/types.ts';
 import { distance } from '../math.ts';
+import { nearestWalkable } from '../nav/grid.ts';
 import { xpToNextLevel } from '../progression.ts';
 import { phaseAt, pickBossSkill } from './boss.ts';
 import { applyHit, offenceOf } from './combat.ts';
@@ -72,7 +73,7 @@ function sturdy(world: World): World {
 
 function phaseSkills(phase: BossPhase | undefined, name: string): Set<string> {
   const read: BossPhase = must(phase, name);
-  return new Set<string>([...read.skills.map((entry): string => entry.skill), ...read.measure]);
+  return new Set<string>([...read.skills.map((entry): string => entry.skill), ...read.measure, ...(read.opener === null ? [] : [read.opener])]);
 }
 
 function bosses(): MonsterDef[] {
@@ -87,7 +88,7 @@ function run(world: World, seconds: number): WorldEvent[] {
 }
 
 function strike(world: World, boss: MonsterState): WorldEvent[] {
-  world.player.pos = { x: boss.pos.x, z: boss.pos.z + 1.6 };
+  world.player.pos = must(nearestWalkable(world.grid, { x: boss.pos.x, z: boss.pos.z + 1.6 }, 3), 'room beside the boss');
   world.player.cooldowns = {};
   world.player.action = null;
   world.player.buffered = EMPTY_BUFFER;
@@ -157,6 +158,7 @@ void test('a skill on cooldown is not picked while another is ready, and the pic
   const world: World = armed(worldIn(room('unfinished_colossus'), ROOM, 6));
   const boss: MonsterState = bossOf(world);
   boss.cooldowns['colossus_hammer'] = 3;
+  boss.cooldowns['colossus_leap'] = 4;
   for (let attempt: number = 0; attempt < 12; attempt += 1) assert.equal(pickBossSkill(world, boss, must(boss.def.boss, 'boss'))?.id, 'colossus_stone');
   boss.cooldowns['colossus_stone'] = 5;
   assert.equal(pickBossSkill(world, boss, must(boss.def.boss, 'boss'))?.id, 'colossus_hammer');
@@ -174,7 +176,7 @@ void test('crossing a threshold fires the phase event once and the phase barks f
   assert.equal(ofType(again, 'bark').length, 0);
 });
 
-void test('a boss is not staggered, keeps its feet through its wind-up, and takes a fraction of the knockback once it stands idle', (): void => {
+void test('a boss is not staggered, keeps its feet through its wind-up, and takes none of the knockback once it stands idle', (): void => {
   const world: World = sturdy(armed(worldIn(room('unfinished_colossus'), ROOM, 8)));
   const boss: MonsterState = bossOf(world);
   const cleave = must(world.content.skills.get('cleave'), 'cleave');
@@ -191,7 +193,7 @@ void test('a boss is not staggered, keeps its feet through its wind-up, and take
   assert.deepEqual(boss.knock, { x: 0, z: 0 });
   boss.action = null;
   applyHit(world, offenceOf(world.player), boss, cleave, { x: 0, z: -1 });
-  assert.ok(Math.abs(Math.hypot(boss.knock.x, boss.knock.z) - cleave.knockback * must(boss.def.boss, 'boss').poise.knockback * world.content.world.recovery.boss) < 1e-9);
+  assert.deepEqual(boss.knock, { x: 0, z: 0 });
 
   const plain: World = armed(worldIn(OUTPOST_CONTENT, 'outpost', 8));
   const thrall: MonsterState = must(plain.monsters.find((monster: MonsterState): boolean => monster.def.id === 'mended'), 'thrall');
@@ -262,8 +264,8 @@ void test('a boss that crosses a threshold picks from the new phase at once, eve
   const split: BossDef = {
     ...block,
     phases: [
-      { below: 1, skills: [{ skill: 'colossus_hammer', weight: 1 }], barks: [], measure: [], beat: 0, holds: [], unseal: [], anchor: null },
-      { below: 0.5, skills: [{ skill: 'colossus_slam', weight: 1 }], barks: [], measure: [], beat: 0, holds: [], unseal: [], anchor: null },
+      { below: 1, skills: [{ skill: 'colossus_hammer', weight: 1 }], barks: [], measure: [], beat: 0, holds: [], unseal: [], anchor: null, support: null, opener: null },
+      { below: 0.5, skills: [{ skill: 'colossus_slam', weight: 1 }], barks: [], measure: [], beat: 0, holds: [], unseal: [], anchor: null, support: null, opener: null },
     ],
   };
   const content: Content = { ...base, monsters: new Map<string, MonsterDef>([...base.monsters, [mason.id, { ...mason, boss: split }]]) };
@@ -299,7 +301,7 @@ void test('the lane a bolt is read by reaches as far as the bolt does', (): void
 });
 
 void test('a pack whose condition fails does not spawn, so a beaten boss is not handed out again', (): void => {
-  const hunt: QuestDef = { id: 'hunt', name: 'Hunt', requires: [], when: [], objectives: [{ id: 'slay', type: 'defeat', monster: 'unfinished_colossus', text: 'Slay', waiting: '', when: [], sets: {} }] };
+  const hunt: QuestDef = { id: 'hunt', name: 'Hunt', requires: [], when: [], objectives: [{ id: 'slay', type: 'defeat', monster: 'unfinished_colossus', text: 'Slay', waiting: '', when: [], sets: {}, gift: null }] };
   const during: Condition[] = [{ type: 'objective', quest: 'hunt', objective: 'slay', is: 'current', not: false }];
   const content: Content = { ...room('unfinished_colossus', during), quests: new Map<string, QuestDef>([[hunt.id, hunt]]) };
   const world: World = armed(worldIn(content, ROOM, 10));
@@ -308,10 +310,10 @@ void test('a pack whose condition fails does not spawn, so a beaten boss is not 
   boss.spawnTime = 0;
   hurt(world, boss, 0);
   assert.equal(boss.alive, false);
-  assert.deepEqual(world.quests, { hunt: 1 });
+  assert.deepEqual(world.player.quests, { hunt: 1 });
   enterZone(world, zoneOf(content, ROOM), { type: 'start' });
   assert.equal(world.monsters.length, 0);
-  world.quests = { hunt: 0 };
+  world.player.quests = { hunt: 0 };
   enterZone(world, zoneOf(content, ROOM), { type: 'start' });
   assert.equal(world.monsters.length, 1);
 });
@@ -399,8 +401,8 @@ void test('the first Gatekeeper kill pays once: a share of a level, a purse of g
   const opening: MonsterState = bossOf(world);
   opening.spawnTime = 0;
   const won: WorldEvent[] = hurt(world, opening, 0);
-  assert.deepEqual(ofType(won, 'boss_defeated'), [{ type: 'boss_defeated', monsterId: opening.id, monster: opening.def.id, first: true, yielded: false }]);
-  assert.equal(world.flags[first.flag], 'defeated');
+  assert.deepEqual(ofType(won, 'boss_defeated'), [{ type: 'boss_defeated', monsterId: opening.id, monster: opening.def.id, heroes: [world.player.id], firstFor: [world.player.id], yielded: false }]);
+  assert.equal(world.player.flags[first.flag], 'defeated');
   assert.ok(ofType(won, 'xp').some((event): boolean => event.amount === bonus), `no first-kill experience of ${bonus}`);
   const firstDrops = bossDrops(won);
   assert.equal(firstDrops.items, block.drop.items);
@@ -409,12 +411,12 @@ void test('the first Gatekeeper kill pays once: a share of a level, a purse of g
   assert.ok(firstDrops.gold.some((amount: number): boolean => amount >= first.goldMin && amount <= first.goldMax));
   const rematch: World = armed(worldIn(room('timekeeper_gatekeeper'), ROOM, 9));
   rematch.player.level = 9;
-  rematch.flags[first.flag] = 'defeated';
+  rematch.player.flags[first.flag] = 'defeated';
   const again: MonsterState = bossOf(rematch);
   assert.equal(again.alive, true);
   again.spawnTime = 0;
   const rewon: WorldEvent[] = hurt(rematch, again, 0);
-  assert.deepEqual(ofType(rewon, 'boss_defeated').map((event): boolean => event.first), [false]);
+  assert.deepEqual(ofType(rewon, 'boss_defeated').map((event): readonly number[] => event.firstFor), [[]]);
   assert.equal(ofType(rewon, 'xp').some((event): boolean => event.amount === Math.round(xpToNextLevel(shipped.player.xp, rematch.player.level) * first.xpShare)), false);
   const laterDrops = bossDrops(rewon);
   assert.equal(laterDrops.items, block.drop.items);
@@ -433,7 +435,7 @@ void test('a beaten Gatekeeper stays beaten: a fresh entry leaves the lair empty
   const boss: MonsterState = bossOf(world);
   boss.spawnTime = 0;
   hurt(world, boss, 0);
-  assert.equal(world.flags['keeper_defeated'], 'defeated');
+  assert.equal(world.player.flags['keeper_defeated'], 'defeated');
   enterZone(world, zoneOf(shipped, 'hall_of_time'), { type: 'exit', exit: 'gate' });
   enterZone(world, zoneOf(shipped, 'keepers_gate'), { type: 'exit', exit: 'hall' });
   world.events = [];

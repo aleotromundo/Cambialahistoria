@@ -1,6 +1,9 @@
 import type { Content, ItemBaseDef, ItemSlot, MonsterDef, NpcDef, WearableDef, WearRegion, ZoneDef } from './content/types.ts';
 import { ITEM_SLOTS } from './content/types.ts';
 import { heroRig } from './hero.ts';
+import { MAGE_RIG } from './mage-looks.ts';
+import type { HeroAppearance } from './appearance.ts';
+import { CREATOR_BEARD, CREATOR_HAIR, plainHero } from './appearance.ts';
 
 export interface WornBase {
   readonly base: string;
@@ -52,10 +55,12 @@ function fittedOver(content: Content, id: string, under: ReadonlySet<string>): s
 }
 
 export function wornWearables(content: Content, rig: string, clothes: readonly string[], equipped: WornBases | null): string[] {
+  if (rig === MAGE_RIG) return [];
   const worn: Map<WearRegion, string> = new Map<WearRegion, string>();
   const put = (id: string): void => {
-    const def: WearableDef | undefined = content.wearables.get(id);
-    if (def !== undefined) worn.set(def.region, id);
+    const closed: boolean = id === 'traveller_coat' && (rig === 'hero_wight_man' || rig === 'hero_wight_woman');
+    const def: WearableDef | undefined = (closed ? content.wearables.get('traveller_coat_closed') : undefined) ?? content.wearables.get(id);
+    if (def !== undefined) worn.set(def.region, def.id);
   };
   for (const id of baseLayerOf(content, rig)) put(id);
   for (const id of clothes) put(id);
@@ -63,7 +68,7 @@ export function wornWearables(content: Content, rig: string, clothes: readonly s
     for (const slot of ITEM_SLOTS) {
       const item = equipped[slot];
       const base: ItemBaseDef | undefined = item === null ? undefined : content.itemBases.get(item.base);
-      if (base !== undefined) for (const id of base.wear) put(id);
+      if (base !== undefined) for (const id of base.wearByRig?.get(rig) ?? base.wear) put(id);
     }
   }
   const covered: Set<WearRegion> = new Set<WearRegion>([...worn.values()].flatMap((id: string): readonly WearRegion[] => content.wearables.get(id)?.covers ?? []));
@@ -83,8 +88,15 @@ export function hiddenBodyParts(content: Content, wearableIds: readonly string[]
   return [...hidden];
 }
 
-export function heroBase(content: Content, rig: string): readonly string[] {
-  return content.rigs.get(rig)?.base ?? [];
+export function heroBase(content: Content, rig: string, appearance?: HeroAppearance): readonly string[] {
+  const base: readonly string[] = content.rigs.get(rig)?.base ?? [];
+  if (appearance === undefined) return base;
+  const frame: string = frameOf(content, rig);
+  if (!plainHero(frame)) return base;
+  const hair: string | undefined = CREATOR_HAIR[frame][appearance.hairStyle - 1]?.id;
+  const beard: string | undefined = frame === 'man' ? CREATOR_BEARD[(appearance.beardStyle ?? 0) - 1]?.id : undefined;
+  const styled: readonly string[] = hair === undefined ? base : [...base, hair];
+  return beard === undefined ? styled : [...styled, beard];
 }
 
 export function lookOf(content: Content, rig: string, base: readonly string[], equipped: WornBases | null): Look {
@@ -98,21 +110,16 @@ export interface CharacterNeeds {
   readonly attachments: ReadonlySet<string>;
 }
 
-// The Heraldo that crosses Maljut is a render-side actor, not a zone NPC, so its
-// clothes never show up in the zone data. The body rig follows the active hero;
-// queue the clothes here for that hero's frame instead of loading a fixed male body.
-export const MALJUT_HERALDO_WEAR: readonly string[] = ['warden_jerkin', 'warden_breeches', 'warden_boots', 'warden_hood'];
-
 export function heldGear(content: Content, equipped: WornBases | null): string[] {
   const weapon = equipped?.weapon ?? null;
   const held: string | null = weapon === null ? content.player.unarmedVisual : (content.itemBases.get(weapon.base)?.visual ?? content.player.unarmedVisual);
   return held === null ? [...content.player.gear] : [...content.player.gear, held];
 }
 
-export function zoneCharacterNeeds(content: Content, zone: ZoneDef, equipped: WornBases | null, hero: string | null = null): CharacterNeeds {
+export function zoneCharacterNeeds(content: Content, zone: ZoneDef, equipped: WornBases | null, hero: string | null = null, follower: string | null = null, appearance?: HeroAppearance): CharacterNeeds {
   const rig: string = heroRig(content, hero);
   const rigs: Set<string> = new Set<string>([rig]);
-  const look: Look = lookOf(content, rig, heroBase(content, rig), equipped);
+  const look: Look = lookOf(content, rig, heroBase(content, rig, appearance), equipped);
   const heroFrame: string = frameOf(content, rig);
   const wearables: Set<string> = new Set<string>(look.wearables.map((id: string): string => wearKey(heroFrame, id)));
   const attachments: Set<string> = new Set<string>(look.held);
@@ -121,13 +128,10 @@ export function zoneCharacterNeeds(content: Content, zone: ZoneDef, equipped: Wo
     for (const id of wornWearables(content, other, wear, null)) wearables.add(wearKey(frameOf(content, other), id));
     for (const id of gear) attachments.add(id);
   };
-  if (zone.id === 'portal_world') {
-    add(rig, MALJUT_HERALDO_WEAR, []);
-    add('loco', [], []);
-    add('satan', [], []);
-  }
-  for (const placed of zone.npcs) {
-    const npc: NpcDef | undefined = content.npcs.get(placed.npc);
+  const people: string[] = zone.npcs.map((placed): string => placed.npc);
+  if (follower !== null) people.push(follower);
+  for (const id of people) {
+    const npc: NpcDef | undefined = content.npcs.get(id);
     if (npc !== undefined) add(npc.rig, npc.wear, npc.gear);
   }
   for (const pack of zone.packs) {
@@ -135,11 +139,6 @@ export function zoneCharacterNeeds(content: Content, zone: ZoneDef, equipped: Wo
       const monster: MonsterDef | undefined = content.monsters.get(member.monster);
       if (monster !== undefined) add(monster.rig, monster.wear, monster.gear);
     }
-  }
-  const duelLook: string | null = zone.duel?.look ?? null;
-  if (duelLook !== null) {
-    const monster: MonsterDef | undefined = content.monsters.get(duelLook);
-    if (monster !== undefined) add(monster.rig, monster.wear, monster.gear);
   }
   for (const entry of [...(zone.moments?.table ?? []), ...(zone.moments?.first ?? [])]) {
     for (const echo of content.moments.defs.get(entry.moment)?.echoes ?? []) {

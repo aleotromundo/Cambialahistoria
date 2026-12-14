@@ -5,6 +5,7 @@ import type { Content, SkillTreeNodeDef, XpCurve } from './content/types.ts';
 import { adoptLearned, applyXp, gapBand, gapScale, canAllocate, canRefund, findNode, holdingParts, holdingTrunk, joinBlock, placeLinks, reachablePlaces, bankedReset, refundBlock, refundCost, refundState, respecCost, respecState, activeChange, changesHeld, heldChanges, offersChange, startingPlaces, xpToNextLevel } from './progression.ts';
 import type { HeldChange, XpResult } from './progression.ts';
 import { createWorld } from './world/create.ts';
+import { monsterXpScale } from './world/monster-xp.ts';
 import type { World } from './world/types.ts';
 import { wornPowers } from './powers.ts';
 import { earnedPoints, parseSaveText, readSave, toSave } from './save.ts';
@@ -240,13 +241,21 @@ void test('with above off a foe far above the hero still gives full xp', (): voi
   assert.ok(gapScale(gap, 25, 1) < 1);
 });
 
-void test('the shipped curve makes every level take longer than the one before, from start to the cap', (): void => {
+void test('the shipped curve makes every level take longer than the one before, from start to where the monster experience rule starts', (): void => {
   const shipped: XpCurve = content.player.xp;
-  for (let level: number = 2; level < shipped.maxLevel; level += 1) {
-    const perFoe: number = 1 + content.world.scaling.xpPerLevel * (level - 1);
-    const earlier: number = 1 + content.world.scaling.xpPerLevel * (level - 2);
+  const last: number = content.world.scaling.xpBeyond?.from ?? shipped.maxLevel;
+  for (let level: number = 2; level <= last; level += 1) {
+    const perFoe: number = monsterXpScale(content.world.scaling, level);
+    const earlier: number = monsterXpScale(content.world.scaling, level - 1);
     assert.ok(xpToNextLevel(shipped, level) / perFoe > xpToNextLevel(shipped, level - 1) / earlier, `level ${level}`);
   }
+});
+
+void test('past that level no level takes more kills than the one it starts at, so the climb to the cap does not slow down', (): void => {
+  const shipped: XpCurve = content.player.xp;
+  const from: number = content.world.scaling.xpBeyond?.from ?? shipped.maxLevel;
+  const kills = (level: number): number => xpToNextLevel(shipped, level) / monsterXpScale(content.world.scaling, level);
+  for (let level: number = from + 1; level < shipped.maxLevel; level += 1) assert.ok(kills(level) <= kills(from), `level ${level}`);
 });
 
 void test('a free start over is banked when the save last saw an older tree revision or none, and kept until it is spent', (): void => {
@@ -332,7 +341,7 @@ void test('a Stormcaller saved before the Gathering Storm loads with a free star
   assert.equal(save.allocated.length + save.skillPoints, STORMCALLER_BEFORE.length);
   assert.ok(['echo_squall', 'long_squall', 'twice_told_bolt', 'storm_4'].every((id: string): boolean => save.allocated.includes(id)));
   assert.ok(!save.learned.includes('living_wire') && !save.bar.includes('living_wire'));
-  assert.ok(save.learned.includes('squall') && save.learned.includes('forkline'));
+  assert.ok(save.learned.includes('squall') && save.learned.includes('static_field') && save.bar.includes('static_field'));
   const restored: World = createWorld(saveContent, { seed: 9, save });
   assert.ok(before > 0);
   assert.equal(castsOf(restored).filter((id: string): boolean => id === 'forkline').length, before);
@@ -428,7 +437,7 @@ void test('a character saved before the Echo loads with a free start over, keeps
   assert.deepEqual(save.allocated, ECHO_BEFORE.filter((id: string): boolean => !gone.includes(id)));
   assert.equal(save.skillPoints, gone.length);
   assert.ok(!save.learned.includes('static_brand') && !save.bar.includes('static_brand'));
-  assert.ok(['forkline', 'held_breath', 'thunderhead'].every((id: string): boolean => save.bar.includes(id)));
+  assert.ok(['static_field', 'held_breath', 'thunderhead'].every((id: string): boolean => save.bar.includes(id)));
   assert.ok(canAllocate(saveContent, save.allocated, 1, 'forked'));
   const restored: World = createWorld(saveContent, { seed: 9, save });
   assert.ok(before > 0);

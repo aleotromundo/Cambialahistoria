@@ -2,36 +2,43 @@ import type { FriendResult, NameResult, ReportResult } from '../backend/api.ts';
 import { NAME_MESSAGES } from '../lobby/lobby-model.ts';
 import type { LiveEvent } from '../backend/live.ts';
 import type { ChatLine, ChatRefusal, WhisperDirection, WhisperRefusal } from '../backend/live-protocol.ts';
+import type { PartyFrame } from '../party/party-protocol.ts';
 import type { ChatCommand } from './chat-command.ts';
-import { nameKey } from './chat-command.ts';
+import { CHAT_COMMAND, nameKey } from './chat-command.ts';
+import { key, t } from '../../sim/text/translate.ts';
 
 export const CHAT = { keep: 120, names: 200 } as const;
 
 export const CHAT_DAYS = {
-  today: 'Hoy',
-  yesterday: 'Ayer',
-  months: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'],
+  today: key('Today'),
+  yesterday: key('Yesterday'),
+  months: [key('Jan'), key('Feb'), key('Mar'), key('Apr'), key('May'), key('Jun'), key('Jul'), key('Aug'), key('Sep'), key('Oct'), key('Nov'), key('Dec')],
 } as const;
 
 export const CHAT_WORDS = {
-  general: 'General',
-  hint: 'Susurrá con /dm nombre, respondé con /r y volvé a General con /g.',
-  help: '/dm nombre mensaje susurra a un jugador. /r mensaje responde al último susurro. /g vuelve a General. Poné entre comillas los nombres con espacios.',
-  noWhispers: 'Los susurros todavía no están disponibles.',
-  noReply: 'Nadie te susurró todavía.',
+  general: key('General'),
+  party: key('Party'),
+  hint: key('Whisper with /dm name, reply with /r, back to General with /g.'),
+  help: key('/dm name message whispers to one player. /r message answers the last whisper. /g goes back to General. /invite Wayfarer asks him along on a Descent. /invite name asks a player into your party, /p message speaks to it, /leave leaves it. The leader can /kick name and /lead name. In a whisper, put a name with spaces in quotes.'),
+  noWhispers: key('Whispers are not available yet.'),
+  noReply: key('No one has whispered to you yet.'),
+  noParty: key('You are not in a party. Ask someone in with /invite name.'),
 } as const;
 
 export type NoteKind = 'plain' | 'name' | 'hint';
 
 export type ChatScope = 'everyone' | 'hideout';
 
-export type ChatTarget = { readonly kind: 'general' } | { readonly kind: 'whisper'; readonly name: string };
+export type ChatTarget = { readonly kind: 'general' } | { readonly kind: 'party' } | { readonly kind: 'whisper'; readonly name: string };
 
 export const GENERAL: ChatTarget = { kind: 'general' };
+
+export const PARTY: ChatTarget = { kind: 'party' };
 
 export type ChatEntry =
   | { readonly kind: 'line'; readonly key: string; readonly line: ChatLine; readonly own: boolean }
   | { readonly kind: 'whisper'; readonly key: string; readonly line: ChatLine; readonly dir: WhisperDirection; readonly with: string }
+  | { readonly kind: 'party'; readonly key: string; readonly line: ChatLine; readonly own: boolean }
   | { readonly kind: 'note'; readonly key: string; readonly text: string; readonly note: NoteKind };
 
 export interface ChatState {
@@ -43,14 +50,21 @@ export interface ChatState {
   readonly target: ChatTarget;
   readonly replyTo: string | null;
   readonly names: readonly string[];
+  readonly party: boolean;
 }
 
-export const EMPTY_CHAT: ChatState = { entries: [], you: null, me: null, notes: 0, scope: null, target: GENERAL, replyTo: null, names: [] };
+export const EMPTY_CHAT: ChatState = { entries: [], you: null, me: null, notes: 0, scope: null, target: GENERAL, replyTo: null, names: [], party: false };
 
 export type ChatAction =
   | { readonly kind: 'none' }
   | { readonly kind: 'say'; readonly text: string }
-  | { readonly kind: 'whisper'; readonly to: string; readonly text: string };
+  | { readonly kind: 'whisper'; readonly to: string; readonly text: string }
+  | { readonly kind: 'party_say'; readonly text: string }
+  | { readonly kind: 'wayfarer_invite' }
+  | { readonly kind: 'party_invite'; readonly name: string }
+  | { readonly kind: 'party_kick'; readonly name: string }
+  | { readonly kind: 'party_lead'; readonly name: string }
+  | { readonly kind: 'party_leave' };
 
 export interface ChatStep {
   readonly state: ChatState;
@@ -59,90 +73,90 @@ export interface ChatStep {
 }
 
 const REFUSAL_TEXT: Readonly<Record<ChatRefusal, string>> = {
-  slow_down: 'Demasiado rápido. Esperá un momento.',
-  blocked: 'No se envió esa línea.',
-  name_needed: 'Elegí un nombre para hablar.',
-  bad_text: 'No se puede enviar esa línea.',
+  slow_down: key('Too fast. Wait a moment.'),
+  blocked: key('That line was not sent.'),
+  name_needed: key('Choose a name to speak.'),
+  bad_text: key('That line cannot be sent.'),
 };
 
 const REPORT_TEXT: Readonly<Record<ReportResult, string>> = {
-  reported: 'Denunciado. Gracias.',
-  gone: 'Esa línea ya no está.',
-  own: 'Esa es tu propia línea.',
-  slow: 'Demasiadas denuncias. Probá de nuevo más tarde.',
-  unsupported: 'Las denuncias no están disponibles acá.',
-  failed: 'No se pudo enviar la denuncia.',
+  reported: key('Reported. Thank you.'),
+  gone: key('That line is gone.'),
+  own: key('That is your own line.'),
+  slow: key('Too many reports. Try again later.'),
+  unsupported: key('Reports are not available here.'),
+  failed: key('The report could not be sent.'),
 };
 
 export function refusalText(reason: ChatRefusal): string {
-  return REFUSAL_TEXT[reason];
+  return t(REFUSAL_TEXT[reason]);
 }
 
 export function unsentText(reason: WhisperRefusal, to: string): string {
   switch (reason) {
     case 'no_such_player':
-      return `No existe nadie llamado ${to}. Poné entre comillas los nombres con espacios: /dm "Ash Walker" hola`;
+      return t('No one is called {name}. Put a name with spaces in quotes: /dm "Ash Walker" hello', { name: to });
     case 'offline':
-      return `${to} no está conectado.`;
+      return t('{name} is not online.', { name: to });
     case 'ignored':
-      return `${to} no está recibiendo tus susurros.`;
+      return t('{name} is not taking your whispers.', { name: to });
     case 'self':
-      return 'Ese sos vos.';
+      return t('That is you.');
     case 'slow_down':
-      return 'Demasiado rápido. Esperá un momento.';
+      return t('Too fast. Wait a moment.');
     case 'blocked':
-      return 'No se envió ese susurro.';
+      return t('That whisper was not sent.');
     case 'bad_text':
-      return 'No se puede enviar ese susurro.';
+      return t('That whisper cannot be sent.');
     case 'name_needed':
-      return 'Elegí un nombre para susurrar.';
+      return t('Choose a name to whisper.');
   }
-  return 'No se envió ese susurro.';
+  return t('That whisper was not sent.');
 }
 
 export function reportText(result: ReportResult): string {
-  return REPORT_TEXT[result];
+  return t(REPORT_TEXT[result]);
 }
 
 export function friendText(result: FriendResult, name: string): string {
   switch (result.kind) {
     case 'ok':
-      return result.state === 'friends' ? `Vos y ${name} son amigos.` : `Solicitud de amistad enviada a ${name}.`;
+      return result.state === 'friends' ? t('You and {name} are friends.', { name }) : t('Friend request sent to {name}.', { name });
     case 'unsupported':
-      return 'Los amigos no están disponibles acá.';
+      return t('Friends are not available here.');
     case 'failed':
-      return 'No se pudo enviar la solicitud.';
+      return t('The request could not be sent.');
     case 'refused':
       switch (result.reason) {
         case 'name_needed':
-          return 'Elegí un nombre primero.';
+          return t('Choose a name first.');
         case 'own_name':
-          return 'Ese sos vos.';
+          return t('That is you.');
         case 'no_such_character':
-          return `No existe nadie llamado ${name}.`;
+          return t('No one is called {name}.', { name });
         case 'friend_limit':
-          return 'Tu lista de amigos está llena.';
+          return t('Your friends list is full.');
         case 'no_such_request':
-          return `${name} no tiene una solicitud pendiente.`;
+          return t('{name} has no request waiting.', { name });
       }
   }
-  return 'No se pudo enviar la solicitud.';
+  return t('The request could not be sent.');
 }
 
 export function renameText(result: NameResult): string {
   switch (result.kind) {
     case 'ok':
-      return `Ahora sos ${result.name}. Decilo otra vez.`;
+      return t('You are {name} now. Say it again.', { name: result.name });
     case 'invalid':
-      return NAME_MESSAGES[result.reason];
+      return t(NAME_MESSAGES[result.reason]);
     case 'limited':
-      return NAME_MESSAGES.limited;
+      return t(NAME_MESSAGES.limited);
     case 'unauthorized':
     case 'refused':
     case 'retry':
-      return NAME_MESSAGES.unavailable;
+      return t(NAME_MESSAGES.unavailable);
   }
-  return NAME_MESSAGES.unavailable;
+  return t(NAME_MESSAGES.unavailable);
 }
 
 interface Day {
@@ -169,11 +183,12 @@ function stampOf(at: string | null): number | null {
 export function dayLabel(at: number, now: number): string {
   const day: Day = dayOf(at);
   const today: Day = dayOf(now);
-  if (sameDay(day, today)) return CHAT_DAYS.today;
+  if (sameDay(day, today)) return t(CHAT_DAYS.today);
   const before: Date = new Date(today.year, today.month, today.date - 1);
-  if (sameDay(day, dayOf(before.getTime()))) return CHAT_DAYS.yesterday;
-  const named: string = `${String(day.date)} ${CHAT_DAYS.months[day.month] ?? ''}`;
-  return day.year === today.year ? named : `${named} ${String(day.year)}`;
+  if (sameDay(day, dayOf(before.getTime()))) return t(CHAT_DAYS.yesterday);
+  const named: string | undefined = CHAT_DAYS.months[day.month];
+  const month: string = named === undefined ? '' : t(named);
+  return day.year === today.year ? t('{date} {month}', { date: day.date, month }) : t('{date} {month} {year}', { date: day.date, month, year: day.year });
 }
 
 export function dayDivider(previous: string | null, at: string | null, now: number): string | null {
@@ -185,12 +200,21 @@ export function dayDivider(previous: string | null, at: string | null, now: numb
 }
 
 export function readers(state: ChatState): string {
-  if (state.target.kind === 'whisper') return `Solo vos y ${state.target.name} leen esto.`;
-  return state.scope === 'hideout' ? 'Todos en el refugio leen esto.' : 'Todos los jugadores conectados leen esto.';
+  if (state.target.kind === 'whisper') return t('Only you and {name} read this.', { name: state.target.name });
+  if (state.target.kind === 'party') return t('Only your party reads this.');
+  return state.scope === 'hideout' ? t('Everyone in the Hideout reads this.') : t('Everyone online reads this.');
 }
 
 export function destination(aim: ChatTarget): string {
-  return aim.kind === 'whisper' ? `Para ${aim.name}` : `Para ${CHAT_WORDS.general}`;
+  switch (aim.kind) {
+    case 'whisper':
+      return t('To {name}', { name: aim.name });
+    case 'party':
+      return t('To Party');
+    case 'general':
+      return t('To General');
+  }
+  return t('To General');
 }
 
 export function isResidentName(name: string, line: ChatLine | null, known: ReadonlySet<string>): boolean {
@@ -207,9 +231,9 @@ function kept(entries: readonly ChatEntry[]): readonly ChatEntry[] {
 }
 
 export function withName(state: ChatState, name: string): ChatState {
-  const key: string = nameKey(name);
-  if (key === '') return state;
-  const others: readonly string[] = state.names.filter((known: string): boolean => nameKey(known) !== key);
+  const wanted: string = nameKey(name);
+  if (wanted === '') return state;
+  const others: readonly string[] = state.names.filter((known: string): boolean => nameKey(known) !== wanted);
   return { ...state, names: [...others, name].slice(-CHAT.names) };
 }
 
@@ -255,24 +279,72 @@ export function receive(state: ChatState, event: LiveEvent): ChatState {
       return withName(state, event.player.name);
     case 'look':
       return event.name === null ? state : withName(state, event.name);
+    case 'party':
+      return partyReceive(state, event.frame);
+    case 'gone':
+      return state.party || state.target.kind === 'party' ? { ...state, party: false, target: state.target.kind === 'party' ? GENERAL : state.target } : state;
     case 'left':
     case 'moves':
     case 'friends':
     case 'trade':
+    case 'copy':
+    case 'voice':
     case 'away':
-    case 'gone':
+      return state;
+  }
+  return state;
+}
+
+function partyReceive(state: ChatState, frame: PartyFrame): ChatState {
+  switch (frame.type) {
+    case 'party_said':
+      return withEntries(state, [{ kind: 'party', key: `party-${String(frame.line.id)}`, line: frame.line, own: isOwn(frame.line, state) }]);
+    case 'party_state': {
+      const party: boolean = frame.members.length > 0;
+      if (party === state.party) return state;
+      return { ...state, party, target: !party && state.target.kind === 'party' ? GENERAL : state.target };
+    }
+    case 'party_invited':
+    case 'party_wayfarer':
+    case 'party_wayfarer_pose':
+    case 'party_note':
+    case 'party_refused':
+    case 'party_found':
       return state;
   }
   return state;
 }
 
 export function target(state: ChatState, next: ChatTarget): ChatState {
-  if (next.kind === 'general') return state.target.kind === 'general' ? state : { ...state, target: GENERAL };
-  return withName({ ...state, target: next }, next.name);
+  switch (next.kind) {
+    case 'general':
+      return state.target.kind === 'general' ? state : { ...state, target: GENERAL };
+    case 'party':
+      return state.target.kind === 'party' ? state : { ...state, target: PARTY };
+    case 'whisper':
+      return withName({ ...state, target: next }, next.name);
+  }
+  return state;
+}
+
+function none(state: ChatState, keepOpen: boolean = false): ChatStep {
+  return { state, action: { kind: 'none' }, keepOpen };
+}
+
+function toParty(state: ChatState, text: string | null): ChatStep {
+  if (!state.party) return none(addNote(state, t(CHAT_WORDS.noParty)));
+  const aimed: ChatState = target(state, PARTY);
+  return text === null ? none(aimed, true) : { state: aimed, action: { kind: 'party_say', text }, keepOpen: false };
+}
+
+function noNameText(typed: string): string {
+  const word: string = typed.slice(CHAT_COMMAND.prefix.length);
+  const whispers: boolean = CHAT_COMMAND.whisper.some((known: string): boolean => known === word);
+  return whispers ? t('Name a player: {command} name message', { command: typed }) : t('Name a player: {command} name', { command: typed });
 }
 
 function whisperTo(state: ChatState, name: string, text: string | null): ChatStep {
-  if (state.scope !== 'everyone') return { state: addNote(state, CHAT_WORDS.noWhispers), action: { kind: 'none' }, keepOpen: false };
+  if (state.scope !== 'everyone') return { state: addNote(state, t(CHAT_WORDS.noWhispers)), action: { kind: 'none' }, keepOpen: false };
   const aimed: ChatState = target(state, { kind: 'whisper', name });
   return text === null ? { state: aimed, action: { kind: 'none' }, keepOpen: true } : { state: aimed, action: { kind: 'whisper', to: name, text }, keepOpen: false };
 }
@@ -282,7 +354,20 @@ export function command(state: ChatState, parsed: ChatCommand): ChatStep {
     case 'empty':
       return { state, action: { kind: 'none' }, keepOpen: false };
     case 'say':
-      return state.target.kind === 'whisper' ? whisperTo(state, state.target.name, parsed.text) : { state, action: { kind: 'say', text: parsed.text }, keepOpen: false };
+      if (state.target.kind === 'whisper') return whisperTo(state, state.target.name, parsed.text);
+      if (state.target.kind === 'party') return toParty(state, parsed.text);
+      return { state, action: { kind: 'say', text: parsed.text }, keepOpen: false };
+    case 'party':
+      return toParty(state, parsed.text);
+    case 'invite':
+      if (parsed.name.toLowerCase() === 'wayfarer') return { state, action: { kind: 'wayfarer_invite' }, keepOpen: false };
+      return { state, action: { kind: 'party_invite', name: parsed.name }, keepOpen: false };
+    case 'kick':
+      return { state, action: { kind: 'party_kick', name: parsed.name }, keepOpen: false };
+    case 'lead':
+      return { state, action: { kind: 'party_lead', name: parsed.name }, keepOpen: false };
+    case 'leave':
+      return state.party ? { state, action: { kind: 'party_leave' }, keepOpen: false } : none(addNote(state, t(CHAT_WORDS.noParty)));
     case 'general': {
       const back: ChatState = target(state, GENERAL);
       return parsed.text === null ? { state: back, action: { kind: 'none' }, keepOpen: true } : { state: back, action: { kind: 'say', text: parsed.text }, keepOpen: false };
@@ -290,13 +375,13 @@ export function command(state: ChatState, parsed: ChatCommand): ChatStep {
     case 'whisper':
       return whisperTo(state, parsed.name, parsed.text);
     case 'reply':
-      return state.replyTo === null ? { state: addNote(state, CHAT_WORDS.noReply), action: { kind: 'none' }, keepOpen: false } : whisperTo(state, state.replyTo, parsed.text);
+      return state.replyTo === null ? { state: addNote(state, t(CHAT_WORDS.noReply)), action: { kind: 'none' }, keepOpen: false } : whisperTo(state, state.replyTo, parsed.text);
     case 'help':
-      return { state: addNote(state, CHAT_WORDS.help, 'hint'), action: { kind: 'none' }, keepOpen: false };
+      return { state: addNote(state, t(CHAT_WORDS.help), 'hint'), action: { kind: 'none' }, keepOpen: false };
     case 'no_name':
-      return { state: addNote(state, `Name a player: ${parsed.command} name message`), action: { kind: 'none' }, keepOpen: false };
+      return { state: addNote(state, noNameText(parsed.command)), action: { kind: 'none' }, keepOpen: false };
     case 'unknown':
-      return { state: addNote(state, `${parsed.command} is not a command. Try /dm name, /r or /g.`), action: { kind: 'none' }, keepOpen: false };
+      return { state: addNote(state, t('{command} is not a command. Try /dm name, /r, /g, /invite name or /p.', { command: parsed.command })), action: { kind: 'none' }, keepOpen: false };
   }
   return { state, action: { kind: 'none' }, keepOpen: false };
 }
@@ -307,6 +392,8 @@ export function speaker(entry: ChatEntry): string | null {
       return entry.own ? null : entry.line.name;
     case 'whisper':
       return entry.with;
+    case 'party':
+      return entry.own ? null : entry.line.name;
     case 'note':
       return null;
   }

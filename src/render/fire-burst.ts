@@ -148,11 +148,13 @@ export interface FireBursts {
 }
 
 interface Patch {
+  readonly areaId: number;
   readonly ground: GroundLight;
   light: PointLight | null;
   readonly look: VfxBurn;
   readonly color: Color;
   readonly bed: FireBed;
+  readonly forward: boolean;
   readonly duration: number;
   age: number;
   owed: number;
@@ -225,6 +227,27 @@ export function createFireBursts(kit: FireKit): FireBursts {
     if (patch.light !== null) patch.light.intensity = 0;
   };
 
+  const layGround = (area: AreaState, delivery: AreaDelivery, look: VfxBurn, color: Color, bed: FireBed, delay: number): void => {
+    const { x, z } = bed;
+    const glow: GroundLightLook = { fill: FIRE.groundFill, band: FIRE.groundBand, width: delivery.radius * FIRE.groundWidth, wobble: delivery.radius * FIRE.groundWobble, grain: FIRE.groundGrain };
+    const ground: GroundLight = bed.reach > 0 ? createGroundLight(color, { kind: 'lane', halfWidth: delivery.radius, start: 0, length: bed.reach }, glow) : createGroundLight(color, { kind: 'round', radius: delivery.radius, inner: 0, arc: Math.PI * 2 }, glow);
+    ground.mesh.position.set(x, floorUp(x, GROUND_LIGHT.height, z), z);
+    if (bed.reach > 0) {
+      ground.mesh.rotation.z = Math.atan2(-bed.toward.x, -bed.toward.z);
+      ground.front(0);
+    }
+    ground.setNow(0);
+    ground.mesh.visible = delay === 0;
+    kit.parent.add(ground.mesh);
+    const light: PointLight | null = delay === 0 ? takeLight() : null;
+    if (light !== null) {
+      const middle: ReadonlyVec2 = bedPoint(bed, 0, 0.5, 0.5, 0);
+      light.color.copy(color);
+      light.position.set(middle.x, floorUp(middle.x, FIRE.lightHeight, middle.z), middle.z);
+    }
+    patches.push({ areaId: area.id, ground, light, look, color, bed, forward: delivery.pushForward, duration: delivery.duration, age: -delay, owed: 0 });
+  };
+
   const bursts: FireBursts = {
     blast(area: AreaState): void {
       const look: VfxBurn | null = area.skill.vfx.burn;
@@ -236,31 +259,24 @@ export function createFireBursts(kit: FireKit): FireBursts {
       const middle: ReadonlyVec2 = bedPoint(bed, 0, 0.5, 0.5, 0);
       const impact: VfxImpact | null = area.skill.vfx.impact;
       if (impact !== null) kit.kit.impact(x, z, color, impact, area.skill.vfx.light, 0);
-      kit.flashLight(middle.x, FIRE.lightHeight, middle.z, FLASH, FIRE.blastLight * area.skill.vfx.light);
-      kit.trauma(area.skill.shake);
-      flames(bed, bed.reach > 0 ? FIRE.laneSpread : FIRE.blastSpread, color, FIRE.blastFlames, FIRE.blastLift);
+      if (impact !== null) {
+        const contact: ReadonlyVec2 = delivery.pushForward ? area.pos : middle;
+        kit.flashLight(contact.x, FIRE.lightHeight, contact.z, FLASH, FIRE.blastLight * area.skill.vfx.light);
+        flames(delivery.pushForward ? spot(x, z, delivery.radius) : bed, bed.reach > 0 ? FIRE.laneSpread : FIRE.blastSpread, color, FIRE.blastFlames, FIRE.blastLift);
+      }
+      if (!delivery.pushForward) kit.trauma(area.skill.shake);
       const punch = area.skill.vfx.punch;
       if (punch !== null) {
         for (const heading of dustHeadings(punch.dust, Math.random() * Math.PI * 2)) {
-          const from: ReadonlyVec2 = bedPoint(bed, 0, Math.random(), 0.5, 0);
+          const from: ReadonlyVec2 = delivery.pushForward ? area.pos : bedPoint(bed, 0, Math.random(), 0.5, 0);
           kit.spray(from.x, 0.2, from.z, SOOT, 1, { dirX: heading.x, dirZ: heading.z, spread: 0.4, speed: { min: punch.kick * 0.6, max: punch.kick }, lift: { min: 0.2, max: 1.2 }, life: { min: FIRE.shoveLife * 0.6, max: FIRE.shoveLife }, size: { min: FIRE.shoveSize * 0.6, max: FIRE.shoveSize }, gravity: 0.4, drag: 3, jitter: 0.3 });
         }
       }
-      const glow: GroundLightLook = { fill: FIRE.groundFill, band: FIRE.groundBand, width: delivery.radius * FIRE.groundWidth, wobble: delivery.radius * FIRE.groundWobble, grain: FIRE.groundGrain };
-      const ground: GroundLight = bed.reach > 0 ? createGroundLight(color, { kind: 'lane', halfWidth: delivery.radius, start: 0, length: bed.reach }, glow) : createGroundLight(color, { kind: 'round', radius: delivery.radius, inner: 0, arc: Math.PI * 2 }, glow);
-      ground.mesh.position.set(x, floorUp(x, GROUND_LIGHT.height, z), z);
-      if (bed.reach > 0) {
-        ground.mesh.rotation.z = Math.atan2(-bed.toward.x, -bed.toward.z);
-        ground.front(0);
+      if (area.fork === undefined || bed.reach > 0) layGround(area, delivery, look, color, bed, 0);
+      for (const arm of area.fork?.arms ?? []) {
+        const branch: FireBed = { x: arm.pos.x, z: arm.pos.z, toward: arm.toward, reach: arm.reach, radius: delivery.radius };
+        layGround(area, delivery, look, color, branch, bed.reach > 0 ? FIRE.laneRun : 0);
       }
-      ground.setNow(0);
-      kit.parent.add(ground.mesh);
-      const light: PointLight | null = takeLight();
-      if (light !== null) {
-        light.color.copy(color);
-        light.position.set(middle.x, floorUp(middle.x, FIRE.lightHeight, middle.z), middle.z);
-      }
-      patches.push({ ground, light, look, color, bed, duration: delivery.duration, age: 0, owed: 0 });
     },
     ignite(targetId: number, skill: SkillDef, duration: number): void {
       const look: VfxBurn | null = skill.vfx.burn;
@@ -279,7 +295,15 @@ export function createFireBursts(kit: FireKit): FireBursts {
     take(event: WorldEvent): void {
       if (event.type === 'damage' && event.burn) bursts.tick(event.pos.x, event.pos.z);
       else if (event.type === 'area' && event.stage === 'start') bursts.blast(event.area);
-      else if (event.type === 'burn') bursts.ignite(event.targetId, event.skill, event.duration);
+      else if (event.type === 'area' && event.stage === 'end' && event.area.skill.vfx.burn !== null) {
+        for (let index: number = patches.length - 1; index >= 0; index -= 1) {
+          const ended: Patch | undefined = patches[index];
+          if (ended?.areaId === event.area.id) {
+            dropPatch(ended);
+            patches.splice(index, 1);
+          }
+        }
+      } else if (event.type === 'burn') bursts.ignite(event.targetId, event.skill, event.duration);
     },
     update(dt: number, world: World): void {
       for (let index: number = patches.length - 1; index >= 0; index -= 1) {
@@ -287,6 +311,8 @@ export function createFireBursts(kit: FireKit): FireBursts {
         if (patch === undefined) continue;
         const before: number = patch.age;
         patch.age += dt;
+        if (patch.age < 0) continue;
+        patch.ground.mesh.visible = true;
         const fade: number = burnFade(patch.age, patch.duration);
         const flare: number = flareLevel(patch.look.flares, patch.age);
         const level: number = blastLevel(patch.age) * FIRE.blastGlow + fade * (FIRE.burnGlow + flare * FIRE.flareGlow);
@@ -298,8 +324,10 @@ export function createFireBursts(kit: FireKit): FireBursts {
         patch.owed -= due;
         if (due > 0) flames(patch.bed, 1, patch.color, due, FIRE.burnLift);
         for (const crossed of flaresCrossed(patch.look.flares, before, patch.age)) {
-          flames(patch.bed, FIRE.flareSpread, patch.color, Math.round(FIRE.flareFlames * crossed.strength), FIRE.flareLift);
-          const ember: ReadonlyVec2 = bedPoint(patch.bed, FIRE.flareSpread, Math.random(), Math.random(), Math.random() * Math.PI * 2);
+          const front: ReadonlyVec2 = bedPoint(patch.bed, 0, laneFront(crossed.at), 0.5, 0);
+          const flaring: FireBed = patch.forward ? spot(front.x, front.z, patch.bed.radius) : patch.bed;
+          flames(flaring, FIRE.flareSpread, patch.color, Math.round(FIRE.flareFlames * crossed.strength), FIRE.flareLift);
+          const ember: ReadonlyVec2 = bedPoint(flaring, FIRE.flareSpread, Math.random(), Math.random(), Math.random() * Math.PI * 2);
           embers(ember.x, FIRE.flareEmberHeight, ember.z, Math.round(patch.look.embers * crossed.strength * FIRE.flareEmbers));
         }
         if (patch.age >= patch.duration) {

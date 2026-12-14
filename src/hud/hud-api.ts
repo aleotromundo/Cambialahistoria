@@ -1,3 +1,5 @@
+import type { PartyCopy } from '../copy/copy-flow.ts';
+import type { PartyFlow } from '../party/party-flow.ts';
 import type { PlayerTrade } from '../player-trade/trade-flow.ts';
 import type { FrameTargets } from '../../sim/world/objective.ts';
 import type { UiAction } from '../../sim/content/audio.ts';
@@ -35,6 +37,7 @@ export interface Hud {
   update(dt: number, view: FrameView): void;
   readInput(source: () => string): void;
   refreshItems(): void;
+  rereadCharacter(): void;
   warm(): void;
   coversScene(): boolean;
   handleEvents(events: readonly WorldEvent[]): void;
@@ -47,4 +50,5 @@ export interface Hud {
   moveGroundItem(x: number, y: number): void;
   hideGroundItem(): void;
   attachPlayerTrade(flow: PlayerTrade): void;
+  attachParty(flow: PartyFlow, copy: PartyCopy | null): void;
 }

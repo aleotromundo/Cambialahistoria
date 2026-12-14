@@ -1,6 +1,6 @@
 import { actOf } from '../../sim/content/atlas.ts';
 import type { ActDef, AtlasChain, AtlasRoad, MapPlace, ZoneDef } from '../../sim/content/types.ts';
-import { placeState, roadState, roadWalked, shownPlaces, zoneMark } from '../../sim/world/atlas.ts';
+import { actHasTeleport, anyTeleportTarget, placeState, roadState, roadWalked, shownActs, shownPlaces, zoneMark } from '../../sim/world/atlas.ts';
 import type { PlaceState, RoadState, ZoneMark } from '../../sim/world/atlas.ts';
 import type { World } from '../../sim/world/types.ts';
 import { canTeleport, onWaypoint } from '../../sim/world/waypoints.ts';
@@ -15,8 +15,9 @@ import { atRest, clampView, markerScale, openView, panBy, pinchTo, placeBox, set
 import type { AtlasMotion, AtlasView, MapFrame, Pinch, ScreenPoint } from './atlas-view.ts';
 import { ATLAS_VIEW } from './atlas-view.ts';
 import type { HudContext, PanelView } from './context.ts';
-import { el, label, setText } from './dom.ts';
+import { el, label, setAttr, setText } from './dom.ts';
 import { svg } from './svg.ts';
+import { key, t } from '../../sim/text/translate.ts';
 
 const MAP = {
   fogRadius: 235,
@@ -25,28 +26,29 @@ const MAP = {
   velocityBlend: 0.35,
   tipGap: 10,
   legendSize: 44,
+  townIconSize: 60,
   labelStroke: 2,
   labelMargin: 3,
   labelClear: 24,
   labelKeep: { here: 4, landmark: 3, named: 2, level: 1 },
-  hintAway: 'Párate en un punto de ruta para viajar',
-  hintReady: 'Elige un punto de ruta iluminado para viajar',
-  hintNone: 'Aún no has encontrado otro punto de ruta',
+  hintAway: key('Stand on a waypoint to travel'),
+  hintReady: key('Choose a lit waypoint to travel'),
+  hintNone: key('No other waypoint found yet'),
   ids: { fog: 'atlas-fog-mask', clear: 'atlas-fog-clear', grain: 'atlas-grain' },
-  markNames: { town: 'Pueblo', wild: 'Tierras salvajes', boss: 'Guarida del jefe', void: 'Vacío' },
-  stateNames: { here: 'Estás aquí', travel: 'Viajar aquí', found: 'Punto de ruta encontrado', unfound: 'Aún no se encuentra este punto de ruta', none: 'Sin punto de ruta: se llega a pie', reachable: 'Sin explorar', locked: 'El camino está cerrado', unknown: 'Sin descubrir' },
+  markNames: { town: key('Town'), wild: key('Wilds'), boss: key('Boss lair'), void: key('Void') },
+  stateNames: { here: key('You are here'), travel: key('Travel here'), found: key('Waypoint found'), unfound: key('Waypoint not yet found'), none: key('No waypoint: reached on foot'), reachable: key('Unexplored'), locked: key('The way is barred'), unknown: key('Undiscovered') },
 } as const;
 
 const PLACE_STATES: readonly PlaceState[] = ['here', 'visited', 'reachable', 'locked', 'unknown'];
 const ROAD_STATES: readonly RoadState[] = ['open', 'locked', 'hidden'];
 const LEGEND: readonly { readonly mark: ZoneMark; readonly waypoint: boolean; readonly state: string; readonly text: string }[] = [
-  { mark: 'town', waypoint: false, state: 'visited', text: 'Pueblo' },
-  { mark: 'wild', waypoint: false, state: 'visited', text: 'Tierras salvajes' },
-  { mark: 'boss', waypoint: false, state: 'visited', text: 'Guarida del jefe' },
-  { mark: 'void', waypoint: false, state: 'visited', text: 'Vacío' },
-  { mark: 'wild', waypoint: true, state: 'visited found', text: 'Punto de teletransporte' },
-  { mark: 'wild', waypoint: false, state: 'here', text: 'Estás aquí' },
-  { mark: 'wild', waypoint: false, state: 'reachable', text: 'Sin explorar' },
+  { mark: 'town', waypoint: false, state: 'visited', text: key('Town') },
+  { mark: 'wild', waypoint: false, state: 'visited', text: key('Wilds') },
+  { mark: 'boss', waypoint: false, state: 'visited', text: key('Boss lair') },
+  { mark: 'void', waypoint: false, state: 'visited', text: key('Void') },
+  { mark: 'wild', waypoint: true, state: 'visited found', text: key('Waypoint') },
+  { mark: 'wild', waypoint: false, state: 'here', text: key('You are here') },
+  { mark: 'wild', waypoint: false, state: 'reachable', text: key('Unexplored') },
 ];
 
 interface NodeView {
@@ -83,12 +85,21 @@ interface Drag {
   vy: number;
 }
 
+interface ActTab {
+  readonly act: ActDef;
+  readonly button: HTMLButtonElement;
+}
+
 export interface MapPanel extends PanelView {
   update(dt: number): void;
 }
 
 function shownKey(places: readonly MapPlace[]): string {
   return places.map((place: MapPlace): string => place.zone).join('|');
+}
+
+function actsKey(acts: readonly ActDef[]): string {
+  return acts.map((act: ActDef): string => act.id).join('|');
 }
 
 function retriggerSvg(node: SVGElement, className: string): void {
@@ -122,6 +133,10 @@ function tint(node: Element, colour: string | null): void {
   node.style.setProperty('--chain-tint', colour);
 }
 
+function metaLine(mark: string, level: number, shaped: string | null): string {
+  return shaped === null ? t('{mark} · Level {level}', { mark, level }) : t('{mark} · Level {level} · {shaped}', { mark, level, shaped });
+}
+
 function setState<T extends string>(node: Element, states: readonly T[], state: T): void {
   for (const each of states) node.classList.toggle(each, each === state);
 }
@@ -137,12 +152,25 @@ export function createMapPanel(parent: HTMLElement, context: HudContext, close: 
   const actTitle: HTMLDivElement = label('atlas-act', '', head);
   const actName: HTMLDivElement = label('atlas-title', '', head);
   const hint: HTMLDivElement = el('div', 'atlas-hint', head);
+  const rail: HTMLDivElement = el('div', 'atlas-rail', head);
+  const actList: HTMLDivElement = el('div', 'atlas-acts hidden', rail);
+  actList.setAttribute('role', 'tablist');
+  actList.setAttribute('aria-label', t('Acts'));
+  const townZone: ZoneDef | undefined = world.content.zones.get(world.content.world.town);
+  const townButton: HTMLButtonElement = el('button', 'atlas-town hidden', rail);
+  townButton.type = 'button';
+  const townIcon: SVGSVGElement = svg('svg', '', townButton, { viewBox: `${-MAP.townIconSize / 2} ${-MAP.townIconSize / 2} ${MAP.townIconSize} ${MAP.townIconSize}`, 'aria-hidden': 'true' });
+  const townNode: NodeParts = drawNode(townIcon, 'town', true, 0, 0);
+  townNode.group.setAttribute('class', 'atlas-node town visited found');
+  const townLabel: HTMLSpanElement = el('span', '', townButton);
+  townLabel.textContent = townZone?.name ?? t('Hideout');
+  rail.addEventListener('pointerdown', (event: PointerEvent): void => event.stopPropagation());
   const legend: HTMLDivElement = el('div', 'atlas-legend', element);
   for (const entry of LEGEND) {
     const row: HTMLDivElement = el('div', 'atlas-key', legend);
     const icon: SVGSVGElement = svg('svg', '', row, { viewBox: `${-MAP.legendSize / 2} ${-MAP.legendSize / 2} ${MAP.legendSize} ${MAP.legendSize}` });
     drawNode(icon, entry.mark, entry.waypoint, 0, 0).group.setAttribute('class', `atlas-node ${entry.mark} ${entry.state}`);
-    label('', entry.text, row);
+    label('', t(entry.text), row);
   }
   const tip: HTMLDivElement = el('div', 'atlas-tip', element);
   const tipName: HTMLDivElement = el('div', 'atlas-tip-name', tip);
@@ -160,6 +188,8 @@ export function createMapPanel(parent: HTMLElement, context: HudContext, close: 
   let hovered: NodeView | null = null;
   const fingers: Map<number, ScreenPoint> = new Map<number, ScreenPoint>();
   let pinch: Pinch | null = null;
+  let actTabs: ActTab[] = [];
+  let actsShown: string = '';
 
   const build = (act: ActDef): ActView => {
     const places: MapPlace[] = shownPlaces(world, act.atlas.places);
@@ -213,7 +243,7 @@ export function createMapPanel(parent: HTMLElement, context: HudContext, close: 
     const known: boolean = state === 'here' || state === 'visited';
     setText(tipName, node.zone.name, false);
     const shaped: string | null = shapedLine(world, node.zone.id);
-    setText(tipMeta, known ? `${MAP.markNames[node.mark]} · Level ${node.zone.level}${shaped === null ? '' : ` · ${shaped}`}` : '', false);
+    setText(tipMeta, known ? metaLine(t(MAP.markNames[node.mark]), node.zone.level, shaped) : '', false);
     tipMeta.classList.toggle('empty', !known);
     let line: string = MAP.stateNames.unknown;
     if (state === 'here') line = MAP.stateNames.here;
@@ -222,9 +252,9 @@ export function createMapPanel(parent: HTMLElement, context: HudContext, close: 
     else if (state === 'visited') {
       if (canTeleport(world, node.zone.id)) line = MAP.stateNames.travel;
       else if (node.zone.waypoint === null) line = MAP.stateNames.none;
-      else line = world.waypoints.includes(node.zone.id) ? MAP.stateNames.found : MAP.stateNames.unfound;
+      else line = world.player.waypoints.includes(node.zone.id) ? MAP.stateNames.found : MAP.stateNames.unfound;
     }
-    setText(tipState, line, false);
+    setText(tipState, t(line), false);
   };
 
   const placeTip = (): void => {
@@ -296,17 +326,63 @@ export function createMapPanel(parent: HTMLElement, context: HudContext, close: 
     placeTip();
   };
 
+  const syncActs = (): void => {
+    const acts: ActDef[] = shownActs(world);
+    const actIds: string = actsKey(acts);
+    if (actIds !== actsShown) {
+      actsShown = actIds;
+      actList.replaceChildren();
+      actTabs = acts.map((act: ActDef): ActTab => {
+        const button: HTMLButtonElement = el('button', 'atlas-act-tab', actList);
+        button.type = 'button';
+        button.setAttribute('role', 'tab');
+        el('span', 'atlas-act-dot', button);
+        const name: HTMLSpanElement = el('span', '', button);
+        name.textContent = act.title;
+        button.addEventListener('click', (event: MouseEvent): void => {
+          event.stopPropagation();
+          if (view?.act === act) return;
+          context.api.playUi('click');
+          showAct(act);
+        });
+        return { act, button };
+      });
+    }
+    actList.classList.toggle('hidden', acts.length <= 1);
+    const current: ActDef | undefined = actOf(world.content, world.zone.id);
+    const standing: boolean = onWaypoint(world);
+    for (const tab of actTabs) {
+      const active: boolean = view?.act === tab.act;
+      const here: boolean = current === tab.act;
+      const travel: boolean = standing && actHasTeleport(world, tab.act);
+      tab.button.classList.toggle('active', active);
+      tab.button.classList.toggle('here', here);
+      tab.button.classList.toggle('travel', travel);
+      setAttr(tab.button, 'aria-selected', active ? 'true' : 'false');
+    }
+    const homeHere: boolean = townZone === undefined || world.zone.id === townZone.id || (view?.act.atlas.places.some((place: MapPlace): boolean => place.zone === townZone.id) ?? false);
+    const homeKnown: boolean = townZone !== undefined && (world.player.waypoints.includes(townZone.id) || world.player.visited.includes(townZone.id));
+    const showTown: boolean = !homeHere && homeKnown;
+    const travelTown: boolean = townZone !== undefined && canTeleport(world, townZone.id);
+    townButton.classList.toggle('hidden', !showTown);
+    townButton.classList.toggle('travel', travelTown);
+    townNode.group.classList.toggle('travel', travelTown);
+    townNode.group.classList.toggle('found', townZone !== undefined && world.player.waypoints.includes(townZone.id));
+    if (townZone !== undefined) {
+      const homeAct: ActDef | undefined = actOf(world.content, townZone.id);
+      setAttr(townButton, 'aria-label', travelTown ? t('Travel to {place}', { place: townZone.name }) : t('View {place}', { place: homeAct?.title ?? townZone.name }));
+    }
+  };
+
   const sync = (): void => {
     if (view === null) return;
     const standing: boolean = onWaypoint(world);
-    let reachable: number = 0;
     let renamed: boolean = false;
     for (const node of view.nodes) {
       const state: PlaceState = placeState(world, node.zone.id);
       const travel: boolean = canTeleport(world, node.zone.id);
-      if (travel) reachable += 1;
       node.parts.group.classList.toggle('travel', travel);
-      node.parts.group.classList.toggle('found', world.waypoints.includes(node.zone.id));
+      node.parts.group.classList.toggle('found', world.player.waypoints.includes(node.zone.id));
       if (state === node.state) continue;
       node.state = state;
       setState(node.parts.group, PLACE_STATES, state);
@@ -325,8 +401,10 @@ export function createMapPanel(parent: HTMLElement, context: HudContext, close: 
       setState(road.group, ROAD_STATES, state);
     }
     if (renamed) layoutLabels();
+    syncActs();
+    const anyReachable: boolean = anyTeleportTarget(world);
     element.classList.toggle('travel', standing);
-    setText(hint, !standing ? MAP.hintAway : reachable > 0 ? MAP.hintReady : MAP.hintNone, true);
+    setText(hint, t(!standing ? MAP.hintAway : anyReachable ? MAP.hintReady : MAP.hintNone), true);
     if (hovered !== null) describe(hovered);
   };
 
@@ -355,6 +433,7 @@ export function createMapPanel(parent: HTMLElement, context: HudContext, close: 
 
   element.addEventListener('pointerdown', (event: PointerEvent): void => {
     if (event.button !== 0) return;
+    if (event.target instanceof Element && event.target.closest('.atlas-rail') !== null) return;
     if (event.pointerType === 'touch') fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (fingers.size >= 2) {
       endDrag();
@@ -438,15 +517,15 @@ export function createMapPanel(parent: HTMLElement, context: HudContext, close: 
     apply();
   }).observe(element);
 
-  const refresh = (): void => {
+  const showAct = (act: ActDef): void => {
     fingers.clear();
     endDrag();
     pinch = null;
-    const act: ActDef | undefined = actOf(world.content, world.zone.id);
-    if (act === undefined) return;
     if (view?.act !== act || view.shown !== shownKey(shownPlaces(world, act.atlas.places))) {
       view = build(act);
+      drawn = '';
       markers = '';
+      labelled = '';
     }
     measure();
     target = openView(frame);
@@ -455,6 +534,27 @@ export function createMapPanel(parent: HTMLElement, context: HudContext, close: 
     sync();
     layoutLabels();
     apply();
+  };
+
+  townButton.addEventListener('click', (event: MouseEvent): void => {
+    event.stopPropagation();
+    if (townZone === undefined) return;
+    if (canTeleport(world, townZone.id)) {
+      context.api.playUi('click');
+      context.api.send({ type: 'teleport', zone: townZone.id });
+      close();
+      return;
+    }
+    const homeAct: ActDef | undefined = actOf(world.content, townZone.id);
+    if (homeAct === undefined || view?.act === homeAct) return;
+    context.api.playUi('click');
+    showAct(homeAct);
+  });
+
+  const refresh = (): void => {
+    const act: ActDef | undefined = actOf(world.content, world.zone.id);
+    if (act === undefined) return;
+    showAct(act);
   };
   document.fonts.addEventListener('loadingdone', (): void => {
     labelled = '';

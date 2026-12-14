@@ -2,6 +2,8 @@ import links from '../../data/links.json' with { type: 'json' };
 import { esc } from '../guide/html.ts';
 import type { Links, OutboundLink } from '../../src/launch/links.ts';
 import { outboundLinks, readLinks } from '../../src/launch/links.ts';
+import type { Answer } from './answers.ts';
+import { answersFor, answersHtml, FAQ_MARK, faqPage } from './answers.ts';
 
 export type Json = string | number | boolean | null | readonly Json[] | JsonObject;
 
@@ -53,7 +55,9 @@ export interface SiteFacts {
   readonly description: string;
   readonly genres: readonly string[];
   readonly platform: string;
+  readonly devices: readonly string[];
   readonly operatingSystem: string;
+  readonly license: string;
   readonly category: string;
   readonly currency: string;
   readonly playPath: string;
@@ -66,18 +70,20 @@ export interface SiteFacts {
 }
 
 export const SITE: SiteFacts = {
-  origin: 'https://cambialahistoria.vercel.app',
-  name: 'Tormenta Perdida',
-  alternateNames: ['cambialahistoria.vercel.app'],
-  language: 'es-419',
-  description: 'Tormenta Perdida es un RPG de acción gratuito en tu navegador: pelea bajo una tormenta nocturna, encuentra botín y sube de nivel. Alfa, sin descargas.',
+  origin: 'https://theloststorm.com',
+  name: 'The Lost Storm',
+  alternateNames: ['Lost Storm', 'theloststorm.com'],
+  language: 'en',
+  description: 'The Lost Storm is a free 3D hack-and-slash action RPG that runs in your browser: three voiced acts, a deep skill tree, and loot. No download, no account required.',
   genres: ['Action role-playing game', 'Hack and slash'],
   platform: 'Web browser',
+  devices: ['Desktop computer', 'Mobile phone'],
   operatingSystem: 'Any',
+  license: 'https://opensource.org/licenses/MIT',
   category: 'GameApplication',
   currency: 'USD',
   playPath: '/play/',
-  image: { path: '/og-es.jpg', width: 1200, height: 630, alt: 'El héroe sostiene una espada bajo un haz de luz pálida en la niebla, junto al título Tormenta Perdida.' },
+  image: { path: '/og.jpg', width: 1200, height: 630, alt: 'The hero stands with a sword in a shaft of pale light in the mist, beside the words The Lost Storm.' },
   logo: { path: '/icon-512.png', width: 512, height: 512 },
   manifestPath: '/site.webmanifest',
   publisher: { name: 'Mergestorm', url: 'https://mergestorm.ai' },
@@ -92,7 +98,7 @@ export const SITE: SiteFacts = {
     height: 720,
     duration: 'PT6.6S',
     uploaded: '2026-11-14T23:50:53Z',
-    name: 'Tormenta Perdida: un combate en el Salón del Tiempo',
+    name: 'The Lost Storm gameplay: a fight in the Hall of Time',
     description: 'In the rain on the black shore of the Hall of Time, the hero cuts down a pack of pale echoes; damage numbers rise and gear drops where they fall.',
   },
 };
@@ -203,7 +209,11 @@ export function brand(): JsonObject {
   };
 }
 
-export function videoGame(): JsonObject {
+export function playModes(hasServer: boolean): readonly string[] {
+  return hasServer ? ['SinglePlayer', 'CoOp'] : ['SinglePlayer'];
+}
+
+export function videoGame(hasServer: boolean = false): JsonObject {
   return {
     ...gameRef(),
     '@id': absolute('/#game'),
@@ -211,7 +221,10 @@ export function videoGame(): JsonObject {
     image: absolute(SITE.image.path),
     genre: [...SITE.genres],
     gamePlatform: SITE.platform,
+    availableOnDevice: [...SITE.devices],
+    playMode: [...playModes(hasServer)],
     operatingSystem: SITE.operatingSystem,
+    license: SITE.license,
     applicationCategory: SITE.category,
     inLanguage: SITE.language,
     isAccessibleForFree: true,
@@ -253,6 +266,7 @@ export function ldScript(nodes: readonly JsonObject[]): string {
   return `<script type="application/ld+json">${text}</script>`;
 }
 
-export function fillHome(html: string): string {
-  return html.replace(HOME_LD_MARK, ldScript([webSite(), brand(), videoGame()]));
+export function fillHome(html: string, hasServer: boolean = false): string {
+  const answers: readonly Answer[] = answersFor(hasServer);
+  return html.replace(HOME_LD_MARK, ldScript([webSite(), brand(), videoGame(hasServer), faqPage(answers, absolute('/'))])).replace(FAQ_MARK, answersHtml(answers));
 }

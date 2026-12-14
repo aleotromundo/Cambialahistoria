@@ -1,14 +1,16 @@
 import type { FriendsList } from '../backend/api.ts';
+import type { PartyStanding } from '../party/party-model.ts';
+import { key, t } from '../../sim/text/translate.ts';
 
 export const PLAYER_MENU = {
   reach: 14,
   edgeGutter: 16,
-  soon: 'Próximamente',
+  soon: key('Soon'),
 } as const;
 
 export type FriendStanding = 'none' | 'requested' | 'incoming' | 'friends' | 'unknown';
 
-export type EntryId = 'profile' | 'message' | 'trade' | 'friend' | 'mute' | 'block' | 'report';
+export type EntryId = 'profile' | 'message' | 'trade' | 'party' | 'friend' | 'mute' | 'block' | 'report';
 
 export type MenuStep = 'entries' | 'confirm_block' | 'report';
 
@@ -32,6 +34,7 @@ export interface MenuFacts {
   readonly canMessage: boolean;
   readonly canProfile: boolean;
   readonly trade: TradeStanding;
+  readonly party: PartyStanding;
   readonly reported: boolean;
   readonly busy: ReadonlySet<EntryId>;
 }
@@ -48,6 +51,7 @@ export type MenuAction =
   | { readonly type: 'profile' }
   | { readonly type: 'message' }
   | { readonly type: 'trade' }
+  | { readonly type: 'invite' }
   | { readonly type: 'befriend' }
   | { readonly type: 'accept' }
   | { readonly type: 'mute' }
@@ -74,8 +78,8 @@ export interface MenuAnchor {
 
 export function friendStanding(list: FriendsList | null, name: string): FriendStanding {
   if (list === null) return 'unknown';
-  const key: string = name.toLowerCase();
-  const same = (other: string): boolean => other.toLowerCase() === key;
+  const wanted: string = name.toLowerCase();
+  const same = (other: string): boolean => other.toLowerCase() === wanted;
   if (list.friends.some((entry): boolean => same(entry.name))) return 'friends';
   if (list.incoming.some(same)) return 'incoming';
   if (list.outgoing.some(same)) return 'requested';
@@ -87,16 +91,16 @@ function friendEntry(facts: MenuFacts): MenuEntry {
   const open: boolean = facts.friendsAvailable && !facts.blocked && !busy;
   switch (facts.friend) {
     case 'friends':
-      return { id: 'friend', label: 'Amigos', detail: 'Son amigos', enabled: false, soon: false };
+      return { id: 'friend', label: t('Friends'), detail: t('You are friends'), enabled: false, soon: false };
     case 'requested':
-      return { id: 'friend', label: 'Solicitud enviada', detail: 'Esperando su respuesta', enabled: false, soon: false };
+      return { id: 'friend', label: t('Request sent'), detail: t('Waiting for them'), enabled: false, soon: false };
     case 'incoming':
-      return { id: 'friend', label: 'Aceptar solicitud', detail: 'Quiere agregarte como amigo', enabled: open, soon: false };
+      return { id: 'friend', label: t('Accept request'), detail: t('They asked to be friends'), enabled: open, soon: false };
     case 'none':
     case 'unknown':
-      return { id: 'friend', label: 'Agregar amigo', detail: facts.blocked ? 'Primero desbloquea a este jugador.' : 'Enviar una solicitud de amistad', enabled: open && facts.friend === 'none', soon: false };
+      return { id: 'friend', label: t('Add friend'), detail: facts.blocked ? t('Unblock them first') : t('Send a friend request'), enabled: open && facts.friend === 'none', soon: false };
   }
-  return { id: 'friend', label: 'Agregar amigo', detail: 'Enviar solicitud de amistad', enabled: false, soon: false };
+  return { id: 'friend', label: t('Add friend'), detail: t('Send a friend request'), enabled: false, soon: false };
 }
 
 export function tradeStanding(watch: TradeWatch): TradeStanding {
@@ -109,38 +113,56 @@ export function tradeStanding(watch: TradeWatch): TradeStanding {
 }
 
 function tradeDetail(facts: MenuFacts): string {
-  if (facts.trade !== 'unsupported' && facts.blocked) return 'Primero desbloquea a este jugador.';
+  if (facts.trade !== 'unsupported' && facts.blocked) return t('Unblock them first');
   switch (facts.trade) {
     case 'ready':
-      return 'Ofrecer objetos y oro';
+      return t('Offer items and gold');
     case 'unsupported':
-      return PLAYER_MENU.soon;
+      return t(PLAYER_MENU.soon);
     case 'trading':
-      return 'Primero termina el intercambio actual.';
+      return t('Finish your current trade first');
     case 'elsewhere':
-      return 'Solo en El Refugio';
+      return t('Only in the Hideout');
     case 'away':
-      return 'No está en El Refugio';
+      return t('They are not in the Hideout');
     case 'far':
-      return 'Acércate a este jugador.';
+      return t('Walk closer to them');
   }
-  return PLAYER_MENU.soon;
+  return t(PLAYER_MENU.soon);
 }
 
 function tradeEntry(facts: MenuFacts): MenuEntry {
-  return { id: 'trade', label: 'Comercio', detail: tradeDetail(facts), enabled: facts.trade === 'ready' && !facts.blocked && !facts.busy.has('trade'), soon: facts.trade === 'unsupported' };
+  return { id: 'trade', label: t('Trade'), detail: tradeDetail(facts), enabled: facts.trade === 'ready' && !facts.blocked && !facts.busy.has('trade'), soon: facts.trade === 'unsupported' };
+}
+
+function partyEntry(facts: MenuFacts): MenuEntry {
+  const label: string = t('Invite to party');
+  switch (facts.party) {
+    case 'ready':
+      return { id: 'party', label, detail: facts.blocked ? t('Unblock them first') : t('Play together'), enabled: !facts.blocked && !facts.busy.has('party'), soon: false };
+    case 'unsupported':
+      return { id: 'party', label, detail: t(PLAYER_MENU.soon), enabled: false, soon: true };
+    case 'member':
+      return { id: 'party', label: t('In your party'), detail: t('You play together'), enabled: false, soon: false };
+    case 'not_leader':
+      return { id: 'party', label, detail: t('Only the leader invites'), enabled: false, soon: false };
+    case 'full':
+      return { id: 'party', label, detail: t('Your party is full'), enabled: false, soon: false };
+  }
+  return { id: 'party', label, detail: t(PLAYER_MENU.soon), enabled: false, soon: true };
 }
 
 export function menuEntries(facts: MenuFacts): readonly MenuEntry[] {
   const busy = (id: EntryId): boolean => facts.busy.has(id);
   return [
-    { id: 'profile', label: 'Perfil', detail: facts.canProfile ? 'Qué equipo lleva y hasta dónde ha llegado' : PLAYER_MENU.soon, enabled: facts.canProfile, soon: !facts.canProfile },
-    { id: 'message', label: 'Mensaje', detail: facts.canMessage ? 'Escribirle en privado' : PLAYER_MENU.soon, enabled: facts.canMessage && !facts.blocked, soon: !facts.canMessage },
+    { id: 'profile', label: t('Profile'), detail: facts.canProfile ? t('What they wear and how far they came') : t(PLAYER_MENU.soon), enabled: facts.canProfile, soon: !facts.canProfile },
+    { id: 'message', label: t('Message'), detail: facts.canMessage ? t('Write to them alone') : t(PLAYER_MENU.soon), enabled: facts.canMessage && !facts.blocked, soon: !facts.canMessage },
     tradeEntry(facts),
+    partyEntry(facts),
     friendEntry(facts),
-    { id: 'mute', label: facts.muted ? 'Dejar de silenciar' : 'Silenciar', detail: facts.muted ? 'Volver a mostrar su chat' : 'Ocultar su chat', enabled: true, soon: false },
-    { id: 'block', label: facts.blocked ? 'Desbloquear' : 'Bloquear', detail: facts.blocked ? 'Volver a aceptar sus solicitudes' : 'Ocultarlo y rechazar sus solicitudes', enabled: facts.blocksAvailable && !busy('block'), soon: false },
-    { id: 'report', label: facts.reported ? 'Reportado' : 'Reportar', detail: facts.reported ? 'Gracias' : 'Cuéntanos sobre este jugador', enabled: facts.reportAvailable && !facts.reported && !busy('report'), soon: false },
+    { id: 'mute', label: facts.muted ? t('Unmute') : t('Mute'), detail: facts.muted ? t('Show their chat again') : t('Hide their chat'), enabled: true, soon: false },
+    { id: 'block', label: facts.blocked ? t('Unblock') : t('Block'), detail: facts.blocked ? t('Take their requests again') : t('Hide them and refuse their requests'), enabled: facts.blocksAvailable && !busy('block'), soon: false },
+    { id: 'report', label: facts.reported ? t('Reported') : t('Report'), detail: facts.reported ? t('Thank you') : t('Tell us about them'), enabled: facts.reportAvailable && !facts.reported && !busy('report'), soon: false },
   ];
 }
 
@@ -153,6 +175,8 @@ export function actionOf(entry: MenuEntry, facts: MenuFacts): MenuAction | null 
       return { type: 'message' };
     case 'trade':
       return { type: 'trade' };
+    case 'party':
+      return { type: 'invite' };
     case 'friend':
       return facts.friend === 'incoming' ? { type: 'accept' } : facts.friend === 'none' ? { type: 'befriend' } : null;
     case 'mute':

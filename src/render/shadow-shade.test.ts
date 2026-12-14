@@ -41,21 +41,21 @@ void test('the hero is a shadow only while the roll keeps the hero from harm', (
   assert.equal(shadowOf(world.player), null);
 });
 
-void test('Shadow Step keeps the hero a shadow through the whole step, and Mist Step casts none', (): void => {
-  const world: World = armed(worldIn(content, content.world.start, 5));
-  const step: SkillDef = must(content.skills.get('dodge_roll_slip'), 'dodge_roll_slip');
-  startSkill(world, world.player, step, { x: 1, z: 0 });
-  assert.notEqual(shadowOf(world.player), null);
-  let phases: number = 0;
-  for (let tick: number = 0; tick < 60 && world.player.action !== null; tick += 1) {
-    assert.notEqual(shadowOf(world.player), null);
-    phases += 1;
-    stepWorld(world, [], STEP);
+void test('Shadow Step and Mist Step keep the hero a shadow through the whole step', (): void => {
+  for (const id of ['dodge_roll_slip', 'mist_step']) {
+    const world: World = armed(worldIn(content, content.world.start, 5));
+    const step: SkillDef = must(content.skills.get(id), id);
+    startSkill(world, world.player, step, { x: 1, z: 0 });
+    assert.notEqual(shadowOf(world.player), null, id);
+    let phases: number = 0;
+    for (let tick: number = 0; tick < 60 && world.player.action !== null; tick += 1) {
+      assert.notEqual(shadowOf(world.player), null, id);
+      phases += 1;
+      stepWorld(world, [], STEP);
+    }
+    assert.ok(phases > 1, id);
+    assert.equal(shadowOf(world.player), null, id);
   }
-  assert.ok(phases > 1);
-  assert.equal(shadowOf(world.player), null);
-  const mist: SkillDef = must(content.skills.get('mist_step'), 'mist_step');
-  assert.equal(mist.vfx.shadow, null);
 });
 
 void test('the shade eases in and out without a jump and comes to rest', (): void => {
@@ -99,4 +99,20 @@ void test('a held piece takes the shadow through its own shader without touching
   assert.notEqual(held.material, shared);
   assert.equal(kept.material, shared);
   assert.equal(sink[0]?.customProgramCacheKey(), SHADOW_SHADE.programKey);
+});
+
+void test('a dodge fades once and stays clear at low and uneven frame rates', (): void => {
+  for (const cadence of [[1 / 20], [1 / 30], [0.1], [STEP, 0.1, 1 / 24, 1 / 120]]) {
+    const motion: ShadeMotion = { value: 0, speed: 0 };
+    for (const target of [1, 0, 1, 0]) {
+      for (let frame: number = 0; frame < 24; frame += 1) {
+        for (const dt of cadence) {
+          const before: number = Math.abs(target - motion.value);
+          stepShade(motion, target, dt);
+          assert.ok(Math.abs(target - motion.value) <= before);
+        }
+      }
+      assert.deepEqual(motion, { value: target, speed: 0 });
+    }
+  }
 });

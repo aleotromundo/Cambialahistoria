@@ -22,7 +22,7 @@ export interface HintState {
   pickedUp: boolean;
   drank: Set<FlaskResource>;
   upgraded: boolean;
-  skillsUsed: Set<string>;
+  readonly skillsUsed: Set<string>;
   allocatedBase: number;
   equippedUids: ReadonlySet<number>;
   started: boolean;
@@ -47,7 +47,7 @@ export function createHintState(seen: Iterable<string>): HintState {
 }
 
 export function seedVeteran(defs: HintsDef, state: HintState, world: World): void {
-  if (world.player.level <= 1 && world.player.kills === 0 && !Object.keys(world.quests).some((quest: string): boolean => questState(world, quest) === 'done')) return;
+  if (world.player.level <= 1 && world.player.kills === 0 && !Object.keys(world.player.quests).some((quest: string): boolean => questState(world, quest) === 'done')) return;
   for (const hint of defs.hints) {
     if (hint.forNewPlayers) state.seen.add(hint.id);
   }
@@ -183,7 +183,7 @@ function observe(state: HintState, world: World, events: readonly WorldEvent[]):
   for (const event of events) {
     if (event.type === 'dialogue_line') state.talked = true;
     else if (event.type === 'zone_changed') state.zoneChanged = true;
-    else if (event.type === 'pickup') state.pickedUp = true;
+    else if (event.type === 'pickup' && event.hero === world.player.id) state.pickedUp = true;
     else if (event.type === 'flask_used') state.drank.add(event.resource);
     else if (event.type === 'flask_upgraded') state.upgraded = true;
     else if (event.type === 'skill_start' && event.actorId === world.player.id) state.skillsUsed.add(event.skill.id);
@@ -198,7 +198,6 @@ function begin(state: HintState, world: World, hint: HintDef): void {
   state.pickedUp = false;
   state.drank = new Set<FlaskResource>();
   state.upgraded = false;
-  state.skillsUsed = new Set<string>();
   state.allocatedBase = world.player.allocated.length;
   state.equippedUids = new Set<number>(wornUids(world));
   state.visibleFor = 0;
@@ -213,9 +212,11 @@ export function stepHints(defs: HintsDef, world: World, state: HintState, input:
   const changes: HintChange[] = [];
   observe(state, world, input.events);
   const current: HintDef | undefined = defs.hints.find((hint: HintDef): boolean => hint.id === state.active);
+  const flashing: boolean = world.zone.flash !== null;
   if (current !== undefined) {
-    if (world.dialogue === null) state.visibleFor += world.time - state.lastTime;
+    if (world.dialogue === null && !flashing) state.visibleFor += world.time - state.lastTime;
     state.lastTime = world.time;
+    if (flashing) return changes;
     if (finished(current.done, world, state, input.open)) {
       state.seen.add(current.id);
       state.active = null;
@@ -230,10 +231,14 @@ export function stepHints(defs: HintsDef, world: World, state: HintState, input:
     }
     return changes;
   }
-  if (!input.enabled) return changes;
+  if (!input.enabled || flashing) return changes;
   const objective: ObjectiveTarget | null = objectiveTarget(world);
   const next: HintDef | undefined = defs.hints.find((hint: HintDef): boolean => !state.seen.has(hint.id) && hint.after.every((id: string): boolean => state.seen.has(id)) && triggered(hint.trigger, world, objective));
   if (next === undefined) return changes;
+  if (next.done.type === 'skills_used' && finished(next.done, world, state, input.open)) {
+    state.seen.add(next.id);
+    return [{ type: 'hide', hint: next, done: true }];
+  }
   begin(state, world, next);
   changes.push({ type: 'show', hint: next });
   return changes;

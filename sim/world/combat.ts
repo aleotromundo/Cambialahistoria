@@ -1,3 +1,4 @@
+import { riseFrom } from './run-rise.ts';
 import { EMPTY_BUFFER } from './press-buffer.ts';
 import type { TailwindShares } from './tailwind.ts';
 import { endTailwind, feedTailwind, tailwindShares } from './tailwind.ts';
@@ -14,7 +15,8 @@ import type { MonsterRank } from '../content/rank-types.ts';
 import type { ReadonlyVec2 } from '../math.ts';
 import { DEGREES_TO_RADIANS, directionOf, dot } from '../math.ts';
 import { resolveSkill } from '../stats.ts';
-import { elementOf, heroTaken, monsterTaken } from './element.ts';
+import { gapScale } from '../progression.ts';
+import { affinityTaken, elementOf, heroTaken, monsterTaken } from './element.ts';
 import { grantXp, killReduction, killXp, refreshHero } from './character.ts';
 import { firePowers } from '../powers.ts';
 import { isDashing, isInvulnerable, rollsSteady } from './dash.ts';
@@ -28,12 +30,14 @@ import { afterHold, afterInterrupt, holdScale, recovering, steadiness, unbroken 
 import { settleTurn, steadied } from './momentum.ts';
 import { flinchTogether } from './unison.ts';
 import { dealtScale } from './weaken.ts';
+import { exposedScale } from './aura.ts';
 import { leechActor, mendActor } from './mend.ts';
 import { leechScale, stunMonster, stunned } from './stun.ts';
-import { holdLine, openScale, strike } from './count.ts';
+import { holdLine, openScale, rouseKeepers, strike } from './count.ts';
 import type { ActionState, Actor, BrandState, BurnState, GuardOutcome, ItemInstance, MonsterState, Offence, PlayerState, Team, World } from './types.ts';
 import { sameFloor } from './floors.ts';
 import { findHero } from './heroes.ts';
+import { carrierOf, lootOwner, partyXpTimes, rewardedHeroes } from './party.ts';
 
 export const COMBAT = {
   guardedKnockback: 0.2,
@@ -133,28 +137,29 @@ function liftedFloor(world: World, reward: RunReward): string | null {
   return world.content.rarities[1]?.id ?? null;
 }
 
-function rollLoot(world: World, monster: MonsterState, reward: RunReward, loot: number): number {
+function rollLoot(world: World, monster: MonsterState, reward: RunReward, loot: number, hero: PlayerState): number {
   if (monster.revived) return 0;
   const drops = monster.def.loot;
+  const owner: number | null = lootOwner(world, hero);
   let gold: number = 0;
   if (world.rng.chance(drops.goldChance)) {
-    const scale: number = (1 + world.content.world.scaling.xpPerLevel * (monster.level - 1)) * (1 + world.player.stats.goldFind) * (1 + reward.gold) * (1 + loot);
+    const scale: number = (1 + world.content.world.scaling.xpPerLevel * (monster.level - 1)) * (1 + hero.stats.goldFind) * (1 + reward.gold) * (1 + loot);
     gold = Math.max(1, Math.round(world.rng.int(drops.goldMin, drops.goldMax) * scale));
-    dropOnGround(world, monster.pos, { kind: 'gold', amount: gold });
+    dropOnGround(world, monster.pos, { kind: 'gold', amount: gold }, owner);
   }
-  const level: number = Math.max(monster.level, world.player.level);
+  const level: number = Math.max(monster.level, hero.level);
   if (world.rng.chance(Math.min(1, drops.itemChance * (1 + reward.items) * (1 + loot)))) {
     const floor: string | null = liftedFloor(world, reward);
     const source: ItemSource = floor === null ? { kind: 'monster', monster: monster.def.id, zone: world.zone.id } : { kind: 'lifted', monster: monster.def.id, zone: world.zone.id, floor };
-    const item: ItemInstance | null = rollDrop(world, level, null, source, floor);
-    if (item !== null) dropOnGround(world, monster.pos, { kind: 'item', item });
+    const item: ItemInstance | null = rollDrop(world, level, null, source, floor, hero);
+    if (item !== null) dropOnGround(world, monster.pos, { kind: 'item', item }, owner);
   }
   const rank: MonsterRank | null = monster.def.rank;
   if (rank === null || rank.items === 0) return gold;
   const source: ItemSource = rank.floor === null ? { kind: 'monster', monster: monster.def.id, zone: world.zone.id } : { kind: 'leader', monster: monster.def.id, zone: world.zone.id, rank: rank.id };
   for (let dropped: number = 0; dropped < rank.items; dropped += 1) {
-    const item: ItemInstance | null = makeItem(world, level, null, null, source, world.rng, rank.floor);
-    if (item !== null) dropOnGround(world, monster.pos, { kind: 'item', item });
+    const item: ItemInstance | null = makeItem(world, level, null, null, source, world.rng, rank.floor, hero);
+    if (item !== null) dropOnGround(world, monster.pos, { kind: 'item', item }, owner);
   }
   return gold;
 }
@@ -169,25 +174,29 @@ export function kill(world: World, target: Actor, direction: ReadonlyVec2, sourc
   target.deadTime = 0;
   world.events.push({ type: 'death', actorId: target.id, team: teamOf(target), pos: { x: target.pos.x, z: target.pos.z }, direction: { x: direction.x, z: direction.z } });
   if (target.kind === 'player') {
-    closeDialogue(world, false);
+    if (carrierOf(world, target) === world.player) closeDialogue(world, false);
     target.momentum = { skill: null, value: 0, quiet: 0 };
-    endTailwind(world, 'fell');
+    endTailwind(world, 'fell', carrierOf(world, target));
     target.intent = { type: 'idle' };
     target.path = [];
     target.buffered = EMPTY_BUFFER;
     return;
   }
+  const sharing: readonly PlayerState[] = rewardedHeroes(world, target.pos);
+  target.credited = sharing.map((hero: PlayerState): number => hero.id);
   flinchTogether(world, target);
   if (regardOf(world.content, PLAYER_SIDE, target.def.faction) !== 'hostile') return;
   const killer: PlayerState = (sourceId === null ? null : findHero(world, sourceId)) ?? world.player;
   killer.kills += 1;
   gainFlaskCharges(killer);
   const reward: RunReward = runReward(world);
-  const shares: TailwindShares = tailwindShares(world);
-  const gold: number = rollLoot(world, target, reward, shares.loot);
-  const xp: number = Math.round(killXp(world, target.def.xp, target.level) * (1 + reward.xp) * (1 + shares.xp));
-  feedTailwind(world, target, xp, gold);
-  grantXp(world, xp, killReduction(world, target.level));
+  const shares: readonly TailwindShares[] = sharing.map((hero: PlayerState): TailwindShares => tailwindShares(world, hero));
+  const golds: readonly number[] = sharing.map((hero: PlayerState, index: number): number => rollLoot(world, target, reward, shares[index]?.loot ?? 0, hero));
+  const together: number = partyXpTimes(world.content.world.party, sharing.length);
+  const gained: readonly number[] = sharing.map((hero: PlayerState, index: number): number => Math.round(killXp(world, target.def.xp, target.level, gapScale(world.content.player.xp.gap, hero.level, target.level)) * ((1 + reward.xp) * (1 + (shares[index]?.xp ?? 0)) * together)));
+  sharing.forEach((hero: PlayerState, index: number): void => feedTailwind(world, target, gained[index] ?? 0, golds[index] ?? 0, hero));
+  sharing.forEach((hero: PlayerState, index: number): void => grantXp(world, gained[index] ?? 0, killReduction(world, target.level, hero), hero));
+  riseFrom(world, target);
   settleCleared(world);
 }
 
@@ -265,19 +274,25 @@ export function knockGraced(striker: Actor | null, target: Actor): boolean {
   return striker?.kind === 'player' && target.kind === 'player' && target.knockGrace > 0;
 }
 
+export function canReceiveHit(world: World, target: Actor): boolean {
+  return target.alive && (target.kind !== 'player' || (target.invulnerable <= 0 && !attacksHeld(world)));
+}
+
 export function applyHit(world: World, offence: Offence, target: Actor, skill: SkillDef, direction: ReadonlyVec2): boolean {
-  if (!target.alive || (target.kind === 'player' && (target.invulnerable > 0 || attacksHeld(world)))) return false;
+  if (!canReceiveHit(world, target)) return false;
   const guard: GuardOutcome = guardOutcome(target, skill, direction);
   const guarded: number = guard === 'blocked' && target.kind === 'monster' ? (target.def.guard?.damageTaken ?? 1) : 1;
   const weapon: number = world.rng.range(offence.damageMin, offence.damageMax) * (1 + offence.damagePercent) * skill.damage.weaponPercent;
   const flat: number = world.rng.range(skill.damage.flatMin, skill.damage.flatMax);
   const crit: boolean = world.rng.chance(offence.critChance);
   const striker: Actor | null = findActor(world, offence.sourceId);
-  const mitigation: number = target.kind === 'player' ? heroTaken(target.stats, skill.damage.type, elementOf(striker), world.content.player.resistance, world.zone.stormTier) : monsterTaken(target.def.element, skill.damage.type);
+  const mitigation: number = target.kind === 'player' ? heroTaken(target.stats, skill.damage.type, elementOf(striker), world.content.player.resistance, world.zone.stormTier) : monsterTaken(target.def.element, skill.damage.type) * affinityTaken(target.def.boss, skill.element);
   const weakened: number = striker === null ? 1 : dealtScale(world, striker);
   const exposed: number = target.kind === 'monster' ? openScale(world, target) * collateralScale(offence, target) : 1;
   const versus: number = versusScale(world, striker, target);
-  const rolled: number = Math.max(1, Math.round((weapon + flat) * (crit ? offence.critMultiplier : 1) * mitigation * guarded * weakened * exposed * versus));
+  const charged: number = exposedScale(world, striker, target, skill);
+  const crushed: number = target.maxLife * skill.lifeStrike;
+  const rolled: number = Math.max(1, Math.round((weapon + flat) * (crit ? offence.critMultiplier : 1) * mitigation * guarded * weakened * exposed * versus * charged + crushed));
   const amount: number = target.kind === 'monster' ? holdLine(world, target, strike(world, target, rolled)) : rolled;
   const dealt: number = Math.max(0, Math.min(amount, target.life));
   target.life -= amount;
@@ -300,6 +315,7 @@ export function applyHit(world: World, offence: Offence, target: Actor, skill: S
       world.events.push({ type: 'aggro', monsterId: target.id });
     }
     aggroPack(world, target);
+    rouseKeepers(world, target, offence.sourceId, offence.faction);
   }
   const heroShove: boolean = target.kind === 'player' && !steady && readablePush(push);
   const shoveGraced: boolean = heroShove && knockGraced(striker, target);
@@ -346,6 +362,8 @@ export function ignite(world: World, offence: Offence, target: Actor, skill: Ski
     held.perTick = Math.max(held.perTick, perTick);
     held.ticksLeft = ticks;
     held.tickLeft = skill.burn.tick;
+  } else if (held !== null && held.perTick * held.ticksLeft >= perTick * ticks) {
+    return;
   } else {
     target.burn = { source: skill.id, skill, offence, perTick, tickLeft: skill.burn.tick, ticksLeft: ticks };
   }
@@ -367,7 +385,7 @@ function powersOnHit(world: World, hero: PlayerState, target: Actor, skill: Skil
 
 function heroBurst(world: World, offence: Offence, burst: SkillDef): SkillDef {
   const hero: PlayerState = findHero(world, offence.sourceId) ?? world.player;
-  return resolveSkill(world.content, burst, hero.allocated, [], [], hero.wielding, hero.changes);
+  return resolveSkill(world.content, burst, hero.allocated, [], [], hero.wielding, hero.changes, hero.level);
 }
 
 function burstBrand(world: World, target: Actor, brand: BrandState): void {
