@@ -65,6 +65,12 @@
             "when": []
           },
           {
+            "zone": "portal_world",
+            "x": 1200,
+            "y": 580,
+            "when": []
+          },
+          {
             "zone": "keepers_gate",
             "x": 800,
             "y": 390,
@@ -153,6 +159,16 @@
           {"id": "columned_hall", "tint": "#c9b8e6"}
         ],
         "roads": [
+          {
+            "from": "hideout",
+            "to": "portal_world",
+            "via": [
+              {
+                "x": 1200,
+                "y": 525
+              }
+            ]
+          },
           {
             "from": "between",
             "to": "hall_of_time",

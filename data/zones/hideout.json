@@ -124,14 +124,20 @@
     {"prop": "post_lantern_lit_wide", "x": 35.6, "z": 32.6, "y": 0, "rotationDegrees": 0},
     {"prop": "shelter", "x": 45.5, "z": 33.8, "y": 0, "rotationDegrees": 270},
     {"prop": "bowl", "x": 19.94, "z": 15.08, "y": 0.6, "rotationDegrees": 12},
-    {"prop": "hideout_auction_sacks", "x": 16.8, "z": 14.08, "y": 0, "rotationDegrees": 38}
+    {"prop": "hideout_auction_sacks", "x": 16.8, "z": 14.08, "y": 0, "rotationDegrees": 38},
+    {"prop": "maljut_hole", "x": 21, "z": 38, "y": 0, "rotationDegrees": 0},
+    {"prop": "lava_scree", "x": 18.2, "z": 35.4, "y": 0, "rotationDegrees": 40},
+    {"prop": "lava_vent_rock", "x": 24, "z": 35.8, "y": 0, "rotationDegrees": 120},
+    {"prop": "lava_chunk_a", "x": 23.8, "z": 39.6, "y": 0, "rotationDegrees": 200},
+    {"prop": "lava_boulder", "x": 18.4, "z": 40.6, "y": 0, "rotationDegrees": 75}
   ],
   "packs": [],
   "surge": null,
   "exits": [
     {"id": "west", "x": 1.6, "z": 20, "radius": 2.2, "to": "hall_of_time", "toExit": "east", "arrival": {"x": 11, "z": 20}, "requires": []},
     {"id": "outward", "x": 44, "z": 20, "radius": 2.2, "to": "still_reach", "toExit": "hideout", "arrival": {"x": 29.5, "z": 8.5}, "requires": [{"type": "flag", "flag": "reeve_freed"}, {"type": "level", "atLeast": 30}], "lockedHint": "Grey mist past the edge. Not yet.", "hiddenWhenLocked": true},
-    {"id": "proving", "x": 46.4, "z": 20, "radius": 2.2, "to": "proving_ground", "toExit": "hideout", "arrival": {"x": 41.5, "z": 17.5}, "requires": [], "marker": "way_duel"}
+    {"id": "proving", "x": 46.4, "z": 20, "radius": 2.2, "to": "proving_ground", "toExit": "hideout", "arrival": {"x": 41.5, "z": 17.5}, "requires": [], "marker": "way_duel"},
+    {"id": "maljut_hole", "x": 21, "z": 38, "radius": 2.2, "to": "portal_world", "toExit": "hideout", "arrival": {"x": 21, "z": 35}, "requires": []}
   ],
   "checkpoints": [],
   "waypoint": {"x": 24, "z": 14.5, "radius": 1.8},
