@@ -80,7 +80,7 @@
     {"prop": "crate_tall", "x": 27.2, "z": 10.4, "y": 0, "rotationDegrees": 340},
     {"prop": "barrel", "x": 32.6, "z": 14.2, "y": 0, "rotationDegrees": 0},
     {"prop": "basket", "x": 28.0, "z": 13.3, "y": 0, "rotationDegrees": 30},
-    {"prop": "lantern", "x": 30.9, "z": 10.2, "y": 0, "rotationDegrees": 0},
+    {"prop": "lantern", "x": 33.8, "z": 11.8, "y": 0, "rotationDegrees": 0},
     {"prop": "branches", "x": 24.0, "z": 20.0, "y": 0.22, "rotationDegrees": 50},
     {"prop": "axe", "x": 21.4, "z": 22.6, "y": 0, "rotationDegrees": 35},
     {"prop": "pot", "x": 25.9, "z": 21.6, "y": 0, "rotationDegrees": 0},
