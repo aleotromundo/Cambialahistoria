@@ -1,4 +1,6 @@
 import { withheldZones } from './content/withheld.ts';
+import type { HeroAppearance } from './appearance.ts';
+import { plainHero, readAppearance } from './appearance.ts';
 import type { Fields } from './content/read.ts';
 import { isFields } from './content/read.ts';
 import type { StoryFlags } from './content/story-types.ts';
@@ -28,20 +30,22 @@ import { readGlitchSave } from './world/glitch-save.ts';
 import { emptyPathLog, pathToSave, readPathLog } from './world/path-log.ts';
 import { LEDGER_ID } from './world/ledger.ts';
 import { decodeExplored, encodeExplored, exploredSize, grownExplored, savedExplored } from './world/exploration.ts';
-import type { Equipment, GroundItem, ItemInstance, RespawnPoint, RolledAffix, VendorStock, World } from './world/types.ts';
+import type { Equipment, GroundItem, ItemInstance, PlayerState, RespawnPoint, RolledAffix, VendorStock, World } from './world/types.ts';
 import type { PortalSave } from './world/portal-types.ts';
 import { portalToSave, readPortal } from './world/portal-save.ts';
 import type { RunState } from './world/run-types.ts';
 import { copyRun } from './world/run-state.ts';
 import { readRun } from './world/run-save.ts';
 
-export const SAVE_VERSION: number = 6;
+export const SAVE_VERSION: number = 7;
+const PATH_VERSION: number = 6;
 const FLAGGED_VERSION: number = 5;
-const READABLE_VERSIONS: ReadonlySet<unknown> = new Set<unknown>([1, 2, 3, 4, 5, SAVE_VERSION]);
+const READABLE_VERSIONS: ReadonlySet<unknown> = new Set<unknown>([1, 2, 3, 4, 5, PATH_VERSION, SAVE_VERSION]);
 
 export interface SaveData {
   readonly version: number;
   readonly hero: string;
+  readonly appearance?: HeroAppearance | undefined;
   readonly level: number;
   readonly xp: number;
   readonly gold: number;
@@ -68,6 +72,9 @@ export interface SaveData {
   readonly explored: Readonly<Record<string, string>>;
   readonly flasks: Readonly<Record<string, number>>;
   readonly flaskTiers: Readonly<Record<string, number>>;
+  readonly porterClock: number;
+  readonly porterUntil: number;
+  readonly satchel: readonly (ItemInstance | null)[];
   readonly stash: readonly (ItemInstance | null)[];
   readonly vendors: Readonly<Record<string, VendorStock>>;
   readonly flags: StoryFlags;
@@ -98,6 +105,7 @@ export function toSave(world: World): SaveData {
   return {
     version: SAVE_VERSION,
     hero: player.hero,
+    ...(player.appearance === undefined ? {} : { appearance: player.appearance }),
     level: player.level,
     xp: player.xp,
     gold: player.gold,
@@ -116,23 +124,60 @@ export function toSave(world: World): SaveData {
     surge: world.surge,
     nextItemUid: world.nextItemUid,
     zone: world.zone.duel?.home.zone ?? world.zone.id,
-    respawn: world.zone.duel === null ? world.respawn : { type: 'exit', exit: world.zone.duel.home.exit },
-    visited: [...world.visited],
-    heard: [...world.heard],
-    quests: { ...world.quests },
-    waypoints: [...world.waypoints],
-    explored: Object.fromEntries(Object.entries(world.explored).map(([zone, cells]: [string, Uint8Array]): [string, string] => [zone, savedExplored(cells)])),
+    respawn: world.zone.duel === null ? world.player.respawn : { type: 'exit', exit: world.zone.duel.home.exit },
+    visited: [...world.player.visited],
+    heard: [...world.player.heard],
+    quests: { ...world.player.quests },
+    waypoints: [...world.player.waypoints],
+    explored: Object.fromEntries(Object.entries(world.player.explored).map(([zone, cells]: [string, Uint8Array]): [string, string] => [zone, savedExplored(cells)])),
     flasks: flaskCharges(player.flasks),
     flaskTiers: flaskTiers(player.flasks),
+    porterClock: world.porterUntil > world.now ? world.now : 0,
+    porterUntil: world.porterUntil > world.now ? world.porterUntil : 0,
+    satchel: [...world.satchel],
     stash: [...world.stash],
     vendors: copyVendors(world.vendors),
-    flags: { ...world.flags },
+    flags: { ...world.player.flags },
     glitch: glitchToSave(world.glitch),
     path: pathToSave(world.path),
     purse: world.purse,
     tally: tallyToSave(player.tally),
     portal: portalToSave(world),
     run: copyRun(world.run),
+  };
+}
+
+export function memberSave(world: World, hero: PlayerState, base: SaveData): SaveData {
+  const carried: readonly (ItemInstance | null)[] = [...hero.inventory, ...Object.values(hero.equipped)];
+  const { appearance: _appearance, ...prior } = base;
+  return {
+    ...prior,
+    hero: hero.hero,
+    ...(hero.appearance === undefined ? {} : { appearance: hero.appearance }),
+    level: hero.level,
+    xp: hero.xp,
+    gold: hero.gold,
+    kills: hero.kills,
+    skillPoints: hero.skillPoints,
+    allocated: [...hero.allocated],
+    changes: { ...hero.changes },
+    learned: [...hero.learned],
+    grants: [...hero.grantsTaken],
+    treeRevision: world.content.chart.revision,
+    freeReset: hero.freeReset,
+    bar: [...hero.bar],
+    inventory: [...hero.inventory],
+    equipped: { ...hero.equipped },
+    visited: [...hero.visited],
+    heard: [...hero.heard],
+    quests: { ...hero.quests },
+    waypoints: [...hero.waypoints],
+    explored: Object.fromEntries(Object.entries(hero.explored).map(([zone, cells]: [string, Uint8Array]): [string, string] => [zone, savedExplored(cells)])),
+    flasks: flaskCharges(hero.flasks),
+    flaskTiers: flaskTiers(hero.flasks),
+    flags: { ...hero.flags },
+    tally: tallyToSave(hero.tally),
+    nextItemUid: Math.max(base.nextItemUid, ...carried.map((item: ItemInstance | null): number => (item?.uid ?? 0) + 1)),
   };
 }
 
@@ -193,7 +238,7 @@ function readEquipped(content: Content, value: unknown, inventory: (ItemInstance
       equipped[slot] = item;
       continue;
     }
-    const rest: ItemInstance | null = placeIn(content, inventory, item, true);
+    const rest: ItemInstance | null = placeIn(content, inventory, item);
     if (rest !== null) spilled.push(rest);
   }
   return { equipped, spilled };
@@ -299,15 +344,20 @@ interface Stashed {
   readonly overflow: ItemInstance[];
 }
 
-function readStash(content: Content, value: unknown): Stashed {
+function readStash(content: Content, value: unknown, size: number = content.trade.stashSize): Stashed {
   const list: readonly unknown[] = Array.isArray(value) ? value : [];
-  const stash: (ItemInstance | null)[] = Array.from({ length: content.trade.stashSize }, (_: unknown, index: number): ItemInstance | null => readItem(content, list[index]));
+  const stash: (ItemInstance | null)[] = Array.from({ length: size }, (_: unknown, index: number): ItemInstance | null => readItem(content, list[index]));
   restack(content, stash);
   const overflow: ItemInstance[] = list
-    .slice(content.trade.stashSize)
+    .slice(size)
     .map((entry: unknown): ItemInstance | null => readItem(content, entry))
     .filter((entry: ItemInstance | null): entry is ItemInstance => entry !== null);
   return { stash, overflow };
+}
+
+export function readItemList(content: Content, value: unknown): (ItemInstance | null)[] {
+  const list: readonly unknown[] = Array.isArray(value) ? value : [];
+  return list.map((entry: unknown): ItemInstance | null => readItem(content, entry));
 }
 
 function readItems(content: Content, value: unknown): ItemInstance[] {
@@ -367,7 +417,7 @@ export function readSave(content: Content, value: unknown): SaveData | null {
   if (!Array.isArray(allocated) || !Array.isArray(inventory)) return null;
   const allocatedList: readonly unknown[] = allocated;
   const inventoryList: readonly unknown[] = inventory;
-  const size: number = Math.max(content.player.inventorySize, inventoryList.length);
+  const size: number = content.player.inventorySize;
   const savedZone: unknown = value['zone'];
   const held: ReadonlySet<string> = withheldZones(content);
   const known: boolean = typeof savedZone === 'string' && content.zones.has(savedZone) && !held.has(savedZone);
@@ -379,6 +429,7 @@ export function readSave(content: Content, value: unknown): SaveData | null {
   restack(content, slots);
   const spilled: unknown = value['spilled'];
   const spilledList: readonly unknown[] = Array.isArray(spilled) ? spilled : [];
+  const satchel = readStash(content, value['satchel'], content.trade.porter.capacity);
   const stashed: Stashed = readStash(content, value['stash']);
   const kept: ItemInstance[] = spilledList.map((entry: unknown): ItemInstance | null => readItem(content, entry)).filter((entry: ItemInstance | null): entry is ItemInstance => entry !== null);
   const reached: number = Math.min(Math.floor(level), content.player.xp.maxLevel);
@@ -395,17 +446,21 @@ export function readSave(content: Content, value: unknown): SaveData | null {
   const removed: number = Math.min(saved.size - listed.length, room);
   const learned: string[] = readLearned(content, savedLearned, taken);
   const dressed: Dressed = dressOnce(content, worn.equipped, { ...readFlags(content, value['flags'], legacy), ...retired?.flags }, Math.floor(nextItemUid));
-  const armed: Armed = armOnce(content, { level: reached, allocated: taken, owned: [...Object.values(worn.equipped), ...slots, ...stashed.stash, ...kept], flags: dressed.flags, nextItemUid: dressed.nextItemUid, room: Number.POSITIVE_INFINITY });
+  const armed: Armed = armOnce(content, { level: reached, allocated: taken, owned: [...Object.values(worn.equipped), ...slots, ...stashed.stash, ...satchel.stash, ...kept], flags: dressed.flags, nextItemUid: dressed.nextItemUid, room: slots.filter((slot: ItemInstance | null): boolean => slot === null).length });
   const unplaced: ItemInstance[] = [];
   for (const item of armed.laid) {
-    const rest: ItemInstance | null = placeIn(content, slots, item, true);
-    if (rest !== null) unplaced.push(rest);
+    const free: number = slots.indexOf(null);
+    if (free < 0) unplaced.push(item);
+    else slots[free] = item;
   }
   const savedHero: unknown = value['hero'];
+  const hero: string = heroOf(content, typeof savedHero === 'string' ? savedHero : null).id;
+  const appearance: HeroAppearance | undefined = plainHero(hero) ? readAppearance(value['appearance'], hero) : undefined;
   const tiers: Record<string, number> = readFlaskTiers(content, value['flaskTiers']);
   return retireUnworn(content, {
     version: SAVE_VERSION,
-    hero: heroOf(content, typeof savedHero === 'string' ? savedHero : null).id,
+    hero,
+    ...(appearance === undefined ? {} : { appearance }),
     level: reached,
     xp,
     gold,
@@ -420,7 +475,7 @@ export function readSave(content: Content, value: unknown): SaveData | null {
     bar: readBar(content, savedBar, learned),
     inventory: slots,
     equipped: worn.equipped,
-    spilled: [...kept, ...worn.spilled, ...stashed.overflow, ...unplaced],
+    spilled: [...kept, ...worn.spilled, ...stashed.overflow, ...satchel.overflow, ...unplaced],
     surge: Math.floor(surge),
     nextItemUid: armed.nextItemUid,
     zone,
@@ -432,11 +487,14 @@ export function readSave(content: Content, value: unknown): SaveData | null {
     explored: readExplored(content, value['explored']),
     flasks: readFlasks(content, value['flasks'], tiers),
     flaskTiers: tiers,
+    porterClock: count(value, 'porterClock', 0) ?? 0,
+    porterUntil: count(value, 'porterUntil', 0) ?? 0,
+    satchel: satchel.stash,
     stash: stashed.stash,
     vendors: readVendors(content, value['vendors']),
     flags: armed.flags,
     glitch: readGlitchSave(value['glitch']),
-    path: value['version'] === SAVE_VERSION ? pathToSave(readPathLog(value['path'], new Set<string>(content.zones.keys()))) : pathToSave(emptyPathLog()),
+    path: typeof value['version'] === 'number' && value['version'] >= PATH_VERSION ? pathToSave(readPathLog(value['path'], new Set<string>(content.zones.keys()))) : pathToSave(emptyPathLog()),
     purse: readPurse(value['purse']),
     tally: readTally(content, value['tally']),
     portal: readPortal(content, value['portal'], { item: (entry: unknown): ItemInstance | null => readItem(content, entry), respawn: readRespawn }),

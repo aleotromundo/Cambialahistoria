@@ -1,32 +1,28 @@
 export interface SaleOffer {
   uids(): readonly number[];
   toggle(uid: number): void;
-  set(uids: readonly number[]): void;
   clear(): void;
-  watch(listener: (uids: readonly number[]) => void): void;
+  watch(listener: () => void): void;
 }
 
 export function createSaleOffer(): SaleOffer {
-  let current: number[] = [];
-  const listeners: ((uids: readonly number[]) => void)[] = [];
-  const set = (uids: readonly number[]): void => {
-    const next: number[] = [...new Set<number>(uids)];
-    if (next.length === current.length && next.every((uid: number, index: number): boolean => uid === current[index])) return;
-    current = next;
-    for (const listener of listeners) listener([...current]);
-  };
+  const listeners: (() => void)[] = [];
+  let selected: number[] = [];
   return {
     uids(): readonly number[] {
-      return [...current];
+      return selected;
     },
     toggle(uid: number): void {
-      set(current.includes(uid) ? current.filter((selected: number): boolean => selected !== uid) : [...current, uid]);
+      if (selected.includes(uid)) selected = selected.filter((id: number): boolean => id !== uid);
+      else selected.push(uid);
+      for (const listener of listeners) listener();
     },
-    set,
     clear(): void {
-      set([]);
+      if (selected.length === 0) return;
+      selected = [];
+      for (const listener of listeners) listener();
     },
-    watch(listener: (uids: readonly number[]) => void): void {
+    watch(listener: () => void): void {
       listeners.push(listener);
     },
   };

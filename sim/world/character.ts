@@ -1,18 +1,21 @@
-import type { EmpowerLook, ItemSlot, SkillDef, SkillMod, XpReduction } from '../content/types.ts';
+import type { Content, EmpowerLook, ItemSlot, SkillDef, SkillMod, XpReduction } from '../content/types.ts';
 import { isUnidentified } from '../identify.ts';
 import { isStoryItem, slotOf } from '../items.ts';
 import { applyXp, canAllocate, findNode, gapScale, heldChanges, offersChange, refundCost, refundState, respecCost, respecState, xpReduction } from '../progression.ts';
 import type { ChartChange } from '../progression.ts';
 import type { XpResult } from '../progression.ts';
+import { armedFlag, ownedGroups, starterFor, wantedGroups } from '../save-arm.ts';
 import { assignSlot, chartSkills } from '../skill-book.ts';
-import { computeStats, modTargets, resolveSkillBar, variantChain } from '../stats.ts';
+import { computeStats, modTargets, resolveSkill, resolveSkillBar, variantChain } from '../stats.ts';
 import { heldGroup } from '../weapons.ts';
 import { buffMods, heldPowers, wornVariants, wouldPassLimit } from '../powers.ts';
 import { heroStanceMods } from '../stances.ts';
-import { placeIn } from '../stacks.ts';
+import { countOf, fits, placeIn, stackSize, stacksWith, withCount } from '../stacks.ts';
+import { writeFlags } from './flags.ts';
 import { dropOnGround } from './ground.ts';
 import { forget, learn } from './learn.ts';
-import type { EmpowerState, ItemInstance, PlayerState, World } from './types.ts';
+import { monsterXpScale } from './monster-xp.ts';
+import type { ArmedWhere, EmpowerState, ItemInstance, PlayerState, World } from './types.ts';
 
 export function refreshPlayer(world: World): void {
   refreshHero(world, world.player);
@@ -21,11 +24,15 @@ export function refreshPlayer(world: World): void {
 export function refreshHero(world: World, player: PlayerState): void {
   player.wielding = heldGroup(world.content, player.equipped);
   player.stats = computeStats(world.content, player.level, player.equipped, player.allocated, [...buffMods(player.powers), ...heroStanceMods(world.content, player)], player.wielding);
-  player.skills = resolveSkillBar(world.content, player.bar, player.allocated, heldPowers(world.content, player.equipped, player.powers), wornVariants(world.content, player.equipped), player.wielding, player.changes);
+  player.skills = resolveSkillBar(world.content, player.bar, player.allocated, heldPowers(world.content, player.equipped, player.powers), wornVariants(world.content, player.equipped), player.wielding, player.changes, player.level);
   player.maxLife = player.stats.maxLife;
   player.life = Math.min(player.life, player.maxLife);
   player.mana = Math.min(player.mana, player.stats.maxMana);
   world.events.push({ type: 'character_changed' });
+}
+
+export function heldForm(content: Content, player: PlayerState, base: SkillDef): SkillDef {
+  return resolveSkill(content, base, player.allocated, heldPowers(content, player.equipped, player.powers), wornVariants(content, player.equipped), player.wielding, player.changes, player.level);
 }
 
 export function heldLook(world: World, skillId: string): EmpowerLook | null {
@@ -38,7 +45,7 @@ export function heldLook(world: World, skillId: string): EmpowerLook | null {
 }
 
 export function killXp(world: World, xp: number, level: number, share: number = gapScale(world.content.player.xp.gap, world.player.level, level)): number {
-  const gained: number = Math.round(xp * (1 + world.content.world.scaling.xpPerLevel * (level - 1)) * share);
+  const gained: number = Math.round(xp * monsterXpScale(world.content.world.scaling, level) * share);
   return xp > 0 ? Math.max(1, gained) : gained;
 }
 
@@ -47,28 +54,28 @@ export function bountyReduction(bounty: number, full: number, last: XpReduction 
   return { side: last.side, share: bounty / full };
 }
 
-export function killReduction(world: World, level: number): XpReduction | null {
-  return xpReduction(world.content.player.xp.gap, world.player.level, level);
+export function killReduction(world: World, level: number, hero: PlayerState = world.player): XpReduction | null {
+  return xpReduction(world.content.player.xp.gap, hero.level, level);
 }
 
-export function grantXp(world: World, amount: number, reduced: XpReduction | null = null): void {
-  const player: PlayerState = world.player;
+export function grantXp(world: World, amount: number, reduced: XpReduction | null = null, player: PlayerState = world.player): void {
   const result: XpResult = applyXp(world.content.player.xp, player.level, player.xp, amount);
   player.xp = result.xp;
-  world.events.push({ type: 'xp', amount, reduced });
+  world.events.push({ type: 'xp', hero: player.id, amount, reduced });
   if (result.levelsGained === 0) return;
   player.level = result.level;
   const points: number = result.levelsGained * world.content.chart.pointsPerLevel;
   player.skillPoints += points;
-  world.events.push({ type: 'chart_point', source: 'level', points });
-  refreshPlayer(world);
+  world.events.push({ type: 'chart_point', hero: player.id, source: 'level', points });
+  refreshHero(world, player);
   player.life = player.maxLife;
   player.mana = player.stats.maxMana;
-  world.events.push({ type: 'level_up', level: player.level });
+  world.events.push({ type: 'level_up', hero: player.id, level: player.level });
 }
 
-export function addToInventory(world: World, item: ItemInstance): boolean {
-  placeIn(world.content, world.player.inventory, item, true);
+export function addToInventory(world: World, item: ItemInstance, hero: PlayerState = world.player): boolean {
+  if (!fits(world.content, hero.inventory, item)) return false;
+  placeIn(world.content, hero.inventory, item);
   return true;
 }
 
@@ -116,7 +123,23 @@ export function dropFromInventory(world: World, inventoryIndex: number): void {
   const item: ItemInstance | null = player.inventory[inventoryIndex] ?? null;
   if (item === null || isStoryItem(world.content, item)) return;
   player.inventory[inventoryIndex] = null;
-  dropOnGround(world, player.pos, { kind: 'item', item });
+  dropOnGround(world, player.pos, { kind: 'item', item }).discarded = true;
+  world.events.push({ type: 'character_changed' });
+}
+
+export function arrangeInventory(world: World, from: number, to: number): void {
+  const bag: (ItemInstance | null)[] = world.player.inventory;
+  const item: ItemInstance | null = bag[from] ?? null;
+  if (item === null || from === to || to < 0 || to >= bag.length) return;
+  const there: ItemInstance | null = bag[to] ?? null;
+  const taken: number = there === null || !stacksWith(world.content, there, item) ? 0 : Math.min(countOf(item), stackSize(world.content, there) - countOf(there));
+  if (there !== null && taken > 0) {
+    bag[to] = withCount(there, countOf(there) + taken);
+    bag[from] = taken === countOf(item) ? null : withCount(item, countOf(item) - taken);
+  } else {
+    bag[to] = item;
+    bag[from] = there;
+  }
   world.events.push({ type: 'character_changed' });
 }
 
@@ -128,6 +151,31 @@ export function slotSkill(world: World, slot: number, skill: string | null): voi
   refreshPlayer(world);
 }
 
+function layStarter(world: World, item: ItemInstance): ArmedWhere {
+  const player: PlayerState = world.player;
+  if (player.equipped.weapon === null && world.setAside === null) {
+    player.equipped.weapon = item;
+    return 'hand';
+  }
+  if (addToInventory(world, item)) return 'bag';
+  dropOnGround(world, player.pos, { kind: 'item', item });
+  return 'ground';
+}
+
+function armForChart(world: World): void {
+  const player: PlayerState = world.player;
+  const wanted: ReadonlySet<string> = wantedGroups(world.content, player.allocated);
+  const owned: ReadonlySet<string> = ownedGroups(world.content, [...Object.values(player.equipped), ...player.inventory, ...world.stash, ...world.satchel, ...(world.setAside === null ? [] : Object.values(world.setAside))]);
+  for (const group of world.content.chart.weaponGroups) {
+    const flag: string = armedFlag(group.id);
+    if (!wanted.has(group.id) || owned.has(group.id) || player.flags[flag] !== undefined) continue;
+    const item: ItemInstance | null = starterFor(world.content, group, world.nextItemUid, player.level);
+    if (item === null) continue;
+    world.nextItemUid += 1;
+    writeFlags(world, { [flag]: layStarter(world, item) });
+  }
+}
+
 export function allocateNode(world: World, nodeId: string): void {
   const player: PlayerState = world.player;
   if (!canAllocate(world.content, player.allocated, player.skillPoints, nodeId)) return;
@@ -135,6 +183,7 @@ export function allocateNode(world: World, nodeId: string): void {
   player.skillPoints -= 1;
   const unlock: string | null = findNode(world.content, nodeId)?.unlock ?? null;
   if (unlock !== null) learn(world, unlock);
+  armForChart(world);
   refreshPlayer(world);
 }
 

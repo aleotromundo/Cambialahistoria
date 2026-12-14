@@ -5,7 +5,7 @@ import { shownTitle } from './npc-title.ts';
 import { buyPrice, goodItem, sellPrice } from '../../sim/world/trade.ts';
 import type { FlaskDef } from '../../sim/content/flasks.ts';
 import { baseFlask, offerFor } from '../../sim/world/flask-tiers.ts';
-import type { Command, FlaskState, ItemInstance, VendorStock, World } from '../../sim/world/types.ts';
+import type { FlaskState, ItemInstance, VendorStock, World } from '../../sim/world/types.ts';
 import type { FlaskOfferState, FlaskOfferView } from './flask-offer.ts';
 import { flaskOfferView } from './flask-offer.ts';
 import type { HudContext, PanelView } from './context.ts';
@@ -14,17 +14,23 @@ import { iconSvg } from './icons.ts';
 import type { ItemCell } from './item-cell.ts';
 import { createItemCell, showItem } from './item-cell.ts';
 import { promptText, use } from './prompts.ts';
-import { offeredItems, SALE_WORDS, saleCommand, saleEmptyText } from './trade-actions.ts';
+import { offeredItem, SALE_WORDS, saleCommand, saleEmptyText } from './trade-actions.ts';
+import { key, t, tn } from '../../sim/text/translate.ts';
 
-const SALE_HINT: string = 'quitar de la selección';
+const SALE_HINT: string = key('take back');
+
+const PRICE_HINTS = {
+  buy: key('buy for {price} gold'),
+  buyBack: key('buy back for {price} gold'),
+} as const;
 
 interface PricedCell {
   readonly view: ItemCell;
   readonly price: HTMLElement;
 }
 
-function pricedCell(context: HudContext, parent: HTMLElement, verb: string, priceOf: (item: ItemInstance) => number, onClick: () => void): PricedCell {
-  const view: ItemCell = createItemCell(context, parent, (item: ItemInstance): string => promptText(context.api.touch, use(`${verb} for ${priceOf(item)} gold`)));
+function pricedCell(context: HudContext, parent: HTMLElement, hint: string, priceOf: (item: ItemInstance) => number, onClick: () => void): PricedCell {
+  const view: ItemCell = createItemCell(context, parent, (item: ItemInstance): string => promptText(context.api.touch, use(t(hint, { price: priceOf(item) }))));
   const price: HTMLDivElement = el('div', 'cell-price', view.cell);
   view.cell.addEventListener('click', (): void => {
     if (view.current === null) return;
@@ -86,14 +92,14 @@ function showFlaskRow(row: FlaskRow, world: World): void {
   setText(row.need, view.need, true);
   setText(row.price, view.price === null ? '' : String(view.price), true);
   row.buy.tabIndex = view.state === 'ready' || view.state === 'short' ? 0 : -1;
-  row.buy.setAttribute('aria-label', view.price === null ? `${base.name} fully upgraded` : `Upgrade ${base.name} for ${view.price} gold`);
+  row.buy.setAttribute('aria-label', view.price === null ? t('{flask} fully upgraded', { flask: base.name }) : t('Upgrade {flask} for {price} gold', { flask: base.name, price: view.price }));
 }
 
 const FLASK_STATES: readonly FlaskOfferState[] = ['top', 'locked', 'short', 'ready'];
 
 export function createVendorPanel(parent: HTMLElement, context: HudContext): PanelView {
   const element: HTMLDivElement = el('div', 'hud-panel right beside trade-panel', parent);
-  element.dataset['tab'] = 'Shop';
+  element.dataset['tab'] = t('Shop');
   element.addEventListener('contextmenu', (event: MouseEvent): void => {
     event.preventDefault();
   });
@@ -104,17 +110,17 @@ export function createVendorPanel(parent: HTMLElement, context: HudContext): Pan
   const purse: HTMLDivElement = el('div', 'trade-gold', head);
   el('span', 'gold-icon', purse).innerHTML = iconSvg('coin');
   const gold: HTMLSpanElement = el('span', 'gold-text', purse);
-  label('panel-subtitle', 'Frascos', element);
+  label('panel-subtitle', t('Flasks'), element);
   const flaskList: HTMLDivElement = el('div', 'flask-offers', element);
   const flaskRows: FlaskRow[] = context.api.world.content.flasks.map((base: FlaskDef): FlaskRow => flaskRow(context, flaskList, base));
-  label('panel-subtitle', 'A la venta', element);
+  label('panel-subtitle', t('For sale'), element);
   const goodsGrid: HTMLDivElement = el('div', 'inv-grid trade-goods', element);
   const stockGrid: HTMLDivElement = el('div', 'inv-grid', element);
-  label('panel-subtitle', 'Recompra', element);
+  label('panel-subtitle', t('Buy back'), element);
   const backGrid: HTMLDivElement = el('div', 'inv-grid', element);
-  label('panel-subtitle', 'Vender', element);
+  label('panel-subtitle', t('Sell'), element);
   const sale: HTMLDivElement = el('div', 'trade-sale', element);
-  const saleCell: ItemCell = createItemCell(context, sale, (): string => promptText(context.api.touch, use(SALE_HINT)));
+  const saleCell: ItemCell = createItemCell(context, sale, (): string => promptText(context.api.touch, use(t(SALE_HINT))));
   const saleSide: HTMLDivElement = el('div', 'trade-sale-side', sale);
   const saleText: HTMLDivElement = label('trade-sale-text', '', saleSide);
   const sellButton: HTMLButtonElement = el('button', 'trade-sell', saleSide);
@@ -122,11 +128,11 @@ export function createVendorPanel(parent: HTMLElement, context: HudContext): Pan
   saleCell.cell.addEventListener('click', (): void => {
     if (saleCell.current === null) return;
     context.tooltip.hide();
-    context.sale.clear();
+    context.sale.toggle(saleCell.current.uid);
   });
   sellButton.addEventListener('click', (event: MouseEvent): void => {
     event.stopPropagation();
-    const command: Command | null = saleCommand(context.api.world, context.sale.uids());
+    const command = saleCommand(context.api.world, context.sale.uids());
     if (command === null) {
       retrigger(sellButton, 'deny');
       return;
@@ -140,12 +146,12 @@ export function createVendorPanel(parent: HTMLElement, context: HudContext): Pan
   };
   const content = context.api.world.content;
   const goods: readonly (ItemInstance | null)[] = content.trade.goods.map((_good: TradeGood, index: number): ItemInstance | null => goodItem(content, index));
-  const goodCells: PricedCell[] = content.trade.goods.map((good: TradeGood, index: number): PricedCell => pricedCell(context, goodsGrid, 'buy', (): number => good.price, (): void => send({ type: 'buy_good', index })));
+  const goodCells: PricedCell[] = content.trade.goods.map((good: TradeGood, index: number): PricedCell => pricedCell(context, goodsGrid, PRICE_HINTS.buy, (): number => good.price, (): void => send({ type: 'buy_good', index })));
   const stockCells: PricedCell[] = Array.from({ length: content.trade.stockSize }, (_: unknown, index: number): PricedCell =>
-    pricedCell(context, stockGrid, 'buy', (item: ItemInstance): number => buyPrice(content, item), (): void => send({ type: 'buy', index })),
+    pricedCell(context, stockGrid, PRICE_HINTS.buy, (item: ItemInstance): number => buyPrice(content, item), (): void => send({ type: 'buy', index })),
   );
   const backCells: PricedCell[] = Array.from({ length: content.trade.buybackSize }, (_: unknown, index: number): PricedCell =>
-    pricedCell(context, backGrid, 'buy back', (item: ItemInstance): number => sellPrice(content, item), (): void => send({ type: 'buy_back', index })),
+    pricedCell(context, backGrid, PRICE_HINTS.buyBack, (item: ItemInstance): number => sellPrice(content, item), (): void => send({ type: 'buy_back', index })),
   );
 
   return {
@@ -174,23 +180,24 @@ export function createVendorPanel(parent: HTMLElement, context: HudContext): Pan
         const item: ItemInstance | null = stock?.buyback[index] ?? null;
         if (showPriced(context, cell, item, item === null ? 0 : sellPrice(world.content, item), coins)) changed = true;
       }
-      const selected: readonly number[] = context.sale.uids();
-      const valid: ItemInstance[] = offeredItems(world, selected);
-      if (valid.length !== selected.length) context.sale.set(valid.map((item: ItemInstance): number => item.uid));
-      const offered: ItemInstance[] = offeredItems(world, context.sale.uids());
-      const first: ItemInstance | null = offered[0] ?? null;
-      if (showItem(context, saleCell, first)) changed = true;
+      const selected: ItemInstance[] = [];
+      for (const uid of context.sale.uids()) {
+        const item = offeredItem(world, uid);
+        if (item === null) context.sale.toggle(uid);
+        else selected.push(item);
+      }
+      const offered: ItemInstance | null = selected.at(-1) ?? null;
+      if (showItem(context, saleCell, offered)) changed = true;
       const wasShown: boolean = sellButton.classList.contains('shown');
-      sale.classList.toggle('offering', offered.length > 0);
-      sellButton.classList.toggle('shown', offered.length > 0);
-      if (offered.length === 0) {
+      sale.classList.toggle('offering', offered !== null);
+      sellButton.classList.toggle('shown', offered !== null);
+      if (offered === null) {
         setText(saleText, saleEmptyText(context.api.touch), true);
         saleText.style.removeProperty('--rarity');
       } else {
-        const total: number = offered.reduce((sum: number, item: ItemInstance): number => sum + sellPrice(world.content, item), 0);
-        setText(saleText, offered.length === 1 && first !== null ? itemName(world.content, first) : `${String(offered.length)} objetos seleccionados`, true);
-        if (first !== null) saleText.style.setProperty('--rarity', rarityOf(world.content, first).color);
-        setText(sellButton, SALE_WORDS.button(total, offered.length), wasShown);
+        setText(saleText, selected.length === 1 ? itemName(world.content, offered) : tn('{count} item selected', '{count} items selected', selected.length), true);
+        saleText.style.setProperty('--rarity', rarityOf(world.content, offered).color);
+        setText(sellButton, SALE_WORDS.button(selected.reduce((sum: number, item: ItemInstance): number => sum + sellPrice(world.content, item), 0)), wasShown);
       }
       if (changed) context.tooltip.hide();
     },

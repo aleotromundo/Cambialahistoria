@@ -8,9 +8,10 @@ import type { TradeGood } from '../content/trade-types.ts';
 import type { Vec2 } from '../math.ts';
 import { distance, facingOf } from '../math.ts';
 import { createRng, pickWeighted } from '../rng.ts';
-import { countOf, moveStack, placeIn } from '../stacks.ts';
+import { countOf, fits, moveStack, placeIn } from '../stacks.ts';
+import { pickLine } from './chatter.ts';
 import { allHold } from './conditions.ts';
-import { hasNews, nextTalk, openDialogue } from './dialogue.ts';
+import { hasNews, openDialogue } from './dialogue.ts';
 import type { FlaskDef } from '../content/flasks.ts';
 import type { FlaskOffer } from './flask-tiers.ts';
 import { baseFlask, flaskOffer, setFlaskTier } from './flask-tiers.ts';
@@ -96,11 +97,17 @@ function open(world: World, kind: ServiceKind, owner: string, anchor: Vec2): voi
   if (kind === 'vendor') vendorStock(world, owner);
 }
 
+function sayFrom(world: World, speaker: string, pools: readonly (readonly string[])[]): void {
+  const line: LineDef | null = pickLine(world, speaker, pools);
+  if (line !== null) world.events.push({ type: 'bark', speaker, line });
+}
+
+export function greetingPools(world: World, def: NpcDef): readonly (readonly string[])[] {
+  return def.talks.filter((talk: TalkDef): boolean => !talk.once && allHold(world, talk.when)).map((talk: TalkDef): readonly string[] => talk.lines);
+}
+
 function greet(world: World, npc: NpcState): void {
-  const talk: TalkDef | null = nextTalk(world, npc.def);
-  const lineId: string | undefined = talk === null ? undefined : talk.lines[world.rng.int(0, talk.lines.length - 1)];
-  const line: LineDef | undefined = lineId === undefined ? undefined : world.content.lines.get(lineId);
-  if (line !== undefined) world.events.push({ type: 'bark', speaker: npc.def.id, line });
+  sayFrom(world, npc.def.id, greetingPools(world, npc.def));
 }
 
 export function meetNpc(world: World, npc: NpcState): void {
@@ -132,7 +139,11 @@ function changed(world: World): void {
 }
 
 function receive(world: World, item: ItemInstance): boolean {
-  placeIn(world.content, world.player.inventory, item, true);
+  if (!fits(world.content, world.player.inventory, item)) {
+    notice(world, 'inventory_full');
+    return false;
+  }
+  placeIn(world.content, world.player.inventory, item);
   return true;
 }
 
@@ -214,26 +225,6 @@ function sell(world: World, vendor: VendorStock, inventoryIndex: number): void {
   changed(world);
 }
 
-function sellMany(world: World, vendor: VendorStock, inventoryIndices: readonly number[]): void {
-  if (inventoryIndices.length === 0 || new Set<number>(inventoryIndices).size !== inventoryIndices.length) return;
-  const items: ItemInstance[] = [];
-  let total: number = 0;
-  for (const index of inventoryIndices) {
-    if (!Number.isSafeInteger(index) || index < 0) return;
-    const item: ItemInstance | null = world.player.inventory[index] ?? null;
-    if (item === null || !buysBack(world, item)) return;
-    items.push(item);
-    total += sellPrice(world.content, item);
-    if (!Number.isSafeInteger(total)) return;
-  }
-  const gold: number = world.player.gold + total;
-  if (!Number.isSafeInteger(gold)) return;
-  for (const index of inventoryIndices) world.player.inventory[index] = null;
-  world.player.gold = gold;
-  vendor.buyback = [...items, ...vendor.buyback].slice(0, world.content.trade.buybackSize);
-  changed(world);
-}
-
 function buyBack(world: World, vendor: VendorStock, index: number): void {
   const item: ItemInstance | undefined = vendor.buyback[index];
   if (item === undefined) return;
@@ -256,7 +247,7 @@ function stash(world: World, inventoryIndex: number): void {
 
 function unstash(world: World, index: number): void {
   if ((world.stash[index] ?? null) === null) return;
-  if (!moveStack(world.content, world.stash, index, world.player.inventory, true)) {
+  if (!moveStack(world.content, world.stash, index, world.player.inventory)) {
     notice(world, 'inventory_full');
     return;
   }
@@ -266,9 +257,8 @@ function unstash(world: World, index: number): void {
 function remark(world: World, kind: RemarkKind): void {
   const owner: string | undefined = world.service?.owner;
   const def: NpcDef | undefined = owner === undefined ? undefined : world.content.npcs.get(owner);
-  const lineId: string | undefined = def?.remarks[kind];
-  const line: LineDef | undefined = lineId === undefined ? undefined : world.content.lines.get(lineId);
-  if (def !== undefined && line !== undefined) world.events.push({ type: 'bark', speaker: def.id, line });
+  if (def === undefined) return;
+  sayFrom(world, def.id, [def.remarks[kind] ?? []]);
 }
 
 function short(world: World): void {
@@ -331,8 +321,26 @@ export function handleTrade(world: World, action: TradeAction): void {
       if (vendor !== null) sell(world, vendor, action.inventoryIndex);
       return;
     case 'sell_many':
-      if (vendor !== null) sellMany(world, vendor, action.inventoryIndices);
+      if (vendor !== null) {
+        for (const uid of new Set(action.uids)) {
+          const index: number = world.player.inventory.findIndex((item: ItemInstance | null): boolean => item?.uid === uid);
+          if (index >= 0) sell(world, vendor, index);
+        }
+      }
       return;
+    case 'hire_porter':
+      if (service.kind === 'porter' && world.zone.npcs.some((placed): boolean => placed.npc === world.content.trade.porter.npc) && world.porterUntil <= world.now && chargeGold(world, world.content.trade.porter.price)) {
+        world.porterUntil = world.now + world.content.trade.porter.durationMs;
+      }
+      return;
+    case 'take_satchel': {
+      if (service.kind !== 'porter') return;
+      const index: number = world.satchel.findIndex((item: ItemInstance | null): boolean => item?.uid === action.uid);
+      if (index < 0) return;
+      if (moveStack(world.content, world.satchel, index, world.player.inventory)) changed(world);
+      else notice(world, 'inventory_full');
+      return;
+    }
     case 'buy_back':
       if (vendor !== null) buyBack(world, vendor, action.index);
       return;
