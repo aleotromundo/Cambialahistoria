@@ -1,10 +1,11 @@
-import { AnimationClip, AnimationMixer, Group, LoopRepeat, Mesh, QuaternionKeyframeTrack } from 'three';
+import { AnimationClip, AnimationMixer, Box3, Group, LoopRepeat, Mesh, QuaternionKeyframeTrack, Vector3 } from 'three';
 import type { Object3D } from 'three';
 import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import type { ZonePropAnimation } from '../../sim/content/types.ts';
 import { loadModel } from './character-loader.ts';
+import { assetUrl } from './asset-url.ts';
 
 const UPPER_BODY_JOINTS: ReadonlySet<string> = new Set<string>([
   'mixamorig_Spine',
@@ -39,10 +40,16 @@ export interface ZoneAnimatedProp {
   dispose(): void;
 }
 
+function jointKey(name: string): string {
+  return name.replace(/_/g, '').toLowerCase();
+}
+
+const UPPER_BODY_KEYS: ReadonlySet<string> = new Set<string>([...UPPER_BODY_JOINTS].map(jointKey));
+
 export function upperBodyInPlace(clip: AnimationClip): AnimationClip {
   const tracks = clip.tracks.filter((track): boolean => {
     if (!(track instanceof QuaternionKeyframeTrack) || !track.name.endsWith('.quaternion')) return false;
-    return UPPER_BODY_JOINTS.has(track.name.slice(0, -'.quaternion'.length));
+    return UPPER_BODY_KEYS.has(jointKey(track.name.slice(0, -'.quaternion'.length)));
   });
   return new AnimationClip('upper-body-in-place', clip.duration, tracks, clip.blendMode);
 }
@@ -55,10 +62,15 @@ export async function createZoneAnimatedProp(loader: GLTFLoader, placement: Zone
   const asset: { readonly scene: Object3D; readonly animations: readonly AnimationClip[] } = await (placement.model.toLowerCase().endsWith('.fbx')
     ? (() => {
       const fbx = new FBXLoader();
-      return fbx.loadAsync(placement.model).then((scene): { readonly scene: Object3D; readonly animations: readonly AnimationClip[] } => ({ scene, animations: scene.animations }));
+      return fbx.loadAsync(assetUrl(placement.model)).then((scene): { readonly scene: Object3D; readonly animations: readonly AnimationClip[] } => ({ scene, animations: scene.animations }));
     })()
     : loadModel(loader, placement.model));
   const visual: Object3D = cloneSkeleton(asset.scene);
+  visual.updateMatrixWorld(true);
+  const bounds: Box3 = new Box3().setFromObject(visual);
+  if (Number.isFinite(bounds.min.y)) visual.position.y = -bounds.min.y;
+  const boundsSize: Vector3 = bounds.getSize(new Vector3());
+  if (!(boundsSize.y > 0)) visual.position.y = 0;
   visual.traverse((object: Object3D): void => {
     if (!(object instanceof Mesh)) return;
     object.castShadow = placement.castShadow;

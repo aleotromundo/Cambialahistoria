@@ -57,6 +57,7 @@ import { createLiddedProps } from './lidded-props.ts';
 import { flamePoint, lightLevel, lightPoint } from './prop-lights.ts';
 import { createZoneAnimatedProp, type ZoneAnimatedProp, type ZoneAnimatedPropPlacement } from './zone-animated-prop.ts';
 import type { MistCompanion } from './mist-field.ts';
+import { warnInConsole } from '../backend/console-log.ts';
 
 export const ZONE_VIEW = {
   abyssDepth: -1.06,
@@ -405,7 +406,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     }
     animatedProps.push(...loadedAnimated);
     for (const animated of loadedAnimated) group.add(animated.object);
-  }).catch((): void => undefined);
+  }).catch((error: unknown): void => warnInConsole(`Loading an animated prop in ${zone.id} failed: ${String(error)}`));
   for (const [batch, gltf] of loaded) addBatch(batch, gltf);
   const dressLate = async (): Promise<void> => {
     const batches: Batch[] = [...latePlacements.values()];
