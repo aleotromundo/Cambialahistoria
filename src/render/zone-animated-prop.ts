@@ -46,6 +46,10 @@ export function upperBodyInPlace(clip: AnimationClip): AnimationClip {
   return new AnimationClip('upper-body-in-place', clip.duration, tracks, clip.blendMode);
 }
 
+export function dancing(clip: AnimationClip): AnimationClip {
+  return clip.clone().resetDuration().trim();
+}
+
 export async function createZoneAnimatedProp(loader: GLTFLoader, placement: ZoneAnimatedPropPlacement): Promise<ZoneAnimatedProp> {
   const gltf: GLTF = await loadModel(loader, placement.model);
   const visual: Object3D = cloneSkeleton(gltf.scene);
@@ -61,7 +65,7 @@ export async function createZoneAnimatedProp(loader: GLTFLoader, placement: Zone
   object.rotation.y = placement.rotationDegrees * (Math.PI / 180);
   object.scale.setScalar(placement.scale);
   const sourceClip: AnimationClip | undefined = gltf.animations[0];
-  const clip: AnimationClip | null = sourceClip === undefined ? null : upperBodyInPlace(sourceClip);
+  const clip: AnimationClip | null = sourceClip === undefined ? null : placement.animation === 'dance' ? dancing(sourceClip) : upperBodyInPlace(sourceClip);
   const mixer: AnimationMixer | null = clip === null || clip.tracks.length === 0 ? null : new AnimationMixer(visual);
   if (clip !== null && mixer !== null) mixer.clipAction(clip).setLoop(LoopRepeat, Infinity).play();
   return {

@@ -15,7 +15,7 @@ export interface ZonePoint {
   readonly z: number;
 }
 
-export const ZONE_PROP_ANIMATIONS = ['upper-body-in-place'] as const;
+export const ZONE_PROP_ANIMATIONS = ['upper-body-in-place', 'dance'] as const;
 export type ZonePropAnimation = (typeof ZONE_PROP_ANIMATIONS)[number];
 
 export interface ZoneProp {
