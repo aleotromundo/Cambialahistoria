@@ -117,7 +117,6 @@
     {"prop": "hammer", "x": 26.5, "z": 8.4, "y": 0.88, "rotationDegrees": 170},
     {"prop": "jug", "x": 26.9, "z": 8.6, "y": 0.88, "rotationDegrees": 115},
     {"prop": "satan_dancer", "x": 29.5, "z": 8.5, "y": 0.9, "rotationDegrees": 50, "animation": "upper-body-in-place"},
-    {"prop": "threshold_sheltered_arch", "x": 44, "z": 20, "y": 0, "rotationDegrees": 90},
     {"prop": "stash_chest", "x": 20.5, "z": 26.5, "y": 0, "rotationDegrees": 160},
     {"prop": "crate", "x": 18.7, "z": 28.2, "y": 0, "rotationDegrees": 150},
     {"prop": "post_lantern_lit_wide", "x": 23.1, "z": 27.5, "y": 0, "rotationDegrees": 180},
@@ -132,7 +131,7 @@
   "exits": [
     {"id": "west", "x": 1.6, "z": 20, "radius": 2.2, "to": "hall_of_time", "toExit": "east", "arrival": {"x": 11, "z": 20}, "requires": []},
     {"id": "outward", "x": 44, "z": 20, "radius": 2.2, "to": "still_reach", "toExit": "hideout", "arrival": {"x": 29.5, "z": 8.5}, "requires": [{"type": "flag", "flag": "reeve_freed"}, {"type": "level", "atLeast": 30}], "lockedHint": "Grey mist past the edge. Not yet.", "hiddenWhenLocked": true},
-    {"id": "proving", "x": 46.4, "z": 20, "radius": 2.2, "to": "proving_ground", "toExit": "hideout", "arrival": {"x": 41.5, "z": 17.5}, "requires": [] },
+    {"id": "proving", "x": 46.4, "z": 20, "radius": 2.2, "to": "proving_ground", "toExit": "hideout", "arrival": {"x": 41.5, "z": 17.5}, "requires": [], "look": "mist" },
     {"id": "maljut_hole", "x": 31.3, "z": 10, "radius": 2.2, "to": "portal_world", "toExit": "hideout", "arrival": {"x": 23, "z": 32}, "requires": [], "look": "mist"}
   ],
   "checkpoints": [],

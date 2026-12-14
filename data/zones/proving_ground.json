@@ -214,7 +214,8 @@
         "x": 10,
         "z": 18
       },
-      "requires": []
+      "requires": [],
+      "look": "mist"
     }
   ],
   "checkpoints": [],
