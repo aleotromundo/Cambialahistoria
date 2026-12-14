@@ -1,6 +1,7 @@
 import { AnimationClip, AnimationMixer, Group, LoopRepeat, Mesh, QuaternionKeyframeTrack } from 'three';
 import type { Object3D } from 'three';
 import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import type { ZonePropAnimation } from '../../sim/content/types.ts';
 import { loadModel } from './character-loader.ts';
@@ -51,8 +52,13 @@ export function dancing(clip: AnimationClip): AnimationClip {
 }
 
 export async function createZoneAnimatedProp(loader: GLTFLoader, placement: ZoneAnimatedPropPlacement): Promise<ZoneAnimatedProp> {
-  const gltf: GLTF = await loadModel(loader, placement.model);
-  const visual: Object3D = cloneSkeleton(gltf.scene);
+  const asset: { readonly scene: Object3D; readonly animations: readonly AnimationClip[] } = await (placement.model.toLowerCase().endsWith('.fbx')
+    ? (() => {
+      const fbx = new FBXLoader();
+      return fbx.loadAsync(placement.model).then((scene): { readonly scene: Object3D; readonly animations: readonly AnimationClip[] } => ({ scene, animations: scene.animations }));
+    })()
+    : loadModel(loader, placement.model));
+  const visual: Object3D = cloneSkeleton(asset.scene);
   visual.traverse((object: Object3D): void => {
     if (!(object instanceof Mesh)) return;
     object.castShadow = placement.castShadow;
@@ -64,7 +70,7 @@ export async function createZoneAnimatedProp(loader: GLTFLoader, placement: Zone
   object.position.set(placement.x, placement.y, placement.z);
   object.rotation.y = placement.rotationDegrees * (Math.PI / 180);
   object.scale.setScalar(placement.scale);
-  const sourceClip: AnimationClip | undefined = gltf.animations[0];
+  const sourceClip: AnimationClip | undefined = asset.animations[0];
   const clip: AnimationClip | null = sourceClip === undefined ? null : placement.animation === 'dance' ? dancing(sourceClip) : upperBodyInPlace(sourceClip);
   const mixer: AnimationMixer | null = clip === null || clip.tracks.length === 0 ? null : new AnimationMixer(visual);
   if (clip !== null && mixer !== null) mixer.clipAction(clip).setLoop(LoopRepeat, Infinity).play();
