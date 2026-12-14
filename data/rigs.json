@@ -4479,7 +4479,7 @@
     "clipFolder": "models/animations/satan",
     "frame": "",
     "scale": 3.8,
-    "yawOffsetDegrees": 90,
+    "yawOffsetDegrees": 0,
     "height": 0.98,
     "rootMotionBone": null,
     "gaits": [
