@@ -1,4 +1,4 @@
-import { AnimationClip, AnimationMixer, Box3, BoxGeometry, CanvasTexture, Group, LoopRepeat, Mesh, MeshBasicMaterial, MeshStandardMaterial, QuaternionKeyframeTrack, Raycaster, SRGBColorSpace, Sprite, SpriteMaterial, Texture, TextureLoader, Vector2, Vector3 } from 'three';
+import { AnimationClip, AnimationMixer, Box3, BoxGeometry, CanvasTexture, Group, LoopRepeat, Mesh, MeshBasicMaterial, MeshStandardMaterial, QuaternionKeyframeTrack, Raycaster, SRGBColorSpace, Sprite, SpriteMaterial, Vector2, Vector3 } from 'three';
 import type { Camera, Object3D } from 'three';
 import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
@@ -58,34 +58,6 @@ export function dancing(clip: AnimationClip): AnimationClip {
   return clip.clone().resetDuration().trim();
 }
 
-interface SatanTextures {
-  readonly map: Texture;
-  readonly normalMap: Texture;
-  readonly metallicRoughness: Texture;
-}
-
-let satanTextures: Promise<SatanTextures> | null = null;
-
-function loadSatanTextures(): Promise<SatanTextures> {
-  satanTextures ??= (async (): Promise<SatanTextures> => {
-    const loader = new TextureLoader();
-    const paths = {
-      map: 'models/creatures/satan-textures/albedo.jpg',
-      normalMap: 'models/creatures/satan-textures/normal.png',
-      metallicRoughness: 'models/creatures/satan-textures/metallic-roughness.jpg',
-    } as const;
-    const [map, normalMap, metallicRoughness] = await Promise.all([
-      loader.loadAsync(assetUrl(paths.map)),
-      loader.loadAsync(assetUrl(paths.normalMap)),
-      loader.loadAsync(assetUrl(paths.metallicRoughness)),
-    ]);
-    map.colorSpace = SRGBColorSpace;
-    for (const texture of [map, normalMap, metallicRoughness]) texture.flipY = false;
-    return { map, normalMap, metallicRoughness };
-  })();
-  return satanTextures;
-}
-
 function makeSatanLabel(): { readonly sprite: Sprite; readonly texture: CanvasTexture; readonly material: SpriteMaterial } {
   const canvas: HTMLCanvasElement = document.createElement('canvas');
   canvas.width = 1024;
@@ -138,17 +110,16 @@ export async function createZoneAnimatedProp(loader: GLTFLoader, placement: Zone
     object.receiveShadow = true;
     object.frustumCulled = false;
   });
-  const texturedMaterials: MeshStandardMaterial[] = [];
+  const createdMaterials: MeshStandardMaterial[] = [];
   if (placement.model.toLowerCase().includes('satanbailando')) {
-    const textures: SatanTextures = await loadSatanTextures();
-    const standard = (): MeshStandardMaterial => {
-      const material = new MeshStandardMaterial({ map: textures.map, normalMap: textures.normalMap, metalnessMap: textures.metallicRoughness, roughnessMap: textures.metallicRoughness, metalness: 1, roughness: 1 });
-      texturedMaterials.push(material);
+    const black = (): MeshStandardMaterial => {
+      const material = new MeshStandardMaterial({ color: 0x000000, roughness: 0.85, metalness: 0.15 });
+      createdMaterials.push(material);
       return material;
     };
     visual.traverse((object: Object3D): void => {
       if (!(object instanceof Mesh)) return;
-      object.material = Array.isArray(object.material) ? object.material.map(standard) : standard();
+      object.material = Array.isArray(object.material) ? object.material.map(black) : black();
     });
   }
   let label: ReturnType<typeof makeSatanLabel> | null = null;
@@ -214,7 +185,7 @@ export async function createZoneAnimatedProp(loader: GLTFLoader, placement: Zone
         label.texture.dispose();
         label.material.dispose();
       }
-      for (const material of texturedMaterials) material.dispose();
+      for (const material of createdMaterials) material.dispose();
       mixer?.stopAllAction();
       if (mixer !== null) mixer.uncacheRoot(visual);
       object.removeFromParent();
