@@ -151,7 +151,7 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
     disarm();
     act(index, view, action);
   };
-  for (let index: number = 0; index < context.api.world.content.player.inventorySize; index += 1) {
+  const createInventoryCell = (index: number): void => {
     const view: CellView = buildCell(grid, 'cell');
     label('cell-drop', t(INVENTORY.dropAsk), view.cell);
     inventoryCells.push(view);
@@ -233,7 +233,11 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
       if (press.ownsMenu()) return;
       alternate(index, view);
     });
-  }
+  };
+  const ensureInventoryCells = (length: number): void => {
+    while (inventoryCells.length < length) createInventoryCell(inventoryCells.length);
+  };
+  ensureInventoryCells(context.api.world.player.inventory.length);
 
   const markOffered = (): void => {
     for (const view of inventoryCells) view.cell.classList.toggle('offered', view.current !== null && context.sale.uids().includes(view.current.uid));
@@ -243,6 +247,7 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
     element,
     refresh(): void {
       const player: PlayerState = context.api.world.player;
+      ensureInventoryCells(player.inventory.length);
       let changed: boolean = false;
       for (const slot of ITEM_SLOTS) {
         const view: CellView | undefined = equipCells.get(slot);

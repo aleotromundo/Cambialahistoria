@@ -110,7 +110,7 @@ void test('the first blade appears ahead after the journal, and picking it up pu
   assert.equal(world.player.flags['first_blade'], 'found');
 });
 
-void test('standing on a find with a full pack leaves it there without a notice every step', (): void => {
+void test('standing on a find with a full legacy-size pack still picks it up without a notice', (): void => {
   const world: World = risen(7);
   walkUntil(world, world.heading, (): boolean => findOf(world, 'journal') !== null);
   const journal: GroundItem = must(findOf(world, 'journal'), 'journal');
@@ -137,7 +137,7 @@ void test('a thread picked up from the ground joins the stack in the bag, even w
   assert.equal(world.ground.length, 0);
 });
 
-void test('a dropped stack lies whole on the ground, and a bag with room for part of it takes that part and leaves the rest', (): void => {
+void test('a dropped stack tops up the matching stack and extends a full bag for the rest', (): void => {
   const world: World = worldIn(content, content.world.town, 4);
   const size: number = must(content.itemBases.get('folded_hour'), 'thread').stack;
   world.player.inventory[0] = threadOf(70, 9);
@@ -149,9 +149,9 @@ void test('a dropped stack lies whole on the ground, and a bag with room for par
   world.events = [];
   pickUp(world, lying);
   assert.equal(countOf(must(world.player.inventory[5], 'stack')), size);
-  const rest: GroundItem = must(world.ground.find((ground: GroundItem): boolean => ground.id === lying.id), 'rest');
-  assert.equal(rest.content.kind === 'item' ? countOf(rest.content.item) : 0, 5);
-  assert.ok(world.events.some((event): boolean => event.type === 'notice' && event.reason === 'inventory_full'));
+  assert.equal(countOf(must(world.player.inventory.at(-1), 'bag extension')), 5);
+  assert.equal(world.ground.some((ground: GroundItem): boolean => ground.id === lying.id), false);
+  assert.equal(world.events.some((event): boolean => event.type === 'notice'), false);
 });
 
 void test('aimedItem skips items hidden by the loot filter or owned by another player and selects the nearest visible item', (): void => {

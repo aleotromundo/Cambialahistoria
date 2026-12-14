@@ -133,7 +133,7 @@ void test('buying takes the price in gold and puts the item in the first free sl
   assert.equal(world.player.gold, 3);
 });
 
-void test('a purchase is refused with a notice when gold or space is short, and nothing changes', (): void => {
+void test('a purchase is refused when gold is short, and a full bag expands to receive it', (): void => {
   const poor: World = atVendor(6);
   const item: ItemInstance = must(stockOf(poor).stock[0], 'stock item');
   poor.player.gold = buyPrice(content, item) - 1;
@@ -146,9 +146,13 @@ void test('a purchase is refused with a notice when gold or space is short, and 
   const full: World = atVendor(7);
   fillInventory(full);
   full.player.gold = 1e6;
-  assert.deepEqual(notices(trade(full, { type: 'buy', index: 0 })), ['inventory_full']);
-  assert.equal(full.player.gold, 1e6);
-  assert.notEqual(stockOf(full).stock[0], null);
+  const purchased: ItemInstance = must(stockOf(full).stock[0], 'stock item');
+  const inventoryLength: number = full.player.inventory.length;
+  assert.deepEqual(notices(trade(full, { type: 'buy', index: 0 })), []);
+  assert.equal(full.player.gold, 1e6 - buyPrice(content, purchased));
+  assert.equal(full.player.inventory.length, inventoryLength + 1);
+  assert.equal(full.player.inventory[inventoryLength]?.uid, purchased.uid);
+  assert.equal(stockOf(full).stock[0], null);
 });
 
 void test('an item bought from the trader is put on from the bag while the stall is still open, and no gold comes back', (): void => {
@@ -263,7 +267,7 @@ void test('clicking the stash chest walks the hero to it and opens the stash', (
   assert.ok(Math.hypot(world.player.pos.x - station.placed.x, world.player.pos.z - station.placed.z) <= stationReach(world, station));
 });
 
-void test('items move between the inventory and the stash, and a full side refuses with a notice', (): void => {
+void test('items move between the inventory and the stash, and a full bag expands', (): void => {
   const world: World = atStash(14);
   const item: ItemInstance = made('stormsteel_sword', 'rare', 3, 400);
   world.player.inventory[4] = item;
@@ -271,8 +275,12 @@ void test('items move between the inventory and the stash, and a full side refus
   assert.equal(world.player.inventory[4], null);
   assert.deepEqual(world.stash[0], item);
   fillInventory(world);
-  assert.deepEqual(notices(trade(world, { type: 'unstash', index: 0 })), ['inventory_full']);
-  assert.deepEqual(world.stash[0], item);
+  const before: number = world.player.inventory.length;
+  assert.deepEqual(notices(trade(world, { type: 'unstash', index: 0 })), []);
+  assert.equal(world.player.inventory[before]?.uid, item.uid);
+  assert.equal(world.stash[0], null);
+  world.player.inventory[before] = null;
+  world.stash[0] = item;
   world.player.inventory[2] = null;
   trade(world, { type: 'unstash', index: 0 });
   assert.deepEqual(world.player.inventory[2], item);

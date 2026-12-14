@@ -8,7 +8,7 @@ import type { TradeGood } from '../content/trade-types.ts';
 import type { Vec2 } from '../math.ts';
 import { distance, facingOf } from '../math.ts';
 import { createRng, pickWeighted } from '../rng.ts';
-import { countOf, fits, moveStack, placeIn } from '../stacks.ts';
+import { countOf, moveStack, placeIn } from '../stacks.ts';
 import { pickLine } from './chatter.ts';
 import { allHold } from './conditions.ts';
 import { hasNews, openDialogue } from './dialogue.ts';
@@ -139,11 +139,7 @@ function changed(world: World): void {
 }
 
 function receive(world: World, item: ItemInstance): boolean {
-  if (!fits(world.content, world.player.inventory, item)) {
-    notice(world, 'inventory_full');
-    return false;
-  }
-  placeIn(world.content, world.player.inventory, item);
+  placeIn(world.content, world.player.inventory, item, true);
   return true;
 }
 
@@ -247,7 +243,7 @@ function stash(world: World, inventoryIndex: number): void {
 
 function unstash(world: World, index: number): void {
   if ((world.stash[index] ?? null) === null) return;
-  if (!moveStack(world.content, world.stash, index, world.player.inventory)) {
+  if (!moveStack(world.content, world.stash, index, world.player.inventory, true)) {
     notice(world, 'inventory_full');
     return;
   }
