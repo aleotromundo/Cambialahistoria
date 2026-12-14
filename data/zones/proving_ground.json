@@ -215,7 +215,7 @@
         "z": 18
       },
       "requires": [],
-      "look": "mist"
+      "marker": "way_up"
     }
   ],
   "checkpoints": [],
