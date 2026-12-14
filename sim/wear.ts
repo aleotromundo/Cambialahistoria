@@ -131,7 +131,7 @@ export function zoneCharacterNeeds(content: Content, zone: ZoneDef, equipped: Wo
     for (const id of gear) attachments.add(id);
   };
   if (zone.id === 'portal_world') {
-    add('warden', MALJUT_HERALDO_WEAR, []);
+    add(rig, MALJUT_HERALDO_WEAR, []);
     add('loco', [], []);
     add('satan', [], []);
   }

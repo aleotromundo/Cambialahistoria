@@ -27,6 +27,7 @@ import { createGpuQueue } from './gpu-fence.ts';
 import { nextPoseTick } from '../three-kit/pose-once.ts';
 import type { SteadyShadows } from '../three-kit/steady-shadows.ts';
 import { createSteadyShadows } from '../three-kit/steady-shadows.ts';
+import { createPsychedelicMist } from './psychedelic-mist.ts';
 
 export const STAGE = {
   exposure: 1.22,
@@ -116,6 +117,7 @@ export interface Stage {
   readonly camera: PerspectiveCamera;
   readonly sceneSamples: number;
   setAmbience(ambience: ZoneAmbience): void;
+  setPsychedelic(visible: boolean): void;
   setHeroLight(light: ZoneHeroLight): void;
   setOpeningEdgeAntialias(amount: number): void;
   follow(x: number, z: number, floor: number, dt: number): void;
@@ -151,6 +153,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
   const context: WebGLRenderingContext | WebGL2RenderingContext = renderer.getContext();
   const gpu: GpuQueue = createGpuQueue(context instanceof WebGL2RenderingContext ? context : null);
   const scene: Scene = new Scene();
+  const psychedelicMist = createPsychedelicMist();
   const background: Color = new Color(0x000000);
   const flashBackground: Color = new Color(STAGE.flashBackground);
   const flashCool: Color = new Color(STAGE.flashCool);
@@ -158,6 +161,8 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
   const keyColor: Color = new Color(0xffffff);
   const skyColor: Color = new Color(0xffffff);
   const flashTint: Color = new Color(0xffffff);
+  const baseFogColor: Color = new Color(0xffffff);
+  const psychedelicTint: Color = new Color(0xffffff);
   let swing: number = 0;
   let swingX: number = 0;
   let swingZ: number = 0;
@@ -176,6 +181,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
   let fogNear: number = 1;
   let fogFar: number = 2;
   let fogPush: number = 0;
+  let psychedelicEnabled: boolean = false;
   const rimBase: Color = new Color(0x000000);
 
   const camera: PerspectiveCamera = new PerspectiveCamera(30, 1, 1, 220);
@@ -290,7 +296,8 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
     setAmbience(ambience: ZoneAmbience): void {
       background.set(ambience.background);
       shownBackground.copy(background);
-      fog.color.set(ambience.fogColor ?? ambience.background);
+      baseFogColor.set(ambience.fogColor ?? ambience.background);
+      fog.color.copy(baseFogColor);
       fogNear = ambience.fogNear;
       fogFar = ambience.fogFar;
       fog.near = fogNear + fogPush;
@@ -306,6 +313,17 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
       storm.intensity = keyIntensity;
       rimBase.copy(rimFor(ambience));
       RIM_LIGHT.value.copy(rimBase);
+    },
+    setPsychedelic(visible: boolean): void {
+      psychedelicEnabled = visible;
+      if (visible) {
+        if (psychedelicMist.object.parent === null) scene.add(psychedelicMist.object);
+        psychedelicMist.setVisible(true);
+      } else {
+        psychedelicMist.setVisible(false);
+        scene.remove(psychedelicMist.object);
+        fog.color.copy(baseFogColor);
+      }
     },
     setHeroLight(light: ZoneHeroLight): void {
       springTo(heroStrength, light.strength);
@@ -389,6 +407,14 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
       aimCutaway(camera, { x: heroAt.x, z: heroAt.y, floor: heroFloor }, drawing.x, drawing.y, drawnAt === null ? 0 : (now - drawnAt) / 1000);
       drawnAt = now;
       if (renderer.shadowMap.enabled) steadyShadows.sweep(scene);
+      const time: number = now / 1000;
+      if (psychedelicEnabled) {
+        const hue: number = (time * 0.018) % 1;
+        const pulse: number = (Math.sin(time * 0.22) + 1) * 0.5;
+        psychedelicTint.setHSL(hue, 0.68, 0.48);
+        fog.color.copy(baseFogColor).lerp(psychedelicTint, 0.14 + pulse * 0.05);
+        psychedelicMist.update(time);
+      }
       if (composer === null) renderer.render(scene, camera);
       else composer.render();
       gpu.mark();
