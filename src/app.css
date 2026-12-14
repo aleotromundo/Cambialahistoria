@@ -93,60 +93,10 @@ body.still .pause-card {
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
-  background:
-    linear-gradient(rgba(5, 7, 11, 0.36), rgba(5, 7, 11, 0.58)),
-    url('/title-ambient-abstract.webp') center / cover no-repeat;
+  background: url('/title-ambient-abstract.webp') center / cover no-repeat;
   transition:
     opacity var(--spring-smooth-ms) var(--spring-smooth),
     visibility 0s linear 0s;
-}
-
-#title::before,
-#title::after {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  content: '';
-}
-
-#title::before {
-  background:
-    repeating-linear-gradient(0deg, rgba(125, 255, 190, 0.045) 0 1px, transparent 1px 4px),
-    linear-gradient(90deg, transparent 0%, rgba(72, 255, 160, 0.08) 48%, transparent 72%);
-  background-size: auto, 180% 100%;
-  mix-blend-mode: screen;
-  opacity: 0.72;
-  animation: title-tv-scan 9s linear infinite, title-tv-flicker 4.5s steps(2, end) infinite;
-}
-
-#title::after {
-  background: radial-gradient(ellipse at 50% 42%, transparent 42%, rgba(0, 30, 18, 0.28) 100%);
-  box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.48);
-  opacity: 0.72;
-}
-
-#title > * {
-  position: relative;
-  z-index: 1;
-}
-
-@keyframes title-tv-scan {
-  from { background-position: 0 0, 0 0; }
-  to { background-position: 0 0, 180% 0; }
-}
-
-@keyframes title-tv-flicker {
-  0%, 100% { opacity: 0.66; }
-  48% { opacity: 0.76; }
-  50% { opacity: 0.58; }
-  52% { opacity: 0.72; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #title::before {
-    animation: none;
-  }
 }
 
 #title.gone {
