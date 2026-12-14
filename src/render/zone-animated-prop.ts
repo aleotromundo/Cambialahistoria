@@ -1,5 +1,5 @@
-import { AnimationClip, AnimationMixer, Box3, Group, LoopRepeat, Mesh, MeshStandardMaterial, QuaternionKeyframeTrack, SRGBColorSpace, Texture, TextureLoader, Vector3 } from 'three';
-import type { Object3D } from 'three';
+import { AnimationClip, AnimationMixer, Box3, BoxGeometry, CanvasTexture, Group, LoopRepeat, Mesh, MeshBasicMaterial, MeshStandardMaterial, QuaternionKeyframeTrack, Raycaster, SRGBColorSpace, Sprite, SpriteMaterial, Texture, TextureLoader, Vector2, Vector3 } from 'three';
+import type { Camera, Object3D } from 'three';
 import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
@@ -86,7 +86,40 @@ function loadSatanTextures(): Promise<SatanTextures> {
   return satanTextures;
 }
 
-export async function createZoneAnimatedProp(loader: GLTFLoader, placement: ZoneAnimatedPropPlacement): Promise<ZoneAnimatedProp> {
+function makeSatanLabel(): { readonly sprite: Sprite; readonly texture: CanvasTexture; readonly material: SpriteMaterial } {
+  const canvas: HTMLCanvasElement = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 160;
+  const ctx: CanvasRenderingContext2D | null = canvas.getContext('2d');
+  if (ctx !== null) {
+    ctx.fillStyle = 'rgba(8, 8, 12, 0.72)';
+    ctx.beginPath();
+    ctx.roundRect(112, 18, 800, 124, 62);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(245, 239, 226, 0.55)';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.font = '700 92px Cinzel, Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.9)';
+    ctx.lineWidth = 16;
+    ctx.strokeText('SATÁN', 512, 86);
+    ctx.fillStyle = '#f5efe2';
+    ctx.fillText('SATÁN', 512, 86);
+  }
+  const texture: CanvasTexture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  const material: SpriteMaterial = new SpriteMaterial({ map: texture, transparent: true, depthWrite: false });
+  const sprite: Sprite = new Sprite(material);
+  sprite.scale.set(0.62, 0.097, 1);
+  sprite.position.set(0, 1.16, 0);
+  sprite.renderOrder = 20;
+  sprite.visible = false;
+  return { sprite, texture, material };
+}
+
+export async function createZoneAnimatedProp(loader: GLTFLoader, placement: ZoneAnimatedPropPlacement, canvas: HTMLElement | null = null, camera: Camera | null = null): Promise<ZoneAnimatedProp> {
   const asset: { readonly scene: Object3D; readonly animations: readonly AnimationClip[] } = await (placement.model.toLowerCase().endsWith('.fbx')
     ? (() => {
       const fbx = new FBXLoader();
@@ -118,8 +151,41 @@ export async function createZoneAnimatedProp(loader: GLTFLoader, placement: Zone
       object.material = Array.isArray(object.material) ? object.material.map(standard) : standard();
     });
   }
+  let label: ReturnType<typeof makeSatanLabel> | null = null;
+  let hitbox: Mesh | null = null;
+  let labelTimer: number | null = null;
+  const hideLabel = (): void => {
+    if (labelTimer !== null) {
+      window.clearTimeout(labelTimer);
+      labelTimer = null;
+    }
+    if (label !== null) label.sprite.visible = false;
+  };
+  const onPointerDown = (event: PointerEvent): void => {
+    if (label === null || hitbox === null || camera === null || canvas === null) return;
+    const rect: DOMRect = canvas.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+    const pointer: Vector2 = new Vector2(((event.clientX - rect.left) / rect.width) * 2 - 1, -(((event.clientY - rect.top) / rect.height) * 2 - 1));
+    const raycaster: Raycaster = new Raycaster();
+    raycaster.setFromCamera(pointer, camera);
+    if (raycaster.intersectObject(hitbox, false).length === 0) return;
+    if (label.sprite.visible) {
+      hideLabel();
+      return;
+    }
+    label.sprite.visible = true;
+    labelTimer = window.setTimeout(hideLabel, 3000);
+  };
+  if (placement.model.toLowerCase().includes('satanbailando') && canvas !== null && camera !== null) {
+    label = makeSatanLabel();
+    hitbox = new Mesh(new BoxGeometry(0.95, 1.15, 0.7), new MeshBasicMaterial({ visible: false }));
+    hitbox.position.set(0, 0.55, 0);
+    canvas.addEventListener('pointerdown', onPointerDown);
+  }
   const object: Group = new Group();
   object.add(visual);
+  if (hitbox !== null) object.add(hitbox);
+  if (label !== null) object.add(label.sprite);
   object.position.set(placement.x, placement.y, placement.z);
   object.rotation.y = placement.rotationDegrees * (Math.PI / 180);
   object.scale.setScalar(placement.scale);
@@ -138,6 +204,16 @@ export async function createZoneAnimatedProp(loader: GLTFLoader, placement: Zone
       mixer?.update(dt);
     },
     dispose(): void {
+      hideLabel();
+      if (canvas !== null) canvas.removeEventListener('pointerdown', onPointerDown);
+      if (hitbox !== null) {
+        hitbox.geometry.dispose();
+        (hitbox.material as MeshBasicMaterial).dispose();
+      }
+      if (label !== null) {
+        label.texture.dispose();
+        label.material.dispose();
+      }
       for (const material of texturedMaterials) material.dispose();
       mixer?.stopAllAction();
       if (mixer !== null) mixer.uncacheRoot(visual);
