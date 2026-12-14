@@ -105,6 +105,7 @@ try {
   const fitted = fitClip(walk.animations[0], walk.scene, satan.scene);
 
   satan.scene.scale.setScalar(3.8);
+  satan.scene.rotation.y = Math.PI / 2;
   scene.add(satan.scene);
   const mixer = new THREE.AnimationMixer(satan.scene);
   const action = mixer.clipAction(fitted);
