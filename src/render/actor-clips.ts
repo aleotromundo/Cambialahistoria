@@ -13,12 +13,12 @@ export function idleClip(rig: RigInstance): AnimationClip {
   return rig.stance()?.idle ?? rig.clips.idle;
 }
 
-export function gaitClip(rig: RigInstance, gait: GaitClip): AnimationClip {
-  return gait.clip === rig.clips.run ? rig.stance()?.run ?? gait.clip : gait.clip;
+export function gaitClip(gait: GaitClip): AnimationClip {
+  return gait.clip;
 }
 
 export function bodyClip(rig: RigInstance, state: BodyState, chance: Chance): AnimationClip {
-  const choices: readonly AnimationClip[] = clipsFor(state, { idle: idleClip(rig), gaits: rig.clips.gaits.map((gait: GaitClip): AnimationClip => gaitClip(rig, gait)), hit: rig.clips.hit, death: rig.clips.death, rise: rig.clips.rise, action: null });
+  const choices: readonly AnimationClip[] = clipsFor(state, { idle: idleClip(rig), gaits: rig.clips.gaits.map((gait: GaitClip): AnimationClip => gaitClip(gait)), hit: rig.clips.hit, death: rig.clips.death, rise: rig.clips.rise, action: null });
   return oneOf(choices, chance) ?? idleClip(rig);
 }
 

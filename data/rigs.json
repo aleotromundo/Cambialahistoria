@@ -4485,7 +4485,7 @@
     "gaits": [
       {
         "clip": "Walk1",
-        "groundSpeed": 1.14
+        "groundSpeed": 4.33
       }
     ],
     "clips": {

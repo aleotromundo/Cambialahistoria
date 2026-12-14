@@ -7,7 +7,6 @@ import type { Contact } from './wake-pose.ts';
 import type { ReadonlyVec2 } from '../../sim/math.ts';
 import type { ActorPose, ActorView, SyncOptions } from './actor-pose.ts';
 export type { ActorPose, ActorView, SyncOptions } from './actor-pose.ts';
-export { poseOf } from './actor-pose.ts';
 import type { Chance } from './actor-clips.ts';
 import { actionClip, bodyClip, gaitClip, idleClip } from './actor-clips.ts';
 import { angleBetween, turnToward } from '../../sim/world/movement.ts';

@@ -1,8 +1,6 @@
 import type { AnimationClip, Box3, Color } from 'three';
 import type { ReadonlyVec2 } from '../../sim/math.ts';
-import { facingOf } from '../../sim/math.ts';
-import type { Actor, Motion } from '../../sim/world/types.ts';
-import { isTimeHeld, knockTime } from '../../sim/world/movement.ts';
+import type { Motion } from '../../sim/world/types.ts';
 import type { RigInstance } from './character-loader.ts';
 import type { SpinPose } from './spin-view.ts';
 import type { WakePose } from './wake-pose.ts';
@@ -20,23 +18,6 @@ export interface ActorPose {
   readonly deadTime: number;
 }
 
-export function poseOf(actor: Actor, beat: number | null): ActorPose {
-  const press = actor.action?.skill.press;
-  const stride: ReadonlyVec2 | null = actor.kind === 'player' && actor.motion === 'stride' && press?.type === 'channel' && press.strafe === true ? actor.walked : null;
-  return {
-    ...(press?.type === 'travel' && actor.alive && actor.action?.skill.vfx.style === 'firebird' ? { flightTime: actor.action.elapsed } : {}),
-    pos: actor.pos,
-    facing: stride === null || (stride.x === 0 && stride.z === 0) ? actor.facing : facingOf(stride),
-    motion: actor.motion,
-    gait: actor.gait,
-    knockTime: knockTime(actor),
-    busy: actor.action !== null && stride === null,
-    held: isTimeHeld(actor),
-    beat,
-    deadTime: actor.deadTime,
-  };
-}
-
 export interface SyncOptions {
   readonly rise: number;
   readonly floor: number;
@@ -50,7 +31,6 @@ export interface SyncOptions {
 export interface ActorView {
   readonly rig: RigInstance;
   readonly height: number;
-  readonly headRise: (dt: number) => number;
   sync(dt: number, actor: ActorPose, options: SyncOptions): void;
   setShadowOpacity(amount: number): void;
   startAction(animation: string, windup: number, recovery: number): boolean;

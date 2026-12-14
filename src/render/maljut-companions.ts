@@ -56,7 +56,7 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
         satan = createMaljutRiggedActor(
           scene,
           library,
-          { rig: 'satan', mode: 'satan', tint: '#ffffff', glow: '#c870f0', homeOffset: { x: -11, z: 10 }, radius: MALJUT_RIGGED.radius },
+          { rig: 'satan', mode: 'satan', tint: '#ffffff', glow: '#c870f0', homeOffset: { x: -11, z: 10 }, radius: MALJUT_RIGGED.radius, speed: 2.4 },
           hero,
         );
       }
