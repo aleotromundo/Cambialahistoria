@@ -93,7 +93,9 @@ body.still .pause-card {
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
-  background: radial-gradient(ellipse at 50% 40%, rgb(22, 34, 52), rgb(13, 19, 29) 34%, rgb(4, 6, 10) 70%);
+  background:
+    linear-gradient(rgba(5, 7, 11, 0.36), rgba(5, 7, 11, 0.58)),
+    url('/title-ambient-abstract.webp') center / cover no-repeat;
   transition:
     opacity var(--spring-smooth-ms) var(--spring-smooth),
     visibility 0s linear 0s;
