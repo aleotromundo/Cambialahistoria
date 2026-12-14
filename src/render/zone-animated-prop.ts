@@ -113,7 +113,7 @@ export async function createZoneAnimatedProp(loader: GLTFLoader, placement: Zone
   const createdMaterials: MeshStandardMaterial[] = [];
   if (placement.model.toLowerCase().includes('satanbailando')) {
     const black = (): MeshStandardMaterial => {
-      const material = new MeshStandardMaterial({ color: 0x000000, roughness: 0.85, metalness: 0.15 });
+      const material = new MeshStandardMaterial({ color: 0xff0000, roughness: 0.85, metalness: 0.15 });
       createdMaterials.push(material);
       return material;
     };
