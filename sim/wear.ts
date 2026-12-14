@@ -110,6 +110,7 @@ export interface CharacterNeeds {
   readonly attachments: ReadonlySet<string>;
 }
 
+export const MALJUT_HERALDO_RIG: string = 'warden';
 export const MALJUT_HERALDO_WEAR: readonly string[] = ['warden_jerkin', 'warden_breeches', 'warden_boots', 'warden_hood'];
 
 export function heldGear(content: Content, equipped: WornBases | null): string[] {
@@ -131,7 +132,7 @@ export function zoneCharacterNeeds(content: Content, zone: ZoneDef, equipped: Wo
     for (const id of gear) attachments.add(id);
   };
   if (zone.id === 'portal_world') {
-    add(rig, MALJUT_HERALDO_WEAR, []);
+    add(MALJUT_HERALDO_RIG, MALJUT_HERALDO_WEAR, []);
     add('loco', [], []);
     add('satan', [], []);
   }

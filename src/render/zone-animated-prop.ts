@@ -85,7 +85,12 @@ export async function createZoneAnimatedProp(loader: GLTFLoader, placement: Zone
   const sourceClip: AnimationClip | undefined = asset.animations[0];
   const clip: AnimationClip | null = sourceClip === undefined ? null : placement.animation === 'dance' ? dancing(sourceClip) : upperBodyInPlace(sourceClip);
   const mixer: AnimationMixer | null = clip === null || clip.tracks.length === 0 ? null : new AnimationMixer(visual);
-  if (clip !== null && mixer !== null) mixer.clipAction(clip).setLoop(LoopRepeat, Infinity).play();
+  if (clip !== null && mixer !== null) {
+    const action = mixer.clipAction(clip);
+    action.setLoop(LoopRepeat, Infinity);
+    if (placement.animation === 'upper-body-in-place') action.timeScale = 0.5;
+    action.play();
+  }
   return {
     object,
     update(dt: number): void {
