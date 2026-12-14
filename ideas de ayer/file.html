@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Visor Universal 3D (GLB, FBX, OBJ, STL, PLY)</title>
+  <style>
+    * { box-sizing: border-box; }
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #1a1a1a;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #fff;
+    }
+    #canvas-container {
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+    #drop-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background: rgba(20, 20, 20, 0.7);
+      backdrop-filter: blur(4px);
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+      z-index: 10;
+    }
+    #drop-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .drop-box {
+      border: 2px dashed #666;
+      border-radius: 16px;
+      padding: 40px 60px;
+      text-align: center;
+      background: rgba(30, 30, 30, 0.85);
+      pointer-events: auto;
+    }
+    .drop-box h2 {
+      margin: 0 0 10px 0;
+      font-size: 24px;
+    }
+    .drop-box p {
+      margin: 0 0 20px 0;
+      color: #aaa;
+      font-size: 14px;
+    }
+    .btn-file {
+      background: #0070f3;
+      color: white;
+      padding: 10px 22px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 500;
+      display: inline-block;
+      transition: background 0.2s;
+    }
+    .btn-file:hover {
+      background: #005bb5;
+    }
+    input[type="file"] {
+      display: none;
+    }
+    #top-bar {
+      position: absolute;
+      top: 15px;
+      left: 15px;
+      display: flex;
+      gap: 10px;
+      z-index: 20;
+    }
+    .top-btn {
+      background: rgba(30, 30, 30, 0.8);
+      border: 1px solid #444;
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .top-btn:hover {
+      background: rgba(50, 50, 50, 0.9);
+    }
+    #animation-panel {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(25, 25, 25, 0.85);
+      border: 1px solid #444;
+      border-radius: 10px;
+      padding: 10px 18px;
+      display: none;
+      align-items: center;
+      gap: 12px;
+      z-index: 20;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+    }
+    select, button {
+      background: #333;
+      color: #fff;
+      border: 1px solid #555;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    #loading-spinner {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 16px;
+      background: rgba(0,0,0,0.8);
+      padding: 16px 24px;
+      border-radius: 8px;
+      display: none;
+      z-index: 30;
+    }
+  </style>
+
+  <!-- Librería Three.js y loaders oficiales vía CDN -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+
+  <div id="top-bar">
+    <label class="top-btn" for="file-input-top">📂 Cargar otro archivo</label>
+    <input type="file" id="file-input-top" multiple accept=".glb,.gltf,.fbx,.obj,.mtl,.stl,.ply">
+    <button class="top-btn" id="btn-wireframe">🌐 Wireframe</button>
+    <button class="top-btn" id="btn-reset-cam">🎯 Centrar cámara</button>
+  </div>
+
+  <div id="drop-overlay">
+    <div class="drop-box">
+      <h2>Arrastra tu modelo 3D aquí</h2>
+      <p>Soporta GLB, GLTF, FBX, OBJ (+MTL), STL y PLY</p>
+      <label class="btn-file" for="file-input-main">Seleccionar archivo</label>
+      <input type="file" id="file-input-main" multiple accept=".glb,.gltf,.fbx,.obj,.mtl,.stl,.ply">
+    </div>
+  </div>
+
+  <div id="loading-spinner">Cargando modelo...</div>
+
+  <div id="animation-panel">
+    <span>🎬 Animación:</span>
+    <select id="clip-select"></select>
+    <button id="btn-play-pause">Pausar</button>
+  </div>
+
+  <div id="canvas-container"></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+    import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+    import { MTLLoader } from 'three/addons/loaders/MTLLoader.js';
+    import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+    import { PLYLoader } from 'three/addons/loaders/PLYLoader.js';
+
+    let scene, camera, renderer, controls;
+    let currentModel = null;
+    let mixer = null;
+    let activeAction = null;
+    let animations = [];
+    let isWireframe = false;
+    const clock = new THREE.Clock();
+
+    const container = document.getElementById('canvas-container');
+    const dropOverlay = document.getElementById('drop-overlay');
+    const loadingSpinner = document.getElementById('loading-spinner');
+    const animPanel = document.getElementById('animation-panel');
+    const clipSelect = document.getElementById('clip-select');
+    const btnPlayPause = document.getElementById('btn-play-pause');
+
+    initScene();
+    setupEvents();
+    animate();
+
+    function initScene() {
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x1a1a1a);
+
+      camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.05, 1000);
+      camera.position.set(0, 1.5, 3.5);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(window.devicePixelRatio);
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.0;
+      container.appendChild(renderer.domElement);
+
+      controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.05;
+      controls.target.set(0, 1, 0);
+
+      // Iluminación estándar tipo estudio
+      const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 1.2);
+      hemiLight.position.set(0, 20, 0);
+      scene.add(hemiLight);
+
+      const dirLight = new THREE.DirectionalLight(0xffffff, 1.5);
+      dirLight.position.set(3, 10, 7);
+      dirLight.castShadow = true;
+      scene.add(dirLight);
+
+      const backLight = new THREE.DirectionalLight(0xffffff, 0.8);
+      backLight.position.set(-3, 6, -7);
+      scene.add(backLight);
+
+      // Cuadrícula en el suelo
+      const grid = new THREE.GridHelper(10, 20, 0x444444, 0x282828);
+      grid.position.y = 0;
+      scene.add(grid);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const delta = clock.getDelta();
+      if (mixer) mixer.update(delta);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    // Centrar automáticamente la cámara y escalar según el tamaño del modelo
+    function centerAndScaleModel(object) {
+      const box = new THREE.Box3().setFromObject(object);
+      const size = box.getSize(new THREE.Vector3());
+      const center = box.getCenter(new THREE.Vector3());
+
+      object.position.x -= center.x;
+      object.position.z -= center.z;
+      object.position.y -= box.min.y; // Apoyar sobre el suelo
+
+      const maxDim = Math.max(size.x, size.y, size.z);
+      const fov = camera.fov * (Math.PI / 180);
+      let cameraZ = Math.abs(maxDim / 2 / Math.tan(fov / 2)) * 1.8;
+
+      camera.position.set(0, size.y * 0.8, cameraZ);
+      camera.lookAt(0, size.y / 2, 0);
+      controls.target.set(0, size.y / 2, 0);
+      controls.update();
+    }
+
+    function clearCurrentModel() {
+      if (currentModel) {
+        scene.remove(currentModel);
+        currentModel.traverse(child => {
+          if (child.isMesh) {
+            child.geometry.dispose();
+            if (Array.isArray(child.material)) child.material.forEach(m => m.dispose());
+            else if (child.material) child.material.dispose();
+          }
+        });
+        currentModel = null;
+      }
+      if (mixer) {
+        mixer.stopAllAction();
+        mixer = null;
+      }
+      animations = [];
+      animPanel.style.display = 'none';
+      clipSelect.innerHTML = '';
+    }
+
+    function setupAnimations(model, clips) {
+      if (!clips || clips.length === 0) return;
+      animations = clips;
+      mixer = new THREE.AnimationMixer(model);
+
+      clipSelect.innerHTML = '';
+      clips.forEach((clip, index) => {
+        const opt = document.createElement('option');
+        opt.value = index;
+        opt.textContent = clip.name || `Animación ${index + 1}`;
+        clipSelect.appendChild(opt);
+      });
+
+      playAnimation(0);
+      animPanel.style.display = 'flex';
+      btnPlayPause.textContent = 'Pausar';
+    }
+
+    function playAnimation(index) {
+      if (!mixer || !animations[index]) return;
+      if (activeAction) activeAction.stop();
+      activeAction = mixer.clipAction(animations[index]);
+      activeAction.play();
+    }
+
+    // Despachador de formatos
+    async function loadFiles(fileList) {
+      if (!fileList || fileList.length === 0) return;
+      loadingSpinner.style.display = 'block';
+
+      const files = Array.from(fileList);
+      const getFile = ext => files.find(f => f.name.toLowerCase().endsWith(ext));
+
+      try {
+        clearCurrentModel();
+
+        const glbFile = getFile('.glb') || getFile('.gltf');
+        const fbxFile = getFile('.fbx');
+        const objFile = getFile('.obj');
+        const mtlFile = getFile('.mtl');
+        const stlFile = getFile('.stl');
+        const plyFile = getFile('.ply');
+
+        if (glbFile) {
+          const buffer = await glbFile.arrayBuffer();
+          const loader = new GLTFLoader();
+          loader.parse(buffer, '', (gltf) => {
+            currentModel = gltf.scene;
+            scene.add(currentModel);
+            centerAndScaleModel(currentModel);
+            setupAnimations(currentModel, gltf.animations);
+            onModelReady();
+          });
+        } else if (fbxFile) {
+          const buffer = await fbxFile.arrayBuffer();
+          const loader = new FBXLoader();
+          const obj = loader.parse(buffer, '');
+          currentModel = obj;
+          scene.add(currentModel);
+          centerAndScaleModel(currentModel);
+          setupAnimations(currentModel, obj.animations);
+          onModelReady();
+        } else if (objFile) {
+          const objText = await objFile.text();
+          if (mtlFile) {
+            const mtlText = await mtlFile.text();
+            const mtlLoader = new MTLLoader();
+            const materials = mtlLoader.parse(mtlText, '');
+            materials.preload();
+            const objLoader = new OBJLoader();
+            objLoader.setMaterials(materials);
+            currentModel = objLoader.parse(objText);
+          } else {
+            const objLoader = new OBJLoader();
+            currentModel = objLoader.parse(objText);
+            applyDefaultMaterial(currentModel);
+          }
+          scene.add(currentModel);
+          centerAndScaleModel(currentModel);
+          onModelReady();
+        } else if (stlFile) {
+          const buffer = await stlFile.arrayBuffer();
+          const loader = new STLLoader();
+          const geometry = loader.parse(buffer);
+          const material = new THREE.MeshStandardMaterial({ color: 0x90caf9, roughness: 0.4, metalness: 0.1 });
+          currentModel = new THREE.Mesh(geometry, material);
+          scene.add(currentModel);
+          centerAndScaleModel(currentModel);
+          onModelReady();
+        } else if (plyFile) {
+          const buffer = await plyFile.arrayBuffer();
+          const loader = new PLYLoader();
+          const geometry = loader.parse(buffer);
+          const material = new THREE.MeshStandardMaterial({ color: 0xa5d6a7, roughness: 0.5 });
+          currentModel = new THREE.Mesh(geometry, material);
+          scene.add(currentModel);
+          centerAndScaleModel(currentModel);
+          onModelReady();
+        } else {
+          alert('Formato no reconocido. Usa archivos .glb, .gltf, .fbx, .obj, .stl o .ply');
+          loadingSpinner.style.display = 'none';
+        }
+      } catch (err) {
+        console.error(err);
+        alert('Error al leer el archivo: ' + err.message);
+        loadingSpinner.style.display = 'none';
+      }
+    }
+
+    function applyDefaultMaterial(obj) {
+      obj.traverse(child => {
+        if (child.isMesh && (!child.material || child.material.name === '')) {
+          child.material = new THREE.MeshStandardMaterial({ color: 0xcccccc, roughness: 0.5 });
+        }
+      });
+    }
+
+    function onModelReady() {
+      loadingSpinner.style.display = 'none';
+      dropOverlay.classList.add('hidden');
+    }
+
+    function setupEvents() {
+      const mainInput = document.getElementById('file-input-main');
+      const topInput = document.getElementById('file-input-top');
+
+      mainInput.addEventListener('change', e => loadFiles(e.target.files));
+      topInput.addEventListener('change', e => loadFiles(e.target.files));
+
+      window.addEventListener('dragover', e => { e.preventDefault(); });
+      window.addEventListener('drop', e => {
+        e.preventDefault();
+        if (e.dataTransfer.files.length > 0) loadFiles(e.dataTransfer.files);
+      });
+
+      clipSelect.addEventListener('change', e => playAnimation(e.target.value));
+
+      btnPlayPause.addEventListener('click', () => {
+        if (!activeAction) return;
+        if (activeAction.paused) {
+          activeAction.paused = false;
+          btnPlayPause.textContent = 'Pausar';
+        } else {
+          activeAction.paused = true;
+          btnPlayPause.textContent = 'Reanudar';
+        }
+      });
+
+      document.getElementById('btn-wireframe').addEventListener('click', () => {
+        if (!currentModel) return;
+        isWireframe = !isWireframe;
+        currentModel.traverse(child => {
+          if (child.isMesh && child.material) {
+            if (Array.isArray(child.material)) child.material.forEach(m => m.wireframe = isWireframe);
+            else child.material.wireframe = isWireframe;
+          }
+        });
+      });
+
+      document.getElementById('btn-reset-cam').addEventListener('click', () => {
+        if (currentModel) centerAndScaleModel(currentModel);
+      });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    }
+  </script>
+</body>
+</html>
