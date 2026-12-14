@@ -394,10 +394,17 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       group.add(instanced);
     });
   };
-  for (const [batch, gltf] of loaded) addBatch(batch, gltf);
-  const animatedProps: ZoneAnimatedProp[] = await Promise.all(animatedPlacements.map((placement: ZoneAnimatedPropPlacement): Promise<ZoneAnimatedProp> => createZoneAnimatedProp(loader, placement)));
-  for (const animated of animatedProps) group.add(animated.object);
   let live: boolean = true;
+  const animatedProps: ZoneAnimatedProp[] = [];
+  void Promise.all(animatedPlacements.map((placement: ZoneAnimatedPropPlacement): Promise<ZoneAnimatedProp> => createZoneAnimatedProp(loader, placement))).then((loadedAnimated: ZoneAnimatedProp[]): void => {
+    if (!live) {
+      for (const animated of loadedAnimated) animated.dispose();
+      return;
+    }
+    animatedProps.push(...loadedAnimated);
+    for (const animated of loadedAnimated) group.add(animated.object);
+  }).catch((): void => undefined);
+  for (const [batch, gltf] of loaded) addBatch(batch, gltf);
   const dressLate = async (): Promise<void> => {
     const batches: Batch[] = [...latePlacements.values()];
     const surfaceIds: Set<string> = new Set<string>(batches.flatMap((batch: Batch): string[] => Object.values(content.props.get(batch.prop)?.surfaces ?? {})));
