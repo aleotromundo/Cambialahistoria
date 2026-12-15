@@ -147,7 +147,7 @@ import { createParticles } from './render/particles.ts';
 import { createStage, type Stage } from './render/stage.ts';
 import { WARM_UP, waitWithin, warmUp, warmUpWithin } from './render/warm-up.ts';
 import type { FramePacer, LatestPaced, TurnGate } from './render/paced-work.ts';
-import { browserPacer, gpuPaced, latestPaced, turnGate } from './render/paced-work.ts';
+import { browserPacer, gpuPaced, heldWhile, latestPaced, turnGate } from './render/paced-work.ts';
 import type { Sky } from './render/sky-weather.ts';
 import { createSky } from './render/sky-weather.ts';
 import type { RenderScale } from './render/render-scale.ts';
@@ -622,10 +622,10 @@ async function start(): Promise<void> {
       if (effect !== 'clear') perf.note(effect);
     },
   });
-  const bootWarm: Promise<void> = warmUpWithin(stage, stage.scene, stage.camera, [...actors.standIns(world.zone), ...loot.standIns(world), ...rain.standIns()], createBrowserTimers(), mobile.quality.tier.entryWaitMs, Promise.all([zoneView.ready, settledMarkers(markers, warnInConsole)]).then((): void => undefined), gpuPaced(browserPacer(), stage.gpu));
+  const bootWarm: Promise<void> = warmUpWithin(stage, stage.scene, stage.camera, [...actors.standIns(world.zone), ...loot.standIns(world), ...rain.standIns()], createBrowserTimers(), mobile.quality.tier.entryWaitMs, Promise.all([zoneView.ready, settledMarkers(markers, warnInConsole)]).then((): void => undefined), gpuPaced(heldWhile(browserPacer(), (): boolean => lobbyFlow?.steered() === true), stage.gpu));
   void bootWarm.then((): void => (!playing && !transition.blocking && lobbyFlow?.active !== true ? stage.render() : undefined));
   const loadTheRest = async (): Promise<void> => {
-    const pacer: FramePacer = browserPacer();
+    const pacer: FramePacer = heldWhile(browserPacer(), (): boolean => lobbyFlow?.steered() === true);
     await loadRemainingCharacters(loader, content, dresser, library, { timers: createBrowserTimers(), warn: warnInConsole }, loadGate);
     actors.refreshWear(world);
     await warmUp(stage, stage.scene, stage.camera, [...loot.standIns(world), ...(await loot.dropStandIns(world, pacer))], null, pacer);

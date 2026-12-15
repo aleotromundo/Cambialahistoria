@@ -35,8 +35,8 @@ import { createLobbyMist } from './lobby-mist.ts';
 import { bodyRoles, createLobbyLife } from './lobby-life.ts';
 import type { BodyRoles, LobbyLife } from './lobby-life.ts';
 import type { LobbyMist } from './lobby-mist.ts';
-import { createLobbyOrbit, grab, LOBBY_ORBIT, orbitBy, release, stepOrbit, stepSpring, zoomBy } from './lobby-orbit.ts';
-import type { LobbyOrbit, OrbitView, Spring } from './lobby-orbit.ts';
+import { createLobbyOrbit, grab, LOBBY_ORBIT, lobbyWheel, orbitBy, release, steered, stepOrbit, stepSpring, zoomBy } from './lobby-orbit.ts';
+import type { LobbyOrbit, LobbyWheel, OrbitView, Spring } from './lobby-orbit.ts';
 import { createHeroGate, holdFor } from './hero-hold.ts';
 import type { HeroGate } from './hero-hold.ts';
 import { within } from '../bounded-wait.ts';
@@ -130,6 +130,7 @@ export interface LobbyStage {
   dress(look: LobbyLook): void;
   render(renderer: WebGLRenderer, dt: number, tier: QualityName, devicePixelRatio: number): void;
   warm(renderer: WebGLRenderer, tier: QualityName): Promise<void>;
+  steered(): boolean;
   release(): void;
 }
 
@@ -331,11 +332,26 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
     }, { capture: true });
     target.addEventListener('pointerup', lift, { capture: true });
     target.addEventListener('pointercancel', lift, { capture: true });
-    target.addEventListener('wheel', (event: WheelEvent): void => {
-      if (!active() || !fromStage(event)) return;
+    const root: HTMLElement | null = document.getElementById(LOBBY_STAGE.rootId);
+    if (root === null) return;
+    root.addEventListener('wheel', (event: WheelEvent): void => {
+      if (!active()) return;
+      const action: LobbyWheel = lobbyWheel({ overStage: fromStage(event), pageZoom: event.ctrlKey, pageScrolls: root.scrollHeight > root.clientHeight });
+      switch (action) {
+        case 'pass':
+          return;
+        case 'block':
+          event.preventDefault();
+          return;
+        case 'zoom':
+          event.preventDefault();
+          break;
+        case 'zoomAndScroll':
+          break;
+      }
       zoomBy(orbit, -event.deltaY * LOBBY_ORBIT.zoomPerWheelPixel);
       take(event);
-    }, { capture: true, passive: true });
+    }, { capture: true, passive: false });
   };
 
   const plantFeet = (rig: RigInstance, clip: AnimationClip): void => {
@@ -522,6 +538,9 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
       RIM_LIGHT.value.copy(rimGlow);
       pipelineFor(renderer).render(tier, devicePixelRatio);
       drawnOnce = true;
+    },
+    steered(): boolean {
+      return active() && steered(orbit);
     },
     release(): void {
       pipeline?.release();
