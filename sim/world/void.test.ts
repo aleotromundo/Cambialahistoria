@@ -8,6 +8,7 @@ import { distance } from '../math.ts';
 import { stepWorld } from './step.ts';
 import type { Command, World } from './types.ts';
 import { shiftWorld } from './void.ts';
+import { spawnPacks } from './monsters.ts';
 import { acceptsCommand, beginVoid, wakeLength, wakeProgress } from './wake.ts';
 
 const content: Content = loadContent();
@@ -104,6 +105,18 @@ void test('a shift moves the hero, his path, his order and what lies on the grou
   assert.deepEqual(world.player.path, [{ x: 75, z: 84 }]);
   assert.deepEqual(must(world.ground[0], 'ground').pos, { x: 72, z: 86 });
   assert.deepEqual(world.shift, { x: -10, z: 4 });
+});
+
+void test('a shift moves monsters with the hero so a void fight stays together', (): void => {
+  const world: World = worldIn(content, 'portal_world', 5);
+  for (const flag of ['portal_crown_found', 'portal_groundbreaker_found', 'portal_rainmaker_found', 'portal_quietshot_found', 'portal_mist_treader_found']) world.player.flags[flag] = 'yes';
+  spawnPacks(world);
+  const herald = must(world.monsters.find((monster): boolean => monster.def.id === 'maljut_herald'), 'herald');
+  const before = { ...herald.pos };
+  const home = { ...herald.home };
+  shiftWorld(world, { x: -10, z: 4 });
+  assert.deepEqual(herald.pos, { x: before.x - 10, z: before.z + 4 });
+  assert.deepEqual(herald.home, { x: home.x - 10, z: home.z + 4 });
 });
 
 void test('a held key let go while the hero wakes is still released, and a new void forgets held keys', (): void => {
