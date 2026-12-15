@@ -111,7 +111,7 @@ function identifyPrompts(world: World, item: ItemInstance): readonly Prompt[] {
 const SERVICE_HINTS: Readonly<Record<ServiceKind, (world: World, item: ItemInstance) => readonly Prompt[]>> = {
   vendor: vendorPrompts,
   stash: (): readonly Prompt[] => inventoryHints('stash'),
-  auction: (world: World, item: ItemInstance): readonly Prompt[] => (item.ledger === null || isStoryItem(world.content, item) || isUnidentified(item) ? [] : [use(t(AUCTION_PICK))]),
+  auction: (world: World, item: ItemInstance): readonly Prompt[] => (item.ledger === null || isStoryItem(world.content, item) ? [] : [use(t(AUCTION_PICK))]),
   identify: identifyPrompts,
   porter: wearPrompts,
   descent: (world: World, item: ItemInstance): readonly Prompt[] => (usable(world, item) ? inventoryHints('use') : isUnidentified(item) ? [] : inventoryHints('equip')),

@@ -36,6 +36,7 @@ export interface LedgerItem {
   readonly rarity: string;
   readonly level: number;
   readonly affixes: readonly RolledAffix[];
+  readonly unidentified?: true;
 }
 
 export type PurseKind = 'list' | 'cancel' | 'buy' | 'collect';

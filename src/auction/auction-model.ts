@@ -216,7 +216,8 @@ export function createShownItems(): ShownItems {
       const known: number | undefined = uids.get(item.id);
       const uid: number = known ?? -(uids.size + 1);
       if (known === undefined) uids.set(item.id, uid);
-      return { uid, base: item.base, rarity: item.rarity, level: item.level, affixes: item.affixes, ledger: item.id };
+      const made: ItemInstance = { uid, base: item.base, rarity: item.rarity, level: item.level, affixes: item.affixes, ledger: item.id };
+      return item.unidentified === true ? { ...made, unidentified: true } : made;
     },
   };
 }

@@ -191,7 +191,7 @@ export function createTradeFlow(options: TradeFlowOptions): PlayerTrade {
       if (world === null) return [];
       return world.player.inventory.flatMap((item: ItemInstance | null, index: number): BagEntry[] => {
         if (item === null) return [];
-        const found: Listable = listable(world, { place: 'bag', index });
+        const found: Listable = listable(world, { place: 'bag', index }, false);
         return [{ index, item, ledger: item.ledger, block: blockOf(found), offered: item.ledger !== null && offerItems.includes(item.ledger) }];
       });
     },
