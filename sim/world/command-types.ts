@@ -62,6 +62,10 @@ export interface ArrangeCommand {
   readonly to: number;
 }
 
+export interface SortInventoryCommand {
+  readonly type: 'sort_inventory';
+}
+
 export interface SlotCommand {
   readonly type: 'slot';
   readonly slot: number;
@@ -162,6 +166,7 @@ export type TradeAction =
   | { readonly type: 'take_satchel'; readonly uid: number }
   | { readonly type: 'sell_many'; readonly uids: readonly number[] }
   | { readonly type: 'unstash'; readonly index: number }
+  | { readonly type: 'sort_stash' }
   | { readonly type: 'identify'; readonly place: ItemPlace; readonly index: number }
   | { readonly type: 'identify_all' }
   | { readonly type: 'close' };
@@ -191,4 +196,4 @@ export interface Routed {
   readonly by?: number;
 }
 
-export type Command = (HeroCommand | StrikeCommand | SpawnCommand | BenchCommand | SlotCommand | HoldCommand | SteerCommand | GlitchCommand | GlitchSettingCommand | ReadCommand | MoveCommand | WalkCommand | SkillCommand | PickupCommand | StopCommand | EquipCommand | UnequipCommand | DropCommand | ArrangeCommand | AllocateCommand | RefundCommand | RespecCommand | ChooseChangeCommand | TravelCommand | TalkCommand | AdvanceCommand | ReplayCommand | JumpDialogueCommand | CloseDialogueCommand | TeleportCommand | TeleportSpotCommand | RespawnCommand | LeaveDuelCommand | FlaskCommand | UseCommand | OpenChest | TradeCommand | PurseCommand | UseItemCommand | EnterPortalCommand | SetOutCommand) & Routed;
+export type Command = (HeroCommand | StrikeCommand | SpawnCommand | BenchCommand | SlotCommand | HoldCommand | SteerCommand | GlitchCommand | GlitchSettingCommand | ReadCommand | MoveCommand | WalkCommand | SkillCommand | PickupCommand | StopCommand | EquipCommand | UnequipCommand | DropCommand | ArrangeCommand | SortInventoryCommand | AllocateCommand | RefundCommand | RespecCommand | ChooseChangeCommand | TravelCommand | TalkCommand | AdvanceCommand | ReplayCommand | JumpDialogueCommand | CloseDialogueCommand | TeleportCommand | TeleportSpotCommand | RespawnCommand | LeaveDuelCommand | FlaskCommand | UseCommand | OpenChest | TradeCommand | PurseCommand | UseItemCommand | EnterPortalCommand | SetOutCommand) & Routed;

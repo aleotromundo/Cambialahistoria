@@ -1,6 +1,6 @@
 import type { AffixDef, Content, DropLean, ItemBaseDef, ItemSlot, ItemStat, RarityDef, StatId, StatMod } from './content/types.ts';
 import { leanOf } from './content/lean-rules.ts';
-import { ITEM_STATS } from './content/types.ts';
+import { ITEM_SLOTS, ITEM_STATS } from './content/types.ts';
 import { linesFor } from './content/item-rules.ts';
 import { isUnidentified } from './identify.ts';
 import type { Rng } from './rng.ts';
@@ -253,4 +253,39 @@ export function rollLeaned(content: Content, rng: Rng, uid: number, level: numbe
 
 export function rollItem(content: Content, rng: Rng, uid: number, level: number, plan: ItemPlan): ItemInstance | null {
   return rollLeaned(content, rng, uid, level, plan, 1);
+}
+
+export function rarityRank(content: Content, rarityId: string): number {
+  return content.rarities.findIndex((rarity: RarityDef): boolean => rarity.id === rarityId);
+}
+
+function itemCategoryOrder(content: Content, item: ItemInstance): number {
+  const base: ItemBaseDef | null = baseOf(content, item);
+  if (base === null) return ITEM_SLOTS.length + 2;
+  if (base.slot !== null) {
+    const slotIndex: number = ITEM_SLOTS.indexOf(base.slot);
+    if (slotIndex >= 0) return slotIndex;
+  }
+  if (base.story) return ITEM_SLOTS.length + 1;
+  if (base.use !== null) return ITEM_SLOTS.length;
+  return ITEM_SLOTS.length + 2;
+}
+
+export function compareItems(content: Content, first: ItemInstance, second: ItemInstance): number {
+  const rankDiff: number = rarityRank(content, second.rarity) - rarityRank(content, first.rarity);
+  if (rankDiff !== 0) return rankDiff;
+  const categoryDiff: number = itemCategoryOrder(content, first) - itemCategoryOrder(content, second);
+  if (categoryDiff !== 0) return categoryDiff;
+  const levelDiff: number = second.level - first.level;
+  if (levelDiff !== 0) return levelDiff;
+  const firstName: string = baseOf(content, first)?.name ?? first.base;
+  const secondName: string = baseOf(content, second)?.name ?? second.base;
+  if (firstName !== secondName) return firstName < secondName ? -1 : 1;
+  return first.uid - second.uid;
+}
+
+export function sortItemSlots(content: Content, slots: readonly (ItemInstance | null)[]): (ItemInstance | null)[] {
+  const filled: ItemInstance[] = slots.filter((item: ItemInstance | null): item is ItemInstance => item !== null).toSorted((a: ItemInstance, b: ItemInstance): number => compareItems(content, a, b));
+  const result: (ItemInstance | null)[] = Array.from({ length: slots.length }, (_: unknown, index: number): ItemInstance | null => filled[index] ?? null);
+  return result;
 }

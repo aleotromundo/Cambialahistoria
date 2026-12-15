@@ -108,6 +108,7 @@ import type { OverlayManager } from './overlays.ts';
 import { promptText, use } from './prompts.ts';
 import { key, t } from '../../sim/text/translate.ts';
 import tradeCss from './trade.css?inline';
+import stashToolsCss from './stash-tools.css?inline';
 import runTableCss from './run-table.css?inline';
 import auctionCss from './auction.css?inline';
 import playerTradeCss from './player-trade.css?inline';
@@ -155,7 +156,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
   root.classList.add('hud');
   const style: HTMLStyleElement = el('style', '', root);
   watchFit(root);
-  style.textContent = `${hudCss}\n${globesCss}\n${fpsCss}\n${bannersCss}\n${panelsCss}\n${itemPlateCss}\n${volumeCss}\n${dialogueCss}\n${questsCss}\n${bossCss}\n${bossPiecesCss}\n${treeCss}\n${chartPlacesCss}\n${chartStormCss}\n${chartOverviewCss}\n${treeSpecialtyCss}\n${treeCardCss}\n${atlasCss}\n${atlasActsCss}\n${characterCss}\n${deathCss}\n${flasksCss}\n${tradeCss}\n${runTableCss}\n${auctionCss}\n${playerTradeCss}\n${partyCss}\n${partyCopyCss}\n${dropdownCss}\n${contextCss}\n${bagFullCss}\n${bagDragCss}\n${bagHoldCss}\n${stallCss}\n${saveNoticeCss}\n${elsewhereCss}\n${pickerCss}\n${skillArtCss}\n${auraSignCss}\n${menuCss}\n${weaponHudCss}`;
+  style.textContent = `${hudCss}\n${globesCss}\n${fpsCss}\n${bannersCss}\n${panelsCss}\n${itemPlateCss}\n${volumeCss}\n${dialogueCss}\n${questsCss}\n${bossCss}\n${bossPiecesCss}\n${treeCss}\n${chartPlacesCss}\n${chartStormCss}\n${chartOverviewCss}\n${treeSpecialtyCss}\n${treeCardCss}\n${atlasCss}\n${atlasActsCss}\n${characterCss}\n${deathCss}\n${flasksCss}\n${tradeCss}\n${stashToolsCss}\n${runTableCss}\n${auctionCss}\n${playerTradeCss}\n${partyCss}\n${partyCopyCss}\n${dropdownCss}\n${contextCss}\n${bagFullCss}\n${bagDragCss}\n${bagHoldCss}\n${stallCss}\n${saveNoticeCss}\n${elsewhereCss}\n${pickerCss}\n${skillArtCss}\n${auraSignCss}\n${menuCss}\n${weaponHudCss}`;
   const hovered: Set<HTMLElement> = new Set<HTMLElement>();
   const track = (element: HTMLElement): void => {
     element.addEventListener('pointerenter', (): void => {

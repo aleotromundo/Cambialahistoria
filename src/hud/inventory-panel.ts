@@ -63,7 +63,16 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
   element.addEventListener('contextmenu', (event: MouseEvent): void => {
     event.preventDefault();
   });
-  label('panel-title', t('Inventory'), element);
+  const head: HTMLDivElement = el('div', 'inv-head', element);
+  label('panel-title', t('Inventory'), head);
+  const sortButton: HTMLButtonElement = el('button', 'trade-sort', head);
+  sortButton.type = 'button';
+  sortButton.textContent = t('Sort');
+  sortButton.addEventListener('click', (): void => {
+    disarm();
+    context.tooltip.hide();
+    context.api.send({ type: 'sort_inventory' });
+  });
 
   const equipRow: HTMLDivElement = el('div', 'equip-row', element);
   const grid: HTMLDivElement = el('div', 'inv-grid', element);

@@ -13,6 +13,7 @@ import { buyPrice, goodItem, itemValue, meetNpc, openStation, sellPrice, station
 import type { ItemInstance, NpcState, TradeAction, VendorStock, World, WorldEvent } from './types.ts';
 import type { OpenService } from './service-types.ts';
 import { enterZone } from './zones.ts';
+import { joinParty } from './party-join.ts';
 
 const shipped: Content = loadContent();
 const content: Content = { ...shipped, world: { ...shipped.world, start: shipped.world.town } };
@@ -402,4 +403,66 @@ void test('an unidentified item sells for its base at its rarity and level, as i
   const gold: number = world.player.gold;
   trade(world, { type: 'sell', inventoryIndex: 0 });
   assert.equal(world.player.gold, gold + sellPrice(content, veil));
+});
+
+void test('sort_inventory and sort_stash pack items deterministically by rarity, slot, level and base without losing any item', (): void => {
+  const world: World = atStash(52);
+  const commonSword: ItemInstance = made('rusted_blade', 'common', 5, 101);
+  const magicCharm: ItemInstance = made('gale_charm', 'magic', 2, 102);
+  const rareLow: ItemInstance = made('stormsteel_sword', 'rare', 3, 103);
+  const rareHigh: ItemInstance = made('stormsteel_sword', 'rare', 8, 104);
+  const legend: ItemInstance = must(generateItem(content, createRng(105), 105, 12, null, 'stormtouched'), 'legendary');
+
+  world.player.inventory[6] = commonSword;
+  world.player.inventory[2] = magicCharm;
+  world.player.inventory[9] = rareLow;
+  world.player.inventory[0] = rareHigh;
+  world.player.inventory[4] = legend;
+
+  const events: WorldEvent[] = stepWorld(world, [{ type: 'sort_inventory' }], DT);
+  assert.ok(events.some((event: WorldEvent): boolean => event.type === 'character_changed'));
+  assert.deepEqual(
+    world.player.inventory.slice(0, 6).map((item: ItemInstance | null): number | null => item?.uid ?? null),
+    [105, 104, 103, 102, 101, null],
+  );
+  assert.equal(world.player.inventory.filter((item: ItemInstance | null): boolean => item !== null).length, 5);
+  assert.equal(stepWorld(world, [{ type: 'sort_inventory' }], DT).some((event: WorldEvent): boolean => event.type === 'character_changed'), false);
+
+  world.stash[15] = commonSword;
+  world.stash[3] = rareLow;
+  world.stash[11] = legend;
+  world.stash[1] = magicCharm;
+  trade(world, { type: 'sort_stash' });
+  assert.deepEqual(
+    world.stash.slice(0, 5).map((item: ItemInstance | null): number | null => item?.uid ?? null),
+    [105, 103, 102, 101, null],
+  );
+  assert.equal(world.stash.filter((item: ItemInstance | null): boolean => item !== null).length, 4);
+
+  const beforePorter: (ItemInstance | null)[] = [...world.stash];
+  world.stash[0] = commonSword;
+  world.stash[1] = legend;
+  world.service = { kind: 'porter', owner: content.trade.porter.npc, anchor: { ...world.player.pos } };
+  trade(world, { type: 'sort_stash' });
+  assert.equal(must(world.stash[0], 'porter slot 0').uid, commonSword.uid);
+  assert.equal(must(world.stash[1], 'porter slot 1').uid, legend.uid);
+  assert.equal(beforePorter.length, world.stash.length);
+});
+
+void test('sort_inventory works for party members in co-op copies without touching the primary hero bag', (): void => {
+  const world: World = atStash(55);
+  const hostItem: ItemInstance = made('rusted_blade', 'common', 1, 201);
+  const allyCommon: ItemInstance = made('rusted_blade', 'common', 2, 202);
+  const allyRare: ItemInstance = made('stormsteel_sword', 'rare', 4, 203);
+  world.player.inventory[5] = hostItem;
+  const ally = joinParty(world, null, { x: world.player.pos.x + 1, z: world.player.pos.z });
+  ally.inventory.fill(null);
+  ally.inventory[4] = allyCommon;
+  ally.inventory[1] = allyRare;
+
+  stepWorld(world, [{ type: 'sort_inventory', by: ally.id }], DT);
+  assert.equal(must(ally.inventory[0], 'ally slot 0').uid, allyRare.uid);
+  assert.equal(must(ally.inventory[1], 'ally slot 1').uid, allyCommon.uid);
+  assert.equal(must(world.player.inventory[5], 'host slot 5').uid, hostItem.uid);
+  assert.equal(world.player.inventory[0], null);
 });

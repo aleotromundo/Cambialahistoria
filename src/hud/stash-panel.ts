@@ -1,3 +1,6 @@
+import type { Content, ItemBaseDef, ItemSlot } from '../../sim/content/types.ts';
+import { isUnidentified } from '../../sim/identify.ts';
+import { baseOf, itemLines, itemName, rarityOf, rarityRank, slotName, slotOf } from '../../sim/items.ts';
 import type { ItemInstance, World } from '../../sim/world/types.ts';
 import type { HudContext, PanelView } from './context.ts';
 import { el, label, setText } from './dom.ts';
@@ -10,7 +13,47 @@ import { key, t } from '../../sim/text/translate.ts';
 
 const STASH = {
   hint: key('take'),
+  sort: key('Sort'),
+  searchPlaceholder: key('Search stash...'),
+  searchLabel: key('Search stash'),
+  clearSearch: key('Clear search'),
 } as const;
+
+export type StashRarityFilter = 'all' | 'magic' | 'rare' | 'stormtouched';
+
+export const STASH_FILTERS: readonly { readonly id: StashRarityFilter; readonly label: string }[] = [
+  { id: 'all', label: key('All') },
+  { id: 'magic', label: key('Magic+') },
+  { id: 'rare', label: key('Rare+') },
+  { id: 'stormtouched', label: key('Legendary') },
+];
+
+export function matchesStashFilter(content: Content, item: ItemInstance, query: string, rarity: StashRarityFilter): boolean {
+  if (rarity !== 'all') {
+    const minRank: number = rarityRank(content, rarity);
+    if (minRank >= 0 && rarityRank(content, item.rarity) < minRank) return false;
+  }
+  const trimmed: string = query.trim().toLowerCase();
+  if (trimmed === '') return true;
+  const terms: readonly string[] = trimmed.split(/\s+/);
+  const base: ItemBaseDef | null = baseOf(content, item);
+  const slot: ItemSlot | null = slotOf(content, item);
+  const parts: string[] = [
+    itemName(content, item),
+    base?.name ?? '',
+    slot === null ? '' : slotName(slot),
+    rarityOf(content, item).name,
+  ];
+  if (!isUnidentified(item)) {
+    for (const line of itemLines(content, item)) parts.push(line.text);
+    for (const rolled of item.affixes) {
+      const affix = content.affixes.get(rolled.affix);
+      if (affix !== undefined) parts.push(affix.label);
+    }
+  }
+  const haystack: string = parts.join(' ').toLowerCase();
+  return terms.every((term: string): boolean => haystack.includes(term));
+}
 
 export function createStashPanel(parent: HTMLElement, context: HudContext, kind: 'stash' | 'porter' = 'stash'): PanelView {
   const element: HTMLDivElement = el('div', 'hud-panel right beside trade-panel stash-panel', parent);
@@ -22,7 +65,17 @@ export function createStashPanel(parent: HTMLElement, context: HudContext, kind:
   });
   const head: HTMLDivElement = el('div', 'trade-head', element);
   label('panel-title', title, head);
-  const tally: HTMLDivElement = label('trade-role', '', head);
+  const headRight: HTMLDivElement = el('div', 'stash-head-right', head);
+  const tally: HTMLDivElement = label('trade-role', '', headRight);
+  if (!porter) {
+    const sortButton: HTMLButtonElement = el('button', 'trade-sort', headRight);
+    sortButton.type = 'button';
+    sortButton.textContent = t(STASH.sort);
+    sortButton.addEventListener('click', (): void => {
+      context.tooltip.hide();
+      context.api.send({ type: 'trade', action: { type: 'sort_stash' } });
+    });
+  }
   const hire = porter ? el('button', 'loot-choice', element) : null;
   const status = porter ? label('trade-role', '', element) : null;
   if (hire !== null) {
@@ -31,6 +84,43 @@ export function createStashPanel(parent: HTMLElement, context: HudContext, kind:
     hire.addEventListener('click', (): void => context.api.send({ type: 'trade', action: { type: 'hire_porter' } }));
     label('trade-role', t('Collects equipment allowed by your loot filter.'), element);
   }
+
+  let query: string = '';
+  let rarityFilter: StashRarityFilter = 'all';
+  const filterButtons: Map<StashRarityFilter, HTMLButtonElement> = new Map<StashRarityFilter, HTMLButtonElement>();
+  let clearButton: HTMLButtonElement | null = null;
+  let searchInput: HTMLInputElement | null = null;
+
+  if (!porter) {
+    const tools: HTMLDivElement = el('div', 'stash-tools', element);
+    const searchRow: HTMLDivElement = el('div', 'stash-search-row', tools);
+    searchInput = el('input', 'stash-search', searchRow);
+    searchInput.type = 'text';
+    searchInput.placeholder = t(STASH.searchPlaceholder);
+    searchInput.setAttribute('aria-label', t(STASH.searchLabel));
+    searchInput.autocomplete = 'off';
+    searchInput.spellcheck = false;
+    clearButton = el('button', 'stash-search-clear', searchRow);
+    clearButton.type = 'button';
+    clearButton.textContent = '×';
+    clearButton.setAttribute('aria-label', t(STASH.clearSearch));
+    clearButton.hidden = true;
+    const filtersRow: HTMLDivElement = el('div', 'stash-filters', tools);
+    for (const option of STASH_FILTERS) {
+      const button: HTMLButtonElement = el('button', `stash-filter ${option.id}`, filtersRow);
+      button.type = 'button';
+      button.textContent = t(option.label);
+      button.classList.toggle('active', option.id === rarityFilter);
+      button.addEventListener('click', (): void => {
+        if (rarityFilter === option.id) return;
+        rarityFilter = option.id;
+        for (const [id, entry] of filterButtons) entry.classList.toggle('active', id === rarityFilter);
+        applyFilter();
+      });
+      filterButtons.set(option.id, button);
+    }
+  }
+
   const scroll: HTMLDivElement = el('div', 'stash-scroll', element);
   const fade: ScrollFade = watchScrollFade(scroll);
   const grid: HTMLDivElement = el('div', 'inv-grid stash-grid', scroll);
@@ -46,6 +136,54 @@ export function createStashPanel(parent: HTMLElement, context: HudContext, kind:
     return view;
   });
 
+  const applyFilter = (): void => {
+    const world: World = context.api.world;
+    const storage = porter ? world.satchel : world.stash;
+    const filtering: boolean = !porter && (query.trim() !== '' || rarityFilter !== 'all');
+    grid.classList.toggle('filtering', filtering);
+    let used: number = 0;
+    let shown: number = 0;
+    for (const [index, view] of cells.entries()) {
+      const item: ItemInstance | null = storage[index] ?? null;
+      if (item !== null) used += 1;
+      const matched: boolean = filtering && item !== null && matchesStashFilter(world.content, item, query, rarityFilter);
+      if (matched) shown += 1;
+      view.cell.classList.toggle('dimmed', filtering && !matched);
+      view.cell.classList.toggle('matched', matched);
+    }
+    const text: string = filtering
+      ? t('{shown} shown · {used} / {total}', { shown, used, total: storage.length })
+      : `${used} / ${storage.length}`;
+    setText(tally, text, true);
+  };
+
+  if (searchInput !== null && clearButton !== null) {
+    const input: HTMLInputElement = searchInput;
+    const clear: HTMLButtonElement = clearButton;
+    input.addEventListener('input', (): void => {
+      query = input.value;
+      clear.hidden = query === '';
+      applyFilter();
+    });
+    input.addEventListener('keydown', (event: KeyboardEvent): void => {
+      if (event.key === 'Escape' && input.value !== '') {
+        event.preventDefault();
+        event.stopPropagation();
+        input.value = '';
+        query = '';
+        clear.hidden = true;
+        applyFilter();
+      }
+    });
+    clear.addEventListener('click', (): void => {
+      input.value = '';
+      query = '';
+      clear.hidden = true;
+      applyFilter();
+      input.focus();
+    });
+  }
+
   return {
     element,
     refresh(): void {
@@ -60,8 +198,7 @@ export function createStashPanel(parent: HTMLElement, context: HudContext, kind:
       for (const [index, view] of cells.entries()) {
         if (showItem(context, view, storage[index] ?? null)) changed = true;
       }
-      const used: number = storage.filter((item: ItemInstance | null): boolean => item !== null).length;
-      setText(tally, `${used} / ${storage.length}`, changed);
+      applyFilter();
       if (changed) {
         context.tooltip.hide();
         fade.update();

@@ -3,7 +3,7 @@ import type { Content, LineDef, NpcDef, PropDef, TalkDef, ZoneProp } from '../co
 import type { RemarkKind } from '../content/trade-types.ts';
 import type { HeldUnidentified } from '../identify.ts';
 import { goodFind, heldUnidentified, identifyCost, isUnidentified, revealed, totalCost } from '../identify.ts';
-import { baseOf, generateItem, isStoryItem } from '../items.ts';
+import { baseOf, generateItem, isStoryItem, sortItemSlots } from '../items.ts';
 import type { TradeGood } from '../content/trade-types.ts';
 import type { Vec2 } from '../math.ts';
 import { distance, facingOf } from '../math.ts';
@@ -254,6 +254,20 @@ function unstash(world: World, index: number): void {
   changed(world);
 }
 
+function sortStash(world: World): void {
+  const sorted: (ItemInstance | null)[] = sortItemSlots(world.content, world.stash);
+  let moved: boolean = false;
+  for (let index: number = 0; index < sorted.length; index += 1) {
+    if (sorted[index] !== (world.stash[index] ?? null)) {
+      moved = true;
+      break;
+    }
+  }
+  if (!moved) return;
+  world.stash = sorted;
+  changed(world);
+}
+
 function remark(world: World, kind: RemarkKind): void {
   const owner: string | undefined = world.service?.owner;
   const def: NpcDef | undefined = owner === undefined ? undefined : world.content.npcs.get(owner);
@@ -355,6 +369,9 @@ export function handleTrade(world: World, action: TradeAction): void {
       return;
     case 'unstash':
       if (service.kind === 'stash') unstash(world, action.index);
+      return;
+    case 'sort_stash':
+      if (service.kind === 'stash') sortStash(world);
       return;
     case 'identify':
       if (service.kind === 'identify') identifyOne(world, action.place, action.index);

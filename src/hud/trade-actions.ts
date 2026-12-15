@@ -94,6 +94,18 @@ export function saleCommand(world: World, selected: readonly number[]): Command 
   return uids.length === 0 ? null : { type: 'trade', action: { type: 'sell_many', uids } };
 }
 
+export type JunkRarity = 'common' | 'magic';
+
+export function junkUids(world: World, rarity: JunkRarity): readonly number[] {
+  if (serviceOf(world) !== 'vendor') return [];
+  const uids: number[] = [];
+  for (const item of world.player.inventory) {
+    if (item === null || item.rarity !== rarity || isUnidentified(item) || usable(world, item) || !sellable(world, item)) continue;
+    uids.push(item.uid);
+  }
+  return uids;
+}
+
 function wearPrompts(world: World, item: ItemInstance): readonly Prompt[] {
   if (usable(world, item)) return inventoryHints('use');
   return isUnidentified(item) ? [alternate(t(IDENTIFY_WORDS.unworn))] : inventoryHints('equip');

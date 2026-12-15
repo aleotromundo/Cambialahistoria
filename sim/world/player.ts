@@ -9,7 +9,7 @@ import type { Cache } from './caches.ts';
 import type { Vec2 } from '../math.ts';
 import { distance } from '../math.ts';
 import { blockerInReach, chasePath, chaseStalled, freshChase } from './chase.ts';
-import { allocateNode, arrangeInventory, chooseChange, dropFromInventory, equipFromInventory, refundNode, respecChart, slotSkill, unequip } from './character.ts';
+import { allocateNode, arrangeInventory, chooseChange, dropFromInventory, equipFromInventory, refundNode, respecChart, slotSkill, sortInventory, unequip } from './character.ts';
 import { findActor } from './combat.ts';
 import { canDash, dashAim } from './dash.ts';
 import { dodgesAtOnce, givesWayToDodge, isDodge, recoveringFromDodge } from './dodge.ts';
@@ -51,7 +51,7 @@ const PLAYER = {
   spawnAhead: 7,
 } as const;
 
-const MEMBER_COMMANDS: ReadonlySet<Command['type']> = new Set<Command['type']>(['pickup', 'respawn']);
+const MEMBER_COMMANDS: ReadonlySet<Command['type']> = new Set<Command['type']>(['pickup', 'respawn', 'sort_inventory']);
 const HERO_COMMANDS: ReadonlySet<Command['type']> = new Set<Command['type']>(['flask', 'hold', 'steer', 'move', 'walk', 'stop', 'skill']);
 
 
@@ -213,6 +213,7 @@ function act(world: World, player: PlayerState, command: Command): void {
     case 'unequip':
     case 'drop':
     case 'arrange':
+    case 'sort_inventory':
     case 'allocate':
     case 'refund':
     case 'respec':
@@ -253,6 +254,9 @@ export function handleCommand(world: World, player: PlayerState, command: Comman
       return;
     case 'arrange':
       arrangeInventory(world, command.from, command.to);
+      return;
+    case 'sort_inventory':
+      sortInventory(world, player);
       return;
     case 'allocate':
       allocateNode(world, command.node);

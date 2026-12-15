@@ -1,6 +1,6 @@
 import type { Content, EmpowerLook, ItemSlot, SkillDef, SkillMod, XpReduction } from '../content/types.ts';
 import { isUnidentified } from '../identify.ts';
-import { isStoryItem, slotOf } from '../items.ts';
+import { isStoryItem, slotOf, sortItemSlots } from '../items.ts';
 import { applyXp, canAllocate, findNode, gapScale, heldChanges, offersChange, refundCost, refundState, respecCost, respecState, xpReduction } from '../progression.ts';
 import type { ChartChange } from '../progression.ts';
 import type { XpResult } from '../progression.ts';
@@ -140,6 +140,20 @@ export function arrangeInventory(world: World, from: number, to: number): void {
     bag[to] = item;
     bag[from] = there;
   }
+  world.events.push({ type: 'character_changed' });
+}
+
+export function sortInventory(world: World, player: PlayerState = world.player): void {
+  const sorted: (ItemInstance | null)[] = sortItemSlots(world.content, player.inventory);
+  let moved: boolean = false;
+  for (let index: number = 0; index < sorted.length; index += 1) {
+    if (sorted[index] !== (player.inventory[index] ?? null)) {
+      moved = true;
+      break;
+    }
+  }
+  if (!moved) return;
+  player.inventory = sorted;
   world.events.push({ type: 'character_changed' });
 }
 
