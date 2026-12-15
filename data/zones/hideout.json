@@ -132,7 +132,7 @@
     {"id": "west", "x": 1.6, "z": 20, "radius": 2.2, "to": "hall_of_time", "toExit": "east", "arrival": {"x": 11, "z": 20}, "requires": []},
     {"id": "outward", "x": 44, "z": 20, "radius": 2.2, "to": "still_reach", "toExit": "hideout", "arrival": {"x": 29.5, "z": 8.5}, "requires": [{"type": "flag", "flag": "reeve_freed"}, {"type": "level", "atLeast": 30}], "lockedHint": "Grey mist past the edge. Not yet.", "hiddenWhenLocked": true},
     {"id": "proving", "x": 46.4, "z": 20, "radius": 2.2, "to": "proving_ground", "toExit": "hideout", "arrival": {"x": 41.5, "z": 17.5}, "requires": [], "marker": "way_duel" },
-    {"id": "maljut_hole", "x": 31.3, "z": 10, "radius": 2.2, "to": "portal_world", "toExit": "hideout", "arrival": {"x": 23, "z": 32}, "requires": [], "look": "mist"}
+    {"id": "maljut_hole", "x": 31.3, "z": 10, "radius": 2.2, "to": "portal_world", "toExit": "hideout", "arrival": {"x": 23, "z": 32}, "requires": [], "look": "mist", "sets": {"portal_scroll_found": "", "portal_groundbreaker_found": "", "portal_rainmaker_found": "", "portal_quietshot_found": "", "portal_mist_treader_found": "", "portal_crown_found": ""}}
   ],
   "checkpoints": [],
   "waypoint": {"x": 24, "z": 14.5, "radius": 1.8},
