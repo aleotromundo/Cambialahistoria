@@ -92,7 +92,7 @@
           <a class="play" href="/play/">Play free</a>
           <a class="play quiet" data-link="discord">Join the Discord</a>
         </div>
-        <p class="fine">Desktop or phone. No download, no account required<span data-server> — invite a friend with one link</span>.</p>
+        <p class="fine">Desktop or phone. No download, no account required<span data-server>. Invite a friend with one link</span>.</p>
         <p class="live-now" id="live-now" aria-live="polite"><span class="live-dot" aria-hidden="true"></span><b id="live-now-count">0</b> playing now</p>
       </div>
       <div class="hero-pick" role="group" aria-label="Who wakes">
@@ -129,8 +129,8 @@
       <section class="blocks" aria-label="What you do">
         <article class="block">
           <picture>
-            <source type="image/avif" srcset="/src/landing/images/loot-640.avif 640w, /src/landing/images/loot-1200.avif 1200w" sizes="(max-width: 720px) 100vw, 540px" />
-            <source type="image/webp" srcset="/src/landing/images/loot-640.webp 640w, /src/landing/images/loot-1200.webp 1200w" sizes="(max-width: 720px) 100vw, 540px" />
+            <source type="image/avif" srcset="/src/landing/images/loot-640.avif 640w, /src/landing/images/loot-1200.avif 1200w" sizes="(max-width: 760px) 100vw, 62vw" />
+            <source type="image/webp" srcset="/src/landing/images/loot-640.webp 640w, /src/landing/images/loot-1200.webp 1200w" sizes="(max-width: 760px) 100vw, 62vw" />
             <img src="/src/landing/images/loot-640.webp" width="1200" height="675" loading="lazy" decoding="async" alt="Beams of light mark the gear the echoes dropped, each piece named on the ground: a Gale Charm, breeches and leathers." />
           </picture>
           <div class="block-text">
@@ -140,19 +140,19 @@
         </article>
         <article class="block">
           <picture>
-            <source type="image/avif" srcset="/landing/tree-640.avif 640w, /landing/tree-1200.avif 1200w" sizes="(max-width: 720px) 100vw, 540px" />
-            <source type="image/webp" srcset="/landing/tree-640.webp 640w, /landing/tree-1200.webp 1200w" sizes="(max-width: 720px) 100vw, 540px" />
+            <source type="image/avif" srcset="/landing/tree-640.avif 640w, /landing/tree-1200.avif 1200w" sizes="(max-width: 760px) 100vw, 62vw" />
+            <source type="image/webp" srcset="/landing/tree-640.webp 640w, /landing/tree-1200.webp 1200w" sizes="(max-width: 760px) 100vw, 62vw" />
             <img src="/landing/tree-640.webp" width="1200" height="675" loading="lazy" decoding="async" alt="The Skill Tree: five paths spiral out from the centre, and a lightning build lights up the Gathering Storm." />
           </picture>
           <div class="block-text">
             <h2>Build and share your hero</h2>
-            <p>Spend your points across five paths on the Skill Tree — reshape Cleave into a burning Firewheel, call forked lightning, or fly as an Ember Swift. Copy a shareable build link or PNG card straight from the tree, or browse the <a href="/guide/">player's guide</a>.</p>
+            <p>Spend your points across five paths on the Skill Tree: reshape Cleave into a burning Firewheel, call forked lightning, or fly as an Ember Swift. Copy a shareable build link or PNG card straight from the tree, or browse the <a href="/guide/">player's guide</a>.</p>
           </div>
         </article>
         <article class="block">
           <picture>
-            <source type="image/avif" srcset="/landing/hideout-640.avif 640w, /landing/hideout-1200.avif 1200w" sizes="(max-width: 720px) 100vw, 540px" />
-            <source type="image/webp" srcset="/landing/hideout-640.webp 640w, /landing/hideout-1200.webp 1200w" sizes="(max-width: 720px) 100vw, 540px" />
+            <source type="image/avif" srcset="/landing/hideout-640.avif 640w, /landing/hideout-1200.avif 1200w" sizes="(max-width: 760px) 100vw, 62vw" />
+            <source type="image/webp" srcset="/landing/hideout-640.webp 640w, /landing/hideout-1200.webp 1200w" sizes="(max-width: 760px) 100vw, 62vw" />
             <img src="/landing/hideout-640.webp" width="1200" height="675" loading="lazy" decoding="async" alt="The Hideout at night: a fire, lamps, and the Wardens who keep the trade, the auction and the waypoint." />
           </picture>
           <div class="block-text">
@@ -160,10 +160,14 @@
             <p>The Hideout keeps a trader, a shared stash, an appraiser and a waypoint.</p>
             <p data-server>Invite a friend into live co-op with a single link, meet other players by the fire, trade gear, and climb the live ladder.</p>
             <aside class="live" id="live" aria-label="Players and ladder">
-              <p class="live-head"><span class="live-dot" aria-hidden="true"></span><b id="live-online">0</b> playing now</p>
-              <h3>Ladder</h3>
-              <ol class="live-top" id="live-top"></ol>
-              <p class="live-empty" id="live-empty" hidden>No one on the ladder yet. Be the first.</p>
+              <div class="live-panel">
+                <div class="live-card">
+                  <p class="live-head"><span class="live-dot" aria-hidden="true"></span><b id="live-online">0</b> playing now</p>
+                  <h3>Ladder</h3>
+                  <ol class="live-top" id="live-top"></ol>
+                  <p class="live-empty" id="live-empty" hidden>No one on the ladder yet. Be the first.</p>
+                </div>
+              </div>
             </aside>
           </div>
         </article>
@@ -175,12 +179,16 @@
       </section>
 
       <section class="alpha" aria-labelledby="alpha-title">
-        <h2 id="alpha-title">Actively built, playable now</h2>
-        <p>Wake in the mist and follow the first lightning strike to find the Warden. Beyond the Hideout, three voiced acts lead from the Ledger to the Storm Rim and the shuttered crossing of Act III. Build your hero up to level 60<span data-server> solo or in live co-op</span>.</p>
-        <p>New zones, skills, and balance updates land every week. Your progress saves automatically in your browser<span data-server>, with optional cloud sync to keep your heroes across devices</span>.</p>
-        <p data-server>Help shape what lands next: send Feedback from the pause menu or share builds and party up in our Discord.</p>
-        <p>The game is open source under the MIT licence: read the code or report a bug on <a href="https://github.com/marginsystems/the-lost-storm">GitHub</a>. Models, animations and textures come from free libraries, listed in the <a href="https://github.com/marginsystems/the-lost-storm/blob/main/ASSETS.md">asset credits</a>.</p>
-        <a class="play" href="/play/">Play free</a>
+        <div class="alpha-head">
+          <h2 id="alpha-title">Actively built, playable now</h2>
+          <a class="play" href="/play/">Play free</a>
+        </div>
+        <div class="alpha-copy">
+          <p>Wake in the mist and follow the first lightning strike to find the Warden. Beyond the Hideout, three voiced acts lead from the Ledger to the Storm Rim and the shuttered crossing of Act III. Build your hero up to level 60<span data-server> solo or in live co-op</span>.</p>
+          <p>New zones, skills, and balance updates land every week. Your progress saves automatically in your browser<span data-server>, with optional cloud sync to keep your heroes across devices</span>.</p>
+          <p data-server>Help shape what lands next: send Feedback from the pause menu or share builds and party up in our Discord.</p>
+          <p>The game is open source under the MIT licence: read the code or report a bug on <a href="https://github.com/marginsystems/the-lost-storm">GitHub</a>. Models, animations and textures come from free libraries, listed in the <a href="https://github.com/marginsystems/the-lost-storm/blob/main/ASSETS.md">asset credits</a>.</p>
+        </div>
       </section>
     </main>
 

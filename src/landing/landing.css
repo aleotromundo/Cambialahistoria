@@ -32,11 +32,12 @@
   --muted: rgba(239, 230, 214, 0.66);
   --faint: rgba(239, 230, 214, 0.42);
   --line: rgba(239, 230, 214, 0.08);
-  --gutter: clamp(16px, 4vw, 48px);
-  --measure: 1180px;
+  --gutter: clamp(16px, 4.4vw, 88px);
+  --shell: 2400px;
+  --edge: max(var(--gutter), calc((100vw - var(--shell)) / 2));
   --hero-top: max(100svh, 620px);
-  --rise: 14px;
-  --stagger: 70ms;
+  --stage-width: min(54vw, 920px);
+  --stage-right: calc(var(--edge) + 2vw);
 }
 
 * {
@@ -98,9 +99,9 @@ h3 {
   position: absolute;
   top: 0;
   bottom: 0;
-  right: max(0px, calc((100% - var(--measure)) / 2 - 40px));
+  right: var(--stage-right);
   z-index: -2;
-  width: min(62vw, 720px);
+  width: var(--stage-width);
   -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 24%, #000 80%, transparent 100%), linear-gradient(180deg, transparent 0%, #000 8%, #000 74%, transparent 100%);
   -webkit-mask-composite: source-in;
   mask-image: linear-gradient(90deg, transparent 0%, #000 24%, #000 80%, transparent 100%), linear-gradient(180deg, transparent 0%, #000 8%, #000 74%, transparent 100%);
@@ -140,7 +141,7 @@ h3 {
   pointer-events: none;
   background:
     var(--dither),
-    linear-gradient(90deg, var(--ink) 0%, rgba(5, 7, 11, 0.85) calc((100% - var(--measure)) / 2 + 380px), rgba(5, 7, 11, 0) calc((100% - var(--measure)) / 2 + 640px)),
+    linear-gradient(90deg, var(--ink) 0%, rgba(5, 7, 11, 0.85) calc(var(--edge) + 380px), rgba(5, 7, 11, 0) calc(var(--edge) + 680px)),
     linear-gradient(0deg, var(--ink) 0%, rgba(5, 7, 11, 0) 22%);
   background-size: var(--dither-size), auto, auto;
 }
@@ -148,32 +149,9 @@ h3 {
 .hero-body {
   position: absolute;
   top: 50%;
-  left: max(var(--gutter), calc((100% - var(--measure)) / 2 + var(--gutter)));
-  width: min(560px, calc(100% - 2 * var(--gutter)));
+  left: var(--edge);
+  width: min(600px, calc(100% - 2 * var(--gutter)));
   transform: translateY(-46%);
-}
-
-.hero-body > * {
-  animation: rise var(--spring-smooth-ms) var(--spring-smooth) both;
-}
-
-.hero-body > :nth-child(2) {
-  animation-delay: var(--stagger);
-}
-
-.hero-body > :nth-child(3) {
-  animation-delay: calc(2 * var(--stagger));
-}
-
-.hero-body > :nth-child(n + 4) {
-  animation-delay: calc(3 * var(--stagger));
-}
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(var(--rise));
-  }
 }
 
 .kicker {
@@ -272,10 +250,6 @@ h1 {
   transition: opacity var(--spring-smooth-ms) var(--spring-smooth), transform var(--spring-smooth-ms) var(--spring-smooth), visibility 0s linear var(--spring-smooth-ms);
 }
 
-.hero-body > .live-now {
-  animation: none;
-}
-
 .live-now.ready {
   opacity: 1;
   visibility: visible;
@@ -302,7 +276,7 @@ h1 {
 .hero-pick {
   position: absolute;
   bottom: clamp(28px, 6vh, 56px);
-  right: calc(max(0px, calc((100% - var(--measure)) / 2 - 40px)) + min(31vw, 360px));
+  right: calc(var(--stage-right) + var(--stage-width) / 2);
   display: flex;
   gap: 2px;
   padding: 3px;
@@ -311,13 +285,6 @@ h1 {
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   transform: translateX(50%);
-  animation: fade-in var(--spring-smooth-ms) var(--spring-smooth) calc(4 * var(--stagger)) both;
-}
-
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
 }
 
 .hero-pick-option {
@@ -346,13 +313,9 @@ h1 {
 }
 
 @media (max-width: 1100px) {
-  .hero-stage {
-    right: -4vw;
-    width: 64vw;
-  }
-
-  .hero-pick {
-    right: calc(-4vw + 32vw);
+  :root {
+    --stage-right: -4vw;
+    --stage-width: 64vw;
   }
 
   .hero-body {
@@ -425,14 +388,8 @@ h1 {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-body > *,
   .live-now {
-    animation: none;
     transition: none;
     transform: none;
-  }
-
-  .hero-pick {
-    animation: none;
   }
 }
