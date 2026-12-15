@@ -1,0 +1,23 @@
+// Consejos del Mago (arcano I: el Mago del tarot) en Maljut: uno por clic, en rotación.
+export const MAGO_LINES: readonly string[] = [
+  'Tenés todo en la mesa: empezá con lo que ya tenés.',
+  'La voluntad convierte la intención en primer paso.',
+  'Una herramienta bien usada vale más que diez guardadas.',
+  'Concentrá la energía: dispersa no llega a ningún lado.',
+  'El mago no espera poder: lo practica hasta tenerlo.',
+  'Decidí el destino y el camino se ordena solo.',
+  'Tus manos ya saben: dejalas hacer.',
+  'Un gesto claro abre más puertas que cien dudas.',
+  'No pidas poder nuevo: aplicá el que ya trajiste.',
+  'Hacé hoy el primer gesto, aunque sea chico.',
+  'La intención sin acción es humo; la acción sin intención, ruido.',
+  'Tomá la herramienta que tengas más cerca y empezá.',
+  'El principiante verdadero es el que empieza sin excusas.',
+  'Lo que repetís con atención se vuelve dominio.',
+  'Tus manos alcanzan: no hace falta tocar el cielo.',
+  'Si sabés el destino, el resto es técnica.',
+  'La magia es práctica diaria, no un rayo de suerte.',
+  'Elegí un rumbo y bancalo diez días sin cambiar.',
+  'El comienzo manda: dedicate a empezar bien.',
+  'Todo lo que necesitás ya está sobre la mesa.',
+];
