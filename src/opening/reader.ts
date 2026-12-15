@@ -75,7 +75,12 @@ export function createReader(root: HTMLElement, touch: boolean, overlays: Overla
     line(sheet, 'reader-title', book.title);
     const addresses: HTMLParagraphElement[] = [];
     for (const entry of pages) {
-      for (const text of entry.page.lines) line(sheet, 'reader-line', text);
+      const longest: number = entry.page.lines.reduce((max: number, text: string): number => Math.max(max, text.length), 0);
+      const size: string = entry.page.lines.length > 3 || longest > 30 ? '21px' : longest > 18 ? '30px' : '';
+      for (const text of entry.page.lines) {
+        const element: HTMLParagraphElement = line(sheet, 'reader-line', text);
+        if (size !== '') element.style.fontSize = size;
+      }
       addresses.push(line(sheet, 'reader-address', addressLine(entry.page, entry.name)));
     }
     const hint: HTMLParagraphElement = line(sheet, 'reader-hint', promptText(touch, use(t(READER.hint), READER.hintKey)));

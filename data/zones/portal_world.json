@@ -134,8 +134,8 @@
     "heading": 1.5,
     "wander": {
       "degrees": 78,
-      "seconds": 3.8,
-      "farther": 1.8
+      "seconds": 100000,
+      "farther": 100000
     },
     "sets": {},
     "emptyHanded": false,
@@ -303,14 +303,18 @@
           "type": "item",
           "item": "malhut_scroll",
           "marker": "bolt",
-          "sets": {},
+          "sets": {
+            "portal_scroll_found": "yes"
+          },
           "equip": false
         }
       },
       {
         "id": "portal_groundbreaker",
-        "when": [],
-        "after": 12,
+        "when": [
+          {"type": "flag", "flag": "portal_scroll_found", "is": "yes"}
+        ],
+        "after": 0,
         "ahead": 9,
         "nearing": 0.5,
         "find": {
@@ -325,8 +329,10 @@
       },
       {
         "id": "portal_rainmaker",
-        "when": [],
-        "after": 24,
+        "when": [
+          {"type": "flag", "flag": "portal_groundbreaker_found", "is": "yes"}
+        ],
+        "after": 0,
         "ahead": 11,
         "nearing": 0.5,
         "find": {
@@ -341,8 +347,10 @@
       },
       {
         "id": "portal_quietshot",
-        "when": [],
-        "after": 38,
+        "when": [
+          {"type": "flag", "flag": "portal_rainmaker_found", "is": "yes"}
+        ],
+        "after": 0,
         "ahead": 13,
         "nearing": 0.5,
         "find": {
@@ -357,8 +365,10 @@
       },
       {
         "id": "portal_mist_treader",
-        "when": [],
-        "after": 54,
+        "when": [
+          {"type": "flag", "flag": "portal_quietshot_found", "is": "yes"}
+        ],
+        "after": 0,
         "ahead": 15,
         "nearing": 0.5,
         "find": {
@@ -373,8 +383,10 @@
       },
       {
         "id": "portal_crown",
-        "when": [],
-        "after": 72,
+        "when": [
+          {"type": "flag", "flag": "portal_mist_treader_found", "is": "yes"}
+        ],
+        "after": 0,
         "ahead": 17,
         "nearing": 0.5,
         "find": {
