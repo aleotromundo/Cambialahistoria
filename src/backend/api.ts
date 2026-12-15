@@ -193,6 +193,7 @@ export interface BoardRow {
   readonly furthest: string;
   readonly online: boolean;
   readonly account: string | null;
+  readonly test: boolean;
 }
 
 export interface YourRow extends BoardRow {

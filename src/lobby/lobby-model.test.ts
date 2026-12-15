@@ -6,7 +6,7 @@ import { DAMAGE_EXPLAINED } from '../../sim/ladder.ts';
 import { playedShort, agoText, arrivalsText, asksForName, charactersText, levelUpText, moreText, nameProblem, onlineTotal, passedNames, presentView, RANKING_TABS, rankValueText, shownKey, spokenName, tabOf, tidyName, wholeText } from './lobby-model.ts';
 
 function row(rank: number, name: string, level: number): BoardRow {
-  return { rank, name, level, damage: 0, life: 0, playedMs: 0, kills: 0, deaths: 0, furthest: 'The Waystation', online: false, account: null };
+  return { rank, name, level, damage: 0, life: 0, playedMs: 0, kills: 0, deaths: 0, furthest: 'The Waystation', online: false, account: null, test: false };
 }
 
 function board(top: readonly BoardRow[], you: string | null, chosen: boolean = true): Leaderboard {

@@ -24,7 +24,16 @@ function row(entry: BoardRow): HTMLLIElement {
   rank.textContent = String(entry.rank);
   const name: HTMLSpanElement = document.createElement('span');
   name.className = entry.online ? 'live-name on' : 'live-name';
-  name.textContent = entry.name;
+  const text: HTMLSpanElement = document.createElement('span');
+  text.className = 'live-name-text';
+  text.textContent = entry.name;
+  name.append(text);
+  if (entry.test) {
+    const tag: HTMLSpanElement = document.createElement('span');
+    tag.className = 'live-test';
+    tag.textContent = 'Test';
+    name.append(tag);
+  }
   const level: HTMLSpanElement = document.createElement('span');
   level.className = 'live-level';
   level.textContent = `Level ${entry.level}`;
