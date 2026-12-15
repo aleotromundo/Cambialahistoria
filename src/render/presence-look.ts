@@ -4,6 +4,8 @@ import type { BossPresence } from '../../sim/content/types.ts';
 import type { MonsterState, World } from '../../sim/world/types.ts';
 import type { GroundLight } from './ground-light.ts';
 import { createGroundLight } from './ground-light.ts';
+import type { HeroAura } from './hero-aura.ts';
+import { createHeroAura } from './hero-aura.ts';
 import { floorUp } from './terrain-lift.ts';
 
 export const PRESENCE_LOOK = {
@@ -30,9 +32,11 @@ export function presenceOf(monster: MonsterState): BossPresence | null {
 export function createPresenceLook(parent: Object3D): PresenceLook {
   const lights: Map<number, Presence> = new Map<number, Presence>();
   let clock: number = 0;
+  const heroAura: HeroAura = createHeroAura(parent);
   return {
     update(dt: number, world: World): void {
       clock += dt;
+      heroAura.update(dt, clock, world);
       for (const monster of world.monsters) {
         const presence: BossPresence | null = presenceOf(monster);
         if (presence === null || !monster.alive || lights.has(monster.id)) continue;

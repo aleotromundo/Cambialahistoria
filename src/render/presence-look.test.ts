@@ -4,7 +4,7 @@ import { Group, Mesh, ShaderMaterial } from 'three';
 import type { Object3D } from 'three';
 import { ARENA_CENTRE, ARENA_CONTENT, arena, place } from '../../test/arena-support.ts';
 import { must } from '../../test/support.ts';
-import type { BossPresence, Content, MonsterDef } from '../../sim/content/types.ts';
+import type { BossPresence, Content, HeroDef, MonsterDef } from '../../sim/content/types.ts';
 import type { MonsterState, World } from '../../sim/world/types.ts';
 import { createPresenceLook, presenceOf } from './presence-look.ts';
 
@@ -14,6 +14,7 @@ const PRESENCE: BossPresence = { color: '#e8c46a', radius: 2.4, glow: 0.3 };
 
 const CONTENT: Content = {
   ...ARENA_CONTENT,
+  player: { ...ARENA_CONTENT.player, hero: { ...ARENA_CONTENT.player.hero, aura: null }, heroes: ARENA_CONTENT.player.heroes.map((hero: HeroDef): HeroDef => ({ ...hero, aura: null })) },
   monsters: new Map<string, MonsterDef>([
     ...ARENA_CONTENT.monsters,
     ['p_boss', { ...gate, id: 'p_boss', boss: { ...must(gate.boss, 'gate boss'), presence: PRESENCE } }],

@@ -15,7 +15,7 @@ import { books } from './parse-story.ts';
 import { storyFlagNames, storyProblems } from './story.ts';
 import { bossPackProblems, conditionProblems, roadProblems } from './road.ts';
 import { parseFlasks } from './flasks.ts';
-import { boss, pieceStrikes } from './parse-boss.ts';
+import { boss, bossPresence, pieceStrikes } from './parse-boss.ts';
 import { combatProblems, fieldDelivery, markDelivery, monsterMod, monsterTraits, reviveDelivery, skillHarm, skillMotion } from './parse-combat.ts';
 import { faction, factionProblems } from './parse-factions.ts';
 import { momentLibrary } from './parse-moments.ts';
@@ -348,7 +348,7 @@ function player(value: unknown, where: string): PlayerDef {
   const penalty: Fields = fields(source['deathPenalty'], `${where}.deathPenalty`);
   const heroes: HeroDef[] = each(source['heroes'], `${where}.heroes`, (entry: unknown, entryWhere: string): HeroDef => {
     const hero: Fields = fields(entry, entryWhere);
-    return { id: text(hero, 'id', entryWhere), name: text(hero, 'name', entryWhere), rig: text(hero, 'rig', entryWhere), names: choice(hero, 'names', NAME_STYLES, entryWhere), voice: text(hero, 'voice', entryWhere) };
+    return { id: text(hero, 'id', entryWhere), name: text(hero, 'name', entryWhere), rig: text(hero, 'rig', entryWhere), names: choice(hero, 'names', NAME_STYLES, entryWhere), voice: text(hero, 'voice', entryWhere), aura: bossPresence(hero['aura'], `${entryWhere}.aura`) };
   });
   const [first] = heroes;
   if (first === undefined) throw new ContentError(`${where}.heroes`, 'the player needs at least one hero');

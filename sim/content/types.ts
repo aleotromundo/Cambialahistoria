@@ -20,7 +20,7 @@ import type { MomentLibrary } from './moment-types.ts';
 import type { ChartDef, SkillTarget, SkillVariant } from './chart-types.ts';
 import type { SkillVfx } from './vfx-types.ts';
 import type { XpCurve } from './xp-types.ts';
-import type { BossDef, PieceStrikes } from './boss-types.ts';
+import type { BossDef, BossPresence, PieceStrikes } from './boss-types.ts';
 import type { AtlasDef } from './atlas-types.ts';
 export type { AtlasChain, AtlasDef, AtlasFeature, AtlasFeatureKind, AtlasLabel, AtlasPoint, AtlasRoad, MapPlace } from './atlas-types.ts';
 export { ATLAS_FEATURE_KINDS } from './atlas-types.ts';
@@ -426,6 +426,7 @@ export interface HeroDef {
   readonly rig: string;
   readonly names: NameStyle;
   readonly voice: string;
+  readonly aura: BossPresence | null;
 }
 
 export interface LevelCooldown {
