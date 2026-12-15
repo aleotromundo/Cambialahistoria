@@ -119,6 +119,7 @@ import type { PartyMount } from './party-panel.ts';
 import { mountParty } from './party-panel.ts';
 import type { PartyCopy } from '../copy/copy-flow.ts';
 import type { PartyFlow } from '../party/party-flow.ts';
+import type { TeleportFlow } from '../party/teleport-flow.ts';
 import type { PlayerTrade } from '../player-trade/trade-flow.ts';
 import dropdownCss from './dropdown.css?inline';
 import weaponHudCss from './weapon-hud.css?inline';
@@ -579,8 +580,8 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
     attachPlayerTrade(flow: PlayerTrade): void {
       playerTrade ??= mountPlayerTrade(root, context, flow, track);
     },
-    attachParty(flow: PartyFlow, copy: PartyCopy | null): void {
-      party ??= mountParty(root, context, flow, copy, track);
+    attachParty(flow: PartyFlow, copy: PartyCopy | null, teleport: Pick<TeleportFlow, 'available' | 'ask'> | null = null): void {
+      party ??= mountParty(root, context, flow, copy, track, teleport);
     },
     track,
     isPointerOverUi(): boolean {

@@ -139,10 +139,10 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
   const mutes: Mutes = createMutes(createBrowserStore());
   const party: PartyFlow = createPartyFlow({ live: server.live });
   const copy: CopyFlow = createCopyFlow({ live: server.live, inParty: (): boolean => inParty(party.state()), save: parts.copySave });
-  parts.screen.attachParty(party, copy);
   const toasts: SocialToasts = createSocialToasts(parts.hud);
   parts.screen.track(toasts.element);
   const teleport: TeleportFlow = createTeleportFlow({ live: server.live });
+  parts.screen.attachParty(party, copy, teleport);
   const zoneName = (zone: string): string | null => parts.content.zones.get(zone)?.name ?? null;
   teleport.onAsked((ask: TeleportAsk): void => {
     const place: string | null = ask.zone === null ? null : zoneName(ask.zone);
@@ -367,7 +367,19 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
       menu.hover(id);
     },
     pressPlayer: (id: string | null): boolean => menu.press(id),
-    characters: (): readonly MapCharacter[] => (current?.zone.id === LIVE_ZONE ? others.residents() : []),
+    characters: (): readonly MapCharacter[] => {
+      const list: MapCharacter[] = current?.zone.id === LIVE_ZONE ? [...others.residents()] : [];
+      if (current !== null && copy.remote()) {
+        const members = party.state().members;
+        for (const hero of current.heroes) {
+          if (hero.id === current.player.id) continue;
+          const matched = members.find((member): boolean => member.hero === hero.id);
+          const labelName: string = matched?.name ?? current.content.player.heroes.find((def): boolean => def.id === hero.hero)?.name ?? '';
+          list.push({ name: labelName, x: hero.pos.x, z: hero.pos.z, party: true, alive: hero.alive });
+        }
+      }
+      return list;
+    },
     drops: (): readonly GroundItem[] => drops.ground(),
     dropAt: (groundId: number): GroundItem | null => drops.dropAt(groundId),
     dropItem: (world: World, inventoryIndex: number): boolean => drops.dropItem(world, inventoryIndex),
