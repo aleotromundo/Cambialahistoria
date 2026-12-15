@@ -328,6 +328,7 @@ export function applyHit(world: World, offence: Offence, target: Actor, skill: S
     sourceId: offence.sourceId,
     targetTeam: teamOf(target),
     amount,
+    dealt,
     crit,
     killed,
     pos: { x: target.pos.x, z: target.pos.z },

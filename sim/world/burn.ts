@@ -10,6 +10,7 @@ export const BURN = {
 function scorch(world: World, target: Actor, burn: BurnState): boolean {
   if (target.kind === 'player' && (target.invulnerable > 0 || attacksHeld(world))) return true;
   const amount: number = target.kind === 'monster' ? holdLine(world, target, strikesOf(target) === null ? burn.perTick : 0) : burn.perTick;
+  const dealt: number = Math.max(0, Math.min(amount, target.life));
   target.life -= amount;
   const killed: boolean = target.life <= 0;
   world.events.push({
@@ -18,6 +19,7 @@ function scorch(world: World, target: Actor, burn: BurnState): boolean {
     sourceId: burn.offence.sourceId,
     targetTeam: teamOf(target),
     amount,
+    dealt,
     crit: false,
     killed,
     pos: { x: target.pos.x, z: target.pos.z },

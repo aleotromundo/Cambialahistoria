@@ -331,6 +331,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
     },
     rereadCharacter(): void {
       alive = api.world.player.alive;
+      fps.resetDps();
       hints.reread();
       refreshOpen('inventory');
       refreshOpen('character');
@@ -392,6 +393,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
         switch (event.type) {
           case 'damage':
             if (event.targetId === api.world.player.id) globes.flashLife();
+            if (event.sourceId === api.world.player.id && event.targetTeam === 'monster') fps.recordDamage(performance.now(), event.dealt ?? event.amount);
             break;
           case 'mend':
             if (event.actorId === api.world.player.id) globes.mendLife();
@@ -413,6 +415,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
             overlays.send({ type: 'interrupt', cause: 'zone' });
             mapWanted = false;
             barks.clear();
+            fps.resetDps();
             break;
           case 'checkpoint':
             if (event.hero === api.world.player.id) banners.show(t('Checkpoint'), null, 'checkpoint');
