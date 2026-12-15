@@ -275,9 +275,9 @@ Content is data: a skill, a monster, an item, a skill-tree place, a quest, a zon
 
 ## Sound
 
-The game has sound, but this repository holds no sound file. The sound effects are licensed for use inside the game and may not be handed out as files, so they are served separately.
+The standard web build includes a redistributable replacement pack in [public/audio/](public/audio/). Its sources and licences are listed in [public/audio/README.md](public/audio/README.md). Private production recordings are not included.
 
-- The client reads `VITE_ASSET_BASE`. When it is not set, the game makes no request and plays nothing. **A fresh clone of this repository runs silent**; nothing is missing or broken.
+- Without `VITE_ASSET_BASE`, the standard web build loads the bundled `/audio/manifest.json` and its sound files. Builds that use a relative base, including portal builds, stay silent and make no audio request.
 - When it is set, for example `VITE_ASSET_BASE=http://localhost:5210/`, the game fetches `manifest.json` from that base after you press Enter (browsers only start audio after a click) and then the sounds it needs, one at a time as they are first used. The manifest maps sound ids to files: `{ "sfx": { "<sound id>": ["path.ogg", ...] }, "voice": { "<line id>": "path.mp3" } }`. A sound id that is not in the manifest, or a file that fails to load or decode, plays nothing and throws nothing.
 - A sound that has not started within 0.6 s of being wanted (`latePlaySeconds` in `src/audio/system.ts`; the window includes any wait for the manifest or for a warm-up of the same file) is dropped rather than played late. The manifest is fetched again, and ambience loops that could not start are tried again, while the game runs; once the manifest is loaded the one-shot sounds named in `data/audio.json` are decoded in the background so the first plays are ready.
 - `data/audio.json` only names sound ids; it never contains a path.
@@ -290,6 +290,6 @@ The game has sound, but this repository holds no sound file. The sound effects a
 
 The code, and the models made for this project, are under the MIT licence: see [LICENSE](LICENSE). Third-party assets keep their own licences; every shipped asset is listed with its source and licence in [ASSETS.md](ASSETS.md), and the licence texts are in `licenses/`.
 
-Sounds are not in this repository, because their licence does not allow redistributing the files. The game runs silent from a clone.
+The bundled replacement audio is redistributable under the licences documented in [public/audio/README.md](public/audio/README.md). Private production recordings are not included and remain separately served.
 
 The name "The Lost Storm" and its logo are not covered by the licence.

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { AssetManifest } from './manifest.ts';
-import { assetUrl, parseManifest, readAssetBase } from './manifest.ts';
+import { assetUrl, bundledAssetBase, parseManifest, readAssetBase, resolveAssetBase } from './manifest.ts';
 
 void test('only an http or https base is accepted and it ends with a slash', (): void => {
   assert.equal(readAssetBase(undefined), null);
@@ -23,6 +23,14 @@ void test('an asset url stays under the base', (): void => {
   for (const bad of ['/etc/passwd', '../x.ogg', 'group/../../x.ogg', 'https://evil.example/x.ogg', '//evil.example/x.ogg', 'build\\x.ogg', 'a b.ogg', '']) {
     assert.equal(assetUrl(base, bad), null, bad);
   }
+});
+
+void test('the standard build resolves its bundled audio pack', (): void => {
+  assert.equal(bundledAssetBase('/', 'https://game.example/play/'), 'https://game.example/audio/');
+  assert.equal(bundledAssetBase('/game/', 'https://game.example/game/play/'), 'https://game.example/game/audio/');
+  assert.equal(bundledAssetBase('https://sounds.example/', 'https://game.example/play/'), null);
+  assert.equal(resolveAssetBase(undefined, '/', 'https://game.example/play/'), 'https://game.example/audio/');
+  assert.equal(resolveAssetBase('https://sounds.example/', '/', 'https://game.example/play/'), 'https://sounds.example/');
 });
 
 void test('a manifest is read, and anything else is refused or skipped', (): void => {
