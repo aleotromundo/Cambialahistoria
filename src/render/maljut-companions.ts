@@ -301,7 +301,7 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
         wolf = createMaljutRiggedActor(
           scene,
           library,
-          { rig: 'wolf', mode: 'loco', tint: '#fff4dc', glow: '#ffb347', homeOffset: { x: 4, z: 9 }, radius: MALJUT_RIGGED.radius, speed: 5.2 },
+          { rig: 'wolf', mode: 'loco', tint: '#a67c3f', glow: '#e8890c', homeOffset: { x: 4, z: 9 }, radius: MALJUT_RIGGED.radius, speed: 5.2 },
           hero,
         );
         if (wolf !== null) ensureTrail();
