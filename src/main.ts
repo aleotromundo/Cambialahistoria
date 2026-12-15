@@ -133,7 +133,7 @@ import type { MomentEffects } from './render/moment-effects.ts';
 import { momentEffects } from './render/moment-effects.ts';
 import { createWard, type Ward } from './render/ward.ts';
 import { horizons } from './render/horizons.ts';
-import { CAMERA, createIsoCamera, type CameraShot, type IsoCamera } from './render/iso-camera.ts';
+import { createIsoCamera, type IsoCamera } from './render/iso-camera.ts';
 import { watchSize } from './render/element-size.ts';
 import { standLift } from './render/terrain-lift.ts';
 import { cutawayCompany, setCutawayCompany } from './render/prop-cutaway.ts';
@@ -205,7 +205,6 @@ async function start(): Promise<void> {
   const stage: Stage = createdOrUnsupported((): Stage => createStage(canvas, mobile.quality.tier));
   if (mobile.quality.tier.name === 'desktop') gameSettings.adoptGraphicsDefault(defaultGraphicsForGpu(readGpu(stage.renderer.getContext()).renderer));
   const camera: IsoCamera = createIsoCamera(stage.camera, watchSize(canvas));
-  const TALK_SHOT: CameraShot = { pose: { distance: 16, pitchDegrees: CAMERA.pitchDegrees, yawDegrees: CAMERA.yawDegrees, lookHeight: 1.8, fitWidth: 10 }, blend: 0, swayX: 0, swayY: 0 };
   let talkShotOn: boolean = false;
   const loader: GLTFLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const privateClips: Promise<PrivateClips> = loadPrivateClips(browserClipDeps(readAssetBase(import.meta.env['VITE_ASSET_BASE']), loader));
@@ -573,10 +572,10 @@ async function start(): Promise<void> {
       const aim: GroundSpot = duelWatch?.aim(dt) ?? rivalPlay?.aim(dt) ?? talkAim ?? world.player.pos;
       const cutAim: boolean = events.some((event: WorldEvent): boolean => (event.type === 'blink' && event.actorId === world.player.id) || (event.type === 'player_respawn' && event.hero === world.player.id));
       if (talkAim !== null && !talkShotOn) {
-        camera.frame(TALK_SHOT);
+        camera.zoomBy(-245);
         talkShotOn = true;
       } else if (talkAim === null && talkShotOn) {
-        camera.frame(null);
+        camera.zoomBy(404);
         talkShotOn = false;
       }
       camera.update(dt, aim.x, aim.z, standLift(world.zone, world.content.props, aim.x, aim.z), aim !== world.player.pos ? 'framing' : cutAim ? 'step' : 'motion', horizons(world.zone).length > 0);
