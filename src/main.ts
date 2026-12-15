@@ -318,7 +318,7 @@ async function start(): Promise<void> {
   const hud: Hud = createHud(element('hud', HTMLDivElement), hudApi);
   const profilePanel = startProfile(lobby, { api: hudApi, content, pictures, hosts: { play: element('hud', HTMLDivElement), lobby: element('lobby', HTMLDivElement) } });
   const overlays: Overlays = createPlayOverlays({ world, camera, touch: mobile.touch, gameSettings, actors, hud, send, clickMarker: (x: number, z: number, hostile: boolean): void => effects.clickMarker(x, z, hostile), dropAt: (id: number): GroundItem | null => hideout?.dropAt(id) ?? null, pickupDrop: (id: number): boolean => hideout?.pickupDrop(id) ?? false });
-  const hideout: Hideout | null = startHideout(serverUrl, { scene: stage.scene, library, content, feather: stage.sceneSamples > 0, camera, labels: element('overlays', HTMLDivElement), hud: element('hud', HTMLDivElement), loader, dresser, gate: loadGate, sight: cameraSight(stage.camera), screen: hud, send, sync: (): Promise<void> => { dirty = true; saveNow(); return backend.sync(); }, copySave: async (): Promise<boolean> => { if (saveHeld) return false; dirty = true; urgent = true; saveNow(); await backend.sync(); return backend.settled(); }, reload: reloadPage, openProfile: lobby === null ? null : (name: string): void => lobby.profiles.open(name), speak: speakAt, headRiseOf: (id: number, dt: number): number => actors.headRiseOf(id, dt) });
+  const hideout: Hideout | null = startHideout(serverUrl, { scene: stage.scene, library, content, feather: stage.sceneSamples > 0, camera, labels: element('overlays', HTMLDivElement), hud: element('hud', HTMLDivElement), loader, dresser, gate: loadGate, sight: cameraSight(stage.camera), screen: hud, send, sync: (): Promise<void> => { dirty = true; saveNow(); return backend.sync(); }, copySave: async (): Promise<boolean> => { if (saveHeld) return false; dirty = true; urgent = true; saveNow(); await backend.sync(); return backend.settled(); }, reload: reloadPage, openProfile: lobby === null ? null : (name: string): void => lobby.profiles.open(name), speak: speakAt, headRiseOf: (id: number, dt: number): number => actors.headRiseOf(id, dt), effects, particles });
   const objectiveMarker: ObjectiveMarker = createObjectiveMarker(stage.scene, camera, element('hud', HTMLDivElement), hud.targets);
   const ladder: GameBoard | null = lobby === null ? null : mountGameBoard(element('hud', HTMLDivElement), lobby, { isToggleKey: (code: string): boolean => gameSettings.keys().actionOf(code) === 'ladder', overlays: overlayManager });
   const minimap: Minimap = createMinimap(element('hud', HTMLDivElement), { world, touch: mobile.touch, send, clickMarker: (x: number, z: number, hostile: boolean): void => effects.clickMarker(x, z, hostile), isToggleKey: (code: string): boolean => gameSettings.keys().actionOf(code) === 'minimap', characters: (): readonly MapCharacter[] => hideout?.characters() ?? [] });
@@ -537,7 +537,7 @@ async function start(): Promise<void> {
       }
     }
     debug.record(events);
-    hideout?.frame(dt, playing, world, gate.present);
+    hideout?.frame(dt, playing, world, gate.present, events);
     if (watching === null && hideout?.copy.remote() !== true && minter?.pump(world) === true) urgent = true;
     if (events.some((event: WorldEvent): boolean => event.type === 'zone_changed')) {
       if (watching === null) void portal.adBreak?.('travel');
@@ -561,7 +561,7 @@ async function start(): Promise<void> {
       camera.update(dt, aim.x, aim.z, standLift(world.zone, world.content.props, aim.x, aim.z), aim !== world.player.pos ? 'framing' : cutAim ? 'step' : 'motion', horizons(world.zone).length > 0);
       duelWatch?.show();
       rivalPlay?.show(!transition.blocking);
-      effects.update(worldDt, world);
+      effects.update(worldDt, hideout?.fxWorld(world) ?? world);
       ward.update(dt, world);
       stage.follow(aim.x, aim.z, world.zone.floorHeight + standLift(world.zone, world.content.props, aim.x, aim.z), dt);
       setCutawayCompany(cutawayCompany({ x: world.player.pos.x, z: world.player.pos.z, floor: 0 }, world.monsters, (x: number, z: number): number => world.zone.floorHeight + standLift(world.zone, world.content.props, x, z)));

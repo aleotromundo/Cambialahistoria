@@ -9,6 +9,8 @@ import type { TeleportFrame } from '../party/teleport-protocol.ts';
 import { readTeleportFrame, TELEPORT_VERSION } from '../party/teleport-protocol.ts';
 import type { HideoutDropsFrame } from '../hideout/drops-protocol.ts';
 import { HIDEOUT_DROPS_VERSION, readHideoutDropsFrame } from '../hideout/drops-protocol.ts';
+import type { HideoutFxFrame } from '../hideout/fx-protocol.ts';
+import { HIDEOUT_FX_VERSION, readHideoutFxFrame } from '../hideout/fx-protocol.ts';
 import type { TradeFrame } from '../player-trade/trade-protocol.ts';
 import { LIVE_TRADE_VERSION, readTradeFrame } from '../player-trade/trade-protocol.ts';
 import type { PlayStamp } from './play.ts';
@@ -121,7 +123,7 @@ export interface FriendEvent {
 const FRIEND_EVENTS: readonly FriendEventKind[] = ['requested', 'accepted', 'removed'];
 
 export type ServerFrame =
-  | { readonly type: 'welcome'; readonly roaming: Welcome | null; readonly trade: boolean; readonly party: boolean; readonly finder: boolean; readonly copy: boolean; readonly claimed: boolean; readonly wayfarer?: true; readonly teleport?: true; readonly drops?: true }
+  | { readonly type: 'welcome'; readonly roaming: Welcome | null; readonly trade: boolean; readonly party: boolean; readonly finder: boolean; readonly copy: boolean; readonly claimed: boolean; readonly wayfarer?: true; readonly teleport?: true; readonly drops?: true; readonly fx?: true }
   | { readonly type: 'present'; readonly zone: string; readonly you: string; readonly players: readonly LivePlayer[]; readonly chat: readonly ChatLine[] | null }
   | { readonly type: 'said'; readonly line: ChatLine }
   | { readonly type: 'whisper'; readonly dir: WhisperDirection; readonly with: string; readonly line: ChatLine }
@@ -140,7 +142,8 @@ export type ServerFrame =
   | { readonly type: 'copy'; readonly frame: CopyServerFrame }
   | { readonly type: 'voice'; readonly frame: VoiceFrame }
   | { readonly type: 'teleport'; readonly frame: TeleportFrame }
-  | { readonly type: 'drops'; readonly frame: HideoutDropsFrame };
+  | { readonly type: 'drops'; readonly frame: HideoutDropsFrame }
+  | { readonly type: 'fx'; readonly frame: HideoutFxFrame };
 
 export interface Place {
   readonly x: number;
@@ -274,6 +277,7 @@ function readFields(source: Fields): ServerFrame | null {
         ...(source['wayfarer'] === 1 ? { wayfarer: true } : {}),
         ...(source['teleport'] === TELEPORT_VERSION ? { teleport: true } : {}),
         ...(source['drops'] === HIDEOUT_DROPS_VERSION ? { drops: true } : {}),
+        ...(source['fx'] === HIDEOUT_FX_VERSION ? { fx: true } : {}),
       };
     case 'full':
       return { type: 'full' };
@@ -349,6 +353,8 @@ function readFields(source: Fields): ServerFrame | null {
       if (teleport !== null) return { type: 'teleport', frame: teleport };
       const drops: HideoutDropsFrame | null = readHideoutDropsFrame(source);
       if (drops !== null) return { type: 'drops', frame: drops };
+      const fx: HideoutFxFrame | null = readHideoutFxFrame(source);
+      if (fx !== null) return { type: 'fx', frame: fx };
       const frame: TradeFrame | null = readTradeFrame(source);
       return frame === null ? null : { type: 'trade', frame };
     }
@@ -367,7 +373,7 @@ export function readServerFrame(data: unknown): ServerFrame | null {
 }
 
 export function helloFrame(token: string, play: PlayStamp | null = null): string {
-  const base = { type: 'hello', token, chat: LIVE_CHAT_VERSION, trade: LIVE_TRADE_VERSION, party: PARTY_VERSION, copy: COPY_VERSION, voices: VOICES_VERSION, teleport: TELEPORT_VERSION, drops: HIDEOUT_DROPS_VERSION };
+  const base = { type: 'hello', token, chat: LIVE_CHAT_VERSION, trade: LIVE_TRADE_VERSION, party: PARTY_VERSION, copy: COPY_VERSION, voices: VOICES_VERSION, teleport: TELEPORT_VERSION, drops: HIDEOUT_DROPS_VERSION, fx: HIDEOUT_FX_VERSION };
   if (play === null) return JSON.stringify(base);
   if (play.claim) return JSON.stringify({ ...base, play: play.id, claim: true });
   return JSON.stringify({ ...base, play: play.id });

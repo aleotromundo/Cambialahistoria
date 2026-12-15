@@ -264,7 +264,7 @@ export function createFireBursts(kit: FireKit): FireBursts {
         kit.flashLight(contact.x, FIRE.lightHeight, contact.z, FLASH, FIRE.blastLight * area.skill.vfx.light);
         flames(delivery.pushForward ? spot(x, z, delivery.radius) : bed, bed.reach > 0 ? FIRE.laneSpread : FIRE.blastSpread, color, FIRE.blastFlames, FIRE.blastLift);
       }
-      if (!delivery.pushForward) kit.trauma(area.skill.shake);
+      if (!delivery.pushForward && area.ownerId >= 0) kit.trauma(area.skill.shake);
       const punch = area.skill.vfx.punch;
       if (punch !== null) {
         for (const heading of dustHeadings(punch.dust, Math.random() * Math.PI * 2)) {

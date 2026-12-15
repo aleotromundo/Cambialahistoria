@@ -2,7 +2,7 @@ import type { Scene } from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Content } from '../../sim/content/types.ts';
 import type { CharacterNeeds } from '../../sim/wear.ts';
-import type { Command, GroundItem, World } from '../../sim/world/types.ts';
+import type { Command, GroundItem, World, WorldEvent } from '../../sim/world/types.ts';
 import { createBrowserHideoutServer } from '../backend/browser.ts';
 import type { HideoutServer } from '../backend/browser.ts';
 import type { Timers } from '../backend/backend.ts';
@@ -19,6 +19,15 @@ import type { InputHooks } from '../input.ts';
 import type { IsoCamera } from '../render/iso-camera.ts';
 import type { Others } from '../render/others.ts';
 import { createOthers } from '../render/others.ts';
+import type { Effects } from '../render/effects.ts';
+import { watchMotion } from '../render/effect-kit.ts';
+import type { MotionWatch } from '../render/effect-kit.ts';
+import type { OtherFx } from '../render/other-fx.ts';
+import { createOtherFx } from '../render/other-fx.ts';
+import type { ParticleSystem } from '../render/particles.ts';
+import { captureHideoutFx, createFxCaptureState } from './fx-capture.ts';
+import type { FxCaptureState } from './fx-capture.ts';
+import { hideoutFxFrame } from './fx-protocol.ts';
 import { createGestureClips, fetchGestureClip } from '../render/gesture-clips.ts';
 import type { Sight } from '../render/sight.ts';
 import { createBrowserStore } from '../storage.ts';
@@ -95,10 +104,13 @@ export interface HideoutParts {
   readonly openProfile: ((name: string) => void) | null;
   readonly speak: (audio: ArrayBuffer, heard: SpeechHeard) => Promise<void>;
   readonly headRiseOf: (actorId: number, dt: number) => number;
+  readonly effects: Effects;
+  readonly particles: ParticleSystem;
 }
 
 export interface Hideout {
-  frame(dt: number, playing: boolean, world: World, presenting: boolean): void;
+  frame(dt: number, playing: boolean, world: World, presenting: boolean, events?: readonly WorldEvent[]): void;
+  fxWorld(world: World): World;
   playerAt(x: number, y: number): string | null;
   hoverPlayer(id: string | null): void;
   pressPlayer(id: string | null): boolean;
@@ -193,6 +205,9 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
   const heroStore = createBrowserStore();
   startFinderView({ slot: chat.partiesSlot, panels: chat.panels, flow: party, zoneName: (zone: string): string | null => parts.content.zones.get(zone)?.name ?? null, now: (): number => performance.now() });
   startInviteJoin({ live: server.live, party, store: createSessionStore(), selfName: (): string | null => readHeroName(heroStore), notify: (text: string): void => chat.notice(text) });
+  const motion: MotionWatch = watchMotion();
+  const otherFx: OtherFx = createOtherFx({ scene: parts.scene, content: parts.content, effects: parts.effects, particles: parts.particles, reducedMotion: (): boolean => motion.reduced });
+  const fxCapture: FxCaptureState = createFxCaptureState();
   const others: Others = createOthers({
     scene: parts.scene,
     library: parts.library,
@@ -204,6 +219,9 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
     clock: (): number => performance.now(),
     sight: parts.sight,
     gestures: createGestureClips(fetchGestureClip(parts.loader, parts.gate)),
+    fx: otherFx,
+    particles: parts.particles,
+    reducedMotion: (): boolean => motion.reduced,
   });
   const trip: WayfarerTrip = createWayfarerTrip((frame: string): boolean => server.live.party(frame), (event: LiveEvent): void => others.handle(event));
   const trade: PlayerTrade = createTradeFlow({ live: server.live, world: (): World | null => current, sync: parts.sync, clock: (): number => Date.now(), timers: WINDOW_TIMERS });
@@ -310,12 +328,19 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
   let drawn: World['zone'] | null = null;
   return {
     copy: copyGame,
-    frame(dt: number, playing: boolean, world: World, presenting: boolean): void {
+    fxWorld: (world: World): World => (current?.zone.id === LIVE_ZONE && !copy.remote() ? otherFx.fxWorld(world) : world),
+    frame(dt: number, playing: boolean, world: World, presenting: boolean, events: readonly WorldEvent[] = []): void {
       current = world;
       step = dt;
       copyGame.played(playing);
       const stand: Stand = { zone: playing ? world.zone.id : null, x: world.player.pos.x, z: world.player.pos.z, facing: world.player.facing };
       server.live.update(stand);
+      if (playing && world.zone.id === LIVE_ZONE && !copy.remote() && server.live.canFx()) {
+        const stamp: number = performance.now();
+        for (const payload of captureHideoutFx(world, events, fxCapture)) server.live.fx(hideoutFxFrame(payload, stamp));
+      } else {
+        fxCapture.travelSkill = null;
+      }
       if (playing) party.where(world.zone.id, world.player.level);
       chat.frame(playing, world.zone.id === LIVE_ZONE);
       const inHideout: boolean = playing && world.zone.id === LIVE_ZONE;
@@ -334,7 +359,7 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
       }
       trip.frame(stand, performance.now(), drawn !== world.zone);
       drawn = world.zone;
-      others.update(dt, othersFloor(world));
+      others.update(dt, othersFloor(world), world);
       menu.frame(inHideout, world.player.pos);
     },
     playerAt: (x: number, y: number): string | null => (current?.zone.id === LIVE_ZONE ? others.playerAt({ x, y }) : null),

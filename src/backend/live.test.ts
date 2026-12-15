@@ -118,7 +118,7 @@ void test('the token goes only in the first frame and enter follows the welcome'
   h.live.update(HIDEOUT);
   assert.deepEqual(socket.sent, []);
   socket.handlers.open();
-  assert.deepEqual(socket.sent, [{ type: 'hello', token: 'secret-token', chat: 1, trade: 1, party: 1, copy: 1, voices: 1, teleport: 1, drops: 1 }]);
+  assert.deepEqual(socket.sent, [{ type: 'hello', token: 'secret-token', chat: 1, trade: 1, party: 1, copy: 1, voices: 1, teleport: 1, drops: 1, fx: 1 }]);
   h.live.update(HIDEOUT);
   assert.equal(socket.sent.length, 1);
   say(socket, { type: 'welcome' });
@@ -126,7 +126,7 @@ void test('the token goes only in the first frame and enter follows the welcome'
   assert.deepEqual(socket.sent[1], { type: 'enter', zone: 'hideout', x: 20, z: 18, facing: 0 });
 });
 
-void test('moves go out at most every 100 ms and only when the place changed', (): void => {
+void test('moves go out at most every 60 ms and only when the place changed', (): void => {
   const h: Harness = harness();
   const socket: FakeSocket = welcomed(h);
   const before: number = socket.sent.length;
@@ -215,7 +215,7 @@ void test('with no token yet it waits instead of connecting', async (): Promise<
   await h.timers.advance(LIVE.tokenWaitMs);
   h.live.update(HIDEOUT);
   last(h).handlers.open();
-  assert.deepEqual(last(h).sent, [{ type: 'hello', token: 'later', chat: 1, trade: 1, party: 1, copy: 1, voices: 1, teleport: 1, drops: 1 }]);
+  assert.deepEqual(last(h).sent, [{ type: 'hello', token: 'later', chat: 1, trade: 1, party: 1, copy: 1, voices: 1, teleport: 1, drops: 1, fx: 1 }]);
 });
 
 void test('a full Hideout or a second tab stands down until the player comes back', (): void => {
@@ -445,7 +445,7 @@ void test('a fresh page claims in its hello, so it is never judged before it has
   const play: Play = createPlay('page-a');
   const h: Harness = harness(play);
   const first: FakeSocket = joined(h, { type: 'welcome', you: 'c1', chat: [], claimed: true });
-  assert.deepEqual(first.sent[0], { type: 'hello', token: 'secret-token', chat: 1, trade: 1, party: 1, copy: 1, voices: 1, teleport: 1, drops: 1, play: 'page-a', claim: true });
+  assert.deepEqual(first.sent[0], { type: 'hello', token: 'secret-token', chat: 1, trade: 1, party: 1, copy: 1, voices: 1, teleport: 1, drops: 1, fx: 1, play: 'page-a', claim: true });
   assert.deepEqual(play.stamp(), { id: 'page-a', claim: false });
   first.handlers.closed(1006);
   await h.timers.advance(LIVE.longestRetryMs);
@@ -453,7 +453,7 @@ void test('a fresh page claims in its hello, so it is never judged before it has
   const again: FakeSocket = last(h);
   assert.notEqual(again, first);
   again.handlers.open();
-  assert.deepEqual(again.sent[0], { type: 'hello', token: 'secret-token', chat: 1, trade: 1, party: 1, copy: 1, voices: 1, teleport: 1, drops: 1, play: 'page-a' });
+  assert.deepEqual(again.sent[0], { type: 'hello', token: 'secret-token', chat: 1, trade: 1, party: 1, copy: 1, voices: 1, teleport: 1, drops: 1, fx: 1, play: 'page-a' });
 });
 
 void test('a welcome from an older server that does not say it claimed leaves the claim to the first save', (): void => {
@@ -486,4 +486,26 @@ void test('a page refused a save drops its live socket too, with no reconnect', 
   assert.equal(socket.closed, true);
   h.live.update(HIDEOUT);
   assert.equal(h.sockets.length, 1);
+});
+
+void test('hideout fx stays dormant until welcome advertises fx 1 and the player is present in Hideout', (): void => {
+  const older: Harness = harness();
+  const olderSocket: FakeSocket = joined(older, { type: 'welcome', you: 'c1', chat: [] });
+  older.live.update(HIDEOUT);
+  say(olderSocket, { type: 'present', zone: 'hideout', you: 'me', players: [], chat: [] });
+  assert.equal(older.live.canFx(), false);
+  assert.equal(older.live.fx('{"type":"hideout_fx","fx":{"kind":"level_up","x":1,"z":1}}'), false);
+
+  const current: Harness = harness();
+  const socket: FakeSocket = joined(current, { type: 'welcome', you: 'c1', chat: [], fx: 1 });
+  assert.equal(current.live.canFx(), false);
+  current.live.update(HIDEOUT);
+  say(socket, { type: 'present', zone: 'hideout', you: 'me', players: [], chat: [] });
+  assert.equal(current.live.canFx(), true);
+  assert.equal(current.live.fx('{"type":"hideout_fx","fx":{"kind":"level_up","x":1,"z":1}}'), true);
+  say(socket, { type: 'hideout_fx', from: 'other', at: 400, fx: { kind: 'level_up', x: 20, z: 18 } });
+  const received: LiveEvent | undefined = current.events.at(-1);
+  assert.ok(received !== undefined && received.type === 'fx');
+  assert.equal(received.frame.from, 'other');
+  assert.equal(received.frame.fx.kind, 'level_up');
 });

@@ -107,6 +107,7 @@ export function createPartyFlow(options: PartyFlowOptions): PartyFlow {
       case 'voice':
       case 'teleport':
       case 'drops':
+      case 'fx':
       case 'away':
         return;
     }

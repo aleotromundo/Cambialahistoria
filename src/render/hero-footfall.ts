@@ -20,9 +20,15 @@ const FOOTFALL = {
   jitter: 0.28,
 } as const;
 
-export function heroFootfall(particles: Pick<ParticleSystem, 'burst'>, world: World, event: Extract<WorldEvent, { type: 'hero_step' }>, reduced: boolean): void {
-  if (reduced || event.hero !== world.player.id || event.stride === null) return;
-  const { x, z } = event.pos;
+export function footfallAt(
+  particles: Pick<ParticleSystem, 'burst'>,
+  world: World,
+  pos: { readonly x: number; readonly z: number },
+  stride: { readonly x: number; readonly z: number },
+  reduced: boolean,
+): void {
+  if (reduced) return;
+  const { x, z } = pos;
   const surface: string | null = surfaceAt(world.zone, x, z);
   if (surface === null || !LOOSE.has(surface)) return;
   const damp: boolean = world.zone.weather.wet >= FOOTFALL.wetFrom || surface === 'mud' || surface === 'silt';
@@ -36,9 +42,14 @@ export function heroFootfall(particles: Pick<ParticleSystem, 'burst'>, world: Wo
     size: FOOTFALL.size,
     gravity: FOOTFALL.gravity,
     drag: FOOTFALL.drag,
-    dirX: -event.stride.x,
-    dirZ: -event.stride.z,
+    dirX: -stride.x,
+    dirZ: -stride.z,
     spread: FOOTFALL.spread,
     jitter: FOOTFALL.jitter,
   });
+}
+
+export function heroFootfall(particles: Pick<ParticleSystem, 'burst'>, world: World, event: Extract<WorldEvent, { type: 'hero_step' }>, reduced: boolean): void {
+  if (event.hero !== world.player.id || event.stride === null) return;
+  footfallAt(particles, world, event.pos, event.stride, reduced);
 }

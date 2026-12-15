@@ -3,6 +3,7 @@ import { chatRefusal, enterFrame, helloFrame, leaveFrame, LIVE_ZONE, liveUrl, mo
 import type { ChatLine, ChatRefusal, FriendEvent, LiveAct, LiveMove, LivePlayer, Place, ServerFrame, WhisperDirection, WhisperRefusal, Worn } from './live-protocol.ts';
 import type { CopyServerFrame } from '../../sim/copy/protocol.ts';
 import type { HideoutDropsFrame } from '../hideout/drops-protocol.ts';
+import type { HideoutFxFrame } from '../hideout/fx-protocol.ts';
 import type { PartyFrame } from '../party/party-protocol.ts';
 import type { TeleportFrame } from '../party/teleport-protocol.ts';
 import type { TradeFrame } from '../player-trade/trade-protocol.ts';
@@ -10,7 +11,7 @@ import type { VoiceFrame } from './voice-protocol.ts';
 import type { Play } from './play.ts';
 
 export const LIVE = {
-  moveEveryMs: 100,
+  moveEveryMs: 60,
   firstRetryMs: 1000,
   longestRetryMs: 30000,
   jitterFloor: 0.5,
@@ -49,6 +50,7 @@ export type LiveEvent =
   | { readonly type: 'voice'; readonly frame: VoiceFrame }
   | { readonly type: 'teleport'; readonly frame: TeleportFrame }
   | { readonly type: 'drops'; readonly frame: HideoutDropsFrame }
+  | { readonly type: 'fx'; readonly frame: HideoutFxFrame; readonly at: number }
   | { readonly type: 'away' }
   | { readonly type: 'gone' };
 
@@ -81,6 +83,8 @@ export interface Live {
   teleport(frame: string): boolean;
   canDrop(): boolean;
   drop(frame: string): boolean;
+  canFx(): boolean;
+  fx(frame: string): boolean;
   subscribe(listener: LiveListener): () => void;
 }
 
@@ -137,6 +141,7 @@ export function createLive(options: LiveOptions): Live {
   let copying: boolean = false;
   let teleporting: boolean = false;
   let dropping: boolean = false;
+  let fxing: boolean = false;
   let elsewhere: boolean = false;
 
   const emit = (event: LiveEvent): void => {
@@ -173,6 +178,7 @@ export function createLive(options: LiveOptions): Live {
     copying = false;
     teleporting = false;
     dropping = false;
+    fxing = false;
     entered = false;
     present = false;
     sent = null;
@@ -203,6 +209,7 @@ export function createLive(options: LiveOptions): Live {
         copying = frame.copy;
         teleporting = frame.teleport === true;
         dropping = frame.drops === true;
+        fxing = frame.fx === true;
         if (frame.claimed) options.play?.claimed();
         failures = 0;
         roaming = frame.roaming !== null;
@@ -244,6 +251,9 @@ export function createLive(options: LiveOptions): Live {
         return;
       case 'drops':
         emit({ type: 'drops', frame: frame.frame });
+        return;
+      case 'fx':
+        emit({ type: 'fx', frame: frame.frame, at: clock() });
         return;
       case 'joined':
         emit({ type: 'joined', player: frame.player });
@@ -423,6 +433,11 @@ export function createLive(options: LiveOptions): Live {
     canDrop: (): boolean => dropping && present,
     drop(frame: string): boolean {
       if (!dropping || !present) return false;
+      return send(frame);
+    },
+    canFx: (): boolean => fxing && present,
+    fx(frame: string): boolean {
+      if (!fxing || !present) return false;
       return send(frame);
     },
     subscribe(listener: LiveListener): () => void {
