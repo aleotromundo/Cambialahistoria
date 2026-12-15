@@ -55,6 +55,17 @@ export const INPUT = {
   halfTurnDegrees: 180,
 } as const;
 
+export const WHEEL_ZOOM = {
+  lineMode: 1,
+  pixelsPerLine: 16,
+  mostPerEvent: 240,
+} as const;
+
+export function wheelZoomDelta(deltaY: number, deltaMode: number): number {
+  const pixels: number = deltaMode === WHEEL_ZOOM.lineMode ? deltaY * WHEEL_ZOOM.pixelsPerLine : deltaY;
+  return Math.min(WHEEL_ZOOM.mostPerEvent, Math.max(-WHEEL_ZOOM.mostPerEvent, pixels));
+}
+
 export interface InputHooks {
   heightOf(actorId: number): number;
   boundsOf(actorId: number, out: Box3Type): boolean;
@@ -214,7 +225,7 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
     'wheel',
     (event: WheelEvent): void => {
       event.preventDefault();
-      camera.zoomBy(event.deltaY);
+      camera.zoomBy(wheelZoomDelta(event.deltaY, event.deltaMode));
     },
     { passive: false },
   );
