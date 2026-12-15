@@ -4,14 +4,16 @@ import { GUIDE_PAGES } from '../guide/site.ts';
 import { ANSWERS, answersFor } from './answers.ts';
 import { absolute, SITE } from './head.ts';
 import { llmsTxt } from './llms.ts';
+import { CHANGELOG_PATH } from '../changelog/page.ts';
 
-void test('llms.txt opens with the name and a one-line summary, then links the game, the guide and the code', (): void => {
+void test('llms.txt opens with the name and a one-line summary, then links the game, the changelog, the guide and the code', (): void => {
   const text: string = llmsTxt(true);
   const lines: readonly string[] = text.split('\n');
   assert.equal(lines[0], `# ${SITE.name}`);
   assert.equal(lines[2], `> ${SITE.description}`);
   assert.ok(text.includes(`(${absolute(SITE.playPath)})`));
   for (const page of GUIDE_PAGES) assert.ok(text.includes(`(${absolute(page.href)})`), page.href);
+  assert.ok(text.includes(`(${absolute(CHANGELOG_PATH)})`));
   assert.match(text, /\(https:\/\/github\.com\/[^)]+\): MIT licence/);
   for (const entry of ANSWERS) assert.ok(text.includes(entry.answer), entry.question);
 });

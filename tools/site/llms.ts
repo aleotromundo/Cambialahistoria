@@ -6,6 +6,7 @@ import { GUIDE_PAGES } from '../guide/site.ts';
 import type { Answer } from './answers.ts';
 import { answersFor } from './answers.ts';
 import { absolute, SITE } from './head.ts';
+import { CHANGELOG_PATH } from '../changelog/page.ts';
 
 export const LLMS_PATH: string = '/llms.txt';
 
@@ -36,6 +37,7 @@ export function llmsTxt(hasServer: boolean): string {
     '',
     `- [Play ${SITE.name}](${absolute(SITE.playPath)}): the game itself, in the browser`,
     `- [Home page](${absolute('/')}): what the game is, with clips and screenshots`,
+    `- [Changelog](${absolute(CHANGELOG_PATH)}): every major update, newest first`,
     '',
     "## Player's guide",
     '',

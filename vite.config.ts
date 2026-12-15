@@ -16,6 +16,8 @@ import { fillShell, guideInputs } from './tools/guide/site.ts';
 import { fillHome } from './tools/site/head.ts';
 import { robotsTxt, sitemapXml } from './tools/site/crawl.ts';
 import { LLMS_PATH, llmsTxt } from './tools/site/llms.ts';
+import { CHANGELOG, loadChangelog } from './tools/changelog/read.ts';
+import { fillChangelog } from './tools/changelog/page.ts';
 
 const ROOT: string = import.meta.dirname;
 function pageLinks(linksOut: boolean): Plugin {
@@ -39,6 +41,15 @@ function guidePages(): Plugin {
     name: 'lost-storm-guide',
     transformIndexHtml(html: string): string {
       return fillShell(html);
+    },
+  };
+}
+
+function changelogPages(): Plugin {
+  return {
+    name: 'lost-storm-changelog',
+    transformIndexHtml(html: string): string {
+      return fillChangelog(html, loadChangelog(resolve(ROOT, CHANGELOG.dir)));
     },
   };
 }
@@ -79,7 +90,7 @@ const PORTAL_PAGE: string = PORTAL.page.from;
 function siteConfig(): UserConfig {
   return {
     server: SERVER,
-    plugins: [guidePages(), siteFiles(), pageLinks(true), assetVersions(), devJsonImports()],
+    plugins: [guidePages(), changelogPages(), siteFiles(), pageLinks(true), assetVersions(), devJsonImports()],
     build: {
       target: BUILD_TARGET,
       chunkSizeWarningLimit: CHUNK_WARNING_KB,
@@ -87,6 +98,7 @@ function siteConfig(): UserConfig {
         input: {
           landing: resolve(ROOT, 'index.html'),
           play: resolve(ROOT, 'play/index.html'),
+          changelog: resolve(ROOT, 'changelog/index.html'),
           ...guideInputs(ROOT),
         },
       },

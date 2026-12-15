@@ -1,6 +1,7 @@
 import type { GuidePage } from '../guide/site.ts';
 import { GUIDE_PAGES } from '../guide/site.ts';
 import { esc } from '../guide/html.ts';
+import { CHANGELOG_PATH } from '../changelog/page.ts';
 import { absolute, SITE } from './head.ts';
 
 export const HIDDEN_PAGES: readonly string[] = ['/privacy.html', '/terms.html'];
@@ -8,7 +9,7 @@ export const CLOSED_PATHS: readonly string[] = ['/v1/', '/sounds/', '/models/', 
 export const SITEMAP_PATH: string = '/sitemap.xml';
 
 export function indexedPages(): readonly string[] {
-  return ['/', SITE.playPath, ...GUIDE_PAGES.map((page: GuidePage): string => page.href)];
+  return ['/', SITE.playPath, CHANGELOG_PATH, ...GUIDE_PAGES.map((page: GuidePage): string => page.href)];
 }
 
 export function sitemapXml(paths: readonly string[] = indexedPages()): string {

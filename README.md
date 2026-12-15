@@ -82,7 +82,7 @@ To work on the game without installing Node, open the repository in a dev contai
 
 [The local home page](http://localhost:5193/) is a static page with its own entry (`index.html`, `src/landing/`) that loads no Three.js. The game entry is `play/index.html`. With `VITE_SERVER_URL` set, the landing page shows online players and the top of the ladder from `GET /v1/leaderboard`.
 
-The build writes `sitemap.xml` and `robots.txt` from the page list in `tools/site/crawl.ts`. Each page's title, description, canonical address, share tags and JSON-LD come from `tools/site/head.ts` (the guide's from the same step that renders it). `privacy.html` and `terms.html` are `noindex`. A file put at the root of `public/`, such as a search engine's verification page, is served as is.
+The build writes `sitemap.xml` and `robots.txt` from the page list in `tools/site/crawl.ts`. Each page's title, description, canonical address, share tags and JSON-LD come from `tools/site/head.ts` (the guide's from the same step that renders it). The changelog page (`/changelog/`) and the home page's latest update are built from the entries in `data/changelog/` (`tools/changelog/`). `privacy.html` and `terms.html` are `noindex`. A file put at the root of `public/`, such as a search engine's verification page, is served as is.
 
 ## Controls
 

@@ -4,16 +4,17 @@ import type { GuidePage } from '../guide/site.ts';
 import { GUIDE_PAGES } from '../guide/site.ts';
 import { CLOSED_PATHS, HIDDEN_PAGES, indexedPages, robotsTxt, SITEMAP_PATH, sitemapXml } from './crawl.ts';
 import { absolute } from './head.ts';
+import { CHANGELOG_PATH } from '../changelog/page.ts';
 
 function locations(xml: string): readonly string[] {
   return [...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map((match: RegExpMatchArray): string => match[1] ?? '');
 }
 
-void test('the sitemap lists the home page, the game and every guide page once, at their canonical addresses', (): void => {
+void test('the sitemap lists the home page, the game, the changelog and every guide page once, at their canonical addresses', (): void => {
   const xml: string = sitemapXml();
   assert.match(xml, /^<\?xml version="1.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
   const urls: readonly string[] = locations(xml);
-  const expected: readonly string[] = [absolute('/'), absolute('/play/'), ...GUIDE_PAGES.map((page: GuidePage): string => absolute(page.href))];
+  const expected: readonly string[] = [absolute('/'), absolute('/play/'), absolute(CHANGELOG_PATH), ...GUIDE_PAGES.map((page: GuidePage): string => absolute(page.href))];
   assert.deepEqual(urls, expected);
   assert.equal(new Set(urls).size, urls.length);
 });

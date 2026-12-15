@@ -1,0 +1,148 @@
+.changelog {
+  --changelog-band: rgba(127, 212, 255, 0.025);
+  position: relative;
+  padding: 56px 0 64px;
+  border-image: linear-gradient(var(--changelog-band), var(--changelog-band)) fill 0 / 0 / 0 100vw;
+  box-shadow: 0 -1px 0 var(--line);
+}
+
+.changelog-latest {
+  display: grid;
+  grid-template-columns: minmax(240px, 22rem) minmax(0, 1fr);
+  gap: 16px 56px;
+  align-items: start;
+}
+
+.changelog-head {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.changelog-date {
+  margin: 0;
+  color: var(--storm);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.changelog-name {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(24px, 2.6vw, 34px);
+  line-height: 1.15;
+  letter-spacing: 0.03em;
+  text-wrap: balance;
+}
+
+.changelog-name a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.changelog-name a:hover,
+.changelog-name a:focus-visible {
+  color: var(--ember);
+}
+
+.changelog-more {
+  margin-top: 8px;
+  padding: 5px 12px;
+  border-radius: 6px;
+  background: rgba(232, 184, 102, 0.12);
+  color: var(--ember);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color var(--spring-snappy-ms) var(--spring-snappy), transform var(--spring-snappy-ms) var(--spring-bouncy);
+}
+
+.changelog-more::after {
+  content: "\2192";
+  display: inline-block;
+  margin-left: 8px;
+  transition: transform var(--spring-snappy-ms) var(--spring-bouncy);
+}
+
+.changelog-more:hover,
+.changelog-more:focus-visible {
+  background: rgba(232, 184, 102, 0.22);
+  color: var(--ember);
+  outline: none;
+}
+
+.changelog-more:hover::after,
+.changelog-more:focus-visible::after {
+  transform: translateX(3px);
+}
+
+.changelog-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  columns: 17rem 3;
+  column-gap: 40px;
+}
+
+.changelog-lines li {
+  position: relative;
+  break-inside: avoid;
+  margin: 0 0 14px;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.changelog-lines li::before {
+  content: "";
+  position: absolute;
+  top: 0.62em;
+  left: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ember);
+  opacity: 0.7;
+}
+
+.changelog.armed .changelog-head,
+.changelog.armed .changelog-lines li {
+  opacity: 0;
+  transform: translateY(var(--rise, 14px));
+}
+
+.changelog.seen .changelog-head,
+.changelog.seen .changelog-lines li {
+  opacity: 1;
+  transform: none;
+  transition: opacity var(--spring-smooth-ms) var(--spring-smooth), transform var(--spring-smooth-ms) var(--spring-smooth);
+  transition-delay: calc(var(--changelog-step, 0) * var(--stagger, 70ms));
+}
+
+@media (max-width: 900px) {
+  .changelog-latest {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+}
+
+@media (max-width: 560px) {
+  .changelog {
+    padding: 40px 0 44px;
+  }
+
+  .changelog-lines li {
+    font-size: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .changelog.armed .changelog-head,
+  .changelog.armed .changelog-lines li {
+    opacity: 1;
+    transform: none;
+  }
+}
