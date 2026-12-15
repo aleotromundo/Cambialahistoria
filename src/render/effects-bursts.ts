@@ -24,6 +24,24 @@ export const EFFECT_BURSTS = {
   breakRing: 2.4,
   guardHeight: 1.3,
   guardBack: 0.5,
+  echoRingTime: 0.48,
+  echoMinRadius: 1.4,
+  echoArcScale: 0.75,
+  echoSparks: 16,
+  echoHeight: 1.15,
+  echoLight: 22,
+  reviveRing: 2.2,
+  reviveRingTime: 0.65,
+  reviveSparks: 28,
+  reviveHeight: 0.6,
+  reviveLight: 32,
+  reviveThreadSteps: 6,
+  reviveThreadHeight: 1.05,
+  reviveThreadSparks: 2,
+  fieldEndRingTime: 0.72,
+  fieldEndHeight: 0.35,
+  fieldEndSparks: 14,
+  fieldEndJitterScale: 0.55,
 } as const;
 
 const GOLD: Color = new Color(0xffc94d);
@@ -31,6 +49,11 @@ const EMBER: Color = new Color(0xff8a2e);
 const MOVE_MARK: Color = new Color(0xb9c6d6);
 const TELEGRAPH: Color = new Color(0xc65a4a);
 const SPARK: Color = new Color(0xffc070);
+const ECHO_GLOW: Color = new Color(0xe6d4a3);
+const ECHO_SPRAY: Partial<BurstOptions> = { speed: { min: 1.2, max: 4.5 }, lift: { min: 0.8, max: 3.4 }, life: { min: 0.24, max: 0.52 }, size: { min: 0.18, max: 0.42 }, gravity: 0.6, drag: 2.1, spread: 1.4, jitter: 0.35 };
+const REVIVE_SPRAY: Partial<BurstOptions> = { speed: { min: 0.4, max: 2.1 }, lift: { min: 1.8, max: 5.4 }, life: { min: 0.45, max: 0.95 }, size: { min: 0.18, max: 0.44 }, gravity: -0.6, drag: 1.4, jitter: 0.55 };
+const REVIVE_THREAD_SPRAY: Partial<BurstOptions> = { speed: { min: 0.1, max: 0.6 }, lift: { min: 0.4, max: 1.4 }, life: { min: 0.3, max: 0.6 }, size: { min: 0.14, max: 0.28 }, gravity: -0.4, drag: 1.8, jitter: 0.14 };
+const FIELD_END_SPRAY: Partial<BurstOptions> = { speed: { min: 0.15, max: 0.85 }, lift: { min: 0.5, max: 1.8 }, life: { min: 0.45, max: 0.85 }, size: { min: 0.18, max: 0.4 }, gravity: -0.35, drag: 1.6 };
 const FLASK_GLOW: Readonly<Record<FlaskResource, Color>> = { life: new Color(0xd8402e), mana: new Color(0x4f9be0) };
 const FLASK_SPRAY: Partial<BurstOptions> = { speed: { min: 0.3, max: 1.4 }, lift: { min: 1.5, max: 4 }, life: { min: 0.5, max: 1 }, size: { min: 0.15, max: 0.35 }, gravity: 1, drag: 1.4, jitter: 0.6 };
 const FLASK_BURST = { height: 0.5, count: 22, ring: 1.6, ringTime: 0.5 } as const;
@@ -59,9 +82,39 @@ export function handleHazardBurst(kit: EffectBurstKit, event: Extract<WorldEvent
     return;
   }
   kit.cancelOwned(hazard.id);
-  if (hazard.skill.delivery.type === 'field') return;
+  if (hazard.skill.delivery.type === 'field') {
+    kit.ring(hazard.pos.x, hazard.pos.z, hazard.radius, color, EFFECT_BURSTS.fieldEndRingTime);
+    kit.spray(hazard.pos.x, EFFECT_BURSTS.fieldEndHeight, hazard.pos.z, color, EFFECT_BURSTS.fieldEndSparks, { ...FIELD_END_SPRAY, jitter: hazard.radius * EFFECT_BURSTS.fieldEndJitterScale });
+    return;
+  }
   kit.burst(hazard.pos.x, hazard.pos.z, hazard.radius, hazard.skill);
   if (event.hits > 0) kit.trauma(hazard.skill.shake);
+}
+
+export function handleEchoBurst(kit: EffectBurstKit, event: Extract<WorldEvent, { type: 'skill_impact' }>): void {
+  const delivery = event.skill.delivery;
+  const radius: number = delivery.type === 'nova' ? delivery.radius : delivery.type === 'arc' ? delivery.reach * EFFECT_BURSTS.echoArcScale : EFFECT_BURSTS.echoMinRadius;
+  const color: Color = ECHO_GLOW;
+  kit.ring(event.origin.x, event.origin.z, radius, color, EFFECT_BURSTS.echoRingTime);
+  kit.spray(event.origin.x, EFFECT_BURSTS.echoHeight, event.origin.z, color, EFFECT_BURSTS.echoSparks, { ...ECHO_SPRAY, dirX: event.direction.x, dirZ: event.direction.z });
+  kit.flashLight(event.origin.x, EFFECT_BURSTS.echoHeight, event.origin.z, color, EFFECT_BURSTS.echoLight);
+}
+
+export function handleReviveBurst(kit: EffectBurstKit, event: Extract<WorldEvent, { type: 'revive' }>, world: World): void {
+  const raised: MonsterState | undefined = world.monsters.find((candidate: MonsterState): boolean => candidate.id === event.monsterId);
+  if (raised === undefined) return;
+  const caster: MonsterState | undefined = world.monsters.find((candidate: MonsterState): boolean => candidate.id === event.by);
+  const color: Color = kit.colorOf(caster?.def.color ?? raised.def.color);
+  kit.ring(raised.pos.x, raised.pos.z, EFFECT_BURSTS.reviveRing, color, EFFECT_BURSTS.reviveRingTime);
+  kit.spray(raised.pos.x, EFFECT_BURSTS.reviveHeight, raised.pos.z, color, EFFECT_BURSTS.reviveSparks, REVIVE_SPRAY);
+  kit.flashLight(raised.pos.x, EFFECT_BURSTS.reviveHeight, raised.pos.z, color, EFFECT_BURSTS.reviveLight);
+  if (caster === undefined) return;
+  for (let step: number = 1; step <= EFFECT_BURSTS.reviveThreadSteps; step += 1) {
+    const share: number = step / (EFFECT_BURSTS.reviveThreadSteps + 1);
+    const x: number = caster.pos.x + (raised.pos.x - caster.pos.x) * share;
+    const z: number = caster.pos.z + (raised.pos.z - caster.pos.z) * share;
+    kit.spray(x, EFFECT_BURSTS.reviveThreadHeight, z, color, EFFECT_BURSTS.reviveThreadSparks, REVIVE_THREAD_SPRAY);
+  }
 }
 
 export function handleGuardedBurst(kit: EffectBurstKit, event: Extract<WorldEvent, { type: 'guarded' }>): void {

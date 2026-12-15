@@ -58,7 +58,7 @@ import { momentousKill } from './time-moment.ts';
 import type { VolleyHit } from './volley-kick.ts';
 import { volleyKicks } from './volley-kick.ts';
 import { heroFootfall } from './hero-footfall.ts';
-import { handleGuardedBurst, handleHazardBurst, handleWorldBurst } from './effects-bursts.ts';
+import { handleEchoBurst, handleGuardedBurst, handleHazardBurst, handleReviveBurst, handleWorldBurst } from './effects-bursts.ts';
 import type { EffectBurstKit } from './effects-bursts.ts';
 export const EFFECTS = {
   levelLight: 45,
@@ -341,7 +341,8 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const onImpact = (event: Extract<WorldEvent, { type: 'skill_impact' }>, world: World): void => {
     const color: Color = colorOf(event.skill.vfx.color);
     const delivery = event.skill.delivery;
-    cancelOwned(event.actorId);
+    if (!event.echo) cancelOwned(event.actorId);
+    if (event.echo) handleEchoBurst(burstKit, event);
     if (event.skill.vfx.gather !== null) orbs.release(launchPoint(event.origin, event.direction), PROJECTILE_VIEWS.height, event.direction, event.skill.vfx.gather, color);
     switch (delivery.type) {
       case 'arc': {
@@ -517,6 +518,9 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
             if (alerted !== undefined) monsterFx.onAggro(alerted, world);
             break;
           }
+          case 'revive':
+            handleReviveBurst(burstKit, event, world);
+            break;
           case 'bark':
           case 'minion_strike':
           case 'scene_lead':
@@ -530,7 +534,6 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
           case 'monster_remove':
           case 'drop':
           case 'area':
-          case 'revive':
           case 'burn':
           case 'soak':
           case 'stun':

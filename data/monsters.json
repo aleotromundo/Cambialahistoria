@@ -1448,6 +1448,7 @@
     },
     "color": "#8fdcff",
     "tint": "#f4eedd",
+    "shed": 14,
     "gear": [
       "sword_1h"
     ],

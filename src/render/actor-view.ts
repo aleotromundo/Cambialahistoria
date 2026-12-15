@@ -124,6 +124,16 @@ export function fallAt(deadTime: number): number {
   return easeIn(deadTime / ACTOR.fallTime);
 }
 
+export function actorPaceTarget(dead: boolean, held: boolean, tempo: number): number {
+  if (dead) return 1;
+  if (held) return ACTOR.heldPace;
+  return clamped(tempo, ACTOR.heldPace, 1);
+}
+
+export function idleClipRate(rig: RigInstance, stand: AnimationClip | null): number {
+  return stand === null ? rig.def.idleRate : 1;
+}
+
 export function createActorView(rig: RigInstance, scale: number, facing: number, hoverTint: number = ACTOR.hostileHover, chance: Chance = Math.random, heroTiming: boolean = rig.def.id === MAGE_RIG): ActorView {
   let current: AnimationAction = rig.mixer.clipAction(idleClip(rig));
   let follow: FollowThrough | null = null;
@@ -212,6 +222,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
   rig.root.rotation.y = yaw;
   const shadow: Mesh = contactShadow();
   let ownShadow: MeshBasicMaterial | null = null;
+  current.timeScale = rig.def.idleRate;
   current.play();
 
   const shade = (amount: number): void => {
@@ -334,7 +345,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
     recovering = false;
     acting = null;
     if (choice === null || gait === undefined) {
-      play(stand ?? idleClip(rig), fade, 1, false, false);
+      play(stand ?? idleClip(rig), fade, idleClipRate(rig, stand), false, false);
       return;
     }
     const next: AnimationClip = gaitClip(rig, gait);
@@ -430,7 +441,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       const sink: number = options.sink ?? 0;
       rig.root.position.y -= sink;
       turnRoot(rig.root, turnX, turnY, turnZ);
-      springTo(pace, actor.held && !dead ? ACTOR.heldPace : 1);
+      springTo(pace, actorPaceTarget(dead, actor.held, actor.tempo ?? 1));
       stepSpring(pace, dt);
       pace.value = clamped(pace.value, ACTOR.heldPace, 1);
       springTo(heldLevel, actor.held && !dead ? 1 : 0);
@@ -455,7 +466,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       unlayer();
       const posing: boolean = lying || woke !== null;
       const step: number | null = settled && !posing ? null : bank.take(dt * pace.value, posing || options.seen);
-      if (step !== null && actor.beat !== null && !actor.held && flinchLeft <= 0 && acting === null && current.getClip() === idleClip(rig)) {
+      if (step !== null && actor.beat !== null && !actor.held && rig.def.idleRate > 0 && flinchLeft <= 0 && acting === null && current.getClip() === idleClip(rig)) {
         const length: number = current.getClip().duration;
         if (length > 0) current.time = (((actor.beat - step) % length) + length) % length;
       }
@@ -603,7 +614,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       resume = null;
       glance = null;
       acting = null;
-      play(idleClip(rig), ACTOR.standFade, 1, false, true);
+      play(idleClip(rig), ACTOR.standFade, rig.def.idleRate, false, true);
     },
     revive(): void {
       dead = false;

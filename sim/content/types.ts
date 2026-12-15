@@ -256,6 +256,7 @@ export interface MonsterDef {
   readonly rank: MonsterRank | null;
   readonly heatproof: boolean;
   readonly crust: BodyCrust | null;
+  readonly shed: number;
 }
 
 export const ITEM_SLOTS = ['weapon', 'head', 'chest', 'hands', 'legs', 'feet', 'charm'] as const;

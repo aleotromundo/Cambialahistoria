@@ -186,6 +186,7 @@ export interface MonsterTraits {
   readonly rank: MonsterRank | null;
   readonly heatproof: boolean;
   readonly crust: BodyCrust | null;
+  readonly shed: number;
 }
 
 export function monsterTraits(source: Fields, where: string): MonsterTraits {
@@ -206,6 +207,7 @@ export function monsterTraits(source: Fields, where: string): MonsterTraits {
     rank: null,
     heatproof: source['heatproof'] === undefined ? false : flag(source, 'heatproof', where),
     crust: source['crust'] === undefined || source['crust'] === null ? null : bodyCrust(source['crust'], `${where}.crust`),
+    shed: zeroOrMore(source, 'shed', where),
   };
 }
 
