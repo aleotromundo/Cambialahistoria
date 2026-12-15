@@ -605,7 +605,7 @@ async function start(): Promise<void> {
   };
   window.addEventListener('resize', (): void => stage.resize());
   window.addEventListener('beforeunload', saveNow);
-  const elsewhere: Elsewhere = watchElsewhere(element('hud', HTMLDivElement), pagePlay(), reloadPage);
+  const elsewhere: Elsewhere = watchElsewhere(element('hud', HTMLDivElement), pagePlay(), reloadPage, backend);
   const firstAim: GroundSpot = duelWatch?.aim(0) ?? world.player.pos;
   camera.snap(firstAim.x, firstAim.z, standLift(world.zone, world.content.props, firstAim.x, firstAim.z));
   const keeper: FrameKeeper = keepFrames({

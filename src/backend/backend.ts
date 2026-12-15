@@ -2,7 +2,7 @@ import type { SaveData } from '../../sim/save.ts';
 import type { ItemInstance } from '../../sim/world/types.ts';
 import type { SaveFold } from './purse-read.ts';
 
-export type BackendState = 'offline' | 'cloud';
+export type BackendState = 'offline' | 'cloud' | 'stopped';
 
 export interface SaveOptions {
   readonly urgent: boolean;

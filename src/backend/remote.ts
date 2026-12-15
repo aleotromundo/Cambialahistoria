@@ -45,6 +45,7 @@ export const TIMING: {
   readonly maxQuickRetries: number;
   readonly maxEnrolRetries: number;
   readonly syncTries: number;
+  readonly lostKept: number;
 } = {
   loadMs: 3000,
   resetMs: 3000,
@@ -56,6 +57,7 @@ export const TIMING: {
   maxQuickRetries: 3,
   maxEnrolRetries: 8,
   syncTries: 2,
+  lostKept: 4,
 };
 
 function canonical(value: unknown): string {
@@ -72,6 +74,10 @@ function canonical(value: unknown): string {
 
 function timeout(ms: number): AbortSignal {
   return AbortSignal.timeout(ms);
+}
+
+function sameProgress(left: SaveData, right: SaveData): boolean {
+  return left.level === right.level && left.xp === right.xp && left.kills === right.kills && left.tally.played === right.tally.played;
 }
 
 export function backoffMs(failures: number): number {
@@ -92,6 +98,9 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
   let quickRetries: number = 0;
   let blocked: boolean = false;
   let frozen: boolean = false;
+  let latched: boolean = false;
+  let lostSendings: readonly SaveData[] = [];
+  let keptStash: readonly (ItemInstance | null)[] | null = null;
   let cloudUnreadable: boolean = false;
   let epoch: number = 0;
   let creating: Promise<SyncRecord | null> | null = null;
@@ -122,9 +131,13 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
 
   const now = (): string => new Date(clock()).toISOString();
   const setState = (next: BackendState): void => {
-    if (state === next) return;
+    if (state === next || (latched && next !== 'stopped')) return;
     state = next;
     for (const listener of listeners) listener(next);
+  };
+  const pause = (): void => {
+    setState('stopped');
+    latched = true;
   };
   const displaced = (): boolean => {
     if (record === null) return false;
@@ -137,6 +150,8 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
       frozen = true;
       cancelTimer?.();
       cancelTimer = null;
+      log.warn('another tab signed in to a different account on this device, so this one stopped saving. Reload to continue.');
+      pause();
       return;
     }
     record = next;
@@ -259,14 +274,17 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
 
   const settle = (sending: SaveData, held: SyncRecord, current: CloudState): void => {
     const base: SyncRecord = record ?? held;
-    const decision: Decision = chooseOnConflict({ local: sending, current, overwriteCloud: base.overwriteCloud });
+    const landed: SaveData | null = current.save;
+    const ownLostSave: boolean = landed !== null && current.revision === held.revision + 1 && lostSendings.some((lost: SaveData): boolean => sameProgress(lost, landed));
+    lostSendings = [];
+    const decision: Decision = ownLostSave ? { side: 'local', reason: 'the cloud copy is the save this device sent whose answer was lost' } : chooseOnConflict({ local: sending, current, overwriteCloud: base.overwriteCloud });
     if (decision.side === 'cloud' && current.save !== null) {
       log.warn(`keeping the cloud save: ${decision.reason}. Reload to continue from it.`);
       local.save(current.save);
       keep({ ...base, revision: current.revision, updatedAt: current.updatedAt, pending: false, overwriteCloud: false });
       latest = null;
       frozen = true;
-      setState('cloud');
+      pause();
       return;
     }
     log.info(`keeping this device's save: ${decision.reason}.`);
@@ -283,7 +301,7 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
     if (record !== null) keep({ ...record, pending: false, overwriteCloud: false });
     latest = null;
     frozen = true;
-    setState('cloud');
+    pause();
   };
 
   const stashMovedOn = (sending: SaveData, cloud: CloudStash): void => {
@@ -295,11 +313,12 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
       return;
     }
     if (owner !== null) options.shared?.adopt({ items: cloud.items, gold: cloud.gold, account: owner.account, epoch: owner.epoch, revision: cloud.revision });
+    if (owner !== null) options.shared?.answered();
     sharing = null;
     log.warn('the shared stash was changed by another character or device, so this one stopped saving. Reload to continue from it.');
     latest = null;
     frozen = true;
-    setState('cloud');
+    pause();
   };
 
   const restamp = (save: SaveData | null, current: number): void => {
@@ -310,6 +329,7 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
   const handle = (sending: SaveData, held: SyncRecord, result: WriteResult): void => {
     switch (result.kind) {
       case 'ok':
+        lostSendings = [];
         claimed();
         succeed(sending, result.copy);
         deliver(result.fold);
@@ -344,9 +364,11 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
         return;
       case 'refused':
         blocked = true;
+        setState('offline');
         log.warn(`the cloud save refused this save (status ${result.status}); it will try again after the next save`);
         return;
       case 'retry':
+        lostSendings = [...lostSendings, sending].slice(-TIMING.lostKept);
         fail(result.afterMs);
     }
   };
@@ -356,9 +378,9 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
     if (held === null) return null;
     const owner: StashOwner | null = sharing;
     const base: number | null = owner === null ? null : (options.shared?.read()?.revision ?? 0);
-    if (owner !== null) options.shared?.sending(owner, sending.stash);
+    if (owner !== null) options.shared?.sending(owner, sending.stash, gold === null ? null : sending.gold);
     const result: WriteResult = await api.writeSave(held.token, sending, held.revision, epochs.current(), timeout(TIMING.requestMs), stamp(), base, owner !== null && gold !== null);
-    if (owner !== null && result.kind === 'ok' && result.stashRevision !== null) options.shared?.agree(owner, result.stashRevision, sending.stash);
+    if (owner !== null && result.kind === 'ok' && result.stashRevision !== null) options.shared?.agree(owner, result.stashRevision, base, keptStash ?? sending.stash);
     if (owner !== null && result.kind === 'ok') options.shared?.answered();
     return { held, result };
   };
@@ -438,6 +460,7 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
     }
     if (result.kind === 'refused') {
       blocked = true;
+      setState('offline');
       log.warn(`the cloud save refused the replacement for a reset (status ${result.status}); it will try again after the next save`);
       return;
     }
@@ -549,6 +572,7 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
       if (frozen) return true;
       const saved: boolean = local.save(save);
       const written: boolean = saved && (sharing === null || options.shared?.keep(save.stash, gold === null ? null : save.gold) !== false);
+      if (sharing !== null) keptStash = save.stash;
       latest = save;
       unsent = null;
       cancelEnrol?.();

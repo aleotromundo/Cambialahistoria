@@ -1,4 +1,6 @@
+import type { Backend } from '../backend/backend.ts';
 import type { Play } from '../backend/play.ts';
+import { watchSaveNotice } from './save-notice.ts';
 import { el, label } from './dom.ts';
 import { key, t } from '../../sim/text/translate.ts';
 
@@ -12,8 +14,9 @@ export interface Elsewhere {
   readonly replaced: boolean;
 }
 
-export function watchElsewhere(hud: HTMLElement, play: Play, playHere: () => void): Elsewhere {
+export function watchElsewhere(hud: HTMLElement, play: Play, playHere: () => void, saving: Pick<Backend, 'state' | 'subscribe'>): Elsewhere {
   let replaced: boolean = false;
+  watchSaveNotice(hud, saving, playHere);
   const card: HTMLDivElement = el('div', 'elsewhere-card', hud);
   card.setAttribute('role', 'alertdialog');
   card.setAttribute('aria-hidden', 'true');
