@@ -19,6 +19,7 @@ import { anyUnsettled, dropSettled, sameIds, settledPiece, springTo, WEAR_FADE }
 import type { Springy } from './wear-spring.ts';
 import { plantHeld } from './held-plant.ts';
 import { bindShade, seeThrough, shadedCopy, shadeHeld, SHADOW_BODY, SHADOW_LIGHT, SHADOW_UNIFORMS, shadowRim } from './shadow-shade.ts';
+import { patchZoneBounceMaterial } from './zone-bounce.ts';
 import type { MeshLooks, RestLooks } from './rest-looks.ts';
 import { createMeshLooks, glowAtRest, isMesh, REST_GLOW, restLook } from './rest-looks.ts';
 import type { CharacterLibrary, LoadedAttachment, LoadedRig, LoadedWearable, RigClipSet, StanceClipSet } from './character-library.ts';
@@ -177,6 +178,7 @@ function flashOne(entry: MeshStandardMaterial, look: RigLook, glow: RigGlow, wak
     };
     const programKey: string = `${FLASH_KEY}${material.alphaToCoverage ? '-feather' : ''}${mark === null ? '' : '-wear-mark'}${iris === undefined ? '' : '-hero-iris'}`;
     material.customProgramCacheKey = (): string => programKey;
+    patchZoneBounceMaterial(material);
     markSeeThrough(material);
   } else {
     makeGhost(material, glow, look.ghost);
@@ -283,9 +285,10 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
       if (isMesh(object) && object.material instanceof MeshStandardMaterial) sources.set(object, object.material);
     });
     shadeHeld(copy, glow, sink);
+    for (const material of sink) patchZoneBounceMaterial(material);
     if (rests === null) return;
     for (const [mesh, source] of sources) {
-      if (mesh.material instanceof MeshStandardMaterial) rests.set(mesh.material, restLook(source, 'held', (): MeshStandardMaterial => shadedCopy(source, REST_GLOW)));
+      if (mesh.material instanceof MeshStandardMaterial) rests.set(mesh.material, restLook(source, 'held', (): MeshStandardMaterial => patchZoneBounceMaterial(shadedCopy(source, REST_GLOW))));
       looks.keep(mesh);
     }
   };

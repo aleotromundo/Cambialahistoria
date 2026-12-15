@@ -11,6 +11,7 @@ import { createSharedImages } from './shared-images.ts';
 import { TEXTURE_SET } from './texture-set.ts';
 import { PROP_SURFACE, withPropLook } from './prop-surface.ts';
 import { glowingGround } from './surface-glow.ts';
+import { patchZoneBounceMaterial } from './zone-bounce.ts';
 import type { FloorSource } from './floor-arrays.ts';
 import { floorArraySize } from './floor-arrays.ts';
 
@@ -128,6 +129,7 @@ export function surfaceMaterial(def: SurfaceDef, use: SurfaceUse, wet: number = 
     vertexColors: use !== 'solid',
   });
   if (use !== 'solid') glowingGround(made, wet, def.glow);
+  patchZoneBounceMaterial(made);
   if (use === 'overlay') {
     made.transparent = true;
     made.depthWrite = false;
@@ -160,6 +162,7 @@ export function propSurfaceMaterial(def: SurfaceDef, dressing: PropDressing): Me
   const made: MeshStandardMaterial = surfaceMaterial(def, 'solid').clone();
   made.name = key;
   withPropLook(made, { tileMetres: def.metres, wet: dressing.wet, ground: dressing.ground });
+  patchZoneBounceMaterial(made);
   const used: string[] = [def.color, def.normal, def.orm].filter((path: string | null): path is string => path !== null).map((path: string): string => textureKey(path, def.metres));
   materials.set(key, { surface: def.id, material: made, textures: used });
   return made;
@@ -178,7 +181,7 @@ export function dressedProp(content: Content, dress: Readonly<Record<string, str
   ownLooks.set(plain, known);
   const cached: MeshStandardMaterial | undefined = known.get(key);
   if (cached !== undefined) return cached;
-  const own: MeshStandardMaterial = withPropLook(plain.clone(), { tileMetres: null, wet: dressing.wet, ground: dressing.ground });
+  const own: MeshStandardMaterial = patchZoneBounceMaterial(withPropLook(plain.clone(), { tileMetres: null, wet: dressing.wet, ground: dressing.ground }));
   known.set(key, own);
   return own;
 }

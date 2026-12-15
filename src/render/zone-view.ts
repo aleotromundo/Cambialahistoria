@@ -55,6 +55,8 @@ import type { Hero } from './life-motion.ts';
 import type { LiddedPlacement, LiddedProps } from './lidded-props.ts';
 import { createLiddedProps } from './lidded-props.ts';
 import { flamePoint, lightLevel, lightPoint } from './prop-lights.ts';
+import type { ZoneBounce } from './zone-bounce.ts';
+import { createZoneBounce, patchZoneBounceMaterial } from './zone-bounce.ts';
 
 export const ZONE_VIEW = {
   abyssDepth: -1.06,
@@ -176,7 +178,7 @@ function standardMaterials(value: unknown): MeshStandardMaterial[] {
 
 function carryLook(from: MeshStandardMaterial, to: MeshStandardMaterial): MeshStandardMaterial {
   const look: PropLook | undefined = lookOf(from);
-  return look === undefined ? to : withPropLook(to, look);
+  return patchZoneBounceMaterial(look === undefined ? to : withPropLook(to, look));
 }
 
 function propWidth(def: PropDef): number {
@@ -199,6 +201,7 @@ export function shoreLocal(at: ReadonlyVec2, facing: ReadonlyVec2, point: Readon
 
 export async function buildZoneView(loader: GLTFLoader, content: Content, zone: ZoneDef, scene: Scene, quality: QualityName, renderer: WebGLRenderer | null = null): Promise<ZoneView> {
   if (zone.kind === 'void') {
+    const voidBounce: ZoneBounce = createZoneBounce(content, zone);
     const rockId: string | null = zone.void?.shore?.surface ?? null;
     const glimpses: VoidGlimpses = createVoidGlimpses(loader, content, zone.void?.glimpses ?? [], zone.floorHeight);
     const empty: ZoneView = buildVoidView(zone, quality, rockId === null ? null : (content.surfaces.get(rockId) ?? null), glimpses);
@@ -227,6 +230,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
         return shoreLife.takeEvents();
       },
       dispose(): void {
+        voidBounce.dispose();
         shoreLife.dispose();
         rocks.dispose();
         empty.dispose();
@@ -415,7 +419,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
         child.castShadow = true;
         child.receiveShadow = true;
         const shared: unknown = child.material;
-        const own: MeshStandardMaterial[] = standardMaterials(shared).map((material: MeshStandardMaterial): MeshStandardMaterial => standardMaterials(dressedProp(content, conditional.def.surfaces, material, dressing)).map((worn: MeshStandardMaterial): MeshStandardMaterial => tintProp(carryLook(worn, worn.clone()), conditional.def.tint))[0] ?? tintProp(material.clone(), conditional.def.tint));
+        const own: MeshStandardMaterial[] = standardMaterials(shared).map((material: MeshStandardMaterial): MeshStandardMaterial => standardMaterials(dressedProp(content, conditional.def.surfaces, material, dressing)).map((worn: MeshStandardMaterial): MeshStandardMaterial => tintProp(carryLook(worn, worn.clone()), conditional.def.tint))[0] ?? patchZoneBounceMaterial(tintProp(material.clone(), conditional.def.tint)));
         const first: MeshStandardMaterial | undefined = own[0];
         if (Array.isArray(shared)) {
           if (own.length !== shared.length) return;
@@ -461,6 +465,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   void dressLate().catch((): void => undefined);
 
   const cutaway: symbol = claimCutaway(occluders, terrainSight);
+  const zoneBounce: ZoneBounce = createZoneBounce(content, zone);
   const life: LifeView = createLifeView(LIFE, placesFor(LIFE, zone.id, 'zone'), lifeDensity(1, quality === 'mobile'));
   const fights: Vec2[] = [];
   group.add(life.group);
@@ -485,6 +490,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     },
     dispose(): void {
       live = false;
+      zoneBounce.dispose();
       resetCutaway(cutaway);
       lids.dispose();
       roofs.dispose();
@@ -505,6 +511,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       embers.dispose();
     },
     update(time: number, dt: number, world: World, focus: ViewFocus): void {
+      zoneBounce.update(time);
       verges?.update(time);
       ground.update(world.time);
       tickGlow(time);

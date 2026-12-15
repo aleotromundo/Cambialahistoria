@@ -69,3 +69,7 @@ Keeps every shader program the renderer has built for the rest of the session. t
 ### dark-lights.ts
 
 Edits `lights_fragment_begin` so the shader skips the direct-light maths for a point or spot light that adds nothing to the pixel: a light at zero intensity, or a pixel past its cutoff distance. three already marks such a light not visible, and every term of the skipped call is scaled by its colour, so the picture does not change. The number of lights and the programs are unchanged.
+
+### bounce-light/
+
+Synced runtime copy of the private `marginsystems/bounce-light` module (`VERSION.json` records version and source commit). Bakes static zone lights and one diffuse bounce into a paged 2.5D `Data3DTexture` probe volume in a Web Worker, and splices a uniform-gated diffuse and wet-specular lookup into `MeshStandardMaterial` right before `vec3 totalDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;` under one stable `|bounce-light` cache key so enabling or swapping a zone's bounce volume never recompiles shaders.
