@@ -34,7 +34,7 @@ import { readPage } from './story.ts';
 import { chooseGait } from '../gait.ts';
 import type { GaitChoice } from '../gait.ts';
 import { chooseHero, HERO, heroRig } from '../hero.ts';
-import { stepWaypoints, teleport } from './waypoints.ts';
+import { stepWaypoints, teleport, teleportSpot } from './waypoints.ts';
 import { findExit, stepCheckpoints, travelThrough } from './zones.ts';
 import { exitWaits } from './scene.ts';
 import type { PortalEnd } from './portal-types.ts';
@@ -164,6 +164,9 @@ function act(world: World, player: PlayerState, command: Command): void {
     }
     case 'teleport':
       teleport(world, command.zone);
+      return;
+    case 'teleport_spot':
+      teleportSpot(world, command.zone, command.x, command.z);
       return;
     case 'enter_portal': {
       const end: PortalEnd | null = portalEndHere(world);
@@ -334,6 +337,7 @@ export function handleCommand(world: World, player: PlayerState, command: Comman
     case 'travel':
     case 'talk':
     case 'teleport':
+    case 'teleport_spot':
     case 'enter_portal':
       if (!player.alive) return;
       if (command.type !== 'skill' && isPrimary(world, player)) closeDialogue(world, false);

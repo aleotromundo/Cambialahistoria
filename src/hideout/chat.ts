@@ -64,7 +64,8 @@ export type ChatAction =
   | { readonly kind: 'party_invite'; readonly name: string }
   | { readonly kind: 'party_kick'; readonly name: string }
   | { readonly kind: 'party_lead'; readonly name: string }
-  | { readonly kind: 'party_leave' };
+  | { readonly kind: 'party_leave' }
+  | { readonly kind: 'teleport'; readonly name: string };
 
 export interface ChatStep {
   readonly state: ChatState;
@@ -289,6 +290,8 @@ export function receive(state: ChatState, event: LiveEvent): ChatState {
     case 'trade':
     case 'copy':
     case 'voice':
+    case 'teleport':
+    case 'drops':
     case 'away':
       return state;
   }
@@ -368,6 +371,8 @@ export function command(state: ChatState, parsed: ChatCommand): ChatStep {
       return { state, action: { kind: 'party_lead', name: parsed.name }, keepOpen: false };
     case 'leave':
       return state.party ? { state, action: { kind: 'party_leave' }, keepOpen: false } : none(addNote(state, t(CHAT_WORDS.noParty)));
+    case 'teleport':
+      return { state, action: { kind: 'teleport', name: parsed.name }, keepOpen: false };
     case 'general': {
       const back: ChatState = target(state, GENERAL);
       return parsed.text === null ? { state: back, action: { kind: 'none' }, keepOpen: true } : { state: back, action: { kind: 'say', text: parsed.text }, keepOpen: false };

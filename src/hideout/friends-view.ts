@@ -11,6 +11,9 @@ export interface FriendsViewOptions {
   message(name: string): void;
   accept(name: string): void;
   remove(name: string): void;
+  teleport?(name: string): void;
+  canTeleport?(): boolean;
+  zoneName?(zone: string): string | null;
 }
 
 export interface FriendsView {
@@ -18,8 +21,10 @@ export interface FriendsView {
 }
 
 interface Shown {
-  readonly row: FriendRow;
+  row: FriendRow;
   readonly element: HTMLLIElement;
+  readonly place: HTMLSpanElement | null;
+  readonly teleport: HTMLButtonElement | null;
 }
 
 function make<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, parent: HTMLElement): HTMLElementTagNameMap[K] {
@@ -83,11 +88,37 @@ export function createFriendsView(options: FriendsViewOptions): FriendsView {
     });
   };
 
-  const rowFor = (row: FriendRow): HTMLLIElement => {
+  const placeLabel = (row: FriendRow): string => {
+    if (!row.online) return t('Offline');
+    if (row.here) return t('Hideout');
+    if (row.zone !== null) return options.zoneName?.(row.zone) ?? t('Online');
+    return t('Online');
+  };
+
+  const rowFor = (row: FriendRow): Shown => {
     const element: HTMLLIElement = document.createElement('li');
     element.className = `friends-row ${row.kind}`;
     const line: HTMLDivElement = make('div', 'friends-row-inner', element);
     make('span', 'friends-dot', line);
+    if (row.kind === 'friend') {
+      const identity: HTMLDivElement = make('div', 'friends-identity', line);
+      make('span', 'friends-name', identity).textContent = row.name;
+      const place: HTMLSpanElement = make('span', 'friends-place', identity);
+      const actions: HTMLDivElement = make('div', 'friends-actions', line);
+      let tp: HTMLButtonElement | null = null;
+      if (options.teleport !== undefined) {
+        const button: HTMLButtonElement = make('button', 'friends-action tp', actions);
+        button.type = 'button';
+        button.textContent = t('Teleport');
+        button.addEventListener('click', (): void => {
+          collapse();
+          options.teleport?.(row.name);
+        });
+        tp = button;
+      }
+      message(actions, row.name);
+      return { row, element, place, teleport: tp };
+    }
     make('span', 'friends-name', line).textContent = row.name;
     switch (row.kind) {
       case 'incoming':
@@ -99,11 +130,8 @@ export function createFriendsView(options: FriendsViewOptions): FriendsView {
         make('span', 'friends-note', line).textContent = t('request sent');
         action(line, t('Cancel'), (): void => options.remove(row.name));
         break;
-      case 'friend':
-        message(line, row.name);
-        break;
     }
-    return element;
+    return { row, element, place: null, teleport: null };
   };
 
   const tell = (text: string): void => {
@@ -126,15 +154,22 @@ export function createFriendsView(options: FriendsViewOptions): FriendsView {
         fadeOut(old.element, 'leaving');
       }
       let before: HTMLLIElement | null = null;
+      const canTp: boolean = options.canTeleport?.() === true;
       for (const row of rows.toReversed()) {
         const known: Shown | undefined = shown.get(row.key);
-        const element: HTMLLIElement = known?.element ?? rowFor(row);
+        const entry: Shown = known ?? rowFor(row);
         if (known === undefined) {
-          shown.set(row.key, { row, element });
-          list.insertBefore(element, before);
+          shown.set(row.key, entry);
+          list.insertBefore(entry.element, before);
+        } else {
+          entry.row = row;
+          if (entry.element.nextSibling !== before) list.insertBefore(entry.element, before);
         }
-        element.classList.toggle('here', row.here);
-        before = element;
+        entry.element.classList.toggle('here', row.here);
+        entry.element.classList.toggle('online', row.online);
+        if (entry.place !== null) entry.place.textContent = placeLabel(row);
+        if (entry.teleport !== null) entry.teleport.hidden = !(row.online && canTp);
+        before = entry.element;
       }
     },
   };

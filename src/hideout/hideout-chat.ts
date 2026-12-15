@@ -21,6 +21,7 @@ import { createFriendsView } from './friends-view.ts';
 import type { OneOpen } from '../hud/one-open.ts';
 import { createOneOpen } from '../hud/one-open.ts';
 import type { Mutes } from './mute.ts';
+import type { SocialToasts } from './social-toasts.ts';
 import { key, t } from '../../sim/text/translate.ts';
 
 export const HIDEOUT_CHAT = { requestMs: 6000, hintKey: 'the-lost-storm.chat-hint.v1', unsentText: key('Not connected. Try again in a moment.'), longText: key('That is too long to send.'), noParties: key('Parties are not available here.') } as const;
@@ -51,7 +52,14 @@ export type PickName = (name: string, line: ChatLine | null, anchor: HTMLElement
 
 export type ChatParty = Pick<PartyFlow, 'available' | 'say' | 'invite' | 'kick' | 'lead' | 'leave' | 'onNote'>;
 
-type Sendable = Exclude<ChatAction, { readonly kind: 'none' | 'wayfarer_invite' }>;
+export interface ChatSocial {
+  readonly toasts: SocialToasts;
+  readonly teleport: (name: string) => boolean;
+  readonly canTeleport: () => boolean;
+  readonly zoneName: (zone: string) => string | null;
+}
+
+type Sendable = Exclude<ChatAction, { readonly kind: 'none' | 'wayfarer_invite' | 'teleport' }>;
 
 function textOf(action: Sendable): string | null {
   switch (action.kind) {
@@ -68,7 +76,7 @@ function textOf(action: Sendable): string | null {
   return null;
 }
 
-export function startHideoutChat(server: HideoutServer, root: HTMLElement, canFocus: () => boolean, mutes: Mutes, pick: PickName, party: ChatParty): HideoutChat {
+export function startHideoutChat(server: HideoutServer, root: HTMLElement, canFocus: () => boolean, mutes: Mutes, pick: PickName, party: ChatParty, social?: ChatSocial): HideoutChat {
   let state: ChatState = EMPTY_CHAT;
   let present: boolean = false;
   let shown: boolean = false;
@@ -121,6 +129,14 @@ export function startHideoutChat(server: HideoutServer, root: HTMLElement, canFo
       if (result === 'unsent') note(t(HIDEOUT_CHAT.unsentText));
       return { clear: result !== 'unsent', keepOpen: result === 'unsent' };
     }
+    if (step.action.kind === 'teleport') {
+      if (social === undefined) {
+        note(t('Friend teleport is not available on this server.'));
+        return { clear: true, keepOpen: false };
+      }
+      social.teleport(step.action.name);
+      return { clear: true, keepOpen: false };
+    }
     const words: string | null = textOf(step.action);
     if (words !== null && sayable(words) === null) {
       note(t(HIDEOUT_CHAT.longText));
@@ -154,7 +170,18 @@ export function startHideoutChat(server: HideoutServer, root: HTMLElement, canFo
   const settleFriend = (result: FriendResult, name: string): void => {
     if (result.kind === 'unsupported') showFriends(friendsFetched(friends, { kind: 'unsupported' }).state);
     else refreshFriends();
-    if (result.kind !== 'ok' || result.state !== 'none') note(friendText(result, name));
+    if (result.kind === 'ok') {
+      if (result.state === 'friends') {
+        social?.toasts.dismiss(`friend-req:${name.toLowerCase()}`);
+        if (social !== undefined) social.toasts.note({ key: `friend-ok:${name.toLowerCase()}`, tone: 'friend', title: t('You and {name} are now friends', { name }), detail: t('You can whisper or teleport to each other') });
+        else note(friendText(result, name));
+      } else if (result.state === 'requested') {
+        if (social !== undefined) social.toasts.note({ key: `friend-sent:${name.toLowerCase()}`, tone: 'friend', title: t('Friend request sent to {name}', { name }) });
+        else note(friendText(result, name));
+      }
+      return;
+    }
+    note(friendText(result, name));
   };
   const befriend = async (name: string): Promise<FriendResult> => {
     const token: string | null = server.token();
@@ -209,12 +236,42 @@ export function startHideoutChat(server: HideoutServer, root: HTMLElement, canFo
       void accept(name);
     },
     remove: (name: string): void => void remove(name),
+    ...(social === undefined ? {} : { teleport: (name: string): void => { social.teleport(name); }, canTeleport: social.canTeleport, zoneName: social.zoneName }),
   });
   party.onNote(note);
   return {
     handle(event: LiveEvent): void {
       if (event.type === 'present') present = event.chat !== null;
       if (event.type === 'welcome' || (event.type === 'present' && present) || event.type === 'friends') refreshFriends();
+      if (event.type === 'friends' && event.event !== undefined && social !== undefined) {
+        const who: string = event.event.name;
+        const reqKey: string = `friend-req:${who.toLowerCase()}`;
+        switch (event.event.kind) {
+          case 'requested':
+            social.toasts.ask({
+              key: reqKey,
+              tone: 'friend',
+              title: t('{name} wants to be friends', { name: who }),
+              detail: t('Accept to see where they are and teleport together'),
+              acceptLabel: t('Accept'),
+              declineLabel: t('Decline'),
+              onAccept: (): void => {
+                void accept(who);
+              },
+              onDecline: (): void => {
+                void remove(who);
+              },
+            });
+            break;
+          case 'accepted':
+            social.toasts.dismiss(reqKey);
+            social.toasts.note({ key: `friend-ok:${who.toLowerCase()}`, tone: 'friend', title: t('{name} accepted your friend request', { name: who }), detail: t('You can now teleport to each other from Friends') });
+            break;
+          case 'removed':
+            social.toasts.dismiss(reqKey);
+            break;
+        }
+      }
       if (event.type === 'gone' || event.type === 'away') present = false;
       const next: ChatState = receive(state, event);
       if (next !== state) show(next, bringsBacklog(event));

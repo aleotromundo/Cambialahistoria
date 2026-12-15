@@ -581,6 +581,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
     attachParty(flow: PartyFlow, copy: PartyCopy | null): void {
       party ??= mountParty(root, context, flow, copy, track);
     },
+    track,
     isPointerOverUi(): boolean {
       return hovered.size > 0;
     },

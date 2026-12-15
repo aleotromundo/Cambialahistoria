@@ -119,6 +119,13 @@ export interface TeleportCommand {
   readonly zone: string;
 }
 
+export interface TeleportSpotCommand {
+  readonly type: 'teleport_spot';
+  readonly zone: string;
+  readonly x: number;
+  readonly z: number;
+}
+
 export interface LeaveDuelCommand { readonly type: 'leave_duel' }
 
 export type RespawnChoice = 'checkpoint' | 'town';
@@ -184,4 +191,4 @@ export interface Routed {
   readonly by?: number;
 }
 
-export type Command = (HeroCommand | StrikeCommand | SpawnCommand | BenchCommand | SlotCommand | HoldCommand | SteerCommand | GlitchCommand | GlitchSettingCommand | ReadCommand | MoveCommand | WalkCommand | SkillCommand | PickupCommand | StopCommand | EquipCommand | UnequipCommand | DropCommand | ArrangeCommand | AllocateCommand | RefundCommand | RespecCommand | ChooseChangeCommand | TravelCommand | TalkCommand | AdvanceCommand | ReplayCommand | JumpDialogueCommand | CloseDialogueCommand | TeleportCommand | RespawnCommand | LeaveDuelCommand | FlaskCommand | UseCommand | OpenChest | TradeCommand | PurseCommand | UseItemCommand | EnterPortalCommand | SetOutCommand) & Routed;
+export type Command = (HeroCommand | StrikeCommand | SpawnCommand | BenchCommand | SlotCommand | HoldCommand | SteerCommand | GlitchCommand | GlitchSettingCommand | ReadCommand | MoveCommand | WalkCommand | SkillCommand | PickupCommand | StopCommand | EquipCommand | UnequipCommand | DropCommand | ArrangeCommand | AllocateCommand | RefundCommand | RespecCommand | ChooseChangeCommand | TravelCommand | TalkCommand | AdvanceCommand | ReplayCommand | JumpDialogueCommand | CloseDialogueCommand | TeleportCommand | TeleportSpotCommand | RespawnCommand | LeaveDuelCommand | FlaskCommand | UseCommand | OpenChest | TradeCommand | PurseCommand | UseItemCommand | EnterPortalCommand | SetOutCommand) & Routed;

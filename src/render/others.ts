@@ -401,6 +401,8 @@ export function createOthers(options: OthersOptions): Others {
         case 'party':
         case 'copy':
         case 'voice':
+        case 'teleport':
+        case 'drops':
           return;
       }
     },

@@ -288,6 +288,8 @@ export type FriendResult = { readonly kind: 'ok'; readonly state: FriendState } 
 export interface FriendEntry {
   readonly name: string;
   readonly here: boolean;
+  readonly online?: boolean;
+  readonly zone?: string | null;
 }
 
 export interface FriendsList {

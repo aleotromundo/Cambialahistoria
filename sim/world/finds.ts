@@ -37,10 +37,11 @@ function takePart(world: World, ground: GroundItem, item: ItemInstance, player: 
   world.events.push({ type: 'character_changed' });
 }
 
-export function aimedItem(world: World, at: Vec2): GroundItem | null {
+export function aimedItem(world: World, at: Vec2, extra: readonly GroundItem[] = []): GroundItem | null {
   let best: GroundItem | null = null;
   let bestAway: number = world.content.player.pickupAim;
-  for (const ground of world.ground) {
+  const grounds: readonly GroundItem[] = extra.length === 0 ? world.ground : [...world.ground, ...extra];
+  for (const ground of grounds) {
     if (!yoursToTake(ground, world.player)) continue;
     if (ground.find === null && ground.content.kind === 'item' && matchLoot(world.content, world.lootFilter, ground.content.item) === 'hidden') continue;
     const away: number = distance(ground.pos, at);

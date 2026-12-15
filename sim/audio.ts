@@ -422,6 +422,7 @@ export function uiActionForCommand(command: Command): UiAction | null {
     case 'dialogue_jump':
     case 'dialogue_close':
     case 'teleport':
+    case 'teleport_spot':
     case 'respawn':
     case 'leave_duel':
     case 'flask':

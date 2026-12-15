@@ -138,7 +138,7 @@ export interface Overlays {
   readonly itemNames: ItemNames;
   handle(events: readonly WorldEvent[], world: World): void;
   readHud(dt: number): void;
-  update(dt: number, world: World, hoveredId: number | null, tags?: readonly WorldTag[]): void;
+  update(dt: number, world: World, hoveredId: number | null, tags?: readonly WorldTag[], extraGround?: readonly GroundItem[]): void;
   aimExit(exit: string | null): void;
   aimItem(groundId: number | null): void;
   labelHover(): number | null;
@@ -534,7 +534,7 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
       hudRects = [...staticHudRects, ...blockersIn(root, OVERLAYS.combatHudBlockers)];
       sinceHudRead = 0;
     },
-    update(dt: number, world: World, hoveredId: number | null, tags: readonly WorldTag[] = []): void {
+    update(dt: number, world: World, hoveredId: number | null, tags: readonly WorldTag[] = [], extraGround: readonly GroundItem[] = []): void {
       if (exitsOf !== world.zone) showExits(world);
       tagRects.length = 0;
       for (const rect of hudRects) tagRects.push(rect);
@@ -607,8 +607,9 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
       targetBar.update(dt, world, hoveredId);
 
       seenZone = world.zone;
+      const grounds: readonly GroundItem[] = extraGround.length === 0 ? world.ground : [...world.ground, ...extraGround];
       onGround.clear();
-      for (const ground of world.ground) onGround.add(ground);
+      for (const ground of grounds) onGround.add(ground);
       tip.check((id: number): TipCheck => {
         const label: LootLabel | undefined = labels.get(id);
         const under: Element | null = document.elementFromPoint(pointer.x, pointer.y);
@@ -619,7 +620,7 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
           underPointer: label !== undefined && under !== null && label.element.contains(under),
         };
       });
-      for (const ground of world.ground) labelFor(world, ground);
+      for (const ground of grounds) labelFor(world, ground);
       boxes.length = 0;
       settled.length = 0;
       items.clear();

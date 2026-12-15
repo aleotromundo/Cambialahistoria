@@ -20,6 +20,8 @@ export interface FriendRow {
   readonly kind: FriendRowKind;
   readonly name: string;
   readonly here: boolean;
+  readonly online: boolean;
+  readonly zone: string | null;
 }
 
 export const NO_FRIENDS: FriendsState = { list: null, available: true, loading: false, again: false };
@@ -48,12 +50,19 @@ function byName(a: string, b: string): number {
   return a.localeCompare(b, undefined, { sensitivity: 'base' });
 }
 
-function row(kind: FriendRowKind, name: string, here: boolean): FriendRow {
-  return { key: `${kind}:${name.toLowerCase()}`, kind, name, here };
+function row(kind: FriendRowKind, name: string, here: boolean, online: boolean, zone: string | null): FriendRow {
+  return { key: `${kind}:${name.toLowerCase()}`, kind, name, here, online, zone };
+}
+
+function isOnline(entry: FriendEntry): boolean {
+  return entry.here || entry.online === true;
 }
 
 function byPresence(a: FriendEntry, b: FriendEntry): number {
   if (a.here !== b.here) return a.here ? -1 : 1;
+  const aOnline: boolean = isOnline(a);
+  const bOnline: boolean = isOnline(b);
+  if (aOnline !== bOnline) return aOnline ? -1 : 1;
   return byName(a.name, b.name);
 }
 
@@ -61,16 +70,21 @@ export function friendRows(list: FriendsList | null): readonly FriendRow[] {
   if (list === null) return [];
   const friends: readonly FriendEntry[] = list.friends.toSorted(byPresence);
   return [
-    ...list.incoming.toSorted(byName).map((name: string): FriendRow => row('incoming', name, false)),
-    ...friends.map((entry: FriendEntry): FriendRow => row('friend', entry.name, entry.here)),
-    ...list.outgoing.toSorted(byName).map((name: string): FriendRow => row('outgoing', name, false)),
+    ...list.incoming.toSorted(byName).map((name: string): FriendRow => row('incoming', name, false, false, null)),
+    ...friends.map((entry: FriendEntry): FriendRow => row('friend', entry.name, entry.here, isOnline(entry), entry.zone ?? (entry.here ? 'hideout' : null))),
+    ...list.outgoing.toSorted(byName).map((name: string): FriendRow => row('outgoing', name, false, false, null)),
   ];
 }
 
 export function friendsSummary(list: FriendsList | null): string {
   if (list === null) return '';
   const here: number = list.friends.filter((entry: FriendEntry): boolean => entry.here).length;
+  const online: number = list.friends.filter(isOnline).length;
   const asking: number = list.incoming.length;
+  if (online > here) {
+    if (asking > 0) return tn('{online} online · {count} request', '{online} online · {count} requests', asking, { online });
+    return tn('{count} online', '{count} online', online);
+  }
   if (here > 0 && asking > 0) return tn('{here} here · {count} request', '{here} here · {count} requests', asking, { here });
   if (here > 0) return tn('{count} here', '{count} here', here);
   if (asking > 0) return tn('{count} request', '{count} requests', asking);

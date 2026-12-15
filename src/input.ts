@@ -67,6 +67,8 @@ export interface InputHooks {
   playerAt(x: number, y: number): string | null;
   hoverPlayer(id: string | null): void;
   pressPlayer(id: string | null): boolean;
+  extraGround?(): readonly GroundItem[];
+  pickupDrop?(groundId: number): boolean;
   pause(): void;
 }
 
@@ -321,7 +323,7 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
 
   const itemAt = (ground: Vec2 | null): GroundItem | null => {
     if (ground === null || !pointerInside || hud.isPointerOverUi()) return null;
-    return aimedItem(world, ground);
+    return aimedItem(world, ground, hooks.extraGround?.());
   };
 
   const onWaypointMark = (ground: Vec2 | null): boolean => {
@@ -523,7 +525,8 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
             break;
           case 'pickup':
             if (itemHit.pickup !== null && item !== null) {
-              commands.push({ type: 'pickup', groundId: itemHit.pickup });
+              if (itemHit.pickup < 0) hooks.pickupDrop?.(itemHit.pickup);
+              else commands.push({ type: 'pickup', groundId: itemHit.pickup });
               hooks.clickMarker(item.pos.x, item.pos.z, false);
             }
             break;

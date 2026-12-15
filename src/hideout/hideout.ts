@@ -2,7 +2,7 @@ import type { Scene } from 'three';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Content } from '../../sim/content/types.ts';
 import type { CharacterNeeds } from '../../sim/wear.ts';
-import type { World } from '../../sim/world/types.ts';
+import type { Command, GroundItem, World } from '../../sim/world/types.ts';
 import { createBrowserHideoutServer } from '../backend/browser.ts';
 import type { HideoutServer } from '../backend/browser.ts';
 import type { Timers } from '../backend/backend.ts';
@@ -36,6 +36,13 @@ import type { CopyGame } from '../copy/copy-game.ts';
 import { startCopyGame } from '../copy/copy-game.ts';
 import type { PartyFlow } from '../party/party-flow.ts';
 import { createPartyFlow } from '../party/party-flow.ts';
+import type { TeleportAsk, TeleportFlow, TeleportNotice } from '../party/teleport-flow.ts';
+import { createTeleportFlow } from '../party/teleport-flow.ts';
+import type { TeleportGoFrame } from '../party/teleport-protocol.ts';
+import type { HideoutDrops } from './drops.ts';
+import { createHideoutDrops } from './drops.ts';
+import type { SocialToasts } from './social-toasts.ts';
+import { createSocialToasts } from './social-toasts.ts';
 import { startFinderView } from '../party/finder-view.ts';
 import { startInviteJoin } from '../party/invite-join.ts';
 import { createSessionStore } from '../party/invite-link.ts';
@@ -80,7 +87,8 @@ export interface HideoutParts {
   readonly dresser: Dresser;
   readonly gate: TurnGate;
   readonly sight: Sight;
-  readonly screen: Pick<Hud, 'attachPlayerTrade' | 'attachParty'>;
+  readonly screen: Pick<Hud, 'attachPlayerTrade' | 'attachParty' | 'track'>;
+  readonly send: (command: Command) => void;
   readonly sync: () => Promise<void>;
   readonly copySave: () => Promise<boolean>;
   readonly reload: () => void;
@@ -96,6 +104,10 @@ export interface Hideout {
   pressPlayer(id: string | null): boolean;
   characters(): readonly MapCharacter[];
   tags(): readonly WorldTag[];
+  drops(): readonly GroundItem[];
+  dropAt(groundId: number): GroundItem | null;
+  dropItem(world: World, inventoryIndex: number): boolean;
+  pickupDrop(groundId: number): boolean;
   readonly copy: CopyGame;
 }
 
@@ -116,6 +128,52 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
   const party: PartyFlow = createPartyFlow({ live: server.live });
   const copy: CopyFlow = createCopyFlow({ live: server.live, inParty: (): boolean => inParty(party.state()), save: parts.copySave });
   parts.screen.attachParty(party, copy);
+  const toasts: SocialToasts = createSocialToasts(parts.hud);
+  parts.screen.track(toasts.element);
+  const teleport: TeleportFlow = createTeleportFlow({ live: server.live });
+  const zoneName = (zone: string): string | null => parts.content.zones.get(zone)?.name ?? null;
+  teleport.onAsked((ask: TeleportAsk): void => {
+    const place: string | null = ask.zone === null ? null : zoneName(ask.zone);
+    const detail: string | undefined =
+      ask.level !== null && place !== null
+        ? t('Level {level} · {zone}', { level: ask.level, zone: place })
+        : (place ?? (ask.level !== null ? t('Level {level}', { level: ask.level }) : undefined));
+    toasts.ask({
+      key: `tp-ask:${String(ask.id)}`,
+      tone: 'teleport',
+      title: t('{name} wants to teleport to you', { name: ask.from }),
+      ...(detail === undefined ? {} : { detail }),
+      expiresAt: ask.expiresAt,
+      acceptLabel: t('Allow'),
+      declineLabel: t('Decline'),
+      onAccept: (): void => {
+        teleport.answer(ask.id, true);
+      },
+      onDecline: (): void => {
+        teleport.answer(ask.id, false);
+      },
+    });
+  });
+  teleport.onNote((notice: TeleportNotice): void => {
+    toasts.note({ tone: notice.tone, title: notice.title, ...(notice.detail === undefined ? {} : { detail: notice.detail }) });
+  });
+  teleport.onGo((go: TeleportGoFrame): void => {
+    if (go.mode === 'hideout') {
+      parts.send({ type: 'teleport_spot', zone: go.zone, x: go.x, z: go.z });
+      return;
+    }
+    void copy.enter();
+  });
+  const drops: HideoutDrops = createHideoutDrops({
+    live: server.live,
+    content: parts.content,
+    send: parts.send,
+    sync: parts.sync,
+    notify: (tone: 'friend' | 'teleport' | 'warn', title: string, detail?: string): void => {
+      toasts.note({ tone, title, ...(detail === undefined ? {} : { detail }) });
+    },
+    remote: (): boolean => copy.remote(),
+  });
   const chat: HideoutChat = startHideoutChat(
     server,
     parts.hud,
@@ -125,6 +183,12 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
       menu.openName(name, line, anchor);
     },
     party,
+    {
+      toasts,
+      teleport: (name: string): boolean => teleport.ask(name),
+      canTeleport: (): boolean => teleport.available(),
+      zoneName,
+    },
   );
   const heroStore = createBrowserStore();
   startFinderView({ slot: chat.partiesSlot, panels: chat.panels, flow: party, zoneName: (zone: string): string | null => parts.content.zones.get(zone)?.name ?? null, now: (): number => performance.now() });
@@ -144,9 +208,30 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
   const trip: WayfarerTrip = createWayfarerTrip((frame: string): boolean => server.live.party(frame), (event: LiveEvent): void => others.handle(event));
   const trade: PlayerTrade = createTradeFlow({ live: server.live, world: (): World | null => current, sync: parts.sync, clock: (): number => Date.now(), timers: WINDOW_TIMERS });
   parts.screen.attachPlayerTrade(trade);
-  const menu: HideoutMenu = startHideoutMenu({ server, chat, mutes, others, root: parts.hud, frame: parts.labels, events: window, openDirect: (name: string): void => chat.openDirect(name), openProfile: parts.openProfile, trade: { ready: (): boolean => trade.ready(), busy: (): boolean => tradeBusy(trade.state()), start: (target: OtherTarget): void => trade.ask(target.id, target.name) }, party: { standing: (name: string): PartyStanding => partyStanding(party.state(), party.available(), name), invite: (name: string): void => {
+  const menu: HideoutMenu = startHideoutMenu({
+    server,
+    chat,
+    mutes,
+    others,
+    root: parts.hud,
+    frame: parts.labels,
+    events: window,
+    openDirect: (name: string): void => chat.openDirect(name),
+    openProfile: parts.openProfile,
+    trade: { ready: (): boolean => trade.ready(), busy: (): boolean => tradeBusy(trade.state()), start: (target: OtherTarget): void => trade.ask(target.id, target.name) },
+    party: {
+      standing: (name: string): PartyStanding => partyStanding(party.state(), party.available(), name),
+      invite: (name: string): void => {
         if (!party.invite(name)) chat.notice(t(HIDEOUT_CHAT.unsentText));
-      } } });
+      },
+    },
+    teleport: {
+      available: (): boolean => teleport.available(),
+      ask: (name: string): void => {
+        teleport.ask(name);
+      },
+    },
+  });
   const standsAt = (line: ChatLine): Ground | null => {
     if (current?.zone.id !== LIVE_ZONE) return null;
     if (line.own === true) return { x: current.player.pos.x, z: current.player.pos.z };
@@ -234,6 +319,8 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
       if (playing) party.where(world.zone.id, world.player.level);
       chat.frame(playing, world.zone.id === LIVE_ZONE);
       const inHideout: boolean = playing && world.zone.id === LIVE_ZONE;
+      toasts.frame(Date.now());
+      drops.frame(dt, world, inHideout);
       talkView?.frame(inHideout && chat.open());
       if (!presenting) {
         menu.frame(false, world.player.pos);
@@ -242,6 +329,7 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
       if (drawn !== world.zone) {
         others.clear();
         bubbles.clear();
+        if (world.zone.id !== LIVE_ZONE) drops.clear();
         speech = { ...speech, bubbles: [] };
       }
       trip.frame(stand, performance.now(), drawn !== world.zone);
@@ -255,6 +343,10 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
     },
     pressPlayer: (id: string | null): boolean => menu.press(id),
     characters: (): readonly MapCharacter[] => (current?.zone.id === LIVE_ZONE ? others.residents() : []),
+    drops: (): readonly GroundItem[] => drops.ground(),
+    dropAt: (groundId: number): GroundItem | null => drops.dropAt(groundId),
+    dropItem: (world: World, inventoryIndex: number): boolean => drops.dropItem(world, inventoryIndex),
+    pickupDrop: (groundId: number): boolean => (current === null ? false : drops.pickupDrop(current, groundId)),
     tags(): readonly WorldTag[] {
       const world: World | null = current;
       speech = expire(speech, performance.now());
@@ -280,12 +372,14 @@ function startTalk(chat: HideoutChat): TalkView | null {
   return view.current;
 }
 
-export type PlayerHooks = Pick<InputHooks, 'playerAt' | 'hoverPlayer' | 'pressPlayer'>;
+export type PlayerHooks = Pick<InputHooks, 'playerAt' | 'hoverPlayer' | 'pressPlayer' | 'extraGround' | 'pickupDrop'>;
 
 export function playerHooks(hideout: Hideout | null): PlayerHooks {
   return {
     playerAt: (x: number, y: number): string | null => hideout?.playerAt(x, y) ?? null,
     hoverPlayer: (id: string | null): void => hideout?.hoverPlayer(id),
     pressPlayer: (id: string | null): boolean => hideout?.pressPlayer(id) ?? false,
+    extraGround: (): readonly GroundItem[] => hideout?.drops() ?? [],
+    pickupDrop: (groundId: number): boolean => hideout?.pickupDrop(groundId) ?? false,
   };
 }

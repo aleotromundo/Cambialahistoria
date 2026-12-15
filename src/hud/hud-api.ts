@@ -51,4 +51,5 @@ export interface Hud {
   hideGroundItem(): void;
   attachPlayerTrade(flow: PlayerTrade): void;
   attachParty(flow: PartyFlow, copy: PartyCopy | null): void;
+  track(element: HTMLElement): void;
 }

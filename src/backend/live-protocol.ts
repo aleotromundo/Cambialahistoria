@@ -5,6 +5,10 @@ import type { CopyServerFrame } from '../../sim/copy/protocol.ts';
 import { COPY_VERSION, readCopyServerFrame } from '../../sim/copy/protocol.ts';
 import type { PartyFrame } from '../party/party-protocol.ts';
 import { FINDER_VERSION, PARTY_VERSION, readPartyFrame } from '../party/party-protocol.ts';
+import type { TeleportFrame } from '../party/teleport-protocol.ts';
+import { readTeleportFrame, TELEPORT_VERSION } from '../party/teleport-protocol.ts';
+import type { HideoutDropsFrame } from '../hideout/drops-protocol.ts';
+import { HIDEOUT_DROPS_VERSION, readHideoutDropsFrame } from '../hideout/drops-protocol.ts';
 import type { TradeFrame } from '../player-trade/trade-protocol.ts';
 import { LIVE_TRADE_VERSION, readTradeFrame } from '../player-trade/trade-protocol.ts';
 import type { PlayStamp } from './play.ts';
@@ -107,8 +111,17 @@ export interface Welcome {
   readonly chat: readonly ChatLine[];
 }
 
+export type FriendEventKind = 'requested' | 'accepted' | 'removed';
+
+export interface FriendEvent {
+  readonly kind: FriendEventKind;
+  readonly name: string;
+}
+
+const FRIEND_EVENTS: readonly FriendEventKind[] = ['requested', 'accepted', 'removed'];
+
 export type ServerFrame =
-  | { readonly type: 'welcome'; readonly roaming: Welcome | null; readonly trade: boolean; readonly party: boolean; readonly finder: boolean; readonly copy: boolean; readonly claimed: boolean; readonly wayfarer?: true }
+  | { readonly type: 'welcome'; readonly roaming: Welcome | null; readonly trade: boolean; readonly party: boolean; readonly finder: boolean; readonly copy: boolean; readonly claimed: boolean; readonly wayfarer?: true; readonly teleport?: true; readonly drops?: true }
   | { readonly type: 'present'; readonly zone: string; readonly you: string; readonly players: readonly LivePlayer[]; readonly chat: readonly ChatLine[] | null }
   | { readonly type: 'said'; readonly line: ChatLine }
   | { readonly type: 'whisper'; readonly dir: WhisperDirection; readonly with: string; readonly line: ChatLine }
@@ -120,12 +133,14 @@ export type ServerFrame =
   | { readonly type: 'full' }
   | { readonly type: 'replaced' }
   | { readonly type: 'elsewhere' }
-  | { readonly type: 'friends' }
+  | { readonly type: 'friends'; readonly event?: FriendEvent }
   | { readonly type: 'refused'; readonly reason: Refusal }
   | { readonly type: 'trade'; readonly frame: TradeFrame }
   | { readonly type: 'party'; readonly frame: PartyFrame }
   | { readonly type: 'copy'; readonly frame: CopyServerFrame }
-  | { readonly type: 'voice'; readonly frame: VoiceFrame };
+  | { readonly type: 'voice'; readonly frame: VoiceFrame }
+  | { readonly type: 'teleport'; readonly frame: TeleportFrame }
+  | { readonly type: 'drops'; readonly frame: HideoutDropsFrame };
 
 export interface Place {
   readonly x: number;
@@ -238,10 +253,28 @@ function readEach<T>(value: unknown, read: (entry: unknown) => T | null, limit: 
   });
 }
 
+function readFriendEvent(value: unknown): FriendEvent | null {
+  if (!isFields(value)) return null;
+  const kind: FriendEventKind | undefined = FRIEND_EVENTS.find((known: FriendEventKind): boolean => known === value['kind']);
+  const name: string | null = shortText(value['name'], LIVE_LIMITS.nameChars);
+  return kind === undefined || name === null ? null : { kind, name };
+}
+
 function readFields(source: Fields): ServerFrame | null {
   switch (source['type']) {
     case 'welcome':
-      return { type: 'welcome', roaming: readWelcome(source), trade: source['trade'] === LIVE_TRADE_VERSION, party: source['party'] === PARTY_VERSION, finder: source['finder'] === FINDER_VERSION, copy: source['copy'] === COPY_VERSION, claimed: source['claimed'] === true, ...(source['wayfarer'] === 1 ? { wayfarer: true } : {}) };
+      return {
+        type: 'welcome',
+        roaming: readWelcome(source),
+        trade: source['trade'] === LIVE_TRADE_VERSION,
+        party: source['party'] === PARTY_VERSION,
+        finder: source['finder'] === FINDER_VERSION,
+        copy: source['copy'] === COPY_VERSION,
+        claimed: source['claimed'] === true,
+        ...(source['wayfarer'] === 1 ? { wayfarer: true } : {}),
+        ...(source['teleport'] === TELEPORT_VERSION ? { teleport: true } : {}),
+        ...(source['drops'] === HIDEOUT_DROPS_VERSION ? { drops: true } : {}),
+      };
     case 'full':
       return { type: 'full' };
     case 'replaced':
@@ -255,8 +288,10 @@ function readFields(source: Fields): ServerFrame | null {
       if (zone === null || player?.resident !== true) return null;
       return { type: 'party', frame: placedAt === null ? { type: 'party_wayfarer_pose', zone, player } : { type: 'party_wayfarer_pose', zone, player, placedAt } };
     }
-    case 'friends':
-      return { type: 'friends' };
+    case 'friends': {
+      const event: FriendEvent | null = readFriendEvent(source['event']);
+      return event === null ? { type: 'friends' } : { type: 'friends', event };
+    }
     case 'present': {
       const zone: string | null = shortText(source['zone'], LIVE_LIMITS.idChars);
       const you: string | null = shortText(source['you'], LIVE_LIMITS.idChars);
@@ -310,6 +345,10 @@ function readFields(source: Fields): ServerFrame | null {
       if (party !== null) return { type: 'party', frame: party };
       const copy: CopyServerFrame | null = readCopyServerFrame(source);
       if (copy !== null) return { type: 'copy', frame: copy };
+      const teleport: TeleportFrame | null = readTeleportFrame(source);
+      if (teleport !== null) return { type: 'teleport', frame: teleport };
+      const drops: HideoutDropsFrame | null = readHideoutDropsFrame(source);
+      if (drops !== null) return { type: 'drops', frame: drops };
       const frame: TradeFrame | null = readTradeFrame(source);
       return frame === null ? null : { type: 'trade', frame };
     }
@@ -328,9 +367,10 @@ export function readServerFrame(data: unknown): ServerFrame | null {
 }
 
 export function helloFrame(token: string, play: PlayStamp | null = null): string {
-  if (play === null) return JSON.stringify({ type: 'hello', token, chat: LIVE_CHAT_VERSION, trade: LIVE_TRADE_VERSION, party: PARTY_VERSION, copy: COPY_VERSION, voices: VOICES_VERSION });
-  if (play.claim) return JSON.stringify({ type: 'hello', token, chat: LIVE_CHAT_VERSION, trade: LIVE_TRADE_VERSION, party: PARTY_VERSION, copy: COPY_VERSION, voices: VOICES_VERSION, play: play.id, claim: true });
-  return JSON.stringify({ type: 'hello', token, chat: LIVE_CHAT_VERSION, trade: LIVE_TRADE_VERSION, party: PARTY_VERSION, copy: COPY_VERSION, voices: VOICES_VERSION, play: play.id });
+  const base = { type: 'hello', token, chat: LIVE_CHAT_VERSION, trade: LIVE_TRADE_VERSION, party: PARTY_VERSION, copy: COPY_VERSION, voices: VOICES_VERSION, teleport: TELEPORT_VERSION, drops: HIDEOUT_DROPS_VERSION };
+  if (play === null) return JSON.stringify(base);
+  if (play.claim) return JSON.stringify({ ...base, play: play.id, claim: true });
+  return JSON.stringify({ ...base, play: play.id });
 }
 
 function rounded(value: number): number {

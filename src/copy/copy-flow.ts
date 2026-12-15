@@ -177,6 +177,8 @@ export function createCopyFlow(options: CopyFlowOptions): CopyFlow {
       case 'trade':
       case 'party':
       case 'voice':
+      case 'teleport':
+      case 'drops':
       case 'away':
         return;
     }

@@ -1,8 +1,10 @@
 import type { Clock, Timers } from './backend.ts';
 import { chatRefusal, enterFrame, helloFrame, leaveFrame, LIVE_ZONE, liveUrl, moveFrame, mutesFrame, nextAct, readServerFrame, sameAct, sayable, sayFrame, whisperFrame } from './live-protocol.ts';
-import type { ChatLine, ChatRefusal, LiveAct, LiveMove, LivePlayer, Place, ServerFrame, WhisperDirection, WhisperRefusal, Worn } from './live-protocol.ts';
+import type { ChatLine, ChatRefusal, FriendEvent, LiveAct, LiveMove, LivePlayer, Place, ServerFrame, WhisperDirection, WhisperRefusal, Worn } from './live-protocol.ts';
 import type { CopyServerFrame } from '../../sim/copy/protocol.ts';
+import type { HideoutDropsFrame } from '../hideout/drops-protocol.ts';
 import type { PartyFrame } from '../party/party-protocol.ts';
+import type { TeleportFrame } from '../party/teleport-protocol.ts';
 import type { TradeFrame } from '../player-trade/trade-protocol.ts';
 import type { VoiceFrame } from './voice-protocol.ts';
 import type { Play } from './play.ts';
@@ -40,11 +42,13 @@ export type LiveEvent =
   | { readonly type: 'left'; readonly id: string }
   | { readonly type: 'look'; readonly id: string; readonly name: string | null; readonly hero: string | null; readonly worn: Worn }
   | { readonly type: 'moves'; readonly moves: readonly LiveMove[]; readonly at: number }
-  | { readonly type: 'friends' }
+  | { readonly type: 'friends'; readonly event?: FriendEvent }
   | { readonly type: 'trade'; readonly frame: TradeFrame }
   | { readonly type: 'party'; readonly frame: PartyFrame }
   | { readonly type: 'copy'; readonly frame: CopyServerFrame }
   | { readonly type: 'voice'; readonly frame: VoiceFrame }
+  | { readonly type: 'teleport'; readonly frame: TeleportFrame }
+  | { readonly type: 'drops'; readonly frame: HideoutDropsFrame }
   | { readonly type: 'away' }
   | { readonly type: 'gone' };
 
@@ -73,6 +77,10 @@ export interface Live {
   party(frame: string): boolean;
   canCopy(): boolean;
   copy(frame: string): boolean;
+  canTeleport(): boolean;
+  teleport(frame: string): boolean;
+  canDrop(): boolean;
+  drop(frame: string): boolean;
   subscribe(listener: LiveListener): () => void;
 }
 
@@ -127,6 +135,8 @@ export function createLive(options: LiveOptions): Live {
   let partying: boolean = false;
   let finding: boolean = false;
   let copying: boolean = false;
+  let teleporting: boolean = false;
+  let dropping: boolean = false;
   let elsewhere: boolean = false;
 
   const emit = (event: LiveEvent): void => {
@@ -161,6 +171,8 @@ export function createLive(options: LiveOptions): Live {
     partying = false;
     finding = false;
     copying = false;
+    teleporting = false;
+    dropping = false;
     entered = false;
     present = false;
     sent = null;
@@ -189,6 +201,8 @@ export function createLive(options: LiveOptions): Live {
         finding = frame.finder;
         wayfarer = frame.wayfarer === true;
         copying = frame.copy;
+        teleporting = frame.teleport === true;
+        dropping = frame.drops === true;
         if (frame.claimed) options.play?.claimed();
         failures = 0;
         roaming = frame.roaming !== null;
@@ -211,7 +225,7 @@ export function createLive(options: LiveOptions): Live {
         emit({ type: 'unsent', reason: frame.reason, to: frame.to });
         return;
       case 'friends':
-        emit({ type: 'friends' });
+        emit(frame.event === undefined ? { type: 'friends' } : { type: 'friends', event: frame.event });
         return;
       case 'trade':
         emit({ type: 'trade', frame: frame.frame });
@@ -224,6 +238,12 @@ export function createLive(options: LiveOptions): Live {
         return;
       case 'voice':
         emit({ type: 'voice', frame: frame.frame });
+        return;
+      case 'teleport':
+        emit({ type: 'teleport', frame: frame.frame });
+        return;
+      case 'drops':
+        emit({ type: 'drops', frame: frame.frame });
         return;
       case 'joined':
         emit({ type: 'joined', player: frame.player });
@@ -393,6 +413,16 @@ export function createLive(options: LiveOptions): Live {
     canCopy: (): boolean => welcomed && copying,
     copy(frame: string): boolean {
       if (!welcomed || !copying) return false;
+      return send(frame);
+    },
+    canTeleport: (): boolean => welcomed && teleporting,
+    teleport(frame: string): boolean {
+      if (!welcomed || !teleporting) return false;
+      return send(frame);
+    },
+    canDrop: (): boolean => dropping && present,
+    drop(frame: string): boolean {
+      if (!dropping || !present) return false;
       return send(frame);
     },
     subscribe(listener: LiveListener): () => void {

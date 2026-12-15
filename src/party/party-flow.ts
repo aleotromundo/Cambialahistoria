@@ -105,6 +105,8 @@ export function createPartyFlow(options: PartyFlowOptions): PartyFlow {
       case 'trade':
       case 'copy':
       case 'voice':
+      case 'teleport':
+      case 'drops':
       case 'away':
         return;
     }

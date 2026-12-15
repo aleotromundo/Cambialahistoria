@@ -3,8 +3,9 @@ import { markerKind } from '../content/markers.ts';
 import type { ZoneDef, ZoneWaypoint } from '../content/types.ts';
 import { distance } from '../math.ts';
 import type { Vec2 } from '../math.ts';
+import { nearestWalkable } from '../nav/grid.ts';
 import type { PlayerState, World } from './types.ts';
-import { enterZone } from './zones.ts';
+import { enterZone, placePlayer, townZone } from './zones.ts';
 
 export function onWaypoint(world: World, hero: PlayerState = world.player): boolean {
   const waypoint: ZoneWaypoint | null = world.zone.waypoint;
@@ -50,4 +51,23 @@ export function teleport(world: World, zoneId: string): void {
   const from: string = world.zone.id;
   enterZone(world, target, { type: 'waypoint' });
   world.events.push({ type: 'zone_changed', from, to: target.id });
+}
+
+export function teleportSpot(world: World, zoneId: string, x: number, z: number): void {
+  const target: ZoneDef | undefined = world.content.zones.get(zoneId);
+  if (target === undefined || !world.player.alive) return;
+  const allowed: boolean = world.zone.id === target.id || target.id === townZone(world.content).id || world.player.waypoints.includes(zoneId);
+  if (!allowed) return;
+  const wanted: Vec2 = { x, z };
+  if (world.zone.id === target.id) {
+    const dest: Vec2 | null = nearestWalkable(world.grid, wanted, 6);
+    if (dest === null) return;
+    placePlayer(world, world.player, dest);
+    world.events.push({ type: 'portal', stage: 'arrived', zone: world.zone.id, pos: { x: world.player.pos.x, z: world.player.pos.z } });
+    return;
+  }
+  const from: string = world.zone.id;
+  enterZone(world, target, target.waypoint === null ? { type: 'start' } : { type: 'waypoint' }, false, wanted);
+  world.events.push({ type: 'zone_changed', from, to: target.id });
+  world.events.push({ type: 'portal', stage: 'arrived', zone: target.id, pos: { x: world.player.pos.x, z: world.player.pos.z } });
 }
