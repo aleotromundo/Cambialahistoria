@@ -135,6 +135,7 @@ export function zoneCharacterNeeds(content: Content, zone: ZoneDef, equipped: Wo
     add(MALJUT_HERALDO_RIG, MALJUT_HERALDO_WEAR, []);
     add('loco', [], []);
     add('satan', [], []);
+    add('wolf', [], []);
   }
   const people: string[] = zone.npcs.map((placed): string => placed.npc);
   if (follower !== null) people.push(follower);
