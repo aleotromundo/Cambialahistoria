@@ -10,7 +10,7 @@ Fight through three acts of an isometric dark-fantasy action RPG, build around b
 
 The [official build](https://theloststorm.com/play/) has sound, voiced dialogue, cloud saves and live co-op. From the pause menu, use **Invite a friend** to copy a party link. From the Skill Tree or Character Sheet, copy a build link to share your choices.
 
-Play the offline solo build on [itch.io](https://marginsystems.itch.io/the-lost-storm), [GamePix](https://www.gamepix.com/play/the-lost-storm), [Game Jolt](https://gamejolt.com/games/the-lost-storm/1118858) or [Open Web Arcade](https://openwebarcade.com/games/the-lost-storm). Portal builds save locally and play without sound or the shared world.
+[Open Web Arcade](https://openwebarcade.com/games/the-lost-storm) lists the game and sends players to the official build. Play the offline solo build on [itch.io](https://marginsystems.itch.io/the-lost-storm), [GamePix](https://www.gamepix.com/play/the-lost-storm) or [Game Jolt](https://gamejolt.com/games/the-lost-storm/1118858). Portal builds save locally and play without sound or the shared world.
 
 [![Listed on Open Web Arcade](https://openwebarcade.com/badge.svg)](https://openwebarcade.com/games/the-lost-storm)
 
@@ -47,7 +47,7 @@ After installing the dependencies, run `npm run build:portal`. Upload `the-lost-
 
 Run `node tools/pack-offline.ts` to make `the-lost-storm-double-click.zip` for distribution as a download. It packages the game and its assets in a single HTML file.
 
-For an independent fork, use your own name and branding and set the site and community links in [`data/links.json`](data/links.json). Keep the code licence and the credits and licence terms for the assets you ship. See [assets and licence](#assets-and-licence), the [portal build details](#portal-build-itchio-game-jolt-open-web-arcade) and the platform-specific builds below.
+For an independent fork, use your own name and branding and set the site and community links in [`data/links.json`](data/links.json). Keep the code licence and the credits and licence terms for the assets you ship. See [assets and licence](#assets-and-licence), the [portal build details](#portal-build-itchio-game-jolt) and the platform-specific builds below.
 
 If you enjoy the game or use the code, [star the repository](https://github.com/marginsystems/the-lost-storm) to help others find it.
 
@@ -150,7 +150,7 @@ npm run test:affected
 
 `npm run typecheck` is strict TypeScript, `npm run lint` is oxlint with type information (rules in `.oxlintrc.json`), and `npm run test:affected` runs only the tests a branch can affect with Node's test runner. `npm test` runs the whole suite split over a few processes, `npm run test:isolated` runs it with one process per file, and `npm run check` runs typecheck, lint and the whole suite. `npm run build` makes the production bundle in `dist/`. CI runs typecheck, lint and the affected tests on every pull request, and the whole suite in the merge queue and on `main`. [CONTRIBUTING.md](CONTRIBUTING.md) has the rest.
 
-### Portal build (itch.io, Game Jolt, Open Web Arcade)
+### Portal build (itch.io, Game Jolt)
 
 ```bash
 npm run build:portal
