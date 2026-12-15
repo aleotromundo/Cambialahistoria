@@ -72,6 +72,7 @@ export interface Live {
   whisper(to: string, text: string): boolean;
   mute(names: readonly string[]): void;
   canTrade(): boolean;
+  canTradeUnidentified?(): boolean;
   trade(frame: string): boolean;
   canParty(): boolean;
   canFind(): boolean;
@@ -135,6 +136,7 @@ export function createLive(options: LiveOptions): Live {
   let roaming: boolean | null = null;
   let muted: readonly string[] = [];
   let trading: boolean = false;
+  let tradingUnidentified: boolean = false;
   let wayfarer: boolean = false;
   let partying: boolean = false;
   let finding: boolean = false;
@@ -203,6 +205,7 @@ export function createLive(options: LiveOptions): Live {
       case 'welcome':
         welcomed = true;
         trading = frame.trade;
+        tradingUnidentified = frame.tradeUnidentified === true;
         partying = frame.party;
         finding = frame.finder;
         wayfarer = frame.wayfarer === true;
@@ -408,6 +411,7 @@ export function createLive(options: LiveOptions): Live {
       if (welcomed && roaming === true) send(mutesFrame(muted));
     },
     canTrade: (): boolean => trading && present,
+    canTradeUnidentified: (): boolean => trading && tradingUnidentified,
     trade(frame: string): boolean {
       if (!trading || !present) return false;
       send(frame);

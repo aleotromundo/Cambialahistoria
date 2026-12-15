@@ -23,7 +23,7 @@ export interface BagEntry {
 }
 
 export interface TradeFlowOptions {
-  readonly live: Pick<Live, 'canTrade' | 'trade' | 'subscribe'>;
+  readonly live: Pick<Live, 'canTrade' | 'canTradeUnidentified' | 'trade' | 'subscribe'>;
   readonly world: () => World | null;
   readonly sync: () => Promise<void>;
   readonly clock: Clock;
@@ -48,6 +48,11 @@ export interface PlayerTrade {
 
 function idsOf(items: readonly TradeItem[]): string[] {
   return items.map((item: TradeItem): string => item.id);
+}
+
+function unidentifiedIn(world: World | null, ids: readonly string[]): string[] {
+  if (world === null) return [];
+  return world.player.inventory.flatMap((item: ItemInstance | null): string[] => (item?.unidentified === true && item.ledger !== null && ids.includes(item.ledger) ? [item.ledger] : []));
 }
 
 function blockOf(found: Listable): BagBlock {
@@ -104,7 +109,7 @@ export function createTradeFlow(options: TradeFlowOptions): PlayerTrade {
   const sendOffer = (): void => {
     const amount: number | null = parseGold(gold);
     if (state.open === null || amount === null) return;
-    live.trade(offerFrame(offerItems, amount));
+    live.trade(offerFrame(offerItems, amount, unidentifiedIn(options.world(), offerItems)));
   };
 
   const receive = (frame: TradeFrame): void => {
@@ -191,7 +196,7 @@ export function createTradeFlow(options: TradeFlowOptions): PlayerTrade {
       if (world === null) return [];
       return world.player.inventory.flatMap((item: ItemInstance | null, index: number): BagEntry[] => {
         if (item === null) return [];
-        const found: Listable = listable(world, { place: 'bag', index }, false);
+        const found: Listable = listable(world, { place: 'bag', index }, live.canTradeUnidentified?.() === true);
         return [{ index, item, ledger: item.ledger, block: blockOf(found), offered: item.ledger !== null && offerItems.includes(item.ledger) }];
       });
     },

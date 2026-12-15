@@ -12,7 +12,7 @@ import { HIDEOUT_DROPS_VERSION, readHideoutDropsFrame } from '../hideout/drops-p
 import type { HideoutFxFrame } from '../hideout/fx-protocol.ts';
 import { HIDEOUT_FX_VERSION, readHideoutFxFrame } from '../hideout/fx-protocol.ts';
 import type { TradeFrame } from '../player-trade/trade-protocol.ts';
-import { LIVE_TRADE_VERSION, readTradeFrame } from '../player-trade/trade-protocol.ts';
+import { LIVE_TRADE_VERSION, readTradeFrame, TRADE_UNIDENTIFIED_VERSION } from '../player-trade/trade-protocol.ts';
 import type { PlayStamp } from './play.ts';
 import type { VoiceFrame } from './voice-protocol.ts';
 import { readVoiceFrame, VOICES_VERSION } from './voice-protocol.ts';
@@ -123,7 +123,7 @@ export interface FriendEvent {
 const FRIEND_EVENTS: readonly FriendEventKind[] = ['requested', 'accepted', 'removed'];
 
 export type ServerFrame =
-  | { readonly type: 'welcome'; readonly roaming: Welcome | null; readonly trade: boolean; readonly party: boolean; readonly finder: boolean; readonly copy: boolean; readonly claimed: boolean; readonly wayfarer?: true; readonly teleport?: true; readonly drops?: true; readonly fx?: true }
+  | { readonly type: 'welcome'; readonly roaming: Welcome | null; readonly trade: boolean; readonly party: boolean; readonly finder: boolean; readonly copy: boolean; readonly claimed: boolean; readonly wayfarer?: true; readonly teleport?: true; readonly drops?: true; readonly fx?: true; readonly tradeUnidentified?: true }
   | { readonly type: 'present'; readonly zone: string; readonly you: string; readonly players: readonly LivePlayer[]; readonly chat: readonly ChatLine[] | null }
   | { readonly type: 'said'; readonly line: ChatLine }
   | { readonly type: 'whisper'; readonly dir: WhisperDirection; readonly with: string; readonly line: ChatLine }
@@ -278,6 +278,7 @@ function readFields(source: Fields): ServerFrame | null {
         ...(source['teleport'] === TELEPORT_VERSION ? { teleport: true } : {}),
         ...(source['drops'] === HIDEOUT_DROPS_VERSION ? { drops: true } : {}),
         ...(source['fx'] === HIDEOUT_FX_VERSION ? { fx: true } : {}),
+        ...(source['tradeUnidentified'] === TRADE_UNIDENTIFIED_VERSION ? { tradeUnidentified: true } : {}),
       };
     case 'full':
       return { type: 'full' };

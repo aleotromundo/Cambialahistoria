@@ -92,7 +92,7 @@ void test('a hero change with a wider aura redraws the glow at the new radius wi
   const lit: number = must(glows(parent).find((glow: Glow): boolean => glow.strength > 0), 'lit').strength;
   const current: HeroDef = must(ARENA_CONTENT.player.heroes.find((hero: HeroDef): boolean => hero.id === world.player.hero) ?? ARENA_CONTENT.player.hero, 'hero');
   const wide: BossPresence = { ...must(current.aura, 'aura'), radius: before + 1 };
-  const widened: World = arena(3, { ...ARENA_CONTENT, player: { ...ARENA_CONTENT.player, hero: { ...ARENA_CONTENT.player.hero, aura: wide }, heroes: ARENA_CONTENT.player.heroes.map((hero: HeroDef): HeroDef => ({ ...hero, aura: wide })) } });
+  const widened: World = arena(3, { ...ARENA_CONTENT, player: { ...ARENA_CONTENT.player, hero: { ...ARENA_CONTENT.player.hero, aura: wide }, heroes: ARENA_CONTENT.player.heroes.map((hero: HeroDef): HeroDef => Object.assign({}, hero, { aura: wide })) } });
   run(look, widened, 1, time);
   assert.equal(radiusOf(parent), before + 1);
   let meshes: number = 0;
