@@ -222,5 +222,6 @@
   {"id": "moment_voice_come_in", "speaker": "moment_voice", "text": "There you are. Come in, it's nearly dark."},
   {"id": "moment_voice_kept_it", "speaker": "moment_voice", "text": "Don't stand out there in the cold. Supper's on."},
   {"id": "moment_voice_wait", "speaker": "moment_voice", "text": "Is that you? Come in out of the cold."},
-  {"id": "journal_do_not", "speaker": "journal", "text": "Do not."}
+  {"id": "journal_do_not", "speaker": "journal", "text": "Do not."},
+  {"id": "malhut_welcome_gate", "speaker": "malhut_welcome", "text": "Por mí se va hasta la ciudad doliente."}
 ]

@@ -294,26 +294,24 @@
     "shore": null,
     "encounters": [
       {
-        "id": "portal_crown",
+        "id": "portal_scroll",
         "when": [],
-        "after": 12,
-        "ahead": 9,
+        "after": 0,
+        "ahead": 8,
         "nearing": 0.5,
         "find": {
           "type": "item",
-          "item": "rusted_blade",
+          "item": "malhut_scroll",
           "marker": "bolt",
-          "sets": {
-            "portal_crown_found": "yes"
-          },
+          "sets": {},
           "equip": false
         }
       },
       {
         "id": "portal_groundbreaker",
         "when": [],
-        "after": 24,
-        "ahead": 11,
+        "after": 12,
+        "ahead": 9,
         "nearing": 0.5,
         "find": {
           "type": "item",
@@ -328,8 +326,8 @@
       {
         "id": "portal_rainmaker",
         "when": [],
-        "after": 38,
-        "ahead": 13,
+        "after": 24,
+        "ahead": 11,
         "nearing": 0.5,
         "find": {
           "type": "item",
@@ -344,8 +342,8 @@
       {
         "id": "portal_quietshot",
         "when": [],
-        "after": 54,
-        "ahead": 15,
+        "after": 38,
+        "ahead": 13,
         "nearing": 0.5,
         "find": {
           "type": "item",
@@ -360,8 +358,8 @@
       {
         "id": "portal_mist_treader",
         "when": [],
-        "after": 72,
-        "ahead": 17,
+        "after": 54,
+        "ahead": 15,
         "nearing": 0.5,
         "find": {
           "type": "item",
@@ -369,6 +367,22 @@
           "marker": "bolt",
           "sets": {
             "portal_mist_treader_found": "yes"
+          },
+          "equip": false
+        }
+      },
+      {
+        "id": "portal_crown",
+        "when": [],
+        "after": 72,
+        "ahead": 17,
+        "nearing": 0.5,
+        "find": {
+          "type": "item",
+          "item": "rusted_blade",
+          "marker": "bolt",
+          "sets": {
+            "portal_crown_found": "yes"
           },
           "equip": false
         }
