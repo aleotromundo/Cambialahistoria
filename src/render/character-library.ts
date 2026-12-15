@@ -4,7 +4,7 @@ import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import type { AttachmentDef, Content, HeroDef, RigActionClip, RigDef, RigGait, RigStanceClips, WearableDef } from '../../sim/content/types.ts';
 import type { CharacterNeeds } from '../../sim/wear.ts';
-import { wearFrames, wearKey, wearModel } from '../../sim/wear.ts';
+import { wearFrames, wearKey, wearModel, wearsOnFrame } from '../../sim/wear.ts';
 import { heroRig } from '../../sim/hero.ts';
 import type { PlayerState } from '../../sim/world/types.ts';
 import { clipUrl, rigClipNames } from '../../sim/content/clips.ts';
@@ -360,13 +360,15 @@ function framedWearables(content: Content, keys: Iterable<string>): FramedWearab
   const wanted: Set<string> = new Set<string>(keys);
   const found: FramedWearable[] = [];
   for (const frame of wearFrames(content)) {
-    for (const def of content.wearables.values()) if (wanted.has(wearKey(frame, def.id))) found.push({ def, frame });
+    for (const def of content.wearables.values()) if (wanted.has(wearKey(frame, def.id)) && wearsOnFrame(def, frame)) found.push({ def, frame });
   }
   return found;
 }
 
-function everyWearable(content: Content): FramedWearable[] {
-  return wearFrames(content).flatMap((frame: string): FramedWearable[] => [...content.wearables.values()].map((def: WearableDef): FramedWearable => ({ def, frame })));
+function preloadWearables(content: Content): FramedWearable[] {
+  const frames: Set<string> = new Set();
+  for (const rig of content.rigs.values()) if (rig.frame !== '' && rig.preloadWear !== false) frames.add(rig.frame);
+  return [...frames].flatMap((frame: string): FramedWearable[] => [...content.wearables.values()].filter((def: WearableDef): boolean => wearsOnFrame(def, frame)).map((def: WearableDef): FramedWearable => ({ def, frame })));
 }
 
 export async function loadCharacters(loader: GLTFLoader, content: Content, dresser: Dresser, needs: CharacterNeeds): Promise<CharacterLibrary> {
@@ -407,7 +409,7 @@ async function loadNeedsNow(loader: GLTFLoader, content: Content, dresser: Dress
 export function remainingLoads(loader: GLTFLoader, content: Content, dresser: Dresser, library: CharacterLibrary, gate: TurnGate = OPEN_GATE): NamedLoad[] {
   const heldIds: string[] = [...content.attachments.keys()].filter((id: string): boolean => !library.attachments.has(id));
   const rigIds: string[] = [...usedRigs(content)].filter((id: string): boolean => !library.rigs.has(id));
-  const unworn: FramedWearable[] = everyWearable(content).filter((worn: FramedWearable): boolean => !library.wearables.has(wearKey(worn.frame, worn.def.id)));
+  const unworn: FramedWearable[] = preloadWearables(content).filter((worn: FramedWearable): boolean => !library.wearables.has(wearKey(worn.frame, worn.def.id)));
   return [
     ...rigDefs(content, rigIds).map((def: RigDef): NamedLoad => ({ what: `Rig ${def.id}`, load: async (): Promise<void> => void library.rigs.set(def.id, await loadRig(loader, def, gate)) })),
     ...unworn.map((worn: FramedWearable): NamedLoad => ({ what: `Wearable ${worn.def.id} on ${worn.frame}`, load: async (): Promise<void> => void library.wearables.set(wearKey(worn.frame, worn.def.id), await loadWearable(loader, dresser, worn.def, worn.frame, gate, 'background')) })),

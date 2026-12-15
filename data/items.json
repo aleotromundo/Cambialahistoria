@@ -1481,6 +1481,7 @@
       "wear": [
         "traveller_coat"
       ],
+      "wearByRig": { "hero_mage": ["mage_top"] },
       "implicit": [
         {
           "stat": "armour",
@@ -1514,6 +1515,7 @@
       "wear": [
         "traveller_trousers"
       ],
+      "wearByRig": { "hero_mage": ["mage_leggings"] },
       "implicit": [
         {
           "stat": "armour",
@@ -1547,6 +1549,7 @@
       "wear": [
         "traveller_boots"
       ],
+      "wearByRig": { "hero_mage": ["mage_boots"] },
       "implicit": [
         {
           "stat": "armour",

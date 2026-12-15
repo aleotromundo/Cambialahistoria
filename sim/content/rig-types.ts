@@ -88,6 +88,8 @@ export interface RigDef {
   readonly url: string;
   readonly clipFolder: string;
   readonly frame: string;
+  readonly pictureFrame?: string;
+  readonly preloadWear?: boolean;
   readonly scale: number;
   readonly yawOffsetDegrees: number;
   readonly height: number;

@@ -9,4 +9,6 @@ void test('the optional Mage model stays in the general portal build and out of 
   const path: string = must(loadContent().rigs.get(MAGE_RIG), MAGE_RIG).url;
   assert.equal(shipsInPortal(path, CRAZYGAMES.leftOut, CRAZYGAMES.keptIn ?? []), false);
   assert.equal(shipsInPortal(path, GAMEPIX.leftOut), true);
+  assert.equal(shipsInPortal('models/wear/mage/default.glb', CRAZYGAMES.leftOut, CRAZYGAMES.keptIn ?? []), false);
+  assert.equal(shipsInPortal('models/wear/mage/default.glb', GAMEPIX.leftOut), true);
 });

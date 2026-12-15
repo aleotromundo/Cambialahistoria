@@ -1,7 +1,6 @@
 import type { Content, HeroDef, ItemBaseDef, ItemSlot, MonsterDef, NpcDef, WearableDef, WearRegion, ZoneDef } from './content/types.ts';
 import { ITEM_SLOTS } from './content/types.ts';
 import { heroRig } from './hero.ts';
-import { MAGE_RIG } from './mage-looks.ts';
 import type { HeroAppearance } from './appearance.ts';
 import { CREATOR_BEARD, CREATOR_HAIR, plainHero } from './appearance.ts';
 
@@ -32,7 +31,7 @@ export function frameOf(content: Content, rig: string): string {
 }
 
 export function gearFrame(content: Content, rig: string): string {
-  const own: string = frameOf(content, rig);
+  const own: string = content.rigs.get(rig)?.pictureFrame ?? frameOf(content, rig);
   if (own !== '') return own;
   const heroes: readonly HeroDef[] = content.player.heroes;
   const wearer: HeroDef | undefined = heroes.find((hero: HeroDef): boolean => hero.rig === rig);
@@ -47,6 +46,10 @@ export function wearKey(frame: string, id: string): string {
 
 export function wearModel(def: WearableDef, frame: string): string {
   return def.model.replaceAll(WEAR_FRAME, frame);
+}
+
+export function wearsOnFrame(def: WearableDef, frame: string): boolean {
+  return def.frames?.includes(frame) ?? true;
 }
 
 export function wearFrames(content: Content): string[] {
@@ -65,12 +68,12 @@ function fittedOver(content: Content, id: string, under: ReadonlySet<string>): s
 }
 
 export function wornWearables(content: Content, rig: string, clothes: readonly string[], equipped: WornBases | null): string[] {
-  if (rig === MAGE_RIG) return [];
+  const frame: string = frameOf(content, rig);
   const worn: Map<WearRegion, string> = new Map<WearRegion, string>();
   const put = (id: string): void => {
     const closed: boolean = id === 'traveller_coat' && (rig === 'hero_wight_man' || rig === 'hero_wight_woman');
     const def: WearableDef | undefined = (closed ? content.wearables.get('traveller_coat_closed') : undefined) ?? content.wearables.get(id);
-    if (def !== undefined) worn.set(def.region, def.id);
+    if (def !== undefined && wearsOnFrame(def, frame)) worn.set(def.region, def.id);
   };
   for (const id of baseLayerOf(content, rig)) put(id);
   for (const id of clothes) put(id);

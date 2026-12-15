@@ -624,7 +624,10 @@
     "base": [],
     "url": "models/characters/dawn-mage.glb",
     "clipFolder": "",
-    "frame": "",
+    "frame": "mage",
+    "pictureFrame": "woman",
+    "preloadWear": false,
+    "skin": "#edd0ba",
     "scale": 1.32,
     "yawOffsetDegrees": 0,
     "height": 1.8,
@@ -911,8 +914,6 @@
     "contacts": [],
     "dynamics": {
       "chains": [
-        {"bones": ["DEF-skirt_back_chain_a.l.001", "DEF-skirt_back_chain_a.l.002", "DEF-skirt_back_chain_a.l.003", "DEF-skirt_back_chain_a.l.004", "DEF-skirt_back_chain_a.l.005"], "stiffness": 145, "tipStiffness": 52, "damping": 18, "drag": 0.16, "gravity": 1.4, "wind": 0.35, "radius": 0.02, "maxAngleDegrees": 24},
-        {"bones": ["DEF-skirt_back_chain_a.r.001", "DEF-skirt_back_chain_a.r.002", "DEF-skirt_back_chain_a.r.003", "DEF-skirt_back_chain_a.r.004", "DEF-skirt_back_chain_a.r.005"], "stiffness": 145, "tipStiffness": 52, "damping": 18, "drag": 0.16, "gravity": 1.4, "wind": 0.35, "radius": 0.02, "maxAngleDegrees": 24},
         {"bones": ["DEF-hair_strand.a.001", "DEF-hair_strand.a.002", "DEF-hair_strand.a.003", "DEF-hair_strand.a.004", "DEF-hair_strand.a.005", "DEF-hair_strand.a.006"], "stiffness": 120, "tipStiffness": 25, "damping": 12, "drag": 0.6, "gravity": 1, "wind": 0.5, "radius": 0.02, "maxAngleDegrees": 35},
         {"bones": ["DEF-hair_strand.b.001", "DEF-hair_strand.b.002", "DEF-hair_strand.b.003", "DEF-hair_strand.b.004", "DEF-hair_strand.b.005", "DEF-hair_strand.b.006"], "stiffness": 120, "tipStiffness": 25, "damping": 12, "drag": 0.6, "gravity": 1, "wind": 0.5, "radius": 0.02, "maxAngleDegrees": 35},
         {"bones": ["DEF-hair_strand.c.001", "DEF-hair_strand.c.002", "DEF-hair_strand.c.003", "DEF-hair_strand.c.004", "DEF-hair_strand.c.005", "DEF-hair_strand.c.006"], "stiffness": 120, "tipStiffness": 25, "damping": 12, "drag": 0.6, "gravity": 1, "wind": 0.5, "radius": 0.02, "maxAngleDegrees": 35},

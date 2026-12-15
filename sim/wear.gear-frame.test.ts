@@ -12,10 +12,10 @@ void test('every hero pictures worn gear on a frame that has the gear models', (
   for (const hero of content.player.heroes) assert.ok(frames.includes(gearFrame(content, hero.rig)), hero.id);
 });
 
-void test('a hero with its own frame keeps it, and a frameless hero borrows the frame of a hero named alike', (): void => {
+void test('a hero can use an explicitly authored picture frame for visible item art', (): void => {
   const man: string = heroRig(content, 'man');
   assert.equal(gearFrame(content, man), frameOf(content, man));
   const woman: string = heroRig(content, 'woman');
-  assert.equal(frameOf(content, woman), '');
+  assert.equal(frameOf(content, woman), 'mage');
   assert.equal(gearFrame(content, woman), frameOf(content, heroRig(content, 'wight_woman')));
 });

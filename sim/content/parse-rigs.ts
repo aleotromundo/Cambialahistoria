@@ -1,6 +1,6 @@
 import type { RigActionClip, RigClips, RigPrivateClip, RigContact, RigDef, RigSocket, RigStanceClips, Triple } from './types.ts';
 import type { Fields } from './read.ts';
-import { colour, ContentError, each, fields, nullableText, numeric, positive, text, textList } from './read.ts';
+import { colour, ContentError, each, fields, flag, nullableText, numeric, positive, text, textList } from './read.ts';
 import { rigGaits } from './parse-gaits.ts';
 import { rigDynamics } from './parse-rig-dynamics.ts';
 
@@ -107,6 +107,8 @@ export function rig(value: unknown, where: string): RigDef {
     url: text(source, 'url', where),
     clipFolder: text(source, 'clipFolder', where),
     frame: source['frame'] === undefined ? '' : text(source, 'frame', where),
+    ...(source['pictureFrame'] === undefined ? {} : { pictureFrame: text(source, 'pictureFrame', where) }),
+    ...(source['preloadWear'] === undefined ? {} : { preloadWear: flag(source, 'preloadWear', where) }),
     scale: numeric(source, 'scale', where),
     yawOffsetDegrees: numeric(source, 'yawOffsetDegrees', where),
     height: numeric(source, 'height', where),

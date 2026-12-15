@@ -4,7 +4,7 @@ import { DEFAULT_APPEARANCE, type HeroAppearance } from './appearance.ts';
 import { loadContent } from './content/content.ts';
 import { heroRig } from './hero.ts';
 import { MAGE_RIG } from './mage-looks.ts';
-import { heroBase, lookOf, zoneCharacterNeeds } from './wear.ts';
+import { heroBase, lookOf, wornBasesOf, zoneCharacterNeeds } from './wear.ts';
 import { emptyEquipment } from './items.ts';
 import { must } from '../test/support.ts';
 
@@ -26,5 +26,16 @@ void test('the Woman is the Mage and needs no other body, with or without a chos
   const mageLook = lookOf(content, MAGE_RIG, heroBase(content, MAGE_RIG), gear);
   assert.ok(ordinaryLook.held.length > 0);
   assert.deepEqual(mageLook.held, ordinaryLook.held);
-  assert.deepEqual(mageLook.wearables, []);
+  assert.deepEqual(mageLook.wearables, ['mage_top', 'mage_sleeves', 'mage_gloves', 'mage_leggings', 'mage_boots']);
+  assert.deepEqual(lookOf(content, woman, [], wornBasesOf({ chest: 'traveller_coat', legs: 'traveller_trousers', feet: 'traveller_boots' })).wearables, mageLook.wearables);
+});
+
+void test('the Mage resolves fitted armour in the lobby and requests the same fitted pieces for play', (): void => {
+  const content = loadContent();
+  const zone = must(content.zones.get('hideout'), 'hideout');
+  const equipped = wornBasesOf({ head: 'iron_helm', chest: 'salvaged_hauberk', hands: 'iron_vambraces', legs: 'iron_greaves', feet: 'iron_sabatons', charm: 'gale_charm' });
+  const look = lookOf(content, MAGE_RIG, heroBase(content, MAGE_RIG), equipped);
+  assert.deepEqual(new Set(look.wearables), new Set(['field_iron_helm', 'salvaged_mail', 'iron_vambraces', 'iron_greaves', 'iron_sabatons', 'gale_charm_coat']));
+  const needs = zoneCharacterNeeds(content, zone, equipped, 'woman');
+  assert.deepEqual([...needs.wearables].filter((key: string): boolean => key.startsWith('mage/')), look.wearables.map((id: string): string => `mage/${id}`));
 });

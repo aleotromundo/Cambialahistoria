@@ -276,6 +276,7 @@ function wearable(value: unknown, where: string): WearableDef {
     model: text(source, 'model', where),
     pieces: source['pieces'] === undefined ? [] : textList(source, 'pieces', where),
     region: choice(source, 'region', WEAR_REGIONS, where),
+    ...(source['frames'] === undefined ? {} : { frames: textList(source, 'frames', where) }),
     covers: source['covers'] === undefined ? [] : choiceList(source, 'covers', WEAR_REGIONS, where),
     fit: source['fit'] === undefined ? null : text(source, 'fit', where),
     fits: dressing(source['fits'], `${where}.fits`),
@@ -547,15 +548,6 @@ export function contentProblems(content: Content): string[] {
   for (const def of content.attachments.values()) {
     need(def.stance === null || [...content.rigs.values()].some((rigDef: RigDef): boolean => rigDef.clips.stances[def.stance ?? ''] !== undefined), `attachment ${def.id} is held in stance ${def.stance ?? ''}, which no rig has`);
     for (const [material, surfaceId] of Object.entries(def.surfaces)) need(content.surfaces.has(surfaceId), `attachment ${def.id} dresses ${material} in unknown surface ${surfaceId}`);
-  }
-  const frames: ReadonlySet<string> = new Set([...content.rigs.values()].map((rigDef: RigDef): string => rigDef.frame).filter((frame: string): boolean => frame !== ''));
-  for (const def of content.wearables.values()) {
-    for (const [material, surfaceId] of Object.entries(def.surfaces)) need(content.surfaces.has(surfaceId), `wearable ${def.id} dresses ${material} in unknown surface ${surfaceId}`);
-    for (const [frame, tints] of def.pieceTintsByFrame ?? []) {
-      need(frames.has(frame), `wearable ${def.id} tints unknown frame ${frame}`);
-      if (def.pieces.length === 0) continue;
-      for (const piece of Object.keys(tints)) need(def.pieces.includes(piece), `wearable ${def.id} tints unselected piece ${piece} on frame ${frame}`);
-    }
   }
   for (const problem of fitProblems(content)) problems.push(problem);
   need(content.zones.has(content.world.start), `world starts in unknown zone ${content.world.start}`);
