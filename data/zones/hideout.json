@@ -193,5 +193,5 @@
   ],
   "ambience": {"background": "#232d40", "abyss": "#05070b", "fogNear": 8, "fogFar": 62, "skyColor": "#4f6690", "groundColor": "#2a3346", "skyIntensity": 5.6, "keyColor": "#a6bde6", "keyIntensity": 3.6},
   "heroLight": {"strength": 17, "radius": 11, "height": 2.4, "falloff": 1.4, "rim": 0.3},
-  "weather": {"lightning": {"first": 3, "min": 7, "max": 14}, "rain": 0, "wet": 0.6, "mistWall": null, "embers": 0.16}
+  "weather": {"lightning": {"first": 3, "min": 7, "max": 14}, "rain": 0.45, "wet": 0.7, "mistWall": null, "embers": 0.16}
 }
