@@ -1,4 +1,4 @@
-import type { Content, ItemBaseDef, ItemSlot, MonsterDef, NpcDef, WearableDef, WearRegion, ZoneDef } from './content/types.ts';
+import type { Content, HeroDef, ItemBaseDef, ItemSlot, MonsterDef, NpcDef, WearableDef, WearRegion, ZoneDef } from './content/types.ts';
 import { ITEM_SLOTS } from './content/types.ts';
 import { heroRig } from './hero.ts';
 import { MAGE_RIG } from './mage-looks.ts';
@@ -29,6 +29,16 @@ export const WEAR_FRAME: string = '{frame}';
 
 export function frameOf(content: Content, rig: string): string {
   return content.rigs.get(rig)?.frame ?? '';
+}
+
+export function gearFrame(content: Content, rig: string): string {
+  const own: string = frameOf(content, rig);
+  if (own !== '') return own;
+  const heroes: readonly HeroDef[] = content.player.heroes;
+  const wearer: HeroDef | undefined = heroes.find((hero: HeroDef): boolean => hero.rig === rig);
+  const framed: HeroDef[] = heroes.filter((hero: HeroDef): boolean => frameOf(content, hero.rig) !== '');
+  const like: HeroDef | undefined = framed.find((hero: HeroDef): boolean => wearer !== undefined && hero.names === wearer.names) ?? framed[0];
+  return like === undefined ? '' : frameOf(content, like.rig);
 }
 
 export function wearKey(frame: string, id: string): string {
