@@ -34,6 +34,8 @@ export interface MaljutRiggedActorConfig {
 export interface MaljutRiggedActor {
   update(dt: number, hero: ReadonlyVec2): void;
   face(at: ReadonlyVec2): void;
+  seek(at: ReadonlyVec2): void;
+  play(action: string): boolean;
   companion(): MistCompanion;
   dispose(): void;
 }
@@ -108,6 +110,7 @@ export function createMaljutRiggedActor(
   }
 
   let phase: number = 0;
+  let actLeft: number = 0;
   let heroX: number = origin.x;
   let heroZ: number = origin.z;
 
@@ -166,14 +169,25 @@ export function createMaljutRiggedActor(
           state.facing = Math.atan2(movedX, movedZ);
         }
       }
+      if (actLeft > 0) actLeft = Math.max(0, actLeft - step);
       const moving: boolean = step > 0 && Math.hypot(movedX, movedZ) > 1e-5;
-      const pose: ActorPose = { pos: { x: state.x, z: state.z }, facing: state.facing, motion: moving ? 'stride' : 'still', gait: moving ? Math.hypot(movedX, movedZ) / step : 0, knockTime: 0, busy: false, held: false, beat: null, deadTime: 0 };
+      const pose: ActorPose = { pos: { x: state.x, z: state.z }, facing: state.facing, motion: moving ? 'stride' : 'still', gait: moving ? Math.hypot(movedX, movedZ) / step : 0, knockTime: 0, busy: actLeft > 0, held: false, beat: null, deadTime: 0 };
       view.sync(step, pose, { rise: 1, floor: 0, turnRate: ACTOR.turnRate, seen: true });
       applyExtra(step, moving);
     },
     face(at: ReadonlyVec2): void {
       state.facing = Math.atan2(at.x - state.x, at.z - state.z);
       view.face(state.facing);
+    },
+    seek(at: ReadonlyVec2): void {
+      state.targetX = at.x;
+      state.targetZ = at.z;
+      state.wait = 0;
+    },
+    play(action: string): boolean {
+      const started: boolean = view.startAction(action, 0, 0.45);
+      if (started) actLeft = 0.9;
+      return started;
     },
     companion(): MistCompanion {
       const dir: Vec2 = { x: Math.sin(state.facing), z: Math.cos(state.facing) };

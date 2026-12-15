@@ -108,15 +108,14 @@ void test('a shift moves the hero, his path, his order and what lies on the grou
 });
 
 void test('a shift moves monsters with the hero so a void fight stays together', (): void => {
-  const world: World = worldIn(content, 'portal_world', 5);
-  for (const flag of ['portal_crown_found', 'portal_groundbreaker_found', 'portal_rainmaker_found', 'portal_quietshot_found', 'portal_mist_treader_found']) world.player.flags[flag] = 'yes';
+  const world: World = worldIn(content, 'hall_of_time', 5);
   spawnPacks(world);
-  const herald = must(world.monsters.find((monster): boolean => monster.def.id === 'maljut_herald'), 'herald');
-  const before = { ...herald.pos };
-  const home = { ...herald.home };
+  const monster = must(world.monsters[0], 'monster');
+  const before = { ...monster.pos };
+  const home = { ...monster.home };
   shiftWorld(world, { x: -10, z: 4 });
-  assert.deepEqual(herald.pos, { x: before.x - 10, z: before.z + 4 });
-  assert.deepEqual(herald.home, { x: home.x - 10, z: home.z + 4 });
+  assert.deepEqual(monster.pos, { x: before.x - 10, z: before.z + 4 });
+  assert.deepEqual(monster.home, { x: home.x - 10, z: home.z + 4 });
 });
 
 void test('a held key let go while the hero wakes is still released, and a new void forgets held keys', (): void => {

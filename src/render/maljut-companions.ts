@@ -118,6 +118,11 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
   let trailHead: number = 0;
   let trailAcc: number = 0;
   let trailLast: Vec2 | null = null;
+  let wolfMode: 'free' | 'seek' | 'play' = 'free';
+  let wolfTimer: number = 12;
+  let seekLeft: number = 0;
+  let playLeft: number = 0;
+  let hopLeft: number = 0;
   let locoSpeech: Speech | null = null;
   let satanSpeech: Speech | null = null;
   let talkWho: TalkWho | null = null;
@@ -264,6 +269,11 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
     satan = null;
     wolf?.dispose();
     wolf = null;
+    wolfMode = 'free';
+    wolfTimer = 12;
+    seekLeft = 0;
+    playLeft = 0;
+    hopLeft = 0;
     disposeTrail();
   };
 
@@ -323,7 +333,49 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
         satan?.face(hero);
         satan?.update(0, hero);
       } else satan?.update(dt, hero);
-      wolf?.update(dt, hero);
+      if (wolf !== null) {
+        if (wolfMode === 'free') {
+          wolf.update(dt, hero);
+          wolfTimer -= dt;
+          if (wolfTimer <= 0 && locoAt !== null) {
+            wolfMode = 'seek';
+            seekLeft = 12;
+          }
+        } else if (wolfMode === 'seek') {
+          seekLeft -= dt;
+          if (locoAt === null || seekLeft <= 0) {
+            wolfMode = 'free';
+            wolfTimer = 20;
+            wolf.update(dt, hero);
+          } else {
+            wolf.seek(locoAt);
+            wolf.update(dt, hero);
+            const wolfNow: Vec2 | null = absolute(wolf);
+            if (wolfNow !== null && Math.hypot(wolfNow.x - locoAt.x, wolfNow.z - locoAt.z) <= 2.4) {
+              wolfMode = 'play';
+              playLeft = 2.5;
+              hopLeft = 0;
+            }
+          }
+        } else {
+          playLeft -= dt;
+          if (locoAt === null || playLeft <= 0) {
+            wolfMode = 'free';
+            wolfTimer = 20 + Math.random() * 15;
+            wolf.update(dt, hero);
+          } else {
+            wolf.seek(locoAt);
+            wolf.face(locoAt);
+            hopLeft -= dt;
+            if (hopLeft <= 0) {
+              wolf.play('pounce');
+              hopLeft = 0.9;
+            }
+            wolf.update(dt, hero);
+            wolf.face(locoAt);
+          }
+        }
+      }
       updateTrail(dt, absolute(wolf));
       const place = (speech: Speech | null, at: Vec2 | null, height: number): void => {
         if (speech === null || !speech.sprite.visible || at === null) return;
