@@ -372,6 +372,7 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
       name.append(mark);
       const title: HTMLElement = document.createElement('small');
       title.textContent = shownTitle(npc.def);
+      title.style.display = 'none';
       inner.append(pin, name, title);
       element.append(inner);
       element.addEventListener('pointerenter', (): void => {
