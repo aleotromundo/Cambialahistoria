@@ -5,9 +5,10 @@ import type { FigureSize } from './figure-gauge.ts';
 import { propCell } from './prop-cells.ts';
 import { claimCutaway, isTall, resetCutaway, withCutaway } from './prop-cutaway.ts';
 import type { Material, Object3D, Scene, WebGLRenderer } from 'three';
-import { BufferGeometry, Color, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, PlaneGeometry, PointLight, Quaternion, Vector3 } from 'three';
+import { BufferGeometry, Color, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, PlaneGeometry, PointLight, Quaternion, Vector2, Vector3 } from 'three';
 import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Content, PropCache, PropDef, PropLight, ZoneDef, ZoneProp, ZoneScatter, ZoneWalls } from '../../sim/content/types.ts';
+import type { AwningWind, PropWind } from '../../sim/content/zone-types.ts';
 import { wallCorners, wallEdges, zoneColumns, zoneRows } from '../../sim/nav/layout.ts';
 import { allHold } from '../../sim/world/conditions.ts';
 import type { ShoreState, World } from '../../sim/world/types.ts';
@@ -51,6 +52,11 @@ import type { LavaFalls } from './lava-falls.ts';
 import { buildLavaFalls } from './lava-falls.ts';
 import type { Embers } from './embers.ts';
 import { createEmbers } from './embers.ts';
+import { createCampSmoke } from './camp-smoke.ts';
+import type { CampSmoke } from './camp-smoke.ts';
+import { createAwningFlutter } from './awning-flutter.ts';
+import type { AwningFlutter } from './awning-flutter.ts';
+import { windAt } from './rain.ts';
 import type { Hero } from './life-motion.ts';
 import type { LiddedPlacement, LiddedProps } from './lidded-props.ts';
 import { createLiddedProps } from './lidded-props.ts';
@@ -74,8 +80,25 @@ interface Placement {
 interface Batch {
   readonly prop: string;
   readonly horizon?: Horizon;
+  readonly awning?: AwningPlacement;
   readonly castShadow: boolean;
   readonly list: Placement[];
+}
+
+interface PlacedWind {
+  readonly index: number;
+  readonly effect: PropWind;
+}
+
+interface AwningPlacement {
+  readonly def: AwningWind;
+  readonly yaw: number;
+}
+
+interface MovingAwning {
+  readonly flutter: AwningFlutter;
+  readonly windX: number;
+  readonly windZ: number;
 }
 
 interface Conditional {
@@ -106,6 +129,7 @@ export interface ViewFocus {
   readonly figure: FigureSize;
   readonly flash: number;
   readonly wakeMist?: number;
+  readonly wind?: Readonly<Vector2> | null;
 }
 
 export interface ZoneView {
@@ -243,6 +267,8 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   const sources: Source[] = [];
   const instances: InstancedMesh[] = [];
   const floating: PropFloatUpdate[] = [];
+  const smokeFires: Vector3[] = [];
+  const awnings: MovingAwning[] = [];
   const conditionals: Conditional[] = [];
   const tintedMaterials: MeshStandardMaterial[] = [];
   const occluders: Object3D[] = [];
@@ -264,18 +290,21 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     return own;
   };
 
-  const place = (propId: string, x: number, y: number, z: number, yaw: number, castShadow: boolean, size: number = 1): void => {
+  const place = (propId: string, x: number, y: number, z: number, yaw: number, castShadow: boolean, size: number = 1, wind?: PlacedWind): void => {
     const def: PropDef | undefined = content.props.get(propId);
     if (def === undefined) return;
     const casts: boolean = castShadow && def.shadow;
     const target: Map<string, Batch> = loosePlacement(def) ? latePlacements : placements;
-    const key: string = `${propId}:${String(casts)}:${propCell(x, z)}`;
-    const batch: Batch = target.get(key) ?? { prop: propId, castShadow: casts, list: [] };
+    const awning: AwningPlacement | undefined = wind?.effect.form === 'awning' ? { def: wind.effect, yaw } : undefined;
+    const key: string = wind?.effect.form === 'awning' ? `awning:${wind.index}` : `${propId}:${String(casts)}:${propCell(x, z)}`;
+    const batch: Batch = target.get(key) ?? { prop: propId, castShadow: casts, list: [], ...(awning === undefined ? {} : { awning }) };
     const lifted: number = y + liftAt(zone, x, z);
     batch.list.push({ matrix: transform(x, lifted, z, yaw, def.scale * size) });
     target.set(key, batch);
     if (def.light === null) return;
-    sources.push(lightSource(def.light, x, lifted, z, yaw, null));
+    const source: Source = lightSource(def.light, x, lifted, z, yaw, null);
+    sources.push(source);
+    if (wind?.effect.form === 'smoke' && source.flame !== null) smokeFires.push(source.flame);
   };
 
   useTerrain(zone, content.props);
@@ -319,7 +348,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       return;
     }
     if (prop.when.length === 0 && cache === null) {
-      place(prop.prop, prop.x, prop.y, prop.z, prop.rotationDegrees * DEGREES, true);
+      place(prop.prop, prop.x, prop.y, prop.z, prop.rotationDegrees * DEGREES, true, 1, prop.wind === undefined ? undefined : { index, effect: prop.wind });
       return;
     }
     showWhen(prop, def, (world: World): boolean => allHold(world, prop.when) && !world.cachesOpened.includes(index));
@@ -374,7 +403,10 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
         }
       }
       looks.set(lookKey, look);
-      const instanced: InstancedMesh = new InstancedMesh(geometry, look, list.length);
+      const awning: AwningPlacement | undefined = batch.awning;
+      const flutter: AwningFlutter | null = awning !== undefined && material.name === awning.def.material ? createAwningFlutter(geometry, awning.def) : null;
+      if (flutter !== null && awning !== undefined) awnings.push({ flutter, windX: Math.sin(awning.yaw), windZ: Math.cos(awning.yaw) });
+      const instanced: InstancedMesh = new InstancedMesh(flutter?.geometry ?? geometry, look, list.length);
       list.forEach((placement: Placement, index: number): void => {
         instanced.setMatrixAt(index, new Matrix4().multiplyMatrices(placement.matrix, object.matrixWorld));
       });
@@ -461,6 +493,10 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   if (mistWall !== null) group.add(mistWall.group);
   const embers: Embers = createEmbers(zone.weather.embers);
   if (embers.points !== null) group.add(embers.points);
+  const smoke: CampSmoke | null = createCampSmoke(smokeFires);
+  if (smoke !== null) group.add(smoke.mesh);
+  const localWind: Vector2 = new Vector2();
+  let effectsDensity: number = 1;
   scene.add(group);
   void dressLate().catch((): void => undefined);
 
@@ -476,6 +512,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     ready: Promise.resolve(),
     setGraphics(preset: GraphicsPreset): void {
       activeLights = Math.min(pool.length, Math.max(0, preset.lights));
+      effectsDensity = preset.effectsDensity;
       verges?.setDensity(preset.effectsDensity);
       life.setDensity(lifeDensity(preset.effectsDensity, quality === 'mobile'));
     },
@@ -500,6 +537,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       ground.dispose();
       falls.dispose();
       for (const instanced of instances) instanced.dispose();
+      for (const awning of awnings) awning.flutter.dispose();
       for (const material of tintedMaterials) material.dispose();
       for (const light of pool) light.dispose();
       for (const conditional of conditionals) {
@@ -509,6 +547,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       if (abyss.material instanceof MeshStandardMaterial) abyss.material.dispose();
       mistWall?.dispose();
       embers.dispose();
+      smoke?.dispose();
     },
     update(time: number, dt: number, world: World, focus: ViewFocus): void {
       zoneBounce.update(time);
@@ -517,6 +556,11 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       tickGlow(time);
       for (const update of floating) update(GLOW_CLOCK.value);
       embers.update(time, world.player.pos.x, groundAt(world.player.pos.x, world.player.pos.z), world.player.pos.z);
+      if (smoke !== null || awnings.length > 0) {
+        const wind: Readonly<Vector2> = focus.wind ?? windAt(time, localWind);
+        smoke?.update(time, wind, effectsDensity);
+        for (const awning of awnings) awning.flutter.update(time, wind.x * awning.windX + wind.y * awning.windZ, effectsDensity);
+      }
       mistWall?.update(time, focus.flash);
       life.update(time, dt, world.player.pos, groundAt, fightsInto(world, fights));
       roofs.update(world.player.pos.x, world.player.pos.z, dt);

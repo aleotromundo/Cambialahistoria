@@ -15,6 +15,16 @@ export interface ZonePoint {
   readonly z: number;
 }
 
+export interface AwningWind {
+  readonly form: 'awning';
+  readonly material: string;
+  readonly edgeZ: number;
+  readonly pinY: number;
+  readonly hemDepth: number;
+}
+
+export type PropWind = { readonly form: 'smoke' } | AwningWind;
+
 export interface ZoneProp {
   readonly prop: string;
   readonly x: number;
@@ -22,6 +32,7 @@ export interface ZoneProp {
   readonly y: number;
   readonly rotationDegrees: number;
   readonly when: readonly Condition[];
+  readonly wind?: PropWind;
 }
 
 export interface ZoneVoice {

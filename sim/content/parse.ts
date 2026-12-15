@@ -589,6 +589,8 @@ export function contentProblems(content: Content): string[] {
       known(`${at} prop ${placed.prop}`, placed.when);
       if (def !== undefined && placed.when.length > 0) need(def.blockRadius === 0, `${at} places prop ${placed.prop} with a condition, but it blocks the way; a prop that comes and goes cannot block`);
       if (def?.float === true) need(placed.when.length === 0, `${at} places floating prop ${placed.prop} with a condition; a floating prop must be ordinary scenery`);
+      if (def !== undefined && placed.wind !== undefined) need(def.cache === null && def.lid === null && def.float !== true, `${at} places wind effects on ${placed.prop}, which must be ordinary scenery`);
+      if (placed.wind?.form === 'smoke') need(def?.light?.form === 'flame', `${at} places smoke on ${placed.prop} without a flame`);
     }
     for (const scatter of zoneDef.scatter) {
       for (const id of scatter.props) {

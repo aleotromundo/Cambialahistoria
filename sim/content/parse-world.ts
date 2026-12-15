@@ -1,5 +1,6 @@
 import type { Fields } from './read.ts';
 import type { RecoveryDef } from './combat-types.ts';
+import type { PropWind } from './zone-types.ts';
 import { packMods } from './parse-combat.ts';
 import { byId, choice, colour, ContentError, each, fields, flag, nonNegative, nullableText, numeric, positive, text, textList } from './read.ts';
 import type {
@@ -73,7 +74,18 @@ function point(value: unknown, where: string): ZonePoint {
 
 function zoneProp(value: unknown, where: string): ZoneProp {
   const source: Fields = fields(value, where);
-  return { prop: text(source, 'prop', where), x: numeric(source, 'x', where), z: numeric(source, 'z', where), y: numeric(source, 'y', where), rotationDegrees: numeric(source, 'rotationDegrees', where), when: conditions(source, 'when', where) };
+  const when: readonly Condition[] = conditions(source, 'when', where);
+  const wind: PropWind | undefined = propWind(source['wind'], `${where}.wind`);
+  if (wind !== undefined && when.length > 0) throw new ContentError(`${where}.wind`, 'wind effects require a permanently placed prop');
+  return { prop: text(source, 'prop', where), x: numeric(source, 'x', where), z: numeric(source, 'z', where), y: numeric(source, 'y', where), rotationDegrees: numeric(source, 'rotationDegrees', where), when, ...(wind === undefined ? {} : { wind }) };
+}
+
+function propWind(value: unknown, where: string): PropWind | undefined {
+  if (value === undefined) return undefined;
+  const source: Fields = fields(value, where);
+  const form: PropWind['form'] = choice(source, 'form', ['smoke', 'awning'], where);
+  if (form === 'smoke') return { form };
+  return { form, material: text(source, 'material', where), edgeZ: numeric(source, 'edgeZ', where), pinY: numeric(source, 'pinY', where), hemDepth: positive(source, 'hemDepth', where) };
 }
 
 function packMember(value: unknown, where: string): PackMember {
