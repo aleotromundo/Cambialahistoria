@@ -279,7 +279,7 @@ async function start(): Promise<void> {
   const effects: MomentEffects = momentEffects(createEffects(stage.scene, particles, camera, (power: number): void => weather.pulse(power), (): boolean => !gameSettings.get().graphics.streakEffects), { scene: stage.scene, loader, content, library, dresser: propDresser, tier: mobile.quality.tier, particles, flash: (power: number): void => weather.strike(power), trauma: (amount: number): void => camera.addTrauma(amount) }, stage.renderer, stage.camera);
   effects.setTorches(zoneView.torches);
   const ward: Ward = createWard(stage.scene);
-  const actors: Actors = createActors(stage.scene, library, world, stage.sceneSamples > 0, cameraSight(stage.camera), particles);
+  const actors: Actors = createActors(stage.scene, library, world, stage.sceneSamples > 0, cameraSight(stage.camera), particles, browserPacer(), { canvas: stage.renderer.domElement, camera: stage.camera });
   let figureGauge: FigureGauge = createFigureGauge(figureJoints(content.rigs.get(heroRig(content, world.player.hero))?.bodyParts ?? {}));
   const pictures = startItemPictures({ content, library, loader, dresser, hero: (): string => pick.chosen, refresh: (): void => { hud.refreshItems(); profilePanel?.refreshItems(); }, busy: (): boolean => fightNear(world) });
   const wantCarried = (): void => pictures.items.want([...carriedPictures(content, world.player), ...goodsPictures(content)]);

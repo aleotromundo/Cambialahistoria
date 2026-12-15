@@ -33,6 +33,7 @@ export interface MaljutRiggedActorConfig {
 
 export interface MaljutRiggedActor {
   update(dt: number, hero: ReadonlyVec2): void;
+  face(at: ReadonlyVec2): void;
   companion(): MistCompanion;
   dispose(): void;
 }
@@ -169,6 +170,10 @@ export function createMaljutRiggedActor(
       const pose: ActorPose = { pos: { x: state.x, z: state.z }, facing: state.facing, motion: moving ? 'stride' : 'still', gait: moving ? Math.hypot(movedX, movedZ) / step : 0, knockTime: 0, busy: false, held: false, beat: null, deadTime: 0 };
       view.sync(step, pose, { rise: 1, floor: 0, turnRate: ACTOR.turnRate, seen: true });
       applyExtra(step, moving);
+    },
+    face(at: ReadonlyVec2): void {
+      state.facing = Math.atan2(at.x - state.x, at.z - state.z);
+      view.face(state.facing);
     },
     companion(): MistCompanion {
       const dir: Vec2 = { x: Math.sin(state.facing), z: Math.cos(state.facing) };

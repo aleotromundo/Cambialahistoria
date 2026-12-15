@@ -51,7 +51,7 @@ import { monsterKey, zoneBodies } from './zone-bodies.ts';
 import type { StrikeHolds } from './strike-holds.ts';
 import { strikeHolds } from './strike-holds.ts';
 import { raiseBodies } from './body-raise.ts';
-import type { MaljutCompanions } from './maljut-companions.ts';
+import type { MaljutCompanions, MaljutInteraction } from './maljut-companions.ts';
 import { createMaljutCompanions } from './maljut-companions.ts';
 import type { MistCompanion } from './mist-field.ts';
 import { easedFade } from './eased-fade.ts';
@@ -152,7 +152,7 @@ function echoLook(current: World, monster: MonsterState): EchoLook | null {
   return { ghost: createGhostUniforms(from, ACTORS.echoMix), from, to };
 }
 
-export function createActors(scene: Scene, library: CharacterLibrary, world: World, feather: boolean, sight: Sight = SEES_ALL, particles: ParticleSystem | null = null, pacer: FramePacer = browserPacer()): Actors {
+export function createActors(scene: Scene, library: CharacterLibrary, world: World, feather: boolean, sight: Sight = SEES_ALL, particles: ParticleSystem | null = null, pacer: FramePacer = browserPacer(), interaction: MaljutInteraction | null = null): Actors {
   const content: Content = world.content;
   const spin: SpinView = createSpinView(scene, particles, spinStyleFrom(window.location.search));
   const motion: MotionWatch = watchMotion();
@@ -211,7 +211,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
   let dressedWith: number = librarySize();
   const monsters: Map<number, MonsterEntry> = new Map<number, MonsterEntry>();
   const npcs: Map<number, NpcEntry> = new Map<number, NpcEntry>();
-  const maljut = createMaljutCompanions(scene, library, content, feather);
+  const maljut = createMaljutCompanions(scene, library, content, feather, interaction);
   let npcZone: World['zone'] | null = null;
 
   const npcEntry = (npc: NpcState, arriving: boolean): NpcEntry | null => {
