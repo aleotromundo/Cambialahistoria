@@ -37,6 +37,10 @@
   --accent: #e08d72;
 }
 
+.social-toast.tone-auction {
+  --accent: #f1c668;
+}
+
 .social-toast.leaving {
   grid-template-rows: 0fr;
   opacity: 0;

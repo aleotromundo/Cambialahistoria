@@ -1,7 +1,11 @@
+import type { Content } from '../../sim/content/types.ts';
+import { isUnidentified } from '../../sim/identify.ts';
+import { itemName } from '../../sim/items.ts';
+import type { ItemInstance } from '../../sim/world/types.ts';
 import type { FriendResult, FriendsResult, NameRefusal, NameResult } from '../backend/api.ts';
 import type { HideoutServer } from '../backend/browser.ts';
 import type { LiveEvent } from '../backend/live.ts';
-import type { ChatLine } from '../backend/live-protocol.ts';
+import type { ChatItemRef, ChatLine } from '../backend/live-protocol.ts';
 import { sayable } from '../backend/live-protocol.ts';
 import { nameProblem, NAME_MESSAGES, tidyName } from '../lobby/lobby-model.ts';
 import { createBrowserStore } from '../storage.ts';
@@ -12,10 +16,10 @@ import type { ChatAction, ChatState, ChatStep } from './chat.ts';
 import { bringsBacklog } from './chat-fold.ts';
 import { addNote, CHAT_WORDS, command, EMPTY_CHAT, friendText, GENERAL, PARTY, receive, renameText, target } from './chat.ts';
 import { parseChat } from './chat-command.ts';
-import type { ChatView, Submitted } from './chat-view.ts';
+import type { ChatItemHooks, ChatView, Submitted } from './chat-view.ts';
 import { createChatView } from './chat-view.ts';
 import type { FriendsState, FriendsStep } from './friends.ts';
-import { friendsFetched, NO_FRIENDS, wantFriends } from './friends.ts';
+import { friendPresenceChanges, friendsFetched, NO_FRIENDS, wantFriends } from './friends.ts';
 import type { FriendsView } from './friends-view.ts';
 import { createFriendsView } from './friends-view.ts';
 import type { OneOpen } from '../hud/one-open.ts';
@@ -24,12 +28,13 @@ import type { Mutes } from './mute.ts';
 import type { SocialToasts } from './social-toasts.ts';
 import { key, t } from '../../sim/text/translate.ts';
 
-export const HIDEOUT_CHAT = { requestMs: 6000, hintKey: 'the-lost-storm.chat-hint.v1', unsentText: key('Not connected. Try again in a moment.'), longText: key('That is too long to send.'), noParties: key('Parties are not available here.') } as const;
+export const HIDEOUT_CHAT = { requestMs: 6000, friendsPollMs: 30_000, hintKey: 'the-lost-storm.chat-hint.v1', unsentText: key('Not connected. Try again in a moment.'), longText: key('That is too long to send.'), noParties: key('Parties are not available here.') } as const;
 
 export interface HideoutChat {
   handle(event: LiveEvent): void;
   frame(playing: boolean, inHideout: boolean): void;
   openDirect(name: string): void;
+  linkItem(item: ItemInstance): boolean;
   friends(): FriendsState;
   onFriends(listener: (state: FriendsState) => void): void;
   befriend(name: string): Promise<FriendResult>;
@@ -57,6 +62,8 @@ export interface ChatSocial {
   readonly teleport: (name: string) => boolean;
   readonly canTeleport: () => boolean;
   readonly zoneName: (zone: string) => string | null;
+  readonly content?: Content;
+  readonly items?: ChatItemHooks;
 }
 
 type Sendable = Exclude<ChatAction, { readonly kind: 'none' | 'wayfarer_invite' | 'teleport' }>;
@@ -82,6 +89,8 @@ export function startHideoutChat(server: HideoutServer, root: HTMLElement, canFo
   let shown: boolean = false;
   let opened: boolean = false;
   let friends: FriendsState = NO_FRIENDS;
+  let friendsRefreshedAt: number = 0;
+  let pendingItem: { readonly ref: ChatItemRef; readonly token: string } | null = null;
   const friendListeners: ((state: FriendsState) => void)[] = [];
   const store = createBrowserStore();
   server.live.mute(mutes.list());
@@ -100,14 +109,14 @@ export function startHideoutChat(server: HideoutServer, root: HTMLElement, canFo
     show(target(state, { kind: 'whisper', name }));
     view.focus();
   };
-  const dispatch = (action: Sendable): boolean => {
+  const dispatch = (action: Sendable, linked: ChatItemRef | null): boolean => {
     switch (action.kind) {
       case 'say':
-        return server.live.say(action.text);
+        return server.live.say(action.text, undefined, linked);
       case 'whisper':
-        return server.live.whisper(action.to, action.text);
+        return server.live.whisper(action.to, action.text, linked);
       case 'party_say':
-        return party.say(action.text);
+        return party.say(action.text, linked);
       case 'party_invite':
         return party.invite(action.name);
       case 'party_kick':
@@ -120,16 +129,22 @@ export function startHideoutChat(server: HideoutServer, root: HTMLElement, canFo
     return false;
   };
   const submit = (raw: string): Submitted => {
+    const linked: ChatItemRef | null = pendingItem !== null && raw.includes(pendingItem.token) ? pendingItem.ref : null;
     const step: ChatStep = command(state, parseChat(raw, state.names));
     show(step.state);
-    if (step.action.kind === 'none') return { clear: true, keepOpen: step.keepOpen };
+    if (step.action.kind === 'none') {
+      pendingItem = null;
+      return { clear: true, keepOpen: step.keepOpen };
+    }
     if (step.action.kind === 'wayfarer_invite') {
       const result: WayfarerInvite = inviteWayfarer(server.live);
       if (result === 'unavailable') note(t('The Wayfarer is unavailable for travel on this server.'));
       if (result === 'unsent') note(t(HIDEOUT_CHAT.unsentText));
+      if (result !== 'unsent') pendingItem = null;
       return { clear: result !== 'unsent', keepOpen: result === 'unsent' };
     }
     if (step.action.kind === 'teleport') {
+      pendingItem = null;
       if (social === undefined) {
         note(t('Friend teleport is not available on this server.'));
         return { clear: true, keepOpen: false };
@@ -142,8 +157,12 @@ export function startHideoutChat(server: HideoutServer, root: HTMLElement, canFo
       note(t(HIDEOUT_CHAT.longText));
       return { clear: false, keepOpen: true };
     }
-    if (dispatch(step.action)) return { clear: true, keepOpen: false };
+    if (dispatch(step.action, linked)) {
+      pendingItem = null;
+      return { clear: true, keepOpen: false };
+    }
     if (step.action.kind.startsWith('party_') && !party.available()) {
+      pendingItem = null;
       note(t(HIDEOUT_CHAT.noParties));
       return { clear: true, keepOpen: false };
     }
@@ -151,6 +170,15 @@ export function startHideoutChat(server: HideoutServer, root: HTMLElement, canFo
     return { clear: false, keepOpen: true };
   };
   const showFriends = (next: FriendsState): void => {
+    if (social !== undefined && friends.list !== null && next.list !== null && next.list !== friends.list) {
+      for (const change of friendPresenceChanges(friends.list, next.list)) {
+        social.toasts.note({
+          key: `friend-presence:${change.name.toLowerCase()}`,
+          tone: 'friend',
+          title: change.online ? t('{name} came online', { name: change.name }) : t('{name} went offline', { name: change.name }),
+        });
+      }
+    }
     friends = next;
     friendsView.render(friends);
     for (const listener of friendListeners) listener(friends);
@@ -163,6 +191,7 @@ export function startHideoutChat(server: HideoutServer, root: HTMLElement, canFo
     if (step.fetch) void fetchFriends();
   };
   const refreshFriends = (): void => {
+    friendsRefreshedAt = Date.now();
     const step: FriendsStep = wantFriends(friends);
     showFriends(step.state);
     if (step.fetch) void fetchFriends();
@@ -214,6 +243,7 @@ export function startHideoutChat(server: HideoutServer, root: HTMLElement, canFo
     root,
     events: window,
     mutes,
+    ...(social?.items === undefined ? {} : { items: social.items }),
     submit,
     pick,
     general: (): void => {
@@ -280,6 +310,9 @@ export function startHideoutChat(server: HideoutServer, root: HTMLElement, canFo
       const open: boolean = playing && (state.scope === 'everyone' || (inHideout && present));
       opened = open;
       view.show(open);
+      if (playing && open && friends.available && !friends.loading && Date.now() - friendsRefreshedAt >= HIDEOUT_CHAT.friendsPollMs) {
+        refreshFriends();
+      }
       if (!open || shown) return;
       shown = true;
       if (store.read(HIDEOUT_CHAT.hintKey) !== null) return;
@@ -287,6 +320,16 @@ export function startHideoutChat(server: HideoutServer, root: HTMLElement, canFo
       show(addNote(state, t(CHAT_WORDS.hint), 'hint'));
     },
     openDirect: message,
+    linkItem(item: ItemInstance): boolean {
+      if (!opened || item.ledger === null || social?.content === undefined) return false;
+      const name: string = itemName(social.content, item);
+      const token: string = `[${name}]`;
+      const previous: string | null = pendingItem?.token ?? null;
+      const ref: ChatItemRef = isUnidentified(item) ? { id: item.ledger, unidentified: true } : { id: item.ledger };
+      pendingItem = { ref, token };
+      view.insert(token, previous);
+      return true;
+    },
     friends: (): FriendsState => friends,
     onFriends(listener: (state: FriendsState) => void): void {
       friendListeners.push(listener);

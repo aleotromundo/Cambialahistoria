@@ -132,6 +132,7 @@ import { createFeedbackButton } from './feedback-button.ts';
 import { createVolumeButton } from './volume-panel.ts';
 
 const GROUND_HINT: string = key('pick up');
+const LINKED_HINT: string = key('Linked in chat');
 
 const HUD_WARM = {
   retryFrames: 45,
@@ -576,6 +577,17 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
       tooltip.move(x, y);
     },
     hideGroundItem(): void {
+      tooltip.hide();
+    },
+    showLinkedItem(item: ItemInstance, x: number, y: number): void {
+      const slot: ItemSlot | null = slotOf(api.world.content, item);
+      const equipped: ItemInstance | null = slot === null ? null : api.world.player.equipped[slot];
+      tooltip.show(itemTooltip(api, item, equipped, t(LINKED_HINT)), x, y, null);
+    },
+    moveLinkedItem(x: number, y: number): void {
+      tooltip.move(x, y);
+    },
+    hideLinkedItem(): void {
       tooltip.hide();
     },
     attachPlayerTrade(flow: PlayerTrade): void {

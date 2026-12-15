@@ -1,10 +1,11 @@
 import type { ChatLine } from '../backend/live-protocol.ts';
 import { LIVE_LIMITS } from '../backend/live-protocol.ts';
+import type { TradeItem } from '../player-trade/trade-protocol.ts';
 import type { ChatEntry, ChatState } from './chat.ts';
 import { CHAT_WORDS, dayDivider, destination, isResidentName, readers } from './chat.ts';
 import type { FoldEvent, FoldState } from './chat-fold.ts';
 import { CHAT_DOCK } from './chat-dock.ts';
-import { chipText, FOLDED, foldStep, freshLines, unreadLabel } from './chat-fold.ts';
+import { chipText, FOLDED, foldStep, freshLines, freshWhispers, unreadLabel } from './chat-fold.ts';
 import { CHAT_KEYS, takesEnter } from './chat-keys.ts';
 import type { Mutes } from './mute.ts';
 import { draftWithSpoken } from './push-to-talk.ts';
@@ -31,10 +32,18 @@ export interface Submitted {
   readonly keepOpen: boolean;
 }
 
+export interface ChatItemHooks {
+  readonly label: (item: TradeItem) => { readonly name: string; readonly color: string };
+  readonly show: (item: TradeItem, x: number, y: number) => void;
+  readonly move: (x: number, y: number) => void;
+  readonly hide: () => void;
+}
+
 export interface ChatViewOptions {
   readonly root: HTMLElement;
   readonly events: Window;
   readonly mutes: Mutes;
+  readonly items?: ChatItemHooks;
   submit(text: string): Submitted;
   canFocus(): boolean;
   rename(name: string): void;
@@ -51,6 +60,7 @@ export interface ChatView {
   render(state: ChatState, backlog?: boolean): void;
   focus(): void;
   draft(text: string): void;
+  insert(token: string, replace?: string | null): void;
 }
 
 function make<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, parent: HTMLElement | null = null): HTMLElementTagNameMap[K] {
@@ -125,6 +135,8 @@ export function createChatView(options: ChatViewOptions): ChatView {
   const chipCount: HTMLSpanElement = make('span', 'chat-chip-count', chip);
   const chipNumber: HTMLSpanElement = make('span', 'chat-chip-number', chipCount);
   let folded: FoldState = FOLDED;
+  let unreadWhispers: number = 0;
+  let pinnedItem: HTMLButtonElement | null = null;
   let typedBeforeSpeech: string | null = null;
   const rows: Map<string, Row> = new Map<string, Row>();
   const residents: Set<string> = new Set<string>();
@@ -143,6 +155,10 @@ export function createChatView(options: ChatViewOptions): ChatView {
 
   const foldTo = (event: FoldEvent): void => {
     const next: FoldState = foldStep(folded, event);
+    if (event.kind === 'unfold' || event.kind === 'fold') {
+      unreadWhispers = 0;
+      chip.classList.remove('has-whisper');
+    }
     if (next === folded) return;
     const closing: boolean = folded.unfolded && !next.unfolded;
     folded = next;
@@ -160,8 +176,12 @@ export function createChatView(options: ChatViewOptions): ChatView {
   options.events.addEventListener(
     'pointerdown',
     (event: PointerEvent): void => {
-      if (!folded.unfolded || !docked()) return;
       const target: EventTarget | null = event.target;
+      if (pinnedItem !== null && target !== pinnedItem) {
+        pinnedItem = null;
+        options.items?.hide();
+      }
+      if (!folded.unfolded || !docked()) return;
       if (target instanceof Node && panel.contains(target)) return;
       if (target instanceof Element && target.closest(CHAT_VIEW.stays) !== null) return;
       foldTo({ kind: 'fold' });
@@ -228,6 +248,50 @@ export function createChatView(options: ChatViewOptions): ChatView {
     make('span', 'chat-addressee', parent).textContent = name;
   };
 
+  const appendLineText = (parent: HTMLElement, text: string, item: TradeItem | undefined): void => {
+    const span: HTMLSpanElement = make('span', 'chat-text', parent);
+    const hooks: ChatItemHooks | undefined = options.items;
+    if (item === undefined || hooks === undefined) {
+      span.textContent = text;
+      return;
+    }
+    const info: { readonly name: string; readonly color: string } = hooks.label(item);
+    const token: string = `[${info.name}]`;
+    const at: number = text.indexOf(token);
+    const button: HTMLButtonElement = make('button', 'chat-item-link');
+    button.type = 'button';
+    button.textContent = token;
+    button.style.color = info.color;
+    button.addEventListener('pointerenter', (event: PointerEvent): void => {
+      hooks.show(item, event.clientX, event.clientY);
+    });
+    button.addEventListener('pointermove', (event: PointerEvent): void => {
+      hooks.move(event.clientX, event.clientY);
+    });
+    button.addEventListener('pointerleave', (): void => {
+      if (pinnedItem !== button) hooks.hide();
+    });
+    button.addEventListener('click', (event: MouseEvent): void => {
+      event.stopPropagation();
+      if (pinnedItem === button) {
+        pinnedItem = null;
+        hooks.hide();
+        return;
+      }
+      pinnedItem = button;
+      const rect: DOMRect = button.getBoundingClientRect();
+      hooks.show(item, rect.right, rect.top);
+    });
+    if (at >= 0) {
+      if (at > 0) span.append(document.createTextNode(text.slice(0, at)));
+      span.append(button);
+      if (at + token.length < text.length) span.append(document.createTextNode(text.slice(at + token.length)));
+    } else {
+      span.append(document.createTextNode(`${text} `));
+      span.append(button);
+    }
+  };
+
   const rowFor = (entry: ChatEntry): HTMLLIElement => {
     switch (entry.kind) {
       case 'note': {
@@ -242,7 +306,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
         const inner: HTMLDivElement = make('div', 'chat-row-inner', element);
         make('span', 'chat-dir', inner).textContent = entry.dir === 'from' ? t('From') : t('To');
         nameButton(inner, entry.with, entry.dir === 'from' ? entry.line : null);
-        make('span', 'chat-text', inner).textContent = entry.line.text;
+        appendLineText(inner, entry.line.text, entry.line.item);
         return element;
       }
       case 'party': {
@@ -251,7 +315,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
         make('span', 'chat-dir', inner).textContent = t(CHAT_WORDS.party);
         if (entry.own) make('span', 'chat-name own', inner).textContent = entry.line.name;
         else nameButton(inner, entry.line.name, entry.line);
-        make('span', 'chat-text', inner).textContent = entry.line.text;
+        appendLineText(inner, entry.line.text, entry.line.item);
         return element;
       }
       case 'line': {
@@ -260,7 +324,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
         if (entry.own) make('span', 'chat-name own', inner).textContent = entry.line.name;
         else nameButton(inner, entry.line.name, entry.line);
         if (entry.line.to !== undefined) addressee(inner, entry.line.to);
-        make('span', 'chat-text', inner).textContent = entry.line.text;
+        appendLineText(inner, entry.line.text, entry.line.item);
         return element;
       }
     }
@@ -334,6 +398,10 @@ export function createChatView(options: ChatViewOptions): ChatView {
       open = next;
       panel.classList.toggle('open', next);
       if (next) return;
+      if (pinnedItem !== null) {
+        pinnedItem = null;
+        options.items?.hide();
+      }
       giveBack();
       foldTo({ kind: 'fold' });
     },
@@ -356,7 +424,13 @@ export function createChatView(options: ChatViewOptions): ChatView {
         added.push(entry);
       }
       applyMutes();
-      foldTo({ kind: 'heard', lines: freshLines(added, { backlog, docked: docked() }, muted) });
+      const arrival = { backlog, docked: docked() };
+      const addedWhispers: number = freshWhispers(added, arrival, muted);
+      foldTo({ kind: 'heard', lines: freshLines(added, arrival, muted) });
+      if (!folded.unfolded && addedWhispers > 0) {
+        unreadWhispers += addedWhispers;
+        chip.classList.add('has-whisper');
+      }
       swapText(chipLine, chipText(state.entries, muted));
       const whispering: boolean = state.target.kind === 'whisper';
       const partying: boolean = state.target.kind === 'party';
@@ -382,6 +456,14 @@ export function createChatView(options: ChatViewOptions): ChatView {
       field.value = value;
       field.focus();
       field.setSelectionRange(value.length, value.length);
+    },
+    insert(token: string, replace: string | null = null): void {
+      if (!open) return;
+      foldTo({ kind: 'unfold' });
+      const base: string = replace !== null && replace !== '' && field.value.includes(replace) ? field.value.replace(replace, token) : draftWithSpoken(field.value, token);
+      field.value = base;
+      field.focus();
+      field.setSelectionRange(base.length, base.length);
     },
   };
 }

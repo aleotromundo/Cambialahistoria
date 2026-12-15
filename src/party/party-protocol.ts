@@ -1,6 +1,6 @@
 import type { Fields } from '../../sim/content/read.ts';
 import { isFields } from '../../sim/content/read.ts';
-import type { ChatLine, LivePlayer } from '../backend/live-protocol.ts';
+import type { ChatItemRef, ChatLine, LivePlayer } from '../backend/live-protocol.ts';
 
 export const PARTY_VERSION: number = 1;
 
@@ -224,8 +224,8 @@ export function partyLeadFrame(name: string): string {
   return JSON.stringify({ type: 'party_lead', name });
 }
 
-export function partySayFrame(said: string): string {
-  return JSON.stringify({ type: 'party_say', text: said });
+export function partySayFrame(said: string, item: ChatItemRef | null = null): string {
+  return JSON.stringify({ type: 'party_say', text: said, ...(item === null ? {} : { item }) });
 }
 
 export function partyWhereFrame(zone: string, level: number): string {

@@ -56,6 +56,7 @@ export interface AuctionFlow {
   revision(): number;
   rules(): AuctionRules | null;
   open(): void;
+  refresh(): void;
   setTab(tab: AuctionTab): void;
   filter(next: Partial<AuctionFilters>): void;
   turn(delta: number): void;
@@ -236,6 +237,11 @@ export function createAuctionFlow(options: AuctionFlowOptions): AuctionFlow {
       say(null);
       void refreshMine();
       void browse();
+      if (state.tab === 'history') void refreshSales();
+    },
+    refresh(): void {
+      if (state.closed) return;
+      void refreshMine();
       if (state.tab === 'history') void refreshSales();
     },
     setTab(tab: AuctionTab): void {

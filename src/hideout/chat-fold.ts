@@ -51,6 +51,11 @@ export function freshLines(added: readonly ChatEntry[], arrival: Arrival, muted:
   return added.filter((entry: ChatEntry): boolean => heard(entry, muted)).length;
 }
 
+export function freshWhispers(added: readonly ChatEntry[], arrival: Arrival, muted: (name: string) => boolean): number {
+  if (arrival.backlog || !arrival.docked) return 0;
+  return added.filter((entry: ChatEntry): boolean => entry.kind === 'whisper' && entry.dir === 'from' && !muted(entry.with)).length;
+}
+
 export function bringsBacklog(event: LiveEvent): boolean {
   if (event.type === 'welcome') return true;
   return event.type === 'present' && event.chat !== null;

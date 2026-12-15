@@ -45,6 +45,7 @@ export function createFriendsView(options: FriendsViewOptions): FriendsView {
   const header: HTMLButtonElement = make('button', 'friends-header', inner);
   header.type = 'button';
   make('span', 'friends-title', header).textContent = t(FRIENDS_VIEW.title);
+  const badge: HTMLSpanElement = make('span', 'friends-badge', header);
   const summary: HTMLSpanElement = make('span', 'friends-summary', header);
   const body: HTMLDivElement = make('div', 'friends-body', inner);
   const bodyInner: HTMLDivElement = make('div', 'friends-body-inner', body);
@@ -144,6 +145,10 @@ export function createFriendsView(options: FriendsViewOptions): FriendsView {
   return {
     render(state: FriendsState): void {
       box.classList.toggle('shown', state.available && state.list !== null);
+      const incomingCount: number = state.list?.incoming.length ?? 0;
+      badge.textContent = incomingCount > 9 ? '9+' : String(incomingCount);
+      badge.classList.toggle('shown', incomingCount > 0);
+      header.classList.toggle('has-incoming', incomingCount > 0);
       tell(friendsSummary(state.list));
       const rows: readonly FriendRow[] = friendRows(state.list);
       empty.classList.toggle('shown', state.list !== null && rows.length === 0);

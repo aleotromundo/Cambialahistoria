@@ -1,12 +1,12 @@
 import type { Clock, Timers } from './backend.ts';
 import { chatRefusal, enterFrame, helloFrame, leaveFrame, LIVE_ZONE, liveUrl, moveFrame, mutesFrame, nextAct, readServerFrame, sameAct, sayable, sayFrame, whisperFrame } from './live-protocol.ts';
-import type { ChatLine, ChatRefusal, FriendEvent, LiveAct, LiveMove, LivePlayer, Place, ServerFrame, WhisperDirection, WhisperRefusal, Worn } from './live-protocol.ts';
+import type { ChatItemRef, ChatLine, ChatRefusal, FriendEvent, LiveAct, LiveMove, LivePlayer, Place, ServerFrame, WhisperDirection, WhisperRefusal, Worn } from './live-protocol.ts';
 import type { CopyServerFrame } from '../../sim/copy/protocol.ts';
 import type { HideoutDropsFrame } from '../hideout/drops-protocol.ts';
 import type { HideoutFxFrame } from '../hideout/fx-protocol.ts';
 import type { PartyFrame } from '../party/party-protocol.ts';
 import type { TeleportFrame } from '../party/teleport-protocol.ts';
-import type { TradeFrame } from '../player-trade/trade-protocol.ts';
+import type { TradeFrame, TradeItem } from '../player-trade/trade-protocol.ts';
 import type { VoiceFrame } from './voice-protocol.ts';
 import type { Play } from './play.ts';
 
@@ -44,6 +44,7 @@ export type LiveEvent =
   | { readonly type: 'look'; readonly id: string; readonly name: string | null; readonly hero: string | null; readonly worn: Worn }
   | { readonly type: 'moves'; readonly moves: readonly LiveMove[]; readonly at: number }
   | { readonly type: 'friends'; readonly event?: FriendEvent }
+  | { readonly type: 'auction_sold'; readonly item: TradeItem; readonly price: number; readonly proceeds: number }
   | { readonly type: 'trade'; readonly frame: TradeFrame }
   | { readonly type: 'party'; readonly frame: PartyFrame }
   | { readonly type: 'copy'; readonly frame: CopyServerFrame }
@@ -68,8 +69,8 @@ export interface Stand {
 
 export interface Live {
   update(stand: Stand): void;
-  say(text: string, to?: string): boolean;
-  whisper(to: string, text: string): boolean;
+  say(text: string, to?: string, item?: ChatItemRef | null): boolean;
+  whisper(to: string, text: string, item?: ChatItemRef | null): boolean;
   mute(names: readonly string[]): void;
   canTrade(): boolean;
   canTradeUnidentified?(): boolean;
@@ -237,6 +238,9 @@ export function createLive(options: LiveOptions): Live {
       case 'friends':
         emit(frame.event === undefined ? { type: 'friends' } : { type: 'friends', event: frame.event });
         return;
+      case 'auction_sold':
+        emit({ type: 'auction_sold', item: frame.item, price: frame.price, proceeds: frame.proceeds });
+        return;
       case 'trade':
         emit({ type: 'trade', frame: frame.frame });
         return;
@@ -394,16 +398,16 @@ export function createLive(options: LiveOptions): Live {
       if (inside || (stand.zone !== null && roaming !== false)) stay(inside);
       else if (socket !== null || retry !== null || standDown) leave();
     },
-    say(text: string, to?: string): boolean {
+    say(text: string, to?: string, item: ChatItemRef | null = null): boolean {
       const line: string | null = sayable(text);
       if (line === null || !(present || (welcomed && roaming === true))) return false;
-      send(sayFrame(line, to === undefined || to === '' ? null : to));
+      send(sayFrame(line, to === undefined || to === '' ? null : to, item));
       return true;
     },
-    whisper(to: string, text: string): boolean {
+    whisper(to: string, text: string, item: ChatItemRef | null = null): boolean {
       const line: string | null = sayable(text);
       if (line === null || to === '' || !welcomed || roaming !== true) return false;
-      send(whisperFrame(to, line));
+      send(whisperFrame(to, line, item));
       return true;
     },
     mute(names: readonly string[]): void {

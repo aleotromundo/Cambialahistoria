@@ -48,6 +48,29 @@
   font-weight: 700;
 }
 
+.friends-badge {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--ember);
+  color: #10141c;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.friends-badge.shown {
+  display: inline-flex;
+}
+
+.friends-header.has-incoming .friends-title {
+  color: var(--ember);
+}
+
 .friends-summary {
   position: relative;
   flex: 1;

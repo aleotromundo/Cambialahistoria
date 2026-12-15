@@ -6,7 +6,7 @@ export const SOCIAL_TOASTS = {
   leaveMs: 520,
 } as const;
 
-export type ToastTone = 'friend' | 'teleport' | 'warn';
+export type ToastTone = 'friend' | 'teleport' | 'warn' | 'auction';
 
 export interface ToastNoteOptions {
   readonly key?: string;

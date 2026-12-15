@@ -31,6 +31,7 @@ export interface HudApi {
   qualityTier(): string;
   readonly overlays: OverlayManager;
   readonly auction: AuctionFlow | null;
+  readonly linkItem?: (item: ItemInstance) => boolean;
 }
 
 export interface Hud {
@@ -50,6 +51,9 @@ export interface Hud {
   showGroundItem(item: ItemInstance, x: number, y: number): void;
   moveGroundItem(x: number, y: number): void;
   hideGroundItem(): void;
+  showLinkedItem(item: ItemInstance, x: number, y: number): void;
+  moveLinkedItem(x: number, y: number): void;
+  hideLinkedItem(): void;
   attachPlayerTrade(flow: PlayerTrade): void;
   attachParty(flow: PartyFlow, copy: PartyCopy | null, teleport?: Pick<TeleportFlow, 'available' | 'ask'> | null): void;
   track(element: HTMLElement): void;

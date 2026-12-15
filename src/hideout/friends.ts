@@ -76,6 +76,25 @@ export function friendRows(list: FriendsList | null): readonly FriendRow[] {
   ];
 }
 
+export interface FriendPresenceChange {
+  readonly name: string;
+  readonly online: boolean;
+}
+
+export function friendPresenceChanges(prev: FriendsList | null, next: FriendsList | null): readonly FriendPresenceChange[] {
+  if (prev === null || next === null) return [];
+  const before: Map<string, boolean> = new Map<string, boolean>();
+  for (const entry of prev.friends) before.set(entry.name.toLowerCase(), isOnline(entry));
+  const changes: FriendPresenceChange[] = [];
+  for (const entry of next.friends) {
+    const wasOnline: boolean | undefined = before.get(entry.name.toLowerCase());
+    if (wasOnline === undefined) continue;
+    const nowOnline: boolean = isOnline(entry);
+    if (wasOnline !== nowOnline) changes.push({ name: entry.name, online: nowOnline });
+  }
+  return changes;
+}
+
 export function friendsSummary(list: FriendsList | null): string {
   if (list === null) return '';
   const here: number = list.friends.filter((entry: FriendEntry): boolean => entry.here).length;

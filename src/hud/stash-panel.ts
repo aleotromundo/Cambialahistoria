@@ -3,7 +3,7 @@ import { isUnidentified } from '../../sim/identify.ts';
 import { baseOf, itemLines, itemName, rarityOf, rarityRank, slotName, slotOf } from '../../sim/items.ts';
 import type { ItemInstance, World } from '../../sim/world/types.ts';
 import type { HudContext, PanelView } from './context.ts';
-import { el, label, setText } from './dom.ts';
+import { el, label, retrigger, setText } from './dom.ts';
 import type { ItemCell } from './item-cell.ts';
 import { createItemCell, showItem } from './item-cell.ts';
 import { promptText, use } from './prompts.ts';
@@ -131,7 +131,14 @@ export function createStashPanel(parent: HTMLElement, context: HudContext, kind:
       context.tooltip.hide();
       context.api.send({ type: 'trade', action: porter ? { type: 'take_satchel', uid: view.current.uid } : { type: 'unstash', index } });
     };
-    view.cell.addEventListener('click', take);
+    view.cell.addEventListener('click', (event: MouseEvent): void => {
+      if (!porter && event.shiftKey && view.current !== null && context.api.linkItem !== undefined) {
+        context.tooltip.hide();
+        if (!context.api.linkItem(view.current)) retrigger(view.cell, 'deny');
+        return;
+      }
+      take();
+    });
     view.cell.addEventListener('contextmenu', take);
     return view;
   });

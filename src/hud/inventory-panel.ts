@@ -110,9 +110,13 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
     attachTooltip(context.tooltip, view.cell, (): HTMLElement | null =>
       view.current === null ? null : itemTooltip(context.api, view.current, null, promptText(context.api.touch, use(t(INVENTORY.hintEquipped)))),
     );
-    view.cell.addEventListener('click', (): void => {
+    view.cell.addEventListener('click', (event: MouseEvent): void => {
       if (view.current === null) return;
       context.tooltip.hide();
+      if (event.shiftKey && context.api.linkItem !== undefined) {
+        if (!context.api.linkItem(view.current)) retrigger(view.cell, 'deny');
+        return;
+      }
       context.api.send({ type: 'unequip', slot });
     });
   }
@@ -230,6 +234,10 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
       context.tooltip.hide();
       if (event.shiftKey && context.api.world.service?.kind === 'vendor') {
         act(index, view, bagAction(context.api.world, index, 'right'));
+        return;
+      }
+      if (event.shiftKey && context.api.linkItem !== undefined) {
+        if (!context.api.linkItem(view.current)) retrigger(view.cell, 'deny');
         return;
       }
       if (bookOf(context.api.world.content, baseOf(context.api.world.content, view.current)) !== null) {

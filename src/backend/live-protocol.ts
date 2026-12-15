@@ -11,8 +11,8 @@ import type { HideoutDropsFrame } from '../hideout/drops-protocol.ts';
 import { HIDEOUT_DROPS_VERSION, readHideoutDropsFrame } from '../hideout/drops-protocol.ts';
 import type { HideoutFxFrame } from '../hideout/fx-protocol.ts';
 import { HIDEOUT_FX_VERSION, readHideoutFxFrame } from '../hideout/fx-protocol.ts';
-import type { TradeFrame } from '../player-trade/trade-protocol.ts';
-import { LIVE_TRADE_VERSION, readTradeFrame, TRADE_UNIDENTIFIED_VERSION } from '../player-trade/trade-protocol.ts';
+import type { TradeFrame, TradeItem } from '../player-trade/trade-protocol.ts';
+import { LIVE_TRADE_VERSION, readTradeFrame, readTradeItem, TRADE_UNIDENTIFIED_VERSION } from '../player-trade/trade-protocol.ts';
 import type { PlayStamp } from './play.ts';
 import type { VoiceFrame } from './voice-protocol.ts';
 import { readVoiceFrame, VOICES_VERSION } from './voice-protocol.ts';
@@ -90,6 +90,11 @@ export function chatRefusal(reason: Refusal): ChatRefusal | null {
   return CHAT_REFUSALS.find((known: ChatRefusal): boolean => known === reason) ?? null;
 }
 
+export interface ChatItemRef {
+  readonly id: string;
+  readonly unidentified?: true;
+}
+
 export interface ChatLine {
   readonly id: number;
   readonly from: string | null;
@@ -100,6 +105,7 @@ export interface ChatLine {
   readonly resident?: true;
   readonly voice?: string;
   readonly to?: string;
+  readonly item?: TradeItem;
 }
 
 export type WhisperDirection = 'from' | 'to';
@@ -136,6 +142,7 @@ export type ServerFrame =
   | { readonly type: 'replaced' }
   | { readonly type: 'elsewhere' }
   | { readonly type: 'friends'; readonly event?: FriendEvent }
+  | { readonly type: 'auction_sold'; readonly item: TradeItem; readonly price: number; readonly proceeds: number }
   | { readonly type: 'refused'; readonly reason: Refusal }
   | { readonly type: 'trade'; readonly frame: TradeFrame }
   | { readonly type: 'party'; readonly frame: PartyFrame }
@@ -216,7 +223,8 @@ export function readLine(value: unknown): ChatLine | null {
   const at: string | null = stamp !== null && Number.isFinite(Date.parse(stamp)) ? stamp : null;
   const own: unknown = value['own'];
   if (typeof id !== 'number' || !Number.isSafeInteger(id) || (from === null && rawFrom !== null) || name === null || text === null) return null;
-  const line: ChatLine = { id, from, name, text, at, own: typeof own === 'boolean' ? own : null };
+  const linked: TradeItem | null = value['item'] === undefined ? null : readTradeItem(value['item']);
+  const line: ChatLine = linked === null ? { id, from, name, text, at, own: typeof own === 'boolean' ? own : null } : { id, from, name, text, at, own: typeof own === 'boolean' ? own : null, item: linked };
   if (value['resident'] !== true) return line;
   const voice: unknown = value['voice'];
   const voiced: ChatLine = typeof voice === 'string' && VOICE_KEY.test(voice) ? { ...line, resident: true, voice } : { ...line, resident: true };
@@ -296,6 +304,12 @@ function readFields(source: Fields): ServerFrame | null {
     case 'friends': {
       const event: FriendEvent | null = readFriendEvent(source['event']);
       return event === null ? { type: 'friends' } : { type: 'friends', event };
+    }
+    case 'auction_sold': {
+      const item: TradeItem | null = readTradeItem(source['item']);
+      const price: number | null = readPlacedAt(source['price']);
+      const proceeds: number | null = readPlacedAt(source['proceeds']);
+      return item === null || price === null || proceeds === null ? null : { type: 'auction_sold', item, price, proceeds };
     }
     case 'present': {
       const zone: string | null = shortText(source['zone'], LIVE_LIMITS.idChars);
@@ -413,12 +427,12 @@ export function sayable(text: string): string | null {
   return trimmed === '' || trimmed.replaceAll(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, '_').length > LIVE_LIMITS.sayChars ? null : trimmed;
 }
 
-export function sayFrame(text: string, to: string | null = null): string {
-  return JSON.stringify(to === null ? { type: 'say', text } : { type: 'say', text, to });
+export function sayFrame(text: string, to: string | null = null, item: ChatItemRef | null = null): string {
+  return JSON.stringify({ type: 'say', text, ...(to === null ? {} : { to }), ...(item === null ? {} : { item }) });
 }
 
-export function whisperFrame(to: string, text: string): string {
-  return JSON.stringify({ type: 'whisper', to, text });
+export function whisperFrame(to: string, text: string, item: ChatItemRef | null = null): string {
+  return JSON.stringify({ type: 'whisper', to, text, ...(item === null ? {} : { item }) });
 }
 
 export function mutesFrame(names: readonly string[]): string {

@@ -30,7 +30,7 @@
     visibility 0s linear 0s;
 }
 
-.hud:has(> .hud-panel.open:not(.inventory-panel)) .hideout-chat.open,
+.hud:has(> .hud-panel.open:not(.inventory-panel, .stash-panel)) .hideout-chat.open,
 .hud.hud-covered-full .hideout-chat.open,
 .hud.fit-sheets:has(> .hud-panel.open) .hideout-chat.open {
   opacity: 0;
@@ -264,6 +264,25 @@
 
 .chat-whisper .chat-text {
   color: #e6d9f2;
+}
+
+.chat-item-link {
+  display: inline;
+  pointer-events: auto;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.05);
+  font: inherit;
+  font-weight: 700;
+  text-shadow: var(--legible-shadow);
+  cursor: pointer;
+  transition: background-color var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.chat-item-link:hover {
+  background: rgba(255, 255, 255, 0.14);
+  text-decoration: underline;
 }
 
 .chat-input {
