@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { AssetManifest } from './manifest.ts';
-import { assetUrl, parseManifest, readAssetBase } from './manifest.ts';
+import { assetUrl, bundledAssetBase, parseManifest, readAssetBase, resolveAssetBase } from './manifest.ts';
 
 void test('only an http or https base is accepted and it ends with a slash', (): void => {
   assert.equal(readAssetBase(undefined), null);
@@ -23,6 +23,19 @@ void test('an asset url stays under the base', (): void => {
   for (const bad of ['/etc/passwd', '../x.ogg', 'group/../../x.ogg', 'https://evil.example/x.ogg', '//evil.example/x.ogg', 'build\\x.ogg', 'a b.ogg', '']) {
     assert.equal(assetUrl(base, bad), null, bad);
   }
+});
+
+void test('the standard site uses bundled audio while relative portal builds stay silent', (): void => {
+  assert.equal(bundledAssetBase('/', 'https://game.example/play/'), 'https://game.example/audio/');
+  assert.equal(bundledAssetBase('/game', 'https://game.example/play/'), 'https://game.example/game/audio/');
+  assert.equal(bundledAssetBase('./', 'https://game.example/play/'), null);
+  assert.equal(bundledAssetBase('//audio.example/', 'https://game.example/play/'), null);
+});
+
+void test('an explicit audio server takes precedence over the bundled pack', (): void => {
+  assert.equal(resolveAssetBase('https://sounds.example/storm/', '/', 'https://game.example/play/'), 'https://sounds.example/storm/');
+  assert.equal(resolveAssetBase('not a URL', '/', 'https://game.example/play/'), null);
+  assert.equal(resolveAssetBase(undefined, '/', 'https://game.example/play/'), 'https://game.example/audio/');
 });
 
 void test('a manifest is read, and anything else is refused or skipped', (): void => {

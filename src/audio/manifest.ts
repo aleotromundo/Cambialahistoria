@@ -21,6 +21,19 @@ export function readAssetBase(raw: unknown): string | null {
   }
 }
 
+export function bundledAssetBase(baseUrl: string, pageUrl: string): string | null {
+  if (!baseUrl.startsWith('/') || baseUrl.startsWith('//')) return null;
+  const page: URL = new URL(pageUrl);
+  const site: URL = new URL(baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`, page);
+  if (site.origin !== page.origin) return null;
+  return new URL('audio/', site).href;
+}
+
+export function resolveAssetBase(configured: unknown, baseUrl: string, pageUrl: string): string | null {
+  if (configured !== undefined && configured !== '') return readAssetBase(configured);
+  return bundledAssetBase(baseUrl, pageUrl);
+}
+
 export function assetUrl(base: string, path: string): string | null {
   if (!RELATIVE_PATH.test(path) || path.startsWith('/') || path.split('/').includes('..')) return null;
   const url: string = new URL(path, base).href;
