@@ -11,6 +11,7 @@ import { heroBase, lookOf, wearKey, wornWearables } from '../../sim/wear.ts';
 import { wakeStage } from '../../sim/world/wake.ts';
 import { wakePose } from './wake-pose.ts';
 import type { ActorState, Equipment, MomentState, MonsterState, NpcState, PlayerState, World, WorldEvent } from '../../sim/world/types.ts';
+import type { Vec2 } from '../../sim/math.ts';
 import { ACTOR, createActorView, poseOf, type ActorPose, type ActorView, type SyncOptions } from './actor-view.ts';
 import { createHeroViews, type HeroViews } from './hero-views.ts';
 import { hasWear, instantiateRig, type CharacterLibrary, type LoadedRig, type RigInstance } from './character-loader.ts';
@@ -111,6 +112,7 @@ export interface Actors {
   hero(): Object3D;
   standIns(zone: ZoneDef): Object3D[];
   maljutCompanions(): readonly MistCompanion[];
+  talkFocus(): Vec2 | null;
   raise(world: World): Promise<void>;
 }
 
@@ -391,6 +393,9 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
     },
     maljutCompanions(): readonly MistCompanion[] {
       return maljut.list();
+    },
+    talkFocus(): Vec2 | null {
+      return maljut.talkFocus();
     },
     raise(current: World): Promise<void> {
       const round: number = raiseRound;

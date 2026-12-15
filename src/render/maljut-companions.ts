@@ -15,6 +15,7 @@ import type { ReadonlyVec2, Vec2 } from '../../sim/math.ts';
 export interface MaljutCompanions {
   sync(current: World, dt: number): void;
   list(): readonly MistCompanion[];
+  talkFocus(): Vec2 | null;
   dispose(): void;
 }
 
@@ -77,9 +78,9 @@ function makeSpeech(scene: Scene): Speech {
       const ctx: CanvasRenderingContext2D | null = canvas.getContext('2d');
       if (ctx === null) return;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = '#f5efe2';
+      ctx.fillStyle = 'rgba(8, 10, 16, 0.72)';
       ctx.beginPath();
-      ctx.roundRect(36, 34, 952, 188, 42);
+      ctx.roundRect(36, 34, 952, 188, 18);
       ctx.fill();
       ctx.beginPath();
       ctx.moveTo(458, 218);
@@ -87,15 +88,15 @@ function makeSpeech(scene: Scene): Speech {
       ctx.lineTo(566, 218);
       ctx.closePath();
       ctx.fill();
-      ctx.strokeStyle = 'rgba(43, 36, 27, 0.65)';
-      ctx.lineWidth = 4;
+      ctx.strokeStyle = 'rgba(243, 217, 164, 0.35)';
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.roundRect(36, 34, 952, 188, 42);
+      ctx.roundRect(36, 34, 952, 188, 18);
       ctx.stroke();
       ctx.font = '700 46px Cinzel, Georgia, serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#2b241b';
+      ctx.fillStyle = '#efe6d6';
       const lines: readonly string[] = wrapLines(ctx, text);
       const startY: number = 128 - ((lines.length - 1) * 56) / 2;
       lines.forEach((lineText: string, index: number): void => {
@@ -303,7 +304,7 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
         satan = createMaljutRiggedActor(
           scene,
           library,
-          { rig: 'satan', mode: 'satan', tint: '#ffffff', glow: '#c870f0', homeOffset: { x: -11, z: 10 }, radius: MALJUT_RIGGED.radius, speed: 2.4 },
+          { rig: 'satan', mode: 'satan', tint: '#ffffff', glow: '#c870f0', homeOffset: { x: -11, z: 10 }, radius: MALJUT_RIGGED.radius, speed: 4.6 },
           hero,
         );
       }
@@ -311,7 +312,7 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
         wolf = createMaljutRiggedActor(
           scene,
           library,
-          { rig: 'wolf', mode: 'loco', tint: '#a67c3f', glow: '#e8890c', homeOffset: { x: 4, z: 9 }, radius: MALJUT_RIGGED.radius, speed: 5.2 },
+          { rig: 'wolf', mode: 'loco', tint: '#fff4dc', glow: '#ffb347', homeOffset: { x: 4, z: 9 }, radius: MALJUT_RIGGED.radius, speed: 5.2 },
           hero,
         );
         if (wolf !== null) ensureTrail();
@@ -335,6 +336,8 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
         satan.update(dt, hero);
         satan.face(hero);
       } else satan?.update(dt, hero);
+      if (talkWho === 'loco' && satanAt !== null) satan?.face(satanAt);
+      if (talkWho === 'satan' && locoAt !== null) loco?.face(locoAt);
       if (wolf !== null) {
         if (wolfMode === 'free') {
           wolf.update(dt, hero);
@@ -393,6 +396,11 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
       if (satan !== null) companions.push(satan.companion());
       if (wolf !== null) companions.push(wolf.companion());
       return companions;
+    },
+    talkFocus(): Vec2 | null {
+      if (talkWho === null) return null;
+      const at: Vec2 | null = absolute(talkWho === 'loco' ? loco : satan);
+      return at === null ? null : { x: (heroPos.x + at.x) / 2, z: (heroPos.z + at.z) / 2 };
     },
     dispose,
   };
