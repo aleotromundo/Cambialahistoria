@@ -72,26 +72,7 @@
     "z": 80
   },
   "props": [],
-  "packs": [
-    {
-      "x": 80,
-      "z": 62,
-      "members": [
-        {
-          "monster": "maljut_herald",
-          "count": 1
-        }
-      ],
-      "when": [
-        {"type": "flag", "flag": "portal_crown_found", "is": "yes"},
-        {"type": "flag", "flag": "portal_groundbreaker_found", "is": "yes"},
-        {"type": "flag", "flag": "portal_rainmaker_found", "is": "yes"},
-        {"type": "flag", "flag": "portal_quietshot_found", "is": "yes"},
-        {"type": "flag", "flag": "portal_mist_treader_found", "is": "yes"},
-        {"type": "defeated", "monster": "maljut_herald", "not": true}
-      ]
-    }
-  ],
+  "packs": [],
   "surge": null,
   "exits": [
     {
@@ -105,17 +86,8 @@
         "x": 29.9,
         "z": 11.4
       },
-      "requires": [
-        {"type": "flag", "flag": "portal_crown_found", "is": "yes"},
-        {"type": "flag", "flag": "portal_groundbreaker_found", "is": "yes"},
-        {"type": "flag", "flag": "portal_rainmaker_found", "is": "yes"},
-        {"type": "flag", "flag": "portal_quietshot_found", "is": "yes"},
-        {"type": "flag", "flag": "portal_mist_treader_found", "is": "yes"},
-        {"type": "flag", "flag": "portal_herald_fallen", "is": "yes"}
-      ],
-      "look": "mist",
-      "hiddenWhenLocked": true,
-      "lockedHint": "Encuentra los cinco objetos de la niebla y vence al Heraldo."
+      "requires": [],
+      "look": "mist"
     }
   ],
   "checkpoints": [],
@@ -267,27 +239,105 @@
       },
       {
         "pieces": [
-          {"prop": "hall_column_broken", "x": -3.8, "z": 0.4, "rotationDegrees": 35, "scale": 1.4},
-          {"prop": "hall_doors", "x": 0.5, "z": -1.2, "rotationDegrees": 180, "scale": 1.15},
-          {"prop": "great_lamp", "x": 3.4, "z": 1.8, "rotationDegrees": 0, "scale": 0.9},
-          {"prop": "cave_column_broken", "x": 4.2, "z": -0.6, "rotationDegrees": 120, "scale": 1.1}
+          {
+            "prop": "hall_column_broken",
+            "x": -3.8,
+            "z": 0.4,
+            "rotationDegrees": 35,
+            "scale": 1.4
+          },
+          {
+            "prop": "hall_doors",
+            "x": 0.5,
+            "z": -1.2,
+            "rotationDegrees": 180,
+            "scale": 1.15
+          },
+          {
+            "prop": "great_lamp",
+            "x": 3.4,
+            "z": 1.8,
+            "rotationDegrees": 0,
+            "scale": 0.9
+          },
+          {
+            "prop": "cave_column_broken",
+            "x": 4.2,
+            "z": -0.6,
+            "rotationDegrees": 120,
+            "scale": 1.1
+          }
         ]
       },
       {
         "pieces": [
-          {"prop": "cave_crystal_big", "x": -3.5, "z": -1, "rotationDegrees": 20, "scale": 1.2},
-          {"prop": "cave_boulder_large", "x": 4, "z": -0.5, "rotationDegrees": 140, "scale": 1.3},
-          {"prop": "cave_ribs_big", "x": 0, "z": 2.2, "rotationDegrees": 80, "scale": 1.1},
-          {"prop": "basalt_spire", "x": -5.2, "z": 1.6, "rotationDegrees": 300, "scale": 1.1},
-          {"prop": "basalt_column", "x": 5.4, "z": 1.8, "rotationDegrees": 10, "scale": 1.2}
+          {
+            "prop": "cave_crystal_big",
+            "x": -3.5,
+            "z": -1,
+            "rotationDegrees": 20,
+            "scale": 1.2
+          },
+          {
+            "prop": "cave_boulder_large",
+            "x": 4,
+            "z": -0.5,
+            "rotationDegrees": 140,
+            "scale": 1.3
+          },
+          {
+            "prop": "cave_ribs_big",
+            "x": 0,
+            "z": 2.2,
+            "rotationDegrees": 80,
+            "scale": 1.1
+          },
+          {
+            "prop": "basalt_spire",
+            "x": -5.2,
+            "z": 1.6,
+            "rotationDegrees": 300,
+            "scale": 1.1
+          },
+          {
+            "prop": "basalt_column",
+            "x": 5.4,
+            "z": 1.8,
+            "rotationDegrees": 10,
+            "scale": 1.2
+          }
         ]
       },
       {
         "pieces": [
-          {"prop": "post_lantern_lit_wide", "x": -3.7, "z": 0, "rotationDegrees": 0, "scale": 1.3},
-          {"prop": "castle_statue_base", "x": 3.8, "z": 0.5, "rotationDegrees": 15, "scale": 1.2},
-          {"prop": "castle_pier", "x": 0, "z": -2.6, "rotationDegrees": 0, "scale": 1.4},
-          {"prop": "brazier", "x": 0, "z": 2.8, "rotationDegrees": 0, "scale": 1.2}
+          {
+            "prop": "post_lantern_lit_wide",
+            "x": -3.7,
+            "z": 0,
+            "rotationDegrees": 0,
+            "scale": 1.3
+          },
+          {
+            "prop": "castle_statue_base",
+            "x": 3.8,
+            "z": 0.5,
+            "rotationDegrees": 15,
+            "scale": 1.2
+          },
+          {
+            "prop": "castle_pier",
+            "x": 0,
+            "z": -2.6,
+            "rotationDegrees": 0,
+            "scale": 1.4
+          },
+          {
+            "prop": "brazier",
+            "x": 0,
+            "z": 2.8,
+            "rotationDegrees": 0,
+            "scale": 1.2
+          }
         ]
       }
     ],
@@ -305,96 +355,6 @@
           "marker": "bolt",
           "sets": {
             "portal_scroll_found": "yes"
-          },
-          "equip": false
-        }
-      },
-      {
-        "id": "portal_groundbreaker",
-        "when": [
-          {"type": "flag", "flag": "portal_scroll_found", "is": "yes"}
-        ],
-        "after": 0,
-        "ahead": 9,
-        "nearing": 0.5,
-        "find": {
-          "type": "item",
-          "item": "worn_crossbow",
-          "marker": "bolt",
-          "sets": {
-            "portal_groundbreaker_found": "yes"
-          },
-          "equip": false
-        }
-      },
-      {
-        "id": "portal_rainmaker",
-        "when": [
-          {"type": "flag", "flag": "portal_groundbreaker_found", "is": "yes"}
-        ],
-        "after": 0,
-        "ahead": 11,
-        "nearing": 0.5,
-        "find": {
-          "type": "item",
-          "item": "traveller_trousers",
-          "marker": "bolt",
-          "sets": {
-            "portal_rainmaker_found": "yes"
-          },
-          "equip": false
-        }
-      },
-      {
-        "id": "portal_quietshot",
-        "when": [
-          {"type": "flag", "flag": "portal_rainmaker_found", "is": "yes"}
-        ],
-        "after": 0,
-        "ahead": 13,
-        "nearing": 0.5,
-        "find": {
-          "type": "item",
-          "item": "traveller_coat",
-          "marker": "bolt",
-          "sets": {
-            "portal_quietshot_found": "yes"
-          },
-          "equip": false
-        }
-      },
-      {
-        "id": "portal_mist_treader",
-        "when": [
-          {"type": "flag", "flag": "portal_quietshot_found", "is": "yes"}
-        ],
-        "after": 0,
-        "ahead": 15,
-        "nearing": 0.5,
-        "find": {
-          "type": "item",
-          "item": "traveller_boots",
-          "marker": "bolt",
-          "sets": {
-            "portal_mist_treader_found": "yes"
-          },
-          "equip": false
-        }
-      },
-      {
-        "id": "portal_crown",
-        "when": [
-          {"type": "flag", "flag": "portal_mist_treader_found", "is": "yes"}
-        ],
-        "after": 0,
-        "ahead": 17,
-        "nearing": 0.5,
-        "find": {
-          "type": "item",
-          "item": "rusted_blade",
-          "marker": "bolt",
-          "sets": {
-            "portal_crown_found": "yes"
           },
           "equip": false
         }

@@ -177,7 +177,7 @@ void test('every exit out of a place leads to an exit that leads back, and every
 void test('towns, voids, duel grounds and flashes are safe and wild zones have something to fight', (): void => {
   for (const zone of content.zones.values()) {
     if (zone.kind === 'town' || zone.kind === 'void' || zone.duel !== null || zone.flash !== null) {
-      assert.equal(zone.packs.length, zone.id === 'portal_world' ? 1 : 0, `${zone.id} packs`);
+      assert.equal(zone.packs.length, 0, `${zone.id} packs`);
       assert.equal(zone.surge, null, `${zone.id} surge`);
     } else {
       assert.ok(zone.packs.length > 0, `${zone.id} has no packs`);
