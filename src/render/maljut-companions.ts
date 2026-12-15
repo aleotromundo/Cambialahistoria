@@ -325,13 +325,15 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
         talkLeft -= dt;
         if (talkLeft <= 0 || talkAt === null || Math.hypot(talkAt.x - hero.x, talkAt.z - hero.z) > TALK.cancelReach) endTalk();
       }
-      if (talkWho === 'loco') {
-        loco?.face(hero);
-        loco?.update(0, hero);
+      if (talkWho === 'loco' && loco !== null) {
+        loco.seek(heroPos);
+        loco.update(dt, hero);
+        loco.face(hero);
       } else loco?.update(dt, hero);
-      if (talkWho === 'satan') {
-        satan?.face(hero);
-        satan?.update(0, hero);
+      if (talkWho === 'satan' && satan !== null) {
+        satan.seek(heroPos);
+        satan.update(dt, hero);
+        satan.face(hero);
       } else satan?.update(dt, hero);
       if (wolf !== null) {
         if (wolfMode === 'free') {

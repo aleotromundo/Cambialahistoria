@@ -101,7 +101,7 @@ export function createMaljutRiggedActor(
   pickTarget(state, center, random, radius);
 
   const mode: ExtraBonesMode = config.mode;
-  const extraNames: readonly string[] = mode === 'loco' ? ['feather_01', 'feather_02'] : ['wing_01_l', 'wing_01_r', 'wing_02_l', 'wing_02_r', 'wing_03_l', 'wing_03_r', 'tail_01', 'tail_02', 'tail_03'];
+  const extraNames: readonly string[] = mode === 'loco' ? ['feather_01', 'feather_02'] : [];
   const restQuats: Map<string, Quaternion> = new Map<string, Quaternion>();
   for (const name of extraNames) {
     const bone = findNode(view.rig.root, name);
