@@ -139,6 +139,8 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
   };
 
   const endTalk = (): void => {
+    loco?.release();
+    satan?.release();
     talkWho = null;
     talkLeft = 0;
     if (locoSpeech !== null) locoSpeech.sprite.visible = false;
@@ -327,22 +329,18 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
         if (talkLeft <= 0 || talkAt === null || Math.hypot(talkAt.x - hero.x, talkAt.z - hero.z) > TALK.cancelReach) endTalk();
       }
       if (talkWho === 'loco' && loco !== null) {
-        loco.seek(heroPos);
+        loco.stay(heroPos);
         loco.update(dt, hero);
-        loco.face(hero);
         if (satan !== null && locoAt !== null) {
-          satan.seek(locoAt);
+          satan.stay(locoAt);
           satan.update(dt, hero);
-          satan.face(locoAt);
         } else satan?.update(dt, hero);
       } else if (talkWho === 'satan' && satan !== null) {
-        satan.seek(heroPos);
+        satan.stay(heroPos);
         satan.update(dt, hero);
-        satan.face(hero);
         if (loco !== null && satanAt !== null) {
-          loco.seek(satanAt);
+          loco.stay(satanAt);
           loco.update(dt, hero);
-          loco.face(satanAt);
         } else loco?.update(dt, hero);
       } else {
         loco?.update(dt, hero);

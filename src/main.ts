@@ -572,10 +572,10 @@ async function start(): Promise<void> {
       const aim: GroundSpot = duelWatch?.aim(dt) ?? rivalPlay?.aim(dt) ?? talkAim ?? world.player.pos;
       const cutAim: boolean = events.some((event: WorldEvent): boolean => (event.type === 'blink' && event.actorId === world.player.id) || (event.type === 'player_respawn' && event.hero === world.player.id));
       if (talkAim !== null && !talkShotOn) {
-        camera.zoomBy(-245);
+        camera.zoomBy(-335);
         talkShotOn = true;
       } else if (talkAim === null && talkShotOn) {
-        camera.zoomBy(404);
+        camera.zoomBy(722);
         talkShotOn = false;
       }
       camera.update(dt, aim.x, aim.z, standLift(world.zone, world.content.props, aim.x, aim.z), aim !== world.player.pos ? 'framing' : cutAim ? 'step' : 'motion', horizons(world.zone).length > 0);

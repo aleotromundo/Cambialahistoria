@@ -35,6 +35,8 @@ export interface MaljutRiggedActor {
   update(dt: number, hero: ReadonlyVec2): void;
   face(at: ReadonlyVec2): void;
   seek(at: ReadonlyVec2): void;
+  stay(at: ReadonlyVec2): void;
+  release(): void;
   play(action: string): boolean;
   companion(): MistCompanion;
   dispose(): void;
@@ -111,6 +113,7 @@ export function createMaljutRiggedActor(
 
   let phase: number = 0;
   let actLeft: number = 0;
+  let held: boolean = false;
   let heroX: number = origin.x;
   let heroZ: number = origin.z;
 
@@ -142,6 +145,13 @@ export function createMaljutRiggedActor(
       heroX = hero.x;
       heroZ = hero.z;
       const step: number = Math.min(MALJUT_RIGGED.maxStep, Math.max(0, dt));
+      if (held) {
+        if (actLeft > 0) actLeft = Math.max(0, actLeft - step);
+        const still: ActorPose = { pos: { x: state.x, z: state.z }, facing: state.facing, motion: 'still', gait: 0, knockTime: 0, busy: actLeft > 0, held: false, beat: null, deadTime: 0 };
+        view.sync(step, still, { rise: 1, floor: 0, turnRate: ACTOR.turnRate, seen: true });
+        applyExtra(step, false);
+        return;
+      }
       let movedX: number = 0;
       let movedZ: number = 0;
       if (state.wait > 0) {
@@ -182,6 +192,15 @@ export function createMaljutRiggedActor(
     seek(at: ReadonlyVec2): void {
       state.targetX = at.x;
       state.targetZ = at.z;
+      state.wait = 0;
+    },
+    stay(at: ReadonlyVec2): void {
+      held = true;
+      state.facing = Math.atan2(at.x - state.x, at.z - state.z);
+      view.face(state.facing);
+    },
+    release(): void {
+      held = false;
       state.wait = 0;
     },
     play(action: string): boolean {
