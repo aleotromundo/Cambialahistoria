@@ -412,9 +412,9 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
     if (monster !== undefined && momentousKill(monster.def, { crit: event.crit, amount: event.amount, maxLife: monster.maxLife })) momentous = true;
   };
 
-  const kickOnce = (events: readonly WorldEvent[]): void => {
+  const kickOnce = (events: readonly WorldEvent[], world: World): void => {
     const hits: VolleyHit[] = [];
-    for (const event of events) if (event.type === 'damage' && !event.burn && event.targetTeam !== 'player') hits.push({ key: `${event.sourceId}:${event.skill.id}`, dirX: event.direction.x, dirZ: event.direction.z, crit: event.crit, shake: event.skill.shake });
+    for (const event of events) if (event.type === 'damage' && !event.burn && event.targetTeam !== 'player' && event.sourceId === world.player.id) hits.push({ key: `${event.sourceId}:${event.skill.id}`, dirX: event.direction.x, dirZ: event.direction.z, crit: event.crit, shake: event.skill.shake });
     for (const kick of volleyKicks(hits)) camera.punch(kick.dirX, kick.dirZ, kick.amount);
   };
 
@@ -448,7 +448,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
     },
     handle(events: readonly WorldEvent[], world: World): void {
       falls.handle(events, world);
-      kickOnce(events);
+      kickOnce(events, world);
       for (const event of events) {
         fires.take(event);
         storm.handle(event);
@@ -498,6 +498,9 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
             camera.addTrauma(0.35);
             break;
           case 'level_up':
+            if (event.hero === world.player.id) camera.levelUp();
+            handleWorldBurst(burstKit, event, world);
+            break;
           case 'monster_spawn':
           case 'pickup':
           case 'player_respawn':
