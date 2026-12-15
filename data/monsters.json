@@ -1423,6 +1423,80 @@
     }
   },
   {
+    "id": "maljut_herald",
+    "name": "Maljut Herald",
+    "rig": "warden",
+    "bodyMaterial": "armour",
+    "faction": "wardens",
+    "scale": 1.04,
+    "radius": 0.5,
+    "life": 420,
+    "damageMin": 12,
+    "damageMax": 18,
+    "moveSpeed": 4.6,
+    "xp": 300,
+    "aggroRadius": 14,
+    "behaviour": {
+      "type": "chaser"
+    },
+    "skill": "warden_sweep",
+    "loot": {
+      "goldChance": 0,
+      "goldMin": 0,
+      "goldMax": 0,
+      "itemChance": 0
+    },
+    "color": "#f0c070",
+    "tint": "#f2e2d0",
+    "gear": [
+      "warden_staff",
+      "warden_lantern"
+    ],
+    "wear": [
+      "warden_jerkin",
+      "warden_breeches",
+      "warden_boots",
+      "warden_hood",
+      "warden_gloves"
+    ],
+    "boss": {
+      "title": "Maljut Herald",
+      "phases": [
+        {
+          "below": 1,
+          "skills": [
+            {
+              "skill": "warden_sweep",
+              "weight": 1
+            }
+          ],
+          "barks": []
+        }
+      ],
+      "poise": {
+        "knockback": 0.2
+      },
+      "affinity": {"resists": "storm", "resist": 0.2, "weakTo": "fire", "weakness": 0.3},
+      "drop": {
+        "items": 1,
+        "floor": "rare",
+        "goldMin": 100,
+        "goldMax": 180
+      },
+      "firstKill": {
+        "flag": "portal_herald_fallen",
+        "xpShare": 0.5,
+        "goldMin": 200,
+        "goldMax": 300
+      },
+      "barks": {"aggro": [], "death": []}
+    },
+    "poise": {
+      "knockback": 0.4,
+      "stagger": 0.4
+    }
+  },
+  {
     "id": "stormcaller_rival",
     "name": "Stormcaller Rival",
     "rig": "skeleton_hero",

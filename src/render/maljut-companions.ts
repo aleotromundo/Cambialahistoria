@@ -37,12 +37,19 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
         return;
       }
       const hero = current.player.pos;
-      if (heraldo === null || heraldoHero !== current.player.hero) {
+      const collected: boolean = ['portal_crown_found', 'portal_groundbreaker_found', 'portal_rainmaker_found', 'portal_quietshot_found', 'portal_mist_treader_found'].every((flag: string): boolean => current.player.flags?.[flag] === 'yes');
+      if (collected) {
         heraldo?.dispose();
-        heraldo = createMaljutHeraldo(scene, library, content, feather, hero, current.player.hero);
-        heraldoHero = current.player.hero;
+        heraldo = null;
+        heraldoHero = null;
+      } else {
+        if (heraldo === null || heraldoHero !== current.player.hero) {
+          heraldo?.dispose();
+          heraldo = createMaljutHeraldo(scene, library, content, feather, hero, current.player.hero);
+          heraldoHero = current.player.hero;
+        }
+        heraldo?.update(dt, hero);
       }
-      heraldo?.update(dt, hero);
       if (loco === null) {
         loco = createMaljutRiggedActor(
           scene,
