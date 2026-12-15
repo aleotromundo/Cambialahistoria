@@ -5,7 +5,12 @@ Este directorio contiene el paquete redistribuible usado por las builds locales 
 ## Fuentes y licencias
 
 - Los efectos de interfaz, impactos, equipo y ciencia ficción seleccionados de [Kenney](https://kenney.nl/assets) son CC0: [Interface Sounds](https://kenney.nl/assets/interface-sounds), [Impact Sounds](https://kenney.nl/assets/impact-sounds), [RPG Audio](https://kenney.nl/assets/rpg-audio) y [Sci-Fi Sounds](https://kenney.nl/assets/sci-fi-sounds). La atribución a Kenney es opcional.
+- Se seleccionaron impactos de fuego, rayo, viento y agua de [150 Combat Sound Effects](https://opengameart.org/content/150-combat-sound-effects), CC0 1.0. El desglose de fuentes originales y licencias acompaña a las muestras en [LICENSES.txt](./assets/opengameart/combat/LICENSES.txt).
 - [80 CC0 Creature SFX](https://opengameart.org/content/80-cc0-creature-sfx), de rubberduck, aporta gruñidos, rugidos, heridas y sonidos de criaturas; CC0.
+- [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx), de rubberduck; CC0. Se usan sonidos de hechizos y criaturas.
+- [75 CC0 Breaking/Falling/Hit SFX](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx), de rubberduck; CC0. Se usan impactos de roca y metal.
+- [Insect Sounds](https://opengameart.org/content/insect-sounds), de fvcalderan; CC0. Se usa para las avispas.
+- [Their Coming](https://opengameart.org/content/their-coming-generic-horn-sound), de StumpyStrust; CC0. Se usa para las llamadas de cuerno lejanas.
 - [Fire Crackling](https://opengameart.org/content/fire-crackling), de AntumDeluge; CC0.
 - [Campfire sound ambience](https://commons.wikimedia.org/wiki/File:Campfire_sound_ambience.ogg), de Glaneur de sons; CC BY 3.0. La atribución y los cambios se detallan en [licenses/CC-BY-3.0.txt](../../licenses/CC-BY-3.0.txt).
 - [Dark Rainy Night](https://opengameart.org/content/rain-and-thunders), de kindland; CC0.
@@ -14,6 +19,8 @@ Este directorio contiene el paquete redistribuible usado por las builds locales 
 - [Lava Loop](https://opengameart.org/content/lava-loop), de Blender Foundation, del juego Yo Frankie!, subido por Lamoot; CC BY 3.0. Atribución y licencia en [licenses/CC-BY-3.0.txt](../../licenses/CC-BY-3.0.txt).
 
 La licencia aplicable y la atribución de cada asset quedan documentadas aquí; los archivos CC BY conservan sus atribuciones y no se presentan como obras propias.
+
+No se encontró una coincidencia suficientemente clara para `ambience_mended_loom`, `ambience_shore`, `cinder_imp_cackle` y `dodge_land`; permanecen sin asignar en el manifiesto.
 
 ## Uso
 
