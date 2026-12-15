@@ -17,7 +17,7 @@
     "attackSpeed": 1,
     "critChance": 0.06,
     "critMultiplier": 1.6,
-    "moveSpeed": 7.6,
+    "moveSpeed": 6.4,
     "armour": 0,
     "goldFind": 0,
     "stormResist": 0,
@@ -92,7 +92,7 @@
   "caps": [
     {"stat": "attackSpeed", "max": 2},
     {"stat": "critChance", "max": 0.5},
-    {"stat": "moveSpeed", "max": 10.64},
+    {"stat": "moveSpeed", "max": 8.96},
     {"stat": "damagePercent", "max": 3}
   ],
   "skillCaps": [
