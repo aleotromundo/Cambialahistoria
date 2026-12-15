@@ -114,6 +114,7 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
   let loco: MaljutRiggedActor | null = null;
   let satan: MaljutRiggedActor | null = null;
   let wolf: MaljutRiggedActor | null = null;
+  let mago: MaljutRiggedActor | null = null;
   const trailAges: Float32Array = new Float32Array(240).fill(99);
   let trailPoints: Points | null = null;
   let trailHead: number = 0;
@@ -272,6 +273,8 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
     satan = null;
     wolf?.dispose();
     wolf = null;
+    mago?.dispose();
+    mago = null;
     wolfMode = 'free';
     wolfTimer = 12;
     seekLeft = 0;
@@ -318,6 +321,14 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
           hero,
         );
         if (wolf !== null) ensureTrail();
+      }
+      if (mago === null) {
+        mago = createMaljutRiggedActor(
+          scene,
+          library,
+          { rig: 'mago', mode: 'loco', tint: '#ffffff', glow: '#ffb347', homeOffset: { x: -5, z: -10 }, radius: MALJUT_RIGGED.radius, speed: 4.6 },
+          hero,
+        );
       }
       const locoAt: Vec2 | null = absolute(loco);
       const satanAt: Vec2 | null = absolute(satan);
@@ -389,6 +400,7 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
           }
         }
       }
+      mago?.update(dt, hero);
       updateTrail(dt, absolute(wolf));
       const place = (speech: Speech | null, at: Vec2 | null, height: number): void => {
         if (speech === null || !speech.sprite.visible || at === null) return;
@@ -403,6 +415,7 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
       if (loco !== null) companions.push(loco.companion());
       if (satan !== null) companions.push(satan.companion());
       if (wolf !== null) companions.push(wolf.companion());
+      if (mago !== null) companions.push(mago.companion());
       return companions;
     },
     talkFocus(): Vec2 | null {
