@@ -70,6 +70,16 @@ export function createMaljutHeraldo(scene: Scene, library: CharacterLibrary, con
 
   return {
     update(dt: number, hero: ReadonlyVec2): void {
+      const jumpX: number = hero.x - heroX;
+      const jumpZ: number = hero.z - heroZ;
+      if (Math.hypot(jumpX, jumpZ) > 3) {
+        state.x += jumpX;
+        state.z += jumpZ;
+        state.targetX += jumpX;
+        state.targetZ += jumpZ;
+        center.x += jumpX;
+        center.z += jumpZ;
+      }
       heroX = hero.x;
       heroZ = hero.z;
       const step: number = Math.min(MALJUT_HERALDO.maxStep, Math.max(0, dt));
