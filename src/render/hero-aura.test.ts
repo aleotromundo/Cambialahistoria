@@ -1,18 +1,20 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Group, Mesh, Points, ShaderMaterial } from 'three';
+import { Color, Group, Mesh, Points, ShaderMaterial } from 'three';
 import type { Object3D } from 'three';
-import { ARENA_CENTRE, ARENA_CONTENT, arena } from '../../test/arena-support.ts';
+import { ARENA_CENTRE, arena } from '../../test/arena-support.ts';
 import { must } from '../../test/support.ts';
-import type { BossPresence, HeroDef } from '../../sim/content/types.ts';
+import type { TailwindTier } from '../../sim/content/tailwind-types.ts';
 import type { World } from '../../sim/world/types.ts';
-import { HERO_AURA, auraOf, breath, createHeroAura } from './hero-aura.ts';
+import type { HeroAura } from './hero-aura.ts';
+import { HERO_AURA, auraTarget, breath, createHeroAura } from './hero-aura.ts';
 
 const STEP: number = 1 / 60;
 
 interface Glow {
   readonly strength: number;
   readonly x: number;
+  readonly color: Color | null;
 }
 
 function glows(parent: Object3D): Glow[] {
@@ -23,13 +25,14 @@ function glows(parent: Object3D): Glow[] {
     if (!(material instanceof ShaderMaterial)) return;
     const strength: unknown = material.uniforms['uStrength']?.value;
     const centre: unknown = material.uniforms['uCentre']?.value;
+    const color: unknown = material.uniforms['uColor']?.value;
     const x: number = object instanceof Points && typeof centre === 'object' && centre !== null && 'x' in centre && typeof centre.x === 'number' ? centre.x : object.position.x;
-    if (typeof strength === 'number') found.push({ strength, x });
+    if (typeof strength === 'number') found.push({ strength, x, color: color instanceof Color ? color : null });
   });
   return found;
 }
 
-function run(look: ReturnType<typeof createHeroAura>, world: World, frames: number, from: number): number {
+function run(look: HeroAura, world: World, frames: number, from: number): number {
   let time: number = from;
   for (let frame: number = 0; frame < frames; frame += 1) {
     time += STEP;
@@ -38,14 +41,30 @@ function run(look: ReturnType<typeof createHeroAura>, world: World, frames: numb
   return time;
 }
 
-void test('every hero wears an aura of their own colour', (): void => {
-  const colours: Set<string> = new Set<string>();
-  for (const hero of ARENA_CONTENT.player.heroes) {
-    const aura: BossPresence = must(hero.aura, `${hero.id} aura`);
-    assert.ok(aura.glow > 0 && aura.glow <= 1);
-    colours.add(aura.color);
+function motes(parent: Object3D): Glow {
+  return must(glows(parent).find((glow: Glow): boolean => glow.color !== null), 'motes');
+}
+
+function streak(world: World, tier: number): void {
+  world.player.tailwind = { ...world.player.tailwind, tier };
+}
+
+void test('the aura is the kill streak: nothing at rest, and it grows with each Tailwind tier', (): void => {
+  const world: World = arena(3);
+  const tiers: readonly TailwindTier[] = world.content.tailwind.tiers;
+  assert.ok(tiers.length >= 2);
+  assert.deepEqual(auraTarget(world), { share: 0, color: null });
+  let last: number = 0;
+  for (let tier: number = 1; tier <= tiers.length; tier += 1) {
+    streak(world, tier);
+    const target = auraTarget(world);
+    assert.equal(target.color, must(tiers[tier - 1], 'tier').color);
+    assert.ok(target.share > last && target.share <= 1, `tier ${tier} grows`);
+    last = target.share;
   }
-  assert.equal(colours.size, ARENA_CONTENT.player.heroes.length);
+  assert.equal(last, 1);
+  world.player.alive = false;
+  assert.equal(auraTarget(world).share, 0);
 });
 
 void test('the aura breathes gently and never goes out', (): void => {
@@ -55,58 +74,37 @@ void test('the aura breathes gently and never goes out', (): void => {
   }
 });
 
-void test('the hero stands in a glow and a ring of motes that ease in, follow them, and fade when they fall', (): void => {
+void test('standing calm the hero shows no aura and lays no ground light', (): void => {
   const world: World = arena(3);
-  const aura: BossPresence = must(auraOf(world), 'aura');
   const parent: Group = new Group();
-  const look = createHeroAura(parent, (): number => 0.5);
+  run(createHeroAura(parent), world, 120, 0);
+  assert.deepEqual(glows(parent).map((glow: Glow): number => glow.strength), [0]);
+});
+
+void test('a rising streak eases the aura in, it follows the hero, takes each tier colour without a jump, and fades when the streak ends', (): void => {
+  const world: World = arena(3);
+  const tiers: readonly TailwindTier[] = world.content.tailwind.tiers;
+  const parent: Group = new Group();
+  const look: HeroAura = createHeroAura(parent, (): number => 0.5);
+  streak(world, 1);
   let time: number = run(look, world, 1, 0);
-  const first: Glow[] = glows(parent);
-  assert.equal(first.length, 2);
-  for (const glow of first) assert.ok(glow.strength < aura.glow, 'eases in');
-  time = run(look, world, 180, time);
-  for (const glow of glows(parent)) assert.ok(glow.strength > aura.glow * (1 - HERO_AURA.breathDepth) * 0.9, `lit at ${glow.strength}`);
+  assert.ok(motes(parent).strength < auraTarget(world).share * 0.2, 'eases in');
+  time = run(look, world, 240, time);
+  const low: number = motes(parent).strength;
+  assert.ok(Math.abs(low - auraTarget(world).share) < 0.02);
+  assert.equal(glows(parent).length, 2);
+  streak(world, tiers.length);
+  const before: Color = must(motes(parent).color, 'colour').clone();
+  time = run(look, world, 1, time);
+  const top: Color = new Color(must(tiers[tiers.length - 1], 'top').color);
+  const after: Color = must(motes(parent).color, 'colour');
+  assert.ok(!after.equals(top) && !after.equals(before), 'the colour moves toward the new tier, not in one frame');
+  time = run(look, world, 240, time);
+  assert.ok(motes(parent).strength > low);
   world.player.pos = { x: ARENA_CENTRE.x + 2, z: ARENA_CENTRE.z };
   time = run(look, world, 1, time);
   for (const glow of glows(parent)) assert.equal(glow.x, ARENA_CENTRE.x + 2);
-  world.player.alive = false;
-  run(look, world, 240, time);
+  streak(world, 0);
+  run(look, world, 300, time);
   for (const glow of glows(parent)) assert.ok(glow.strength < 0.01, `faded to ${glow.strength}`);
 });
-
-void test('a hero with no aura lights nothing', (): void => {
-  const bare: HeroDef[] = ARENA_CONTENT.player.heroes.map((hero: HeroDef): HeroDef => ({ ...hero, aura: null }));
-  const world: World = arena(3, { ...ARENA_CONTENT, player: { ...ARENA_CONTENT.player, hero: { ...ARENA_CONTENT.player.hero, aura: null }, heroes: bare } });
-  const parent: Group = new Group();
-  const look = createHeroAura(parent);
-  run(look, world, 60, 0);
-  assert.ok(glows(parent).every((glow: Glow): boolean => glow.strength === 0));
-});
-
-void test('a hero change with a wider aura redraws the glow at the new radius without dropping its light', (): void => {
-  const world: World = arena(3);
-  const parent: Group = new Group();
-  const look = createHeroAura(parent, (): number => 0.5);
-  const time: number = run(look, world, 120, 0);
-  const before: number = radiusOf(parent);
-  const lit: number = must(glows(parent).find((glow: Glow): boolean => glow.strength > 0), 'lit').strength;
-  const current: HeroDef = must(ARENA_CONTENT.player.heroes.find((hero: HeroDef): boolean => hero.id === world.player.hero) ?? ARENA_CONTENT.player.hero, 'hero');
-  const wide: BossPresence = { ...must(current.aura, 'aura'), radius: before + 1 };
-  const widened: World = arena(3, { ...ARENA_CONTENT, player: { ...ARENA_CONTENT.player, hero: { ...ARENA_CONTENT.player.hero, aura: wide }, heroes: ARENA_CONTENT.player.heroes.map((hero: HeroDef): HeroDef => Object.assign({}, hero, { aura: wide })) } });
-  run(look, widened, 1, time);
-  assert.equal(radiusOf(parent), before + 1);
-  let meshes: number = 0;
-  parent.traverse((object: Object3D): void => { if (object instanceof Mesh) meshes += 1; });
-  assert.equal(meshes, 1);
-  assert.ok(must(glows(parent).find((glow: Glow): boolean => glow.strength > 0), 'still lit').strength > lit * 0.5);
-});
-
-function radiusOf(parent: Object3D): number {
-  let radius: number = 0;
-  parent.traverse((object: Object3D): void => {
-    if (!(object instanceof Mesh) || !(object.material instanceof ShaderMaterial)) return;
-    const value: unknown = object.material.uniforms['uRadius']?.value;
-    if (typeof value === 'number') radius = value;
-  });
-  return radius;
-}

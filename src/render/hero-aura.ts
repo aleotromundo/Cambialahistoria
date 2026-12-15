@@ -1,13 +1,16 @@
 import type { IUniform, Object3D } from 'three';
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Points, ShaderMaterial, Vector3 } from 'three';
-import type { BossPresence } from '../../sim/content/types.ts';
-import { heroOf } from '../../sim/hero.ts';
+import type { TailwindTier } from '../../sim/content/tailwind-types.ts';
 import type { World } from '../../sim/world/types.ts';
 import type { GroundLight } from './ground-light.ts';
 import { createGroundLight } from './ground-light.ts';
 import { floorUp } from './terrain-lift.ts';
 
 export const HERO_AURA = {
+  radius: 1.5,
+  glow: 0.26,
+  colorRate: 2.5,
+  floor: 0.25,
   fill: 0.8,
   width: 0.95,
   wobble: 0.45,
@@ -23,7 +26,7 @@ export const HERO_AURA = {
   size: 0.2,
   pointScale: 520,
   moteGlow: 3.2,
-  fadeRate: 3,
+  fadeRate: 2.5,
   flickerRate: 3.1,
   flickerDepth: 0.4,
 } as const;
@@ -32,8 +35,17 @@ export interface HeroAura {
   update(dt: number, time: number, world: World): void;
 }
 
-export function auraOf(world: World): BossPresence | null {
-  return heroOf(world.content, world.player.hero).aura;
+export interface AuraTarget {
+  readonly share: number;
+  readonly color: string | null;
+}
+
+export function auraTarget(world: World): AuraTarget {
+  const tiers: readonly TailwindTier[] = world.content.tailwind.tiers;
+  const tier: number = world.player.alive ? world.player.tailwind.tier : 0;
+  const def: TailwindTier | undefined = tiers[Math.min(tier, tiers.length) - 1];
+  if (tier <= 0 || def === undefined) return { share: 0, color: null };
+  return { share: HERO_AURA.floor + (1 - HERO_AURA.floor) * (Math.min(tier, tiers.length) / tiers.length), color: def.color };
 }
 
 export function breath(time: number): number {
@@ -107,38 +119,32 @@ function createMotes(random: () => number): Motes {
 
 export function createHeroAura(parent: Object3D, random: () => number = Math.random): HeroAura {
   let light: GroundLight | null = null;
-  let worn: BossPresence | null = null;
   let level: number = 0;
+  const target: Color = new Color();
   const motes: Motes = createMotes(random);
   parent.add(motes.points);
   return {
     update(dt: number, time: number, world: World): void {
-      const aura: BossPresence | null = auraOf(world);
-      if (aura !== worn) {
-        const was: BossPresence | null = worn;
-        worn = aura;
-        if (aura !== null) {
-          const color: Color = new Color(aura.color);
-          motes.color.value.copy(color);
-          if (light !== null && was !== null && was.radius === aura.radius) light.tint(color);
-          else {
-            const strength: number = light?.strength ?? 0;
-            light?.dispose();
-            light = createGroundLight(color, { kind: 'round', radius: aura.radius, inner: 0, arc: Math.PI * 2 }, { fill: HERO_AURA.fill, band: 0, width: HERO_AURA.width, wobble: HERO_AURA.wobble });
-            light.setNow(strength);
-            parent.add(light.mesh);
-          }
-        }
+      const wanted: AuraTarget = auraTarget(world);
+      if (wanted.color !== null) {
+        target.set(wanted.color);
+        if (level <= 0.001) motes.color.value.copy(target);
+        else motes.color.value.lerp(target, Math.min(1, dt * HERO_AURA.colorRate));
       }
-      const shown: boolean = aura !== null && world.player.alive;
-      level += ((shown ? 1 : 0) - level) * Math.min(1, dt * HERO_AURA.fadeRate);
+      level += (wanted.share - level) * Math.min(1, dt * HERO_AURA.fadeRate);
+      if (level < 0.001 && wanted.share === 0) level = 0;
       const { x, z } = world.player.pos;
       motes.time.value = time;
       motes.strength.value = level;
       motes.centre.value.set(x, floorUp(x, 0, z), z);
-      if (light === null) return;
+      if (light === null) {
+        if (level <= 0) return;
+        light = createGroundLight(motes.color.value.clone(), { kind: 'round', radius: HERO_AURA.radius, inner: 0, arc: Math.PI * 2 }, { fill: HERO_AURA.fill, band: 0, width: HERO_AURA.width, wobble: HERO_AURA.wobble });
+        parent.add(light.mesh);
+      }
+      light.tint(motes.color.value);
       light.mesh.position.set(x, floorUp(x, HERO_AURA.height, z), z);
-      light.show(shown && aura !== null ? aura.glow * breath(time) : 0);
+      light.show(HERO_AURA.glow * level * breath(time));
       light.step(dt, time);
     },
   };
