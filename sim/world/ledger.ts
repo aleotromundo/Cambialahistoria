@@ -6,12 +6,16 @@ import { ITEM_SLOTS } from '../content/types.ts';
 import { runLeanBoost } from './run-state.ts';
 import type { ItemInstance, PlayerState, RolledAffix, World } from './types.ts';
 
-export type ItemSource =
+export type FightSource =
   | { readonly kind: 'monster'; readonly monster: string; readonly zone: string }
+  | { readonly kind: 'boss'; readonly monster: string; readonly zone: string }
+  | { readonly kind: 'moment'; readonly moment: string; readonly zone: string };
+
+export type ItemSource =
+  | FightSource
   | { readonly kind: 'leader'; readonly monster: string; readonly zone: string; readonly rank: string }
   | { readonly kind: 'lifted'; readonly monster: string; readonly zone: string; readonly floor: string }
-  | { readonly kind: 'boss'; readonly monster: string; readonly zone: string }
-  | { readonly kind: 'moment'; readonly moment: string; readonly zone: string }
+  | { readonly kind: 'first'; readonly base: string; readonly from: FightSource }
   | { readonly kind: 'find'; readonly find: string; readonly zone: string }
   | { readonly kind: 'cache'; readonly prop: string; readonly zone: string }
   | { readonly kind: 'start'; readonly base: string }
@@ -101,6 +105,8 @@ export function sourceZone(source: ItemSource): string | null {
     case 'start':
     case 'trader':
       return null;
+    case 'first':
+      return source.from.zone;
     case 'monster':
     case 'leader':
     case 'lifted':
