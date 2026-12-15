@@ -163,6 +163,7 @@
   {"id": "still_rock_chunk_b", "model": "models/cave/rock_chunk_b.glb", "scale": 1.2, "blockRadius": 0, "light": null, "surfaces": {}, "tint": "#959ca2", "solid": false},
   {"id": "still_scree", "model": "models/cave/scree_shards.glb", "scale": 0.85, "blockRadius": 0, "solid": false, "light": null, "surfaces": {}, "tint": "#b4bac0"},
   {"id": "still_shards", "model": "models/cave/shards_grey.glb", "scale": 1, "blockRadius": 0, "light": null, "surfaces": {"Stone": "lichen_stone"}, "tint": "#b4bac0", "solid": false},
+  {"id": "still_quartz", "model": "models/cave/crystal_purple.glb", "scale": 1.25, "blockRadius": 0, "solid": false, "light": {"form": "glow", "color": "#a8bed4", "intensity": 8, "distance": 12, "height": 1.3, "decay": 2}, "surfaces": {"Atlas": "hall_inlay"}},
   {"id": "still_spire", "model": "models/cave/spire_grey.glb", "scale": 1.2, "blockRadius": 0.5, "light": null, "surfaces": {"Stone": "lichen_stone"}, "tint": "#959ca2"},
   {"id": "still_rubble_heap", "model": "models/cave/rubble_heap_a.glb", "scale": 1, "blockRadius": 0, "solid": false, "shadow": false, "light": null, "surfaces": {"stone": "lichen_stone"}},
   {"id": "still_slab_pile", "model": "models/cave/slab_pile_a.glb", "scale": 1, "blockRadius": 0, "solid": false, "shadow": false, "light": null, "surfaces": {"stone": "lichen_stone"}},

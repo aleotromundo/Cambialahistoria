@@ -14,8 +14,11 @@ function requireZone(id: string): ZoneDef {
   return zone;
 }
 
-void test('zones without static lights and void zones produce no bounce scene', (): void => {
-  assert.equal(buildZoneBounceScene(content, requireZone('hall_of_time')), null);
+void test('every tiled map has a bounce scene and the void keeps its dedicated bake', (): void => {
+  for (const zone of content.zones.values()) {
+    if (zone.kind === 'void') continue;
+    assert.ok(buildZoneBounceScene(content, zone), `${zone.id} needs a static bounce source`);
+  }
   assert.equal(buildZoneBounceScene(content, requireZone('between')), null);
 });
 

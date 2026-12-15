@@ -427,6 +427,10 @@
   ],
   "playerStart": {"x":85,"z":31},
   "props": [
+    {"prop":"still_quartz","x":81,"z":35,"y":0,"rotationDegrees":72},
+    {"prop":"still_quartz","x":76,"z":83,"y":0,"rotationDegrees":148},
+    {"prop":"still_quartz","x":100,"z":242,"y":0,"rotationDegrees":278},
+    {"prop":"still_quartz","x":160,"z":342,"y":0,"rotationDegrees":31},
     {"prop":"wide_stair","x":74,"z":76,"y":-0.9,"rotationDegrees":0},
     {"prop":"wide_stair","x":74,"z":80,"y":-0.9,"rotationDegrees":0},
     {"prop":"wide_stair","x":60,"z":140,"y":-0.9,"rotationDegrees":0},

@@ -56,6 +56,20 @@
   },
   "props": [
     {
+      "prop": "candles",
+      "x": 19.5,
+      "z": 38,
+      "y": 0,
+      "rotationDegrees": 62
+    },
+    {
+      "prop": "candles",
+      "x": 32,
+      "z": 15,
+      "y": 0,
+      "rotationDegrees": 243
+    },
+    {
       "prop": "hall_column_broken",
       "x": 40.19,
       "z": 26.08,

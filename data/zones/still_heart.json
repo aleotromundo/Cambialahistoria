@@ -40,6 +40,9 @@
   "scatter": [],
   "playerStart": {"x":25,"z":43},
   "props": [
+    {"prop":"still_quartz","x":29,"z":41,"y":0,"rotationDegrees":272},
+    {"prop":"still_quartz","x":17,"z":30,"y":0,"rotationDegrees":12},
+    {"prop":"still_quartz","x":34,"z":19,"y":0,"rotationDegrees":131},
     {"prop":"still_figure","x":41.34,"z":27.3,"y":0,"rotationDegrees":262},
     {"prop":"still_figure","x":38,"z":35.16,"y":0,"rotationDegrees":232},
     {"prop":"still_figure","x":31.18,"z":40.3,"y":0,"rotationDegrees":202},

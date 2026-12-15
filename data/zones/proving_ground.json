@@ -123,6 +123,20 @@
   },
   "props": [
     {
+      "prop": "post_lantern_lit",
+      "x": 8,
+      "z": 12,
+      "y": 0,
+      "rotationDegrees": 18
+    },
+    {
+      "prop": "post_lantern_lit",
+      "x": 27,
+      "z": 25,
+      "y": 0,
+      "rotationDegrees": 190
+    },
+    {
       "prop": "crag_a_wide",
       "x": -2,
       "z": 6,

@@ -52,12 +52,16 @@ void test('leaving a zone before its bake completes cancels installation without
   const first: ZoneBounce = createZoneBounce(content, requireZone('hideout'), { useWorker: false });
   first.dispose();
   const second: ZoneBounce = createZoneBounce(content, requireZone('hall_of_time'), { useWorker: false });
-  const firstStats = await first.ready;
+  assert.equal(await first.ready, null);
+  assert.equal(second.stats(), null);
+  assert.equal(ZONE_BOUNCE_UNIFORMS.uBouncePageGrid.value.z, 0);
   const secondStats = await second.ready;
-  assert.equal(firstStats, null);
-  assert.equal(secondStats, null);
+  assert.ok(secondStats !== null && secondStats.pageCount > 0);
+  assert.equal(second.stats(), secondStats);
   second.update(10);
   assert.equal(ZONE_BOUNCE_UNIFORMS.uBounceStrength.value, 0);
+  second.update(10 + ZONE_BOUNCE.arrivalSeconds);
+  assert.equal(ZONE_BOUNCE_UNIFORMS.uBounceStrength.value, 1);
   second.dispose();
 });
 
