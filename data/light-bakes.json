@@ -6,7 +6,7 @@
       "width": 108,
       "depth": 99,
       "texel": 0.5,
-      "fingerprint": "f3a9b5f8ff930e0e"
+      "fingerprint": "543681ecdf17f54a"
     },
     "hall_of_time": {
       "x": 0,
@@ -30,7 +30,7 @@
       "width": 93,
       "depth": 111,
       "texel": 0.5,
-      "fingerprint": "86359902b09e9e1c"
+      "fingerprint": "9c39094f5039824d"
     },
     "keepers_gate": {
       "x": 0,
@@ -46,7 +46,7 @@
       "width": 96,
       "depth": 114,
       "texel": 0.5,
-      "fingerprint": "f01b699d93d3f1a3"
+      "fingerprint": "0049697bf80f178d"
     },
     "lava_depths": {
       "x": 0,
@@ -158,7 +158,7 @@
       "width": 108,
       "depth": 102,
       "texel": 0.5,
-      "fingerprint": "11c7450aad67086c"
+      "fingerprint": "d37b5a59af6cdf27"
     },
     "still_heart": {
       "x": 0,
@@ -198,7 +198,7 @@
       "width": 400,
       "depth": 400,
       "texel": 0.5,
-      "fingerprint": "d95f3beb8b2ff289"
+      "fingerprint": "ab8cda8557bce9b7"
     },
     "storm_rim": {
       "x": 0,
@@ -206,7 +206,7 @@
       "width": 400,
       "depth": 400,
       "texel": 0.5,
-      "fingerprint": "a136b519da449277"
+      "fingerprint": "bf1218a8bdf7984e"
     },
     "storm_rim_2": {
       "x": 0,
@@ -214,7 +214,7 @@
       "width": 400,
       "depth": 400,
       "texel": 0.5,
-      "fingerprint": "af555e5346142339"
+      "fingerprint": "ce056d2f7800842d"
     },
     "the_landing": {
       "x": 0,
@@ -222,7 +222,7 @@
       "width": 69,
       "depth": 63,
       "texel": 0.5,
-      "fingerprint": "84da7301694abfdf"
+      "fingerprint": "cee0791677ec01ec"
     },
     "the_search": {
       "x": 0,
@@ -230,7 +230,7 @@
       "width": 50,
       "depth": 50,
       "texel": 0.5,
-      "fingerprint": "b747bbe385c08c3d"
+      "fingerprint": "e93daddd63ba7fdb"
     },
     "the_threshold": {
       "x": 0,
@@ -238,7 +238,7 @@
       "width": 67.5,
       "depth": 62.5,
       "texel": 0.5,
-      "fingerprint": "8ca001bc282309fe"
+      "fingerprint": "dc56d38f07d80071"
     },
     "under_hall": {
       "x": 0,
