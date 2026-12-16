@@ -30,12 +30,31 @@ void test('the Woman is the Mage and needs no other body, with or without a chos
   assert.deepEqual(lookOf(content, woman, [], wornBasesOf({ chest: 'traveller_coat', legs: 'traveller_trousers', feet: 'traveller_boots' })).wearables, mageLook.wearables);
 });
 
-void test('the Mage resolves fitted armour in the lobby and requests the same fitted pieces for play', (): void => {
+void test('the Mage wears only her own armour in the lobby and loads those pieces in play', (): void => {
   const content = loadContent();
   const zone = must(content.zones.get('hideout'), 'hideout');
-  const equipped = wornBasesOf({ head: 'iron_helm', chest: 'salvaged_hauberk', hands: 'iron_vambraces', legs: 'iron_greaves', feet: 'iron_sabatons', charm: 'gale_charm' });
-  const look = lookOf(content, MAGE_RIG, heroBase(content, MAGE_RIG), equipped);
-  assert.deepEqual(new Set(look.wearables), new Set(['field_iron_helm', 'salvaged_mail', 'iron_vambraces', 'iron_greaves', 'iron_sabatons', 'gale_charm_coat']));
+  const weapon = 'rusted_blade';
+  const worn = { head: 'crown_of_the_struck_hour', chest: 'salvaged_hauberk', hands: 'iron_vambraces', legs: 'iron_greaves', feet: 'iron_sabatons', charm: 'gale_charm' };
+  const equipped = wornBasesOf({ weapon, ...worn });
+  const base: readonly string[] = heroBase(content, MAGE_RIG);
+  const look = lookOf(content, MAGE_RIG, base, equipped);
+  assert.deepEqual(new Set(look.wearables), new Set(Object.values(worn).map((id: string): string => `mage_${id}`)));
+  assert.deepEqual(look.hidden, []);
+  assert.ok(look.held.includes(must(content.itemBases.get(weapon)?.visual, 'weapon visual')));
   const needs = zoneCharacterNeeds(content, zone, equipped, 'woman');
   assert.deepEqual([...needs.wearables].filter((key: string): boolean => key.startsWith('mage/')), look.wearables.map((id: string): string => `mage/${id}`));
+});
+
+void test('the Mage has her own wearable for every armour and charm base', (): void => {
+  const content = loadContent();
+  for (const item of content.itemBases.values()) {
+    if (item.material === null && item.slot !== 'charm') continue;
+    const ids: readonly string[] = must(item.wearByRig?.get(MAGE_RIG), item.id);
+    assert.equal(ids.length, 1, item.id);
+    const id: string = must(ids[0], item.id);
+    const wearable = must(content.wearables.get(id), id);
+    assert.deepEqual(wearable.frames, ['mage'], item.id);
+    assert.deepEqual(wearable.covers.includes('hair'), false, item.id);
+    assert.equal(wearable.model, item.id.startsWith('traveller_') ? 'models/wear/mage/default.glb' : 'models/wear/mage/wardrobe.glb', item.id);
+  }
 });

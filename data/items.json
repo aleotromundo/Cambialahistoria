@@ -421,6 +421,11 @@
       "wear": [
         "sackcloth_cowl"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_penitent_cowl"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -453,6 +458,11 @@
       "wear": [
         "leather_hood"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_wayfarer_hood"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -485,6 +495,11 @@
       "wear": [
         "circlet"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_circlet"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -522,6 +537,11 @@
       "wear": [
         "lens_mask"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_lens_mask"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -559,6 +579,11 @@
       "wear": [
         "keeper_loupe"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_keeper_loupe"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -601,6 +626,11 @@
       "wear": [
         "slit_mask"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_slit_mask"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -638,6 +668,11 @@
       "wear": [
         "field_iron_helm"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_iron_helm"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -675,6 +710,11 @@
       "wear": [
         "spangenhelm"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_spangenhelm"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -707,6 +747,11 @@
       "wear": [
         "norman_helm"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_norman_helm"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -739,6 +784,11 @@
       "wear": [
         "sallet"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_sallet"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -776,6 +826,11 @@
       "wear": [
         "barbute"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_barbute"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -813,6 +868,11 @@
       "wear": [
         "visored_barbute"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_visored_barbute"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -850,6 +910,11 @@
       "wear": [
         "great_helm"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_great_helm"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -887,6 +952,11 @@
       "wear": [
         "visored_bascinet"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_visored_bascinet"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -924,6 +994,11 @@
       "wear": [
         "hundsgugel"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_hundsgugel"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -961,6 +1036,11 @@
       "wear": [
         "gothic_bascinet"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_gothic_bascinet"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -998,6 +1078,11 @@
       "wear": [
         "horned_helm"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_horned_helm"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -1035,6 +1120,11 @@
       "wear": [
         "spiked_war_helm"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_spiked_war_helm"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -1077,6 +1167,11 @@
       "wear": [
         "linen_shirt"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_saltworn_shirt"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -1110,6 +1205,11 @@
       "wear": [
         "sackcloth_robe"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_penitent_robe"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -1143,6 +1243,11 @@
       "wear": [
         "leather_vest"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_drowned_leathers"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -1176,6 +1281,11 @@
       "wear": [
         "ringmail_hauberk"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_ringmail_hauberk"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -1209,6 +1319,11 @@
       "wear": [
         "squall_hauberk"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_squall_plate"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -1242,6 +1357,11 @@
       "wear": [
         "tanner_gloves"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_tanner_gloves"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -1275,6 +1395,11 @@
       "wear": [
         "leather_bracers"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_strapped_bracers"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -1308,6 +1433,11 @@
       "wear": [
         "wool_trousers"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_marsh_breeches"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -1341,6 +1471,11 @@
       "wear": [
         "gravedigger_breeches"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_gravedigger_breeches"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -1374,6 +1509,11 @@
       "wear": [
         "leather_leggings"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_stalker_leggings"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -1412,6 +1552,11 @@
       "wear": [
         "worn_boots"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_mudcaked_boots"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -1449,6 +1594,11 @@
       "wear": [
         "strider_boots"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_strider_boots"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -1582,6 +1732,11 @@
       "wear": [
         "gale_charm"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_gale_charm"
+        ]
+      },
       "implicit": [
         {
           "stat": "maxMana",
@@ -1614,6 +1769,11 @@
       "wear": [
         "ember_charm"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_ember_charm"
+        ]
+      },
       "implicit": [
         {
           "stat": "critChance",
@@ -3494,6 +3654,11 @@
       "wear": [
         "stitched_tunic"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_stitched_tunic"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -3527,6 +3692,11 @@
       "wear": [
         "warden_jerkin"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_warden_jerkin"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -3560,6 +3730,11 @@
       "wear": [
         "salvaged_mail"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_salvaged_hauberk"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -3593,6 +3768,11 @@
       "wear": [
         "stormwarden_plate"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_stormwarden_plate"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -3631,6 +3811,11 @@
       "wear": [
         "warden_field_gloves"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_warden_gloves"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -3664,6 +3849,11 @@
       "wear": [
         "mismatched_gloves"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_mailed_gauntlets"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -3697,6 +3887,11 @@
       "wear": [
         "stitched_trousers"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_stitched_trousers"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -3730,6 +3925,11 @@
       "wear": [
         "warden_field_breeches"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_warden_breeches"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -3763,6 +3963,11 @@
       "wear": [
         "odd_breeches"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_mailed_chausses"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -3796,6 +4001,11 @@
       "wear": [
         "warden_field_boots"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_warden_boots"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -3833,6 +4043,11 @@
       "wear": [
         "cast_off_boots"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_ironshod_boots"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -3866,6 +4081,11 @@
         "drover_smock",
         "long_sleeves"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_drover_smock"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -3905,6 +4125,11 @@
         "militia_tunic",
         "tunic_pauldron"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_militia_tunic"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -3944,6 +4169,11 @@
         "open_jerkin",
         "short_sleeves"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_open_jerkin"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -3982,6 +4212,11 @@
       "wear": [
         "iron_vambraces"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_iron_vambraces"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -4015,6 +4250,11 @@
       "wear": [
         "iron_greaves"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_iron_greaves"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -4053,6 +4293,11 @@
       "wear": [
         "iron_sabatons"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_iron_sabatons"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -4090,6 +4335,11 @@
       "wear": [
         "blackened_plate"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_blackened_plate"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -4128,6 +4378,11 @@
       "wear": [
         "leather_boots"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_stormrunner_boots"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -4165,6 +4420,11 @@
       "wear": [
         "stormcrest_helm"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_stormcrest_helm"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -4207,6 +4467,11 @@
       "wear": [
         "stitched_tunic"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_squallweave_robe"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -4245,6 +4510,11 @@
       "wear": [
         "blackened_plate"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_citadel_plate"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -4283,6 +4553,11 @@
       "wear": [
         "storm_idol"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_thunderstone_charm"
+        ]
+      },
       "implicit": [
         {
           "stat": "damagePercent",
@@ -4320,6 +4595,11 @@
       "wear": [
         "iron_vambraces"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_rampart_vambraces"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -4358,6 +4638,11 @@
       "wear": [
         "circlet"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_seer_circlet"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -4400,6 +4685,11 @@
       "wear": [
         "iron_greaves"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_bastion_greaves"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -4438,6 +4728,11 @@
       "wear": [
         "tidestone_charm"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_hearthstone_charm"
+        ]
+      },
       "implicit": [
         {
           "stat": "maxLife",
@@ -4475,6 +4770,11 @@
       "wear": [
         "iron_sabatons"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_bastion_sabatons"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -4512,6 +4812,11 @@
       "wear": [
         "gilded_token"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_gilded_token"
+        ]
+      },
       "implicit": [
         {
           "stat": "critMultiplier",
@@ -4544,6 +4849,11 @@
       "wear": [
         "tidestone_charm"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_tidestone_charm"
+        ]
+      },
       "implicit": [
         {
           "stat": "lifeRegen",
@@ -4576,6 +4886,11 @@
       "wear": [
         "storm_idol"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_storm_idol"
+        ]
+      },
       "implicit": [
         {
           "stat": "damagePercent",
@@ -4642,6 +4957,11 @@
       "wear": [
         "wirethread_bracers"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_wirethread_gloves"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -4690,6 +5010,11 @@
       "wear": [
         "lantern_of_second_sounds"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_lantern_of_second_sounds"
+        ]
+      },
       "implicit": [
         {
           "stat": "maxMana",
@@ -4738,6 +5063,11 @@
       "wear": [
         "struck_hour_crown"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_crown_of_the_struck_hour"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -4827,6 +5157,11 @@
       "wear": [
         "leather_bracers"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_grinders_bracers"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -4894,6 +5229,11 @@
       "wear": [
         "warden_breeches"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_gyre_stitched_breeches"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -5036,6 +5376,11 @@
       "wear": [
         "tanned_gloves"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_nightjar_gloves"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -5106,6 +5451,11 @@
       "wear": [
         "traveller_coat"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_longsight_coat"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -5244,6 +5594,11 @@
       "wear": [
         "bellwether_helm"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_bellwether_helm"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -5299,6 +5654,11 @@
       "wear": [
         "blackened_plate"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_anvilback_hauberk"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -5435,6 +5795,11 @@
       "wear": [
         "mist_treader_boots"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_mist_treader_boots"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -5565,6 +5930,11 @@
       "wear": [
         "warden_boots"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_millrun_boots"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -5705,6 +6075,11 @@
       "wear": [
         "stormwarden_hauberk"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_cairnheart_plate"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -5855,6 +6230,11 @@
       "wear": [
         "warden_gloves"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_glassweave_gloves"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",
@@ -5997,6 +6377,11 @@
       "wear": [
         "keeper_loupe"
       ],
+      "wearByRig": {
+        "hero_mage": [
+          "mage_penmakers_circlet"
+        ]
+      },
       "implicit": [
         {
           "stat": "armour",

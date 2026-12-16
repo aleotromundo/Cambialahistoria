@@ -465,6 +465,7 @@ export function createOthers(options: OthersOptions): Others {
         case 'refused':
         case 'friends':
         case 'trade':
+        case 'auction_sold':
         case 'party':
         case 'copy':
         case 'voice':

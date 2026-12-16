@@ -84,7 +84,7 @@ void test('no base that can reach the hero wears a hood, and a hood that could i
   assert.ok(crown.dropWeight > 0);
   assert.ok(!basesWithoutLook(content).includes(crown.id));
   const hooded: Content = { ...content, itemBases: new Map<string, ItemBaseDef>([...content.itemBases, [crown.id, { ...crown, wornModel: false, wear: ['keeper_hood'] }]]) };
-  assert.ok(itemProblems(hooded).includes('item crown_of_the_struck_hour has no worn model but wears keeper_hood'));
+  assert.ok(itemProblems(hooded).includes('item crown_of_the_struck_hour has no worn model but wears keeper_hood, mage_crown_of_the_struck_hour'));
 });
 
 void test('a weapon may turn one skill into another the hero can play in the stance it is held in, and a bad turn is reported', (): void => {
