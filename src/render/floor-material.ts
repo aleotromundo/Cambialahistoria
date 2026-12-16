@@ -6,6 +6,7 @@ import { GLOW_CLOCK, GLOW_HELPERS, glowFragment, glowKey } from './surface-glow.
 import { clampedWet, GROUND_EDGE, WET_GROUND, wetGroundFragment } from './wet-ground.ts';
 import type { WetGroundParts } from './wet-ground.ts';
 import { patchZoneBounceMaterial } from './zone-bounce.ts';
+import { patchZoneLightMaterial } from './zone-light-bake.ts';
 
 export const FLOOR_MATERIAL = {
   least: 0.004,
@@ -235,6 +236,7 @@ export function createFloorMaterial(layout: FloorLayout): FloorMaterial {
   };
   material.customProgramCacheKey = (): string => key;
   patchZoneBounceMaterial(material);
+  patchZoneLightMaterial(material);
   return {
     material,
     useArrays(colourArray: Texture, detailArray: Texture): void {

@@ -12,6 +12,7 @@ import { TEXTURE_SET } from './texture-set.ts';
 import { PROP_SURFACE, withPropLook } from './prop-surface.ts';
 import { glowingGround } from './surface-glow.ts';
 import { patchZoneBounceMaterial } from './zone-bounce.ts';
+import { patchZoneLightMaterial } from './zone-light-bake.ts';
 import type { FloorSource } from './floor-arrays.ts';
 import { floorArraySize } from './floor-arrays.ts';
 
@@ -130,6 +131,7 @@ export function surfaceMaterial(def: SurfaceDef, use: SurfaceUse, wet: number = 
   });
   if (use !== 'solid') glowingGround(made, wet, def.glow);
   patchZoneBounceMaterial(made);
+  if (use !== 'solid') patchZoneLightMaterial(made);
   if (use === 'overlay') {
     made.transparent = true;
     made.depthWrite = false;

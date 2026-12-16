@@ -1,0 +1,184 @@
+import bakes from '../../data/light-bakes.json' with { type: 'json' };
+import type { IUniform, MeshStandardMaterial, Texture, WebGLProgramParametersWithUniforms, WebGLRenderer } from 'three';
+import { DataTexture, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, TextureLoader, Vector4 } from 'three';
+import { ZONE_BAKE, zoneBakePath } from './zone-bake-scene.ts';
+import type { LightBakeEntry, LightBakes } from './zone-light-bakes.ts';
+import { readLightBakes } from './zone-light-bakes.ts';
+import { assetUrl } from './asset-url.ts';
+
+export const ZONE_LIGHT = {
+  programKey: 'zone-light-bake-v1',
+  arrivalSeconds: 0.5,
+  occlusion: 0.85,
+  directOcclusion: 0.35,
+  poolGain: 0.45,
+  edgeTexels: 3,
+  poolCeiling: 0.98,
+  vertexAnchor: '#include <fog_vertex>',
+  fragmentAnchor: 'vec3 totalDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;',
+} as const;
+
+export const ZONE_LIGHT_BAKES: LightBakes = readLightBakes(bakes);
+
+interface ZoneLightUniforms {
+  readonly uZoneLightMap: IUniform<Texture>;
+  readonly uZoneLightArea: IUniform<Vector4>;
+  readonly uZoneLightGains: IUniform<Vector4>;
+  readonly uZoneLightOn: IUniform<number>;
+}
+
+function neutralMap(): DataTexture {
+  const texture: DataTexture = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
+  texture.needsUpdate = true;
+  return texture;
+}
+
+const NEUTRAL: DataTexture = neutralMap();
+
+export const ZONE_LIGHT_UNIFORMS: ZoneLightUniforms = {
+  uZoneLightMap: { value: NEUTRAL },
+  uZoneLightArea: { value: new Vector4(0, 0, 1, 1) },
+  uZoneLightGains: { value: new Vector4(ZONE_LIGHT.occlusion, ZONE_LIGHT.directOcclusion, ZONE_LIGHT.poolGain, ZONE_BAKE.poolKnee) },
+  uZoneLightOn: { value: 0 },
+};
+
+const VERTEX_HEAD: string = 'varying vec3 vZoneLightWorld;';
+
+const VERTEX_BODY: string = [
+  'vec4 zoneLightPoint = vec4( transformed, 1.0 );',
+  '#ifdef USE_BATCHING',
+  '  zoneLightPoint = batchingMatrix * zoneLightPoint;',
+  '#endif',
+  '#ifdef USE_INSTANCING',
+  '  zoneLightPoint = instanceMatrix * zoneLightPoint;',
+  '#endif',
+  'vZoneLightWorld = ( modelMatrix * zoneLightPoint ).xyz;',
+].join('\n');
+
+const FRAGMENT_HEAD: string = [
+  'varying vec3 vZoneLightWorld;',
+  'uniform sampler2D uZoneLightMap;',
+  'uniform vec4 uZoneLightArea;',
+  'uniform vec4 uZoneLightGains;',
+  'uniform float uZoneLightOn;',
+].join('\n');
+
+const FRAGMENT_BODY: string = [
+  'if ( uZoneLightOn > 0.0 ) {',
+  '  vec2 zoneLightUv = ( vZoneLightWorld.xz - uZoneLightArea.xy ) * uZoneLightArea.zw;',
+  '  vec2 zoneLightEdge = min( zoneLightUv, 1.0 - zoneLightUv ) / ( uZoneLightArea.zw * float( ' + ZONE_LIGHT.edgeTexels.toFixed(1) + ' ) * ' + ZONE_BAKE.texel.toFixed(2) + ' );',
+  '  float zoneLightWeight = clamp( min( zoneLightEdge.x, zoneLightEdge.y ), 0.0, 1.0 ) * uZoneLightOn;',
+  '  if ( zoneLightWeight > 0.0 ) {',
+  '    vec4 zoneLightTap = texture2D( uZoneLightMap, zoneLightUv );',
+  '    float zoneLightShade = mix( 1.0, zoneLightTap.a * zoneLightTap.a, zoneLightWeight * uZoneLightGains.x );',
+  '    reflectedLight.indirectDiffuse *= zoneLightShade;',
+  '    reflectedLight.indirectSpecular *= zoneLightShade;',
+  '    reflectedLight.directDiffuse *= mix( 1.0, zoneLightShade, uZoneLightGains.y );',
+  '    vec3 zoneLightCode = min( zoneLightTap.rgb * zoneLightTap.rgb, vec3( ' + ZONE_LIGHT.poolCeiling.toFixed(2) + ' ) );',
+  '    vec3 zoneLightPool = uZoneLightGains.w * zoneLightCode / ( 1.0 - zoneLightCode );',
+  '    reflectedLight.directDiffuse += zoneLightPool * material.diffuseContribution * ( RECIPROCAL_PI * uZoneLightGains.z * zoneLightWeight );',
+  '  }',
+  '}',
+].join('\n');
+
+export function patchZoneLightShader(shader: Pick<WebGLProgramParametersWithUniforms, 'vertexShader' | 'fragmentShader' | 'uniforms'>): void {
+  Object.assign(shader.uniforms, ZONE_LIGHT_UNIFORMS);
+  shader.vertexShader = shader.vertexShader.replace('void main() {', `${VERTEX_HEAD}\nvoid main() {`).replace(ZONE_LIGHT.vertexAnchor, `${ZONE_LIGHT.vertexAnchor}\n${VERTEX_BODY}`);
+  shader.fragmentShader = shader.fragmentShader.replace('void main() {', `${FRAGMENT_HEAD}\nvoid main() {`).replace(ZONE_LIGHT.fragmentAnchor, `${FRAGMENT_BODY}\n${ZONE_LIGHT.fragmentAnchor}`);
+}
+
+const patched: WeakSet<MeshStandardMaterial> = new WeakSet<MeshStandardMaterial>();
+
+export function patchZoneLightMaterial(material: MeshStandardMaterial): MeshStandardMaterial {
+  if (patched.has(material)) return material;
+  patched.add(material);
+  const previous: MeshStandardMaterial['onBeforeCompile'] = material.onBeforeCompile.bind(material);
+  const baseKey: string = material.customProgramCacheKey();
+  const key: string = baseKey === '' ? ZONE_LIGHT.programKey : `${baseKey}|${ZONE_LIGHT.programKey}`;
+  material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms, renderer: WebGLRenderer): void => {
+    previous(shader, renderer);
+    patchZoneLightShader(shader);
+  };
+  material.customProgramCacheKey = (): string => key;
+  return material;
+}
+
+export function zoneLightStrength(secondsSinceReady: number): number {
+  const t: number = Math.min(1, Math.max(0, secondsSinceReady / ZONE_LIGHT.arrivalSeconds));
+  return t * t * (3 - 2 * t);
+}
+
+export interface ZoneLightBake {
+  readonly ready: Promise<boolean>;
+  update(time: number): void;
+  dispose(): void;
+}
+
+export interface ZoneLightLoader {
+  load(path: string): Promise<Texture>;
+}
+
+const TEXTURES: ZoneLightLoader = {
+  load: (path: string): Promise<Texture> => new TextureLoader().loadAsync(assetUrl(path)),
+};
+
+let owner: symbol | null = null;
+
+function release(): void {
+  const held: Texture = ZONE_LIGHT_UNIFORMS.uZoneLightMap.value;
+  ZONE_LIGHT_UNIFORMS.uZoneLightOn.value = 0;
+  ZONE_LIGHT_UNIFORMS.uZoneLightMap.value = NEUTRAL;
+  if (held !== NEUTRAL) held.dispose();
+}
+
+export function createZoneLightBake(zone: string, loader: ZoneLightLoader = TEXTURES, bakesIn: LightBakes = ZONE_LIGHT_BAKES): ZoneLightBake {
+  const mine: symbol = Symbol(`zone-light:${zone}`);
+  owner = mine;
+  release();
+  const entry: LightBakeEntry | undefined = bakesIn.zones[zone];
+  if (entry === undefined) {
+    return {
+      ready: Promise.resolve(false),
+      update(): void {},
+      dispose(): void {
+        if (owner === mine) owner = null;
+      },
+    };
+  }
+  let disposed: boolean = false;
+  let readyAt: number | null = null;
+  let arrived: boolean = false;
+  const ready: Promise<boolean> = loader
+    .load(zoneBakePath(zone))
+    .then((texture: Texture): boolean => {
+      if (disposed || owner !== mine) {
+        texture.dispose();
+        return false;
+      }
+      texture.flipY = false;
+      texture.colorSpace = NoColorSpace;
+      texture.magFilter = LinearFilter;
+      texture.minFilter = LinearMipmapLinearFilter;
+      texture.needsUpdate = true;
+      ZONE_LIGHT_UNIFORMS.uZoneLightMap.value = texture;
+      ZONE_LIGHT_UNIFORMS.uZoneLightArea.value.set(entry.x, entry.z, 1 / entry.width, 1 / entry.depth);
+      arrived = true;
+      return true;
+    })
+    .catch((): boolean => false);
+  return {
+    ready,
+    update(time: number): void {
+      if (disposed || owner !== mine || !arrived) return;
+      readyAt ??= time;
+      ZONE_LIGHT_UNIFORMS.uZoneLightOn.value = zoneLightStrength(time - readyAt);
+    },
+    dispose(): void {
+      if (disposed) return;
+      disposed = true;
+      if (owner !== mine) return;
+      owner = null;
+      release();
+    },
+  };
+}

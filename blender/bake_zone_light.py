@@ -1,4 +1,5 @@
 import json
+import math
 import sys
 from pathlib import Path
 from typing import Any
@@ -26,6 +27,16 @@ GROUND_CLEARANCE: float = 0.012
 SUN_DIRECTION: tuple[float, float, float] = (-16, -10, 30)
 WHITE: tuple[float, float, float] = (1, 1, 1)
 RECEIVER_ALBEDO: tuple[float, float, float, float] = (0.55, 0.55, 0.55, 1.0)
+ZONE_AO_DISTANCE: float = 2.4
+ZONE_AO_RAYS: int = 16
+ZONE_AO_SAMPLES: int = 4
+ZONE_POOL_SAMPLES: int = 24
+ZONE_LIGHT_RADIUS: float = 0.18
+WATTS_PER_CANDELA: float = 4 * math.pi * math.pi
+ZONE_BLUR_PASSES: int = 2
+ZONE_BLUR_RADIUS: int = 1
+ZONE_THREADS: int = 6
+ZONE_AO_CLEARANCE: float = 0.02
 
 
 def colour_product(first: list[float], second: list[float], scale: float) -> tuple[float, float, float, float]:
@@ -97,11 +108,13 @@ def place_scene(scene: Scene, manifest: dict[str, Any]) -> None:
         model = prop["model"]
         if model not in models:
             models[model] = import_model(model)
-        world = Matrix.Translation((point["x"], -point["z"], 0)) @ Matrix.Rotation(point["yaw"], 4, "Z") @ Matrix.Scale(point["scale"], 4)
+        world = Matrix.Translation((point["x"], -point["z"], point.get("y", 0))) @ Matrix.Rotation(point["yaw"], 4, "Z") @ Matrix.Scale(point["scale"], 4)
         for template in models[model]:
             instance = template.copy()
             scene.collection.objects.link(instance)
             instance.matrix_world = world @ template.matrix_world
+            if point.get("lit", False):
+                instance.visible_shadow = False
             for slot, original in zip(instance.material_slots, template.material_slots):
                 name = original.material.name if original.material else ""
                 key = (point["prop"], name)
@@ -194,9 +207,139 @@ def bake(scene: Scene, obj: Object, size: int, margin: int) -> np.ndarray:
     return pack_wake(bounce, ao, key, size)
 
 
-def main() -> None:
-    source, target = sys.argv[sys.argv.index("--") + 1:]
-    manifest = json.loads(Path(source).read_text())
+def configure_zone(manifest: dict[str, Any]) -> Scene:
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene: Scene = bpy.context.scene
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.render.threads_mode = "FIXED"
+    scene.render.threads = ZONE_THREADS
+    scene.cycles.diffuse_bounces = 0
+    scene.world = bpy.data.worlds.new("Dark")
+    scene.world.use_nodes = True
+    background = next(node for node in scene.world.node_tree.nodes if node.type == "BACKGROUND")
+    background.inputs["Strength"].default_value = 0.0
+    for index, light in enumerate(manifest["lights"]):
+        data = bpy.data.lights.new(f"Pool {index}", "POINT")
+        data.energy = light["intensity"] * WATTS_PER_CANDELA
+        data.color = light["color"]
+        data.shadow_soft_size = ZONE_LIGHT_RADIUS
+        lamp = bpy.data.objects.new(data.name, data)
+        scene.collection.objects.link(lamp)
+        lamp.location = (light["x"], -light["z"], light["y"])
+    return scene
+
+
+def floor_receiver(scene: Scene, manifest: dict[str, Any]) -> Object:
+    floor = manifest["floor"]
+    size: float = floor["cellSize"]
+    columns: int = floor["columns"]
+    corners: list[float] = floor["corners"]
+    width: float = manifest["width"]
+    depth: float = manifest["depth"]
+    vertices: list[tuple[float, float, float]] = []
+    faces: list[tuple[int, int, int, int]] = []
+    uvs: list[tuple[float, float]] = []
+    for cell in range(len(corners) // 4):
+        column = cell % columns
+        row = cell // columns
+        left = column * size
+        top = row * size
+        base = len(vertices)
+        for index, (x, z) in enumerate(((left, top), (left + size, top), (left, top + size), (left + size, top + size))):
+            vertices.append((x, -z, corners[cell * 4 + index] + ZONE_AO_CLEARANCE))
+            uvs.append(((x - manifest["x"]) / width, 1 - (z - manifest["z"]) / depth))
+        faces.append((base, base + 2, base + 3, base + 1))
+    mesh = bpy.data.meshes.new("Floor receiver")
+    mesh.from_pydata(vertices, [], faces)
+    mesh.update()
+    uv_layer = mesh.uv_layers.new(name="World XZ")
+    for loop in mesh.loops:
+        uv_layer.data[loop.index].uv = uvs[loop.vertex_index]
+    obj = bpy.data.objects.new(mesh.name, mesh)
+    scene.collection.objects.link(obj)
+    return obj
+
+
+def zone_image(name: str, width: int, height: int, float_buffer: bool) -> Image:
+    image = bpy.data.images.new(name, width, height, alpha=True, float_buffer=float_buffer)
+    image.colorspace_settings.name = "Non-Color"
+    image.alpha_mode = "STRAIGHT"
+    return image
+
+
+def box_blur(values: np.ndarray, radius: int, passes: int) -> np.ndarray:
+    span: int = 2 * radius + 1
+    blurred: np.ndarray = values.astype(np.float32)
+    for _ in range(passes):
+        for axis in (0, 1):
+            pad = [(radius, radius) if index == axis else (0, 0) for index in range(blurred.ndim)]
+            padded = np.pad(blurred, pad, mode="edge")
+            total = np.zeros_like(blurred)
+            for shift in range(span):
+                total += np.take(padded, range(shift, shift + blurred.shape[axis]), axis=axis)
+            blurred = total / span
+    return blurred
+
+
+def bake_zone(scene: Scene, obj: Object, manifest: dict[str, Any]) -> np.ndarray:
+    width: int = manifest["pixelsX"]
+    height: int = manifest["pixelsZ"]
+    material = bpy.data.materials.new("Floor receiver")
+    material.use_nodes = True
+    tree = material.node_tree
+    output = next(node for node in tree.nodes if node.type == "OUTPUT_MATERIAL")
+    texture = tree.nodes.new("ShaderNodeTexImage")
+    tree.nodes.active = texture
+    obj.data.materials.append(material)
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    occlusion = tree.nodes.new("ShaderNodeAmbientOcclusion")
+    occlusion.inputs["Distance"].default_value = ZONE_AO_DISTANCE
+    occlusion.samples = ZONE_AO_RAYS
+    emission = tree.nodes.new("ShaderNodeEmission")
+    tree.links.new(occlusion.outputs["AO"], emission.inputs["Color"])
+    tree.links.new(emission.outputs[0], output.inputs["Surface"])
+    scene.cycles.samples = ZONE_AO_SAMPLES
+    texture.image = zone_image("Ambient occlusion", width, height, True)
+    bpy.ops.object.bake(type="EMIT", margin=BAKE_MARGIN)
+    ao: np.ndarray = np.empty((height, width, 4), dtype=np.float32)
+    texture.image.pixels.foreach_get(ao.ravel())
+    pool: np.ndarray = np.zeros((height, width, 3), dtype=np.float32)
+    if manifest["lights"]:
+        diffuse = tree.nodes.new("ShaderNodeBsdfDiffuse")
+        diffuse.inputs["Color"].default_value = (1.0, 1.0, 1.0, 1.0)
+        tree.links.new(diffuse.outputs[0], output.inputs["Surface"])
+        scene.cycles.samples = ZONE_POOL_SAMPLES
+        texture.image = zone_image("Light pools", width, height, True)
+        bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT"}, margin=BAKE_MARGIN)
+        lit: np.ndarray = np.empty((height, width, 4), dtype=np.float32)
+        texture.image.pixels.foreach_get(lit.ravel())
+        pool = box_blur(np.clip(lit[:, :, :3], 0, None), ZONE_BLUR_RADIUS, ZONE_BLUR_PASSES)
+    contact: np.ndarray = box_blur(np.clip(ao[:, :, 0], 0, 1), ZONE_BLUR_RADIUS, ZONE_BLUR_PASSES)
+    knee: float = manifest["poolKnee"]
+    packed: np.ndarray = np.empty((height, width, 4), dtype=np.float32)
+    packed[:, :, :3] = np.sqrt(pool / (pool + knee))
+    packed[:, :, 3] = np.sqrt(np.clip(contact, 0, 1))
+    print("Zone contact AO:", np.percentile(contact, [0, 1, 5, 50, 100]), "pool:", np.percentile(pool, [50, 95, 99, 100]))
+    return packed.reshape((-1, 4))
+
+
+def main_zone(manifest: dict[str, Any], target: str) -> None:
+    scene = configure_zone(manifest)
+    place_scene(scene, manifest)
+    meshes = [obj for obj in scene.objects if obj.type == "MESH"]
+    print("Zone meshes:", len(meshes), "faces:", sum(len(obj.data.polygons) for obj in meshes), "lights:", len(manifest["lights"]))
+    pixels = bake_zone(scene, floor_receiver(scene, manifest), manifest)
+    image = zone_image("Packed zone light", manifest["pixelsX"], manifest["pixelsZ"], False)
+    image.pixels.foreach_set(pixels.ravel())
+    image.filepath_raw = target
+    image.file_format = "PNG"
+    image.save()
+
+
+def main_wake(manifest: dict[str, Any], target: str) -> None:
     scene = configure_scene(manifest)
     place_scene(scene, manifest)
     prop_meshes = [obj for obj in scene.objects if obj.type == "MESH"]
@@ -208,6 +351,15 @@ def main() -> None:
     image.filepath_raw = target
     image.file_format = "PNG"
     image.save()
+
+
+def main() -> None:
+    source, target = sys.argv[sys.argv.index("--") + 1:]
+    manifest = json.loads(Path(source).read_text())
+    if manifest.get("mode") == "zone":
+        main_zone(manifest, target)
+    else:
+        main_wake(manifest, target)
 
 
 main()

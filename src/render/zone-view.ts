@@ -7,9 +7,9 @@ import { claimCutaway, isTall, resetCutaway, withCutaway } from './prop-cutaway.
 import type { Material, Object3D, Scene, WebGLRenderer } from 'three';
 import { BufferGeometry, Color, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, PlaneGeometry, PointLight, Quaternion, Vector2, Vector3 } from 'three';
 import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import type { Content, PropCache, PropDef, PropLight, ZoneDef, ZoneProp, ZoneScatter, ZoneWalls } from '../../sim/content/types.ts';
+import type { Content, PropCache, PropDef, PropLight, ZoneDef, ZoneProp, ZoneScatter } from '../../sim/content/types.ts';
 import type { AwningWind, PropWind } from '../../sim/content/zone-types.ts';
-import { wallCorners, wallEdges, zoneColumns, zoneRows } from '../../sim/nav/layout.ts';
+import { zoneColumns, zoneRows } from '../../sim/nav/layout.ts';
 import { allHold } from '../../sim/world/conditions.ts';
 import type { ShoreState, World } from '../../sim/world/types.ts';
 import { forgetModel, loadModel } from './character-loader.ts';
@@ -30,12 +30,9 @@ import type { PropDressing } from './surfaces.ts';
 import { dressedProp, looseDressing, preloadSurfaces, propDressing, releaseSurfaces } from './surfaces.ts';
 import type { PropLook } from './prop-surface.ts';
 import { lookOf, withPropLook } from './prop-surface.ts';
-import { edgeRocks } from './zone-edge.ts';
 import { tintProp } from './prop-tint.ts';
 import { browserPacer, workPaced } from './paced-work.ts';
-import { barrierPieces } from '../../sim/nav/barrier.ts';
-import { cliffRocks } from '../../sim/nav/cliff-rocks.ts';
-import { scatterStones } from './zone-scatter.ts';
+import { placeHash, staticPlacements } from './zone-placements.ts';
 import { momentSurfaces, zoneModels, zoneSurfaces } from './zone-assets.ts';
 import { renderBudget } from '../mobile/quality.ts';
 import type { GraphicsPreset } from '../settings/settings.ts';
@@ -63,6 +60,8 @@ import { createLiddedProps } from './lidded-props.ts';
 import { flamePoint, lightLevel, lightPoint } from './prop-lights.ts';
 import type { ZoneBounce } from './zone-bounce.ts';
 import { createZoneBounce, patchZoneBounceMaterial } from './zone-bounce.ts';
+import type { ZoneLightBake } from './zone-light-bake.ts';
+import { createZoneLightBake } from './zone-light-bake.ts';
 
 export const ZONE_VIEW = {
   abyssDepth: -1.06,
@@ -154,11 +153,6 @@ function isGeometry(value: unknown): value is BufferGeometry {
   return value instanceof BufferGeometry;
 }
 
-function hash(a: number, b: number, c: number): number {
-  const value: number = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;
-  return value - Math.floor(value);
-}
-
 function transform(x: number, y: number, z: number, yaw: number, scale: number): Matrix4 {
   return new Matrix4().compose(new Vector3(x, y, z), new Quaternion().setFromEuler(new Euler(0, yaw, 0)), new Vector3(scale, scale, scale));
 }
@@ -191,7 +185,7 @@ export function releaseOtherZones(content: Content, kept: ZoneDef): void {
 }
 
 function lightSource(light: PropLight, x: number, y: number, z: number, yaw: number, conditional: Conditional | null): Source {
-  return { point: lightPoint(light, x, y, z, yaw), flame: flamePoint(light, x, y, z, yaw), color: new Color(light.color), intensity: light.intensity, distance: light.distance, decay: light.decay, form: light.form, phase: hash(x, z, 1) * 40, conditional, score: 0 };
+  return { point: lightPoint(light, x, y, z, yaw), flame: flamePoint(light, x, y, z, yaw), color: new Color(light.color), intensity: light.intensity, distance: light.distance, decay: light.decay, form: light.form, phase: placeHash(x, z, 1) * 40, conditional, score: 0 };
 }
 
 function standardMaterials(value: unknown): MeshStandardMaterial[] {
@@ -320,17 +314,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   group.add(falls.group);
   const terrainSight: TerrainSight | null = createTerrainSight(zone);
   if (terrainSight !== null) for (const mesh of ground.meshes) for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) withCutaway(material);
-  const walls: ZoneWalls | null = zone.walls;
-  for (const edge of walls === null ? [] : wallEdges(zone)) {
-    const alongZ: boolean = edge.side === 'west' || edge.side === 'east';
-    const variant: string | undefined = walls === null ? undefined : edge.tall ? walls.tall[Math.floor(hash(edge.column, edge.row, alongZ ? 7 : 9) * walls.tall.length)] : walls.low;
-    if (variant !== undefined) place(variant, edge.x, 0, edge.z, alongZ ? Math.PI / 2 : 0, true);
-  }
-  if (walls !== null) for (const corner of wallCorners(zone)) place(walls.corner, corner.x, 0, corner.z, 0, true);
-  for (const rock of edgeRocks(content, zone)) place(rock.prop, rock.x, 0, rock.z, rock.yaw, true);
-  for (const piece of barrierPieces(zone, content.props)) if (piece.collide || piece.row < renderBudget().barrierRows) place(piece.prop, piece.x, 0, piece.z, piece.rotationDegrees * DEGREES, piece.shadow, piece.size);
-  for (const rock of cliffRocks(zone, content.props)) place(rock.prop, rock.x, 0, rock.z, rock.rotationDegrees * DEGREES, true, rock.size);
-  for (const stone of scatterStones(content, zone)) place(stone.prop, stone.x, 0, stone.z, stone.yaw, false, stone.size);
+  for (const piece of staticPlacements(content, zone, renderBudget().barrierRows)) place(piece.prop, piece.x, 0, piece.z, piece.yaw, piece.castShadow, piece.size);
   const showWhen = (prop: ZoneProp, def: PropDef, wanted: (world: World) => boolean): void => {
     const conditional: Conditional = { placed: prop, wanted, def, materials: [], object: null, shown: 0, on: null };
     conditionals.push(conditional);
@@ -502,6 +486,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
 
   const cutaway: symbol = claimCutaway(occluders, terrainSight);
   const zoneBounce: ZoneBounce = createZoneBounce(content, zone);
+  const zoneLight: ZoneLightBake = createZoneLightBake(zone.id);
   const life: LifeView = createLifeView(LIFE, placesFor(LIFE, zone.id, 'zone'), lifeDensity(1, quality === 'mobile'));
   const fights: Vec2[] = [];
   group.add(life.group);
@@ -528,6 +513,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     dispose(): void {
       live = false;
       zoneBounce.dispose();
+      zoneLight.dispose();
       resetCutaway(cutaway);
       lids.dispose();
       roofs.dispose();
@@ -551,6 +537,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     },
     update(time: number, dt: number, world: World, focus: ViewFocus): void {
       zoneBounce.update(time);
+      zoneLight.update(time);
       verges?.update(time);
       ground.update(world.time);
       tickGlow(time);
