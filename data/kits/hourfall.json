@@ -317,7 +317,7 @@
           "cave_moss_b",
           "cave_pebble_bed"
         ],
-        "count": 30,
+        "count": 150,
         "clump": 4,
         "spread": 2.6,
         "size": {
@@ -361,12 +361,48 @@
           "least": 0.8,
           "most": 1.2
         }
+      },
+      {
+        "type": "around",
+        "props": [
+          "cave_puddle_a",
+          "cave_puddle_b"
+        ],
+        "anchors": [
+          "cave_fire",
+          "cave_lantern",
+          "cave_embers"
+        ],
+        "each": 2,
+        "spread": 1.6,
+        "size": {
+          "least": 0.6,
+          "most": 0.9
+        }
+      },
+      {
+        "type": "cliff",
+        "props": [
+          "cave_moss_a",
+          "cave_moss_b",
+          "cave_puddle_b",
+          "cave_moss_a"
+        ],
+        "side": "foot",
+        "step": 2.4,
+        "drop": 2.5,
+        "cover": 0.55,
+        "tuck": 0.5,
+        "size": {
+          "least": 0.8,
+          "most": 1.2
+        }
       }
     ],
     "surge": null,
-    "ambience": {"background": "#050506", "abyss": "#020203", "fogNear": 40, "fogFar": 88, "skyColor": "#5a6676", "groundColor": "#2e2620", "skyIntensity": 4.4, "keyColor": "#c4b49e", "keyIntensity": 3.4},
-    "weather": {"lightning": null, "rain": 0, "wet": 0.25, "mistWall": null},
-    "heroLight": {"strength": 15, "radius": 22, "height": 7, "falloff": 1, "rim": 0.35},
+    "ambience": {"background": "#2b3a38", "abyss": "#040607", "fogNear": 10, "fogFar": 60, "skyColor": "#5a7276", "groundColor": "#2c2a22", "skyIntensity": 6.3, "keyColor": "#aebfc0", "keyIntensity": 3.4},
+    "weather": {"lightning": null, "rain": 0, "wet": 0.65, "mistWall": null},
+    "heroLight": {"strength": 19, "radius": 15, "height": 3.0, "falloff": 1.4, "rim": 0.35},
     "terrain": {
       "rise": 1.84, "groundStep": 0.6,
       "cliff": "cave_rock",
