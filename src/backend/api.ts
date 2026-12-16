@@ -66,10 +66,17 @@ export type EmailVerifyAnswer =
   | { readonly kind: 'refused'; readonly status: number; readonly code: string; readonly retryAfterMs: number | null }
   | { readonly kind: 'unreachable' };
 
+export type SupporterTier = 'wayfarer' | 'stormkeeper' | 'warden';
+
+export function parseSupporterTier(value: unknown): SupporterTier | null {
+  return value === 'wayfarer' || value === 'stormkeeper' || value === 'warden' ? value : null;
+}
+
 export interface Profile {
   readonly accountId: string;
   readonly kind: AccountKind;
   readonly name: string | null;
+  readonly supporterTier?: SupporterTier | null;
 }
 
 export type SignInOutcome = 'linked' | 'existing';
@@ -261,6 +268,7 @@ export interface CharacterProfile {
   readonly level: number;
   readonly furthest: string;
   readonly online: boolean;
+  readonly supporterTier?: SupporterTier | null;
   readonly stats: ProfileStats;
   readonly worn: readonly WornItem[];
   readonly build: ProfileBuild | null;
@@ -430,7 +438,8 @@ export function readProfile(value: unknown): Profile | null {
   const kind: unknown = value['kind'];
   const name: string | null | undefined = nameOf(value);
   if (accountId === null || name === undefined || (kind !== 'guest' && kind !== 'google' && kind !== 'email')) return null;
-  return { accountId, kind, name };
+  const supporterTier: SupporterTier | null = parseSupporterTier(value['supporterTier']);
+  return supporterTier === null ? { accountId, kind, name } : { accountId, kind, name, supporterTier };
 }
 
 export function readSession(value: unknown): Session | null {

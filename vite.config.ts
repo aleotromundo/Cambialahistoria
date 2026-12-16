@@ -106,6 +106,7 @@ function siteConfig(): UserConfig {
           changelog: resolve(ROOT, 'changelog/index.html'),
           heroes: resolve(ROOT, 'heroes/index.html'),
           forums: resolve(ROOT, 'forums/index.html'),
+          support: resolve(ROOT, 'support/index.html'),
           ...guideInputs(ROOT),
         },
       },

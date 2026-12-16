@@ -3,8 +3,8 @@ import { isFields } from '../../sim/content/read.ts';
 import type { Content, ItemSlot } from '../../sim/content/types.ts';
 import { ITEM_SLOTS } from '../../sim/content/types.ts';
 import type { RolledAffix } from '../../sim/world/types.ts';
-import { exchange } from './api.ts';
-import type { Answer, CharacterProfile, FetchFn, ProfileBuild, ProfileLookup, ProfileStats, WornItem } from './api.ts';
+import { exchange, parseSupporterTier } from './api.ts';
+import type { Answer, CharacterProfile, FetchFn, ProfileBuild, ProfileLookup, ProfileStats, SupporterTier, WornItem } from './api.ts';
 
 export const PROFILE_LIMITS: { readonly nameChars: number; readonly placeChars: number; readonly bar: number } = { nameChars: 32, placeChars: 64, bar: 12 };
 
@@ -111,12 +111,14 @@ export function readProfile(content: Content, value: unknown): CharacterProfile 
   const level: number = whole(value, 'level');
   if (name === null || level < 1) return null;
   const hero: unknown = value['hero'];
+  const supporterTier: SupporterTier | null = parseSupporterTier(value['supporterTier']);
   return {
     name,
     hero: typeof hero === 'string' && content.player.heroes.some((entry): boolean => entry.id === hero) ? hero : null,
     level,
     furthest: shortText(value['furthest'], PROFILE_LIMITS.placeChars) ?? '',
     online: value['online'] === true,
+    ...(supporterTier === null ? {} : { supporterTier }),
     stats: readStats(content, value['stats']),
     worn: readWornList(content, value['worn']),
     build: readBuild(content, value['build']),

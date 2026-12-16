@@ -3,6 +3,7 @@ import { createSiteSignInModal } from './sign-in-modal.ts';
 import type { SignInModalHandle } from './sign-in-modal.ts';
 import { getSiteAuth } from './site-auth.ts';
 import type { SiteAuthController, SiteAuthState } from './site-auth.ts';
+import { createSupporterBadge } from './supporter-badge.ts';
 
 export interface SiteNavLink {
   readonly href: string;
@@ -16,6 +17,7 @@ export const SITE_NAV_LINKS: readonly SiteNavLink[] = [
   { href: '/heroes/', label: 'Heroes', matchPrefix: '/heroes/' },
   { href: '/forums/', label: 'Forums', matchPrefix: '/forums/' },
   { href: '/changelog/', label: 'Updates', matchPrefix: '/changelog/' },
+  { href: '/support/', label: 'Support', matchPrefix: '/support/' },
 ];
 
 export interface MountedSiteHeader {
@@ -218,7 +220,9 @@ export function mountSiteHeader(target: Element, auth: SiteAuthController = getS
     sub.textContent = state.signedIn
       ? `${state.characters.length > 0 ? `${state.characters.length} ${state.characters.length === 1 ? 'hero' : 'heroes'}` : 'Signed in'} · ${state.kind}`
       : 'Not signed in';
-    ident.append(name, sub);
+    ident.append(name);
+    if (state.supporterTier !== null) ident.append(createSupporterBadge(state.supporterTier));
+    ident.append(sub);
     head.append(createPixelAvatarSvg(state.pixelSeed, 38), ident);
     panel.append(head);
 

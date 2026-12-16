@@ -1,6 +1,7 @@
 import type { AffixDef, Content, ItemBaseDef, ItemSlot, RarityDef } from '../../sim/content/types.ts';
 import { ITEM_SLOTS } from '../../sim/content/types.ts';
 import type { CharacterProfile, WornItem } from '../backend/api.ts';
+import { createSupporterBadge } from '../site/supporter-badge.ts';
 import { formatStatName } from './tree-planner.ts';
 
 const SLOT_LABELS: Readonly<Record<ItemSlot, string>> = {
@@ -51,6 +52,9 @@ export function renderCharacterProfile(host: HTMLElement, content: Content, prof
   const titleWrap: HTMLDivElement = el('div', 'hero-sheet-title');
   const nameRow: HTMLDivElement = el('div', 'hero-sheet-namerow');
   nameRow.append(el('h2', '', profile.name));
+  if (profile.supporterTier !== undefined && profile.supporterTier !== null) {
+    nameRow.append(createSupporterBadge(profile.supporterTier));
+  }
   if (profile.online) nameRow.append(el('span', 'hero-online-pill', 'Online now'));
   const heroLabel: string = profile.hero === 'woman' ? 'Mage' : profile.hero === 'man' ? 'Wayfarer' : 'Hero';
   const meta: HTMLParagraphElement = el(

@@ -1,6 +1,7 @@
 import { isFields } from '../../sim/content/read.ts';
 import type { Fields } from '../../sim/content/read.ts';
-import type { FetchFn } from '../backend/api.ts';
+import { parseSupporterTier } from '../backend/api.ts';
+import type { FetchFn, SupporterTier } from '../backend/api.ts';
 
 export type ForumCategory = 'general' | 'builds' | 'feedback' | 'bugs';
 
@@ -17,6 +18,7 @@ export interface ForumThreadSummary {
   readonly title: string;
   readonly authorName: string;
   readonly avatarSeed: string;
+  readonly authorSupporterTier: SupporterTier | null;
   readonly createdAt: string;
   readonly bumpedAt: string;
   readonly replyCount: number;
@@ -31,6 +33,7 @@ export interface ForumPostItem {
   readonly threadId: string;
   readonly authorName: string;
   readonly avatarSeed: string;
+  readonly authorSupporterTier: SupporterTier | null;
   readonly body: string;
   readonly createdAt: string;
   readonly editedAt: string | null;
@@ -102,6 +105,7 @@ function readThread(raw: unknown): ForumThreadSummary | null {
     title,
     authorName,
     avatarSeed,
+    authorSupporterTier: parseSupporterTier(raw['authorSupporterTier']),
     createdAt,
     bumpedAt,
     replyCount: int(raw, 'replyCount'),
@@ -127,6 +131,7 @@ function readPost(raw: unknown): ForumPostItem | null {
     threadId,
     authorName,
     avatarSeed,
+    authorSupporterTier: parseSupporterTier(raw['authorSupporterTier']),
     body,
     createdAt,
     editedAt: typeof editedRaw === 'string' ? editedRaw : null,

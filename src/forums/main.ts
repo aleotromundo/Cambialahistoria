@@ -3,6 +3,7 @@ import type { ServerUrl } from '../backend/server-url.ts';
 import { mountSiteHeader } from '../site/header.ts';
 import type { MountedSiteHeader } from '../site/header.ts';
 import { createPixelAvatarSvg } from '../site/pixel-avatar.ts';
+import { createSupporterBadge } from '../site/supporter-badge.ts';
 import type { SiteAuthState } from '../site/site-auth.ts';
 import { createForumsApi, extractBuildCodes, FORUM_CATEGORY_INFO, formatRelativeTime } from './forums-api.ts';
 import type { ForumCategory, ForumPostItem, ForumsApi, ForumThreadSummary } from './forums-api.ts';
@@ -159,11 +160,12 @@ const renderThreadRows = (): void => {
       });
 
       const preview: HTMLParagraphElement = el('p', 'forum-thread-preview', thread.preview);
-      const meta: HTMLParagraphElement = el(
-        'p',
-        'forum-thread-meta',
-        `${thread.authorName} · ${formatRelativeTime(thread.bumpedAt)}`,
-      );
+      const meta: HTMLParagraphElement = el('p', 'forum-thread-meta');
+      meta.append(document.createTextNode(thread.authorName));
+      if (thread.authorSupporterTier !== null) {
+        meta.append(document.createTextNode(' '), createSupporterBadge(thread.authorSupporterTier));
+      }
+      meta.append(document.createTextNode(` · ${formatRelativeTime(thread.bumpedAt)}`));
       body.append(badges, titleBtn, preview, meta);
 
       const stats: HTMLDivElement = el('div', 'forum-thread-stats');
@@ -228,6 +230,7 @@ const renderPostCard = (post: ForumPostItem, threadLocked: boolean, onChanged: (
   const authorText: HTMLDivElement = el('div', 'forum-post-author-text');
   const nameLine: HTMLDivElement = el('div', 'forum-post-nameline');
   nameLine.append(el('strong', '', post.authorName));
+  if (post.authorSupporterTier !== null) nameLine.append(createSupporterBadge(post.authorSupporterTier));
   if (post.isOpening) nameLine.append(el('span', 'forum-flag op', 'OP'));
   const stamp: HTMLSpanElement = el(
     'span',

@@ -8,7 +8,7 @@ import type { Answer } from './answers.ts';
 import { answersFor } from './answers.ts';
 import { absolute, SITE } from './head.ts';
 import { CHANGELOG_PATH } from '../changelog/page.ts';
-import { FORUMS_PATH, HEROES_PATH } from './crawl.ts';
+import { FORUMS_PATH, HEROES_PATH, SUPPORT_PATH } from './crawl.ts';
 
 export const LLMS_PATH: string = '/llms.txt';
 
@@ -42,6 +42,7 @@ export function llmsTxt(hasServer: boolean): string {
     `- [Home page](${absolute('/')}): what the game is, with clips, live ladder, and open-source metrics`,
     `- [Heroes & Skill Tree](${absolute(HEROES_PATH)}): inspect characters, equipped gear, and plan routes on the ${SKILL_TREE_PLACES}-place Skill Tree`,
     `- [Community Forums](${absolute(FORUMS_PATH)}): General discussion, Builds & Guides, Feedback & Ideas, and Bug Reports`,
+    `- [Supporter Packs](${absolute(SUPPORT_PATH)}): optional cosmetic supporter packs (Wayfarer, Stormkeeper, Warden Patron) powered by Mergestorm via Stripe, zero pay-to-win`,
     `- [Changelog](${absolute(CHANGELOG_PATH)}): every major update, newest first`,
     '',
     "## Player's guide",

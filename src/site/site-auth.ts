@@ -1,6 +1,7 @@
 import { isFields } from '../../sim/content/read.ts';
 import type { Fields } from '../../sim/content/read.ts';
-import type { AccountKind, FetchFn } from '../backend/api.ts';
+import { parseSupporterTier } from '../backend/api.ts';
+import type { AccountKind, FetchFn, SupporterTier } from '../backend/api.ts';
 import type { KeyValueStore } from '../backend/backend.ts';
 import { createBrowserStore } from '../storage.ts';
 import { readServerUrl } from '../backend/server-url.ts';
@@ -31,6 +32,7 @@ export interface SiteAuthState {
   readonly token: string | null;
   readonly displayName: string;
   readonly username: string | null;
+  readonly supporterTier: SupporterTier | null;
   readonly pixelSeed: string;
   readonly characters: readonly SiteCharacter[];
   readonly providers: SiteProviders;
@@ -153,6 +155,7 @@ export function createSiteAuth(rawServerUrl: string | undefined, store: KeyValue
     token: null,
     displayName: 'Guest',
     username: null,
+    supporterTier: null,
     pixelSeed: GUEST_AVATAR_SEED,
     characters: [],
     providers: NO_PROVIDERS,
@@ -232,6 +235,7 @@ export function createSiteAuth(rawServerUrl: string | undefined, store: KeyValue
         token: null,
         displayName: 'Guest',
         username: null,
+        supporterTier: null,
         pixelSeed: GUEST_AVATAR_SEED,
         characters: [],
         providers,
@@ -258,6 +262,7 @@ export function createSiteAuth(rawServerUrl: string | undefined, store: KeyValue
         token: null,
         displayName: 'Guest',
         username: null,
+        supporterTier: null,
         pixelSeed: GUEST_AVATAR_SEED,
         characters: [],
         providers,
@@ -275,6 +280,7 @@ export function createSiteAuth(rawServerUrl: string | undefined, store: KeyValue
     const accountId: string = textField(meRes.body, 'accountId') ?? record.accountId;
     const profileName: string | null = textField(meRes.body, 'name');
     const meUsername: string | null = textField(meRes.body, 'username');
+    const supporterTier: SupporterTier | null = parseSupporterTier(meRes.body['supporterTier']);
     const parsedChars = charsRes !== null && charsRes.status === 200 ? readCharacters(charsRes.body) : { characters: [], username: null };
     const username: string | null = meUsername ?? parsedChars.username;
     const signedIn: boolean = kind !== 'guest';
@@ -288,6 +294,7 @@ export function createSiteAuth(rawServerUrl: string | undefined, store: KeyValue
       token: record.token,
       displayName,
       username,
+      supporterTier: signedIn ? supporterTier : null,
       pixelSeed: signedIn ? accountId : GUEST_AVATAR_SEED,
       characters: parsedChars.characters,
       providers,
