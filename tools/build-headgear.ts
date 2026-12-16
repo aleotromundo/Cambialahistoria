@@ -9,7 +9,7 @@ import type { Fields } from '../sim/content/read.ts';
 import { each, fields, text, textList } from '../sim/content/read.ts';
 import type { Design, DesignResult, HeadFit, Landmarks } from './headgear-designs.ts';
 import { DESIGNS } from './headgear-designs.ts';
-import type { Envelope, EnvelopeFit, MeshPart, ShellPlan } from './headgear-shapes.ts';
+import type { Envelope, EnvelopeFit, MeshPart, ShellPlan, Triangle } from './headgear-shapes.ts';
 import { anglesOf, envelopeOf, innerRadius, smoothParts, triangleCount } from './headgear-shapes.ts';
 
 const BUILD = {
@@ -22,6 +22,25 @@ const BUILD = {
   eyesMesh: 'Eyes',
   browsMesh: 'Eyebrows',
   headJoint: 'Head',
+  bodyMesh: 'body',
+  mageHairMesh: 'hair',
+  mageHeadJoint: 'DEF-spine.006',
+  mageEyeMaterial: 'eyes',
+  mageHeadWeight: 0.5,
+  mageCentreY: 1.372,
+  mageCentreZ: -0.004,
+  mageBrowMin: [-0.048, 1.388, 0.060],
+  mageBrowMax: [0.048, 1.396, 0.072],
+  mageHairMinY: 1.375,
+  mageHairMinZ: -0.095,
+  mageHairMaxX: 0.088,
+  mageCrownScale: 0.72,
+  mageDomeCenter: [0, 1.384, -0.004],
+  mageDomeRadii: [0.077, 0.088, 0.078],
+  mageDomeMinY: 1.39,
+  mageDomeMaxZ: 0.015,
+  mageDomeRings: 10,
+  mageDomeSegments: 24,
   centreBelowEyes: 0.015,
   reachBelow: 0.17,
   chinBand: 0.015,
@@ -78,23 +97,35 @@ interface Head {
   readonly brows: Box3;
   readonly joint: Vector3;
   readonly headIndex: number;
+  readonly customCentre: Vector3 | null;
+  readonly faceWithBangs: boolean;
 }
 
 function framed(path: string, frame: string): string {
   return path.replaceAll('{frame}', frame);
 }
 
-function heroHair(): Map<string, string[]> {
+interface FrameTarget {
+  readonly frame: string;
+  readonly body: string;
+  readonly hairPieces: readonly string[];
+}
+
+function heroHair(): FrameTarget[] {
   const where: string = 'headgear';
   const player: Fields = fields(JSON.parse(readFileSync('data/player.json', 'utf8')), 'player');
   const heroRigs: string[] = each(player['heroes'], 'heroes', (entry: unknown, at: string): string => text(fields(entry, at), 'rig', at));
   const rigs: Fields[] = each(JSON.parse(readFileSync('data/rigs.json', 'utf8')), 'rigs', (entry: unknown, at: string): Fields => fields(entry, at));
   const wearables: Fields[] = each(JSON.parse(readFileSync('data/wearables.json', 'utf8')), 'wearables', (entry: unknown, at: string): Fields => fields(entry, at));
   const hair: Map<string, string[]> = new Map<string, string[]>();
+  const bodies: Map<string, string> = new Map<string, string>();
   for (const rig of rigs) {
     if (!heroRigs.includes(text(rig, 'id', where))) continue;
     const frame: string = text(rig, 'frame', where);
+    if (frame === '') continue;
+    if (!bodies.has(frame)) bodies.set(frame, frame === 'mage' ? `public/${text(rig, 'url', where)}` : framed(BUILD.body, frame));
     const base: string[] = rig['base'] === undefined ? [] : textList(rig, 'base', where);
+    if (!hair.has(frame)) hair.set(frame, []);
     for (const worn of wearables) {
       if (!base.includes(text(worn, 'id', where)) || text(worn, 'region', where) !== BUILD.hairRegion) continue;
       hair.set(frame, [...(hair.get(frame) ?? []), ...textList(worn, 'pieces', where)]);
@@ -102,14 +133,16 @@ function heroHair(): Map<string, string[]> {
   }
   const layers: Fields[] = each(JSON.parse(readFileSync('data/base-layers.json', 'utf8')), 'layers', (entry: unknown, at: string): Fields => fields(entry, at));
   for (const layer of layers) {
-    const frame: string = text(layer, 'body', where).replace(BUILD.bodyFolder, '').replace('.glb', '');
+    const bodyPath: string = text(layer, 'body', where);
+    const frame: string = bodyPath.replace(BUILD.bodyFolder, '').replace('.glb', '');
+    if (!bodies.has(frame)) bodies.set(frame, `public/${bodyPath}`);
     const worn: string[] = textList(layer, 'wear', where);
     for (const wearable of wearables) {
       if (!worn.includes(text(wearable, 'id', where)) || text(wearable, 'region', where) !== BUILD.hairRegion) continue;
       hair.set(frame, [...new Set([...(hair.get(frame) ?? []), ...textList(wearable, 'pieces', where)])]);
     }
   }
-  return hair;
+  return [...hair.entries()].map(([frame, hairPieces]: [string, string[]]): FrameTarget => ({ frame, body: bodies.get(frame) ?? framed(BUILD.body, frame), hairPieces }));
 }
 
 function positionsOf(primitive: Primitive): Vector3[] {
@@ -118,11 +151,15 @@ function positionsOf(primitive: Primitive): Vector3[] {
   return Array.from({ length: accessor.getCount() }, (_: unknown, index: number): Vector3 => new Vector3().fromArray(accessor.getElement(index, [0, 0, 0])));
 }
 
-function meshNode(document: Document, name: string): Node {
-  const found: Node | undefined = document
+function findMeshNode(document: Document, name: string): Node | undefined {
+  return document
     .getRoot()
     .listNodes()
     .find((node: Node): boolean => node.getName() === name && node.getMesh() !== null);
+}
+
+function meshNode(document: Document, name: string): Node {
+  const found: Node | undefined = findMeshNode(document, name);
   if (found === undefined) throw new Error(`no mesh node ${name}`);
   return found;
 }
@@ -135,15 +172,37 @@ function boxOf(node: Node): Box3 {
   return new Box3().setFromPoints(primitivesOf(node).flatMap(positionsOf));
 }
 
-function skinPoints(node: Node): SkinPoint[] {
+function skinPoints(node: Node, onlyJoint?: number): SkinPoint[] {
   const found: SkinPoint[] = [];
   for (const primitive of primitivesOf(node)) {
     const joints: Accessor | null = primitive.getAttribute('JOINTS_0');
     const weights: Accessor | null = primitive.getAttribute('WEIGHTS_0');
     if (joints === null || weights === null) continue;
     positionsOf(primitive).forEach((at: Vector3, index: number): void => {
-      found.push({ at, joints: joints.getElement(index, [0, 0, 0, 0]), weights: weights.getElement(index, [0, 0, 0, 0]) });
+      const jointIds: number[] = joints.getElement(index, [0, 0, 0, 0]);
+      const jointWeights: number[] = weights.getElement(index, [0, 0, 0, 0]);
+      if (onlyJoint !== undefined) {
+        let sum: number = 0;
+        for (let slot: number = 0; slot < BUILD.influences; slot += 1) if (jointIds[slot] === onlyJoint) sum += jointWeights[slot] ?? 0;
+        if (sum < BUILD.mageHeadWeight) return;
+      }
+      found.push({ at, joints: jointIds, weights: jointWeights });
     });
+  }
+  return found;
+}
+
+function mageCraniumPoints(headIndex: number): SkinPoint[] {
+  const found: SkinPoint[] = [];
+  const [cx, cy, cz]: readonly [number, number, number] = BUILD.mageDomeCenter;
+  const [rx, ry, rz]: readonly [number, number, number] = BUILD.mageDomeRadii;
+  for (let ring: number = 1; ring <= BUILD.mageDomeRings; ring += 1) {
+    const phi: number = (ring / BUILD.mageDomeRings) * (Math.PI / 2);
+    for (let seg: number = 0; seg < BUILD.mageDomeSegments; seg += 1) {
+      const theta: number = (seg / BUILD.mageDomeSegments) * Math.PI * 2;
+      const at: Vector3 = new Vector3(cx + rx * Math.cos(phi) * Math.sin(theta), cy + ry * Math.sin(phi), cz + rz * Math.cos(phi) * Math.cos(theta));
+      if (at.y >= BUILD.mageDomeMinY && at.z <= BUILD.mageDomeMaxZ) found.push({ at, joints: [headIndex, 0, 0, 0], weights: [1, 0, 0, 0] });
+    }
   }
   return found;
 }
@@ -155,17 +214,46 @@ function jointAt(skin: Skin, name: string): Vector3 {
   return new Vector3().setFromMatrixPosition(new Matrix4().fromArray(binds.getElement(index, Array.from({ length: 16 }, (): number => 0))).invert());
 }
 
-async function readHead(io: NodeIO, frame: string, hairPieces: readonly string[]): Promise<{ readonly document: Document; readonly head: Head }> {
-  const document: Document = await io.read(framed(BUILD.body, frame));
-  const node: Node = meshNode(document, BUILD.headMesh);
+async function readHead(io: NodeIO, target: FrameTarget): Promise<{ readonly document: Document; readonly head: Head }> {
+  const { frame, body, hairPieces } = target;
+  const document: Document = await io.read(body);
+  const headNode: Node | undefined = findMeshNode(document, BUILD.headMesh);
+  const node: Node = headNode ?? meshNode(document, BUILD.bodyMesh);
   const skin: Skin | null = node.getSkin();
   if (skin === null) throw new Error(`${frame} head is not skinned`);
+  if (headNode === undefined) {
+    const headIndex: number = skin.listJoints().findIndex((joint: Node): boolean => joint.getName() === BUILD.mageHeadJoint);
+    if (headIndex < 0) throw new Error(`${frame} skin has no ${BUILD.mageHeadJoint}`);
+    const eyePoints: Vector3[] = primitivesOf(node).filter((primitive: Primitive): boolean => primitive.getMaterial()?.getName() === BUILD.mageEyeMaterial).flatMap(positionsOf);
+    const hairNode: Node = meshNode(document, BUILD.mageHairMesh);
+    const hair: Vector3[] = primitivesOf(hairNode)
+      .flatMap(positionsOf)
+      .filter((point: Vector3): boolean => point.y >= BUILD.mageHairMinY && point.z >= BUILD.mageHairMinZ && Math.abs(point.x) <= BUILD.mageHairMaxX);
+    const brows: Box3 = new Box3(new Vector3(...BUILD.mageBrowMin), new Vector3(...BUILD.mageBrowMax));
+    const joint: Vector3 = jointAt(skin, BUILD.mageHeadJoint).setZ(BUILD.mageCentreZ);
+    return {
+      document,
+      head: {
+        skin,
+        parent: node.getParentNode(),
+        points: [...skinPoints(node, headIndex), ...mageCraniumPoints(headIndex)],
+        face: eyePoints,
+        hair,
+        eyes: new Box3().setFromPoints(eyePoints),
+        brows,
+        joint,
+        headIndex,
+        customCentre: new Vector3(0, BUILD.mageCentreY, BUILD.mageCentreZ),
+        faceWithBangs: true,
+      },
+    };
+  }
   const hairDocument: Document = await io.read(framed(BUILD.hair, frame));
   const hair: Vector3[] = hairPieces.flatMap((piece: string): Vector3[] => primitivesOf(meshNode(hairDocument, piece)).flatMap(positionsOf));
   const eyes: Node = meshNode(document, BUILD.eyesMesh);
   const brows: Node = meshNode(document, BUILD.browsMesh);
   const face: Vector3[] = [...primitivesOf(eyes), ...primitivesOf(brows)].flatMap(positionsOf);
-  return { document, head: { skin, parent: node.getParentNode(), points: skinPoints(node), face, hair, eyes: boxOf(eyes), brows: boxOf(brows), joint: jointAt(skin, BUILD.headJoint), headIndex: skin.listJoints().findIndex((joint: Node): boolean => joint.getName() === BUILD.headJoint) } };
+  return { document, head: { skin, parent: node.getParentNode(), points: skinPoints(node), face, hair, eyes: boxOf(eyes), brows: boxOf(brows), joint: jointAt(skin, BUILD.headJoint), headIndex: skin.listJoints().findIndex((joint: Node): boolean => joint.getName() === BUILD.headJoint), customCentre: null, faceWithBangs: false } };
 }
 
 function lowest(points: readonly Vector3[], keep: (point: Vector3) => boolean): Vector3 {
@@ -205,7 +293,7 @@ function faceOf(skin: readonly Vector3[], hair: readonly Vector3[], centre: Vect
 
 function fitOf(head: Head): Measured {
   const eye: Vector3 = head.eyes.getCenter(new Vector3());
-  const centre: Vector3 = new Vector3(0, eye.y - BUILD.centreBelowEyes, head.joint.z);
+  const centre: Vector3 = head.customCentre === null ? new Vector3(0, eye.y - BUILD.centreBelowEyes, head.joint.z) : head.customCentre.clone();
   const near = (point: Vector3): boolean => point.y > centre.y - BUILD.reachBelow;
   const skin: Vector3[] = [...head.points.map((point: SkinPoint): Vector3 => point.at), ...head.face].filter(near);
   const hair: Vector3[] = head.hair.filter(near);
@@ -217,7 +305,8 @@ function fitOf(head: Head): Measured {
   const right: Vector3[] = head.face.filter((point: Vector3): boolean => point.x < 0 && point.y < head.brows.min.y);
   const side: Vector3 = new Box3().setFromPoints(right).getCenter(new Vector3());
   const marks: Landmarks = { eyeSide: Math.abs(anglesOf(side.clone().sub(centre)).theta), eye: phi(eye), brow: phi(new Vector3(0, head.brows.max.y, head.brows.max.z)), chin: phi(chin), hairline: phi(line) };
-  return { fit: { marks, skin: envelopeOf(skin, centre, LOOSE), withHair: envelopeOf(all, centre, LOOSE), snug: envelopeOf(all, centre, SNUG), face: faceOf(skin, hair, centre, marks) }, centre, skin, hair, all };
+  const faceEnvelope: Envelope = head.faceWithBangs ? envelopeOf(all, centre, MASK_FIT) : faceOf(skin, hair, centre, marks);
+  return { fit: { marks, skin: envelopeOf(skin, centre, LOOSE), withHair: envelopeOf(all, centre, LOOSE), snug: envelopeOf(all, centre, SNUG), face: faceEnvelope }, centre, skin, hair, all };
 }
 
 function crossing(shells: readonly ShellPlan[], measured: Measured): number {
@@ -278,19 +367,67 @@ function primitiveFor(document: Document, part: MeshPart, material: Material, jo
     .setIndices(accessor(count >= BUILD.wideIndexFrom ? new Uint32Array(part.indices) : new Uint16Array(part.indices), 'SCALAR'));
 }
 
-async function buildFrame(io: NodeIO, frame: string, hairPieces: readonly string[]): Promise<string[]> {
-  const { document, head } = await readHead(io, frame, hairPieces);
+function scaleCrownPoint(point: Vector3, minY: number, scale: number, measured: Measured, margin: number): Vector3 {
+  const py: number = minY + (point.y - minY) * scale;
+  const offset: Vector3 = new Vector3(point.x - measured.centre.x, py - measured.centre.y, point.z - measured.centre.z);
+  const at = anglesOf(offset);
+  const floor: number = measured.fit.skin.radius(at.theta, at.phi) + margin;
+  if (offset.length() < floor && offset.length() > 1e-6) {
+    offset.setLength(floor);
+    return measured.centre.clone().add(offset);
+  }
+  return new Vector3(point.x, py, point.z);
+}
+
+function scaleCrownSoup(soup: readonly Triangle[], scale: number, measured: Measured): Triangle[] {
+  let minY: number = Infinity;
+  for (const tri of soup) {
+    for (const corner of tri.corners) minY = Math.min(minY, corner.y);
+  }
+  const margin: number = BUILD.leastClearance * 2.5;
+  return soup.map((tri: Triangle): Triangle => ({
+    material: tri.material,
+    corners: [
+      scaleCrownPoint(tri.corners[0], minY, scale, measured, margin),
+      scaleCrownPoint(tri.corners[1], minY, scale, measured, margin),
+      scaleCrownPoint(tri.corners[2], minY, scale, measured, margin),
+    ],
+  }));
+}
+
+function partsClearance(parts: readonly MeshPart[], measured: Measured): number {
+  let least: number = Infinity;
+  for (const part of parts) {
+    for (let index: number = 0; index + 2 < part.positions.length; index += 3) {
+      const offset: Vector3 = new Vector3(
+        (part.positions[index] ?? 0) - measured.centre.x,
+        (part.positions[index + 1] ?? 0) - measured.centre.y,
+        (part.positions[index + 2] ?? 0) - measured.centre.z,
+      );
+      const at = anglesOf(offset);
+      least = Math.min(least, offset.length() - measured.fit.skin.radius(at.theta, at.phi));
+    }
+  }
+  return least;
+}
+
+async function buildFrame(io: NodeIO, target: FrameTarget): Promise<string[]> {
+  const { frame } = target;
+  const { document, head } = await readHead(io, target);
   const measured: Measured = fitOf(head);
   const fit: HeadFit = measured.fit;
   const report: string[] = [];
   report.push(`${frame}: side ${fit.marks.eyeSide.toFixed(1)} eye ${fit.marks.eye.toFixed(1)} brow ${fit.marks.brow.toFixed(1)} chin ${fit.marks.chin.toFixed(1)} hairline ${fit.marks.hairline.toFixed(1)}`);
   for (const node of document.getRoot().listNodes()) if (node.getMesh() !== null) node.dispose();
+  for (const animation of document.getRoot().listAnimations()) animation.dispose();
   for (const extension of document.getRoot().listExtensionsUsed()) extension.dispose();
   const made: Map<string, Material> = new Map<string, Material>();
   for (const design of DESIGNS) {
     const result: DesignResult = design.build(fit);
-    const least: number = clearance(result.shells, measured);
-    const parts: MeshPart[] = smoothParts(result.soup, design.smoothDegrees, measured.centre);
+    const scaled: boolean = design.piece === 'Crown_Tines' && head.customCentre !== null;
+    const soup: readonly Triangle[] = scaled ? scaleCrownSoup(result.soup, BUILD.mageCrownScale, measured) : result.soup;
+    const parts: MeshPart[] = smoothParts(soup, design.smoothDegrees, measured.centre);
+    const least: number = scaled ? Math.min(clearance(result.shells, measured), partsClearance(parts, measured)) : clearance(result.shells, measured);
     report.push(`  ${design.piece}: ${triangleCount(parts)} triangles, ${(least * 1000).toFixed(1)} mm clear, ${crossing(result.shells, measured)} hair points through it`);
     if (least < BUILD.leastClearance) throw new Error(`${frame} ${design.piece} is only ${(least * 1000).toFixed(1)} mm off the head`);
     addPiece(document, design, parts, made, head);
@@ -309,9 +446,20 @@ function addPiece(document: Document, design: Design, parts: readonly MeshPart[]
 }
 
 async function main(): Promise<void> {
+  const args: string[] = process.argv.slice(2);
+  const frameFlag: number = args.indexOf('--frame');
+  const onlyFrame: string | undefined = frameFlag >= 0 ? args[frameFlag + 1] : undefined;
+  if (frameFlag >= 0 && (onlyFrame === undefined || onlyFrame === '' || onlyFrame.startsWith('-'))) {
+    throw new Error('Expected a frame name after --frame');
+  }
   await MeshoptDecoder.ready;
   const io: NodeIO = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
-  const reports: string[][] = await Promise.all([...heroHair()].map(async ([frame, pieces]: [string, readonly string[]]): Promise<string[]> => buildFrame(io, frame, pieces)));
+  const allTargets: FrameTarget[] = heroHair();
+  const targets: FrameTarget[] = allTargets.filter((target: FrameTarget): boolean => onlyFrame === undefined || target.frame === onlyFrame);
+  if (onlyFrame !== undefined && targets.length === 0) {
+    throw new Error(`Unknown --frame "${onlyFrame}" (available: ${allTargets.map((target: FrameTarget): string => target.frame).join(', ')})`);
+  }
+  const reports: string[][] = await Promise.all(targets.map(async (target: FrameTarget): Promise<string[]> => buildFrame(io, target)));
   console.log(reports.flat().join('\n'));
 }
 

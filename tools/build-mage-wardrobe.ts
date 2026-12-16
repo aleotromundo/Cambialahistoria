@@ -1,272 +1,427 @@
-import type { Accessor, Document, Material, Primitive, Skin } from '@gltf-transform/core';
+import type { Accessor, Document, Material, Node, Primitive, Skin, Texture } from '@gltf-transform/core';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions';
 import { prune, reorder } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { Color, CylinderGeometry, MathUtils, Matrix3, SphereGeometry, Vector3 } from 'three';
-import type { BufferGeometry } from 'three';
-import { choice, choiceList, colour, each, fields, text, textList } from '../sim/content/read.ts';
-import colours from './mage-wardrobe-colours.json' with { type: 'json' };
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { deflateSync } from 'node:zlib';
+import { each, fields, text, textList } from '../sim/content/read.ts';
 
 const WARDROBE = {
   source: 'public/models/wear/mage/default.glb',
+  mageBody: 'public/models/characters/dawn-mage.glb',
+  rangerSource: 'public/models/wear/woman/ranger.glb',
+  blenderScript: 'blender/build_mage_armor.py',
   model: 'models/wear/mage/wardrobe.glb',
   definitions: 'data/wearables.json',
-  headJoint: 'DEF-spine.006',
-  headPin: [0.032, 1.437, 0.079],
-  clasp: [-0.073, 1.224, 0.105],
-  accentDepth: 0.003,
-  atlasLimit: 768,
-  shade: 0.42,
-  shadeFloor: 145,
-  trim: 0.76,
-  stockingSeam: 0.465,
-  stockingShade: '#34323c',
-  seamInner: 0.045,
-  seamOuter: 0.103,
-  sideSpread: 0.065,
-  depthCenter: 0.007,
-  depthSpread: 0.09,
-  normalSample: 0.0001,
+  textureSize: 128,
 } as const;
 
-const PANELS = ['Top', 'Sleeves', 'Gloves', 'Leggings', 'Boots'] as const;
-type Panel = (typeof PANELS)[number];
-const CUT_NAMES = ['Woven', 'Leather', 'Mail', 'Plate'] as const;
-type CutName = (typeof CUT_NAMES)[number];
+type MaterialKind = 'cloth' | 'leather' | 'mail' | 'plate' | 'trim' | 'under';
 
-interface Cut {
-  readonly id: CutName;
-  readonly relief: number;
-  readonly clothMetal: number;
-  readonly clothRough: number;
-  readonly jewelSides: number;
-  readonly pinWidth: number;
-  readonly pinHeight: number;
+interface MaterialRecipe {
+  readonly metalness: number;
+  readonly roughness: number;
+  readonly normalStrength: number;
 }
 
-const CUTS: readonly Cut[] = [
-  { id: 'Woven', relief: 0.002, clothMetal: 0, clothRough: 0.90, jewelSides: 12, pinWidth: 0.007, pinHeight: 0.009 },
-  { id: 'Leather', relief: 0.004, clothMetal: 0, clothRough: 0.68, jewelSides: 8, pinWidth: 0.009, pinHeight: 0.009 },
-  { id: 'Mail', relief: 0.006, clothMetal: 0.17, clothRough: 0.57, jewelSides: 6, pinWidth: 0.011, pinHeight: 0.009 },
-  { id: 'Plate', relief: 0.008, clothMetal: 0.24, clothRough: 0.48, jewelSides: 4, pinWidth: 0.010, pinHeight: 0.012 },
-];
+const RECIPES: Readonly<Record<MaterialKind, MaterialRecipe>> = {
+  cloth: { metalness: 0, roughness: 0.92, normalStrength: 0.65 },
+  leather: { metalness: 0, roughness: 0.8, normalStrength: 1.15 },
+  mail: { metalness: 0.78, roughness: 0.42, normalStrength: 3.0 },
+  plate: { metalness: 0.86, roughness: 0.34, normalStrength: 1.0 },
+  trim: { metalness: 0.76, roughness: 0.44, normalStrength: 0.75 },
+  under: { metalness: 0, roughness: 0.9, normalStrength: 1.25 },
+};
 
-const SHAPING = {
-  top: { relief: [0.968, 1.044, 1.169], piping: [0.942, 0.976, 1.006] },
-  sleeves: { relief: [0.30, 0.40, 0.452], piping: [0.35, 0.42, 0.452] },
-  gloves: { piping: [0.458, 0.484, 0.515] },
-  leggings: { relief: [0.52, 0.685, 0.895], piping: [0.105, 0.126, 0.15], halfWidth: 0.078 },
-  boots: { relief: [0.045, 0.25, 0.420], piping: [0.315, 0.384, 0.432], sole: [0.015, 0.048], halfWidth: 0.070 },
+const MATERIAL_KINDS: readonly MaterialKind[] = ['cloth', 'leather', 'mail', 'plate', 'trim', 'under'];
+
+const TEXTURES = {
+  hash: { x: 127.1, y: 311.7, seed: 74.7, scale: 43758.5453123 },
+  voronoi: { minDist: 9, jitterBase: 0.15, jitterSpan: 0.7, seedOffset: 19, edgeScale: 1.45 },
+  ring: { count: 10, xScale: 1.05, yScale: 1.25, radius: 0.37, thickness: 0.145, tiltBase: 0.85, tiltAmp: 0.15, tiltX: 3.1, tiltY: 2.1 },
+  cloth: { freq: 64, weaveBase: 0.5, weaveAmp: 0.14, slubLowCells: 8, slubLowSeed: 3, slubLowWeight: 0.22, slubHighCells: 24, slubHighSeed: 7, slubHighWeight: 0.14, weaveWeight: 0.64, shadeBase: 0.86, shadeSpan: 0.11 },
+  leather: { pebbleCells: 24, pebbleSeed: 11, pebbleWeight: 0.42, fineCells: 32, fineSeed: 23, fineWeight: 0.32, creaseCells: 8, creaseSeed: 31, creaseWeight: 0.26, shadeBase: 0.8, shadeSpan: 0.16 },
+  mail: { glintCells: 32, glintSeed: 41, glintWeight: 0.08, ringWeight: 0.92, shadeBase: 0.34, shadeRing: 0.62, shadeGlint: 0.4 },
+  plate: { brushCellsX: 32, brushCellsY: 8, brushSeed: 53, brushWeight: 0.55, midCells: 16, midSeed: 59, midWeight: 0.25, hammerCells: 6, hammerSeed: 61, hammerWeight: 0.2, shadeBase: 0.8, shadeSpan: 0.16 },
+  trim: { sheenCellsX: 12, sheenCellsY: 24, sheenSeed: 71, sheenWeight: 0.6, fineCells: 12, fineSeed: 79, fineWeight: 0.4, shadeBase: 0.86, shadeSpan: 0.12 },
+  under: { quiltCells: 8, puffScale: 1.45, puffWeight: 0.82, weaveCells: 28, weaveSeed: 83, weaveWeight: 0.16, shadeBase: 0.64, shadeSpan: 0.24 },
+  png: { wideIndexFrom: 65535, maxByte: 255, crcPoly: 0xedb88320, crcInit: 0xffffffff, deflateLevel: 9 },
 } as const;
-
-const JEWELLERY = {
-  settingDepth: 0.006,
-  settingTilt: Math.PI / 2,
-  jewelTurn: Math.PI / 4,
-  gemRings: 4,
-  gemScale: 0.73,
-  gemDepth: 0.003,
-  gemLift: 0.003,
-  claspScale: 0.80,
-} as const;
-
-interface GarmentDesign {
-  readonly item: string;
-  readonly cut: CutName;
-  readonly tint: string;
-  readonly panels: readonly Panel[];
-}
-
-function readGarments(value: unknown): GarmentDesign[] {
-  return Object.entries(fields(value, 'Mage wardrobe colours')).map(([item, raw]): GarmentDesign => {
-    const where: string = `Mage wardrobe colours.${item}`;
-    const design = fields(raw, where);
-    const panels: readonly Panel[] = choiceList(design, 'panels', PANELS, where);
-    if (panels.length === 0 || new Set(panels).size !== panels.length) throw new Error(`${where} needs one or more distinct clothing panels`);
-    return { item, cut: choice(design, 'cut', CUT_NAMES, where), tint: colour(design, 'tint', where), panels };
-  });
-}
-
-interface Vertex {
-  readonly x: number;
-  readonly y: number;
-  readonly z: number;
-}
-
-interface PanelDetail {
-  readonly lift: number;
-  readonly piping: number;
-  readonly axis: number;
-}
 
 function required<T>(value: T | null | undefined, label: string): T {
   if (value === null || value === undefined) throw new Error(`Missing ${label}`);
   return value;
 }
 
-function band(value: number, start: number, crest: number, end: number): number {
-  return MathUtils.smoothstep(value, start, crest) * (1 - MathUtils.smoothstep(value, crest, end));
+function clamp01(value: number): number {
+  return Math.max(0, Math.min(1, value));
 }
 
-function detail(panel: Panel, { x, y, z }: Vertex): PanelDetail {
-  switch (panel) {
-    case 'Top':
-      return { lift: band(y, ...SHAPING.top.relief), piping: band(y, ...SHAPING.top.piping), axis: x };
-    case 'Sleeves':
-      return { lift: band(Math.abs(x), ...SHAPING.sleeves.relief), piping: band(Math.abs(x), ...SHAPING.sleeves.piping), axis: z };
-    case 'Gloves':
-      return { lift: 0, piping: band(Math.abs(x), ...SHAPING.gloves.piping), axis: z };
-    case 'Leggings':
-      return { lift: band(y, ...SHAPING.leggings.relief), piping: band(Math.abs(x), ...SHAPING.leggings.piping), axis: x - Math.sign(x) * SHAPING.leggings.halfWidth };
-    case 'Boots':
-      return { lift: band(y, ...SHAPING.boots.relief), piping: Math.max(band(y, ...SHAPING.boots.piping), 1 - MathUtils.smoothstep(y, ...SHAPING.boots.sole)), axis: x - Math.sign(x) * SHAPING.boots.halfWidth };
-  }
-  throw new Error('Unknown Mage clothing panel');
+function hash2(ix: number, iy: number, periodX: number, periodY: number, seed: number): number {
+  const px: number = ((ix % periodX) + periodX) % periodX;
+  const py: number = ((iy % periodY) + periodY) % periodY;
+  const n: number = Math.sin(px * TEXTURES.hash.x + py * TEXTURES.hash.y + seed * TEXTURES.hash.seed) * TEXTURES.hash.scale;
+  return n - Math.floor(n);
 }
 
-function atlas(document: Document, source: Primitive): ReturnType<Document['createTexture']> {
-  const original = required(source.getMaterial()?.getBaseColorTexture()?.getImage(), 'outfit texture');
-  const filter = `scale=${WARDROBE.atlasLimit}:${WARDROBE.atlasLimit},format=gray,lut=y='${WARDROBE.shade}*val+${WARDROBE.shadeFloor}'`;
-  const pixels: Buffer = execFileSync('ffmpeg', [
-    '-v', 'error', '-threads', '1', '-i', 'pipe:0', '-vf', filter,
-    '-threads', '1', '-frames:v', '1', '-c:v', 'png', '-f', 'image2pipe', 'pipe:1',
-  ], { input: Buffer.from(original) });
-  return document.createTexture('Mage fabric detail').setImage(new Uint8Array(pixels)).setMimeType('image/png');
+function tileNoise(u: number, v: number, cellsX: number, cellsY: number, seed: number): number {
+  const x: number = u * cellsX;
+  const y: number = v * cellsY;
+  const x0: number = Math.floor(x);
+  const y0: number = Math.floor(y);
+  const fx: number = x - x0;
+  const fy: number = y - y0;
+  const sx: number = fx * fx * (3 - 2 * fx);
+  const sy: number = fy * fy * (3 - 2 * fy);
+  const a: number = hash2(x0, y0, cellsX, cellsY, seed);
+  const b: number = hash2(x0 + 1, y0, cellsX, cellsY, seed);
+  const c: number = hash2(x0, y0 + 1, cellsX, cellsY, seed);
+  const d: number = hash2(x0 + 1, y0 + 1, cellsX, cellsY, seed);
+  return (a + (b - a) * sx) * (1 - sy) + (c + (d - c) * sx) * sy;
 }
 
-function shaped(panel: Panel, cut: Cut, x: number, y: number, z: number): Vector3 {
-  const guide: PanelDetail = detail(panel, { x, y, z });
-  const lift: number = cut.relief * guide.lift;
-  const spread: number = MathUtils.clamp(guide.axis / WARDROBE.sideSpread, -1, 1);
-  const xLift: number = panel === 'Sleeves' ? 0 : spread * lift;
-  const zLift: number = MathUtils.clamp((z - WARDROBE.depthCenter) / WARDROBE.depthSpread, -1, 1) * lift;
-  return new Vector3(x + xLift, y, z + zLift);
-}
-
-function panelNormal(panel: Panel, cut: Cut, x: number, y: number, z: number): Matrix3 {
-  const d: number = WARDROBE.normalSample;
-  const amount: number = 1 / (2 * d);
-  const alongX: Vector3 = shaped(panel, cut, x + d, y, z).sub(shaped(panel, cut, x - d, y, z)).multiplyScalar(amount);
-  const alongY: Vector3 = shaped(panel, cut, x, y + d, z).sub(shaped(panel, cut, x, y - d, z)).multiplyScalar(amount);
-  const alongZ: Vector3 = shaped(panel, cut, x, y, z + d).sub(shaped(panel, cut, x, y, z - d)).multiplyScalar(amount);
-  return new Matrix3().set(
-    alongX.x, alongY.x, alongZ.x,
-    alongX.y, alongY.y, alongZ.y,
-    alongX.z, alongY.z, alongZ.z,
-  ).invert().transpose();
-}
-
-function panelVariant(document: Document, source: Primitive, panel: Panel, cut: Cut, fabric: Material): Primitive {
-  const piece: Primitive = source.clone();
-  const position = required(source.getAttribute('POSITION'), panel);
-  const normal = required(source.getAttribute('NORMAL'), `${panel} normals`);
-  const points: Float32Array = new Float32Array(position.getCount() * 3);
-  const normals: Float32Array = new Float32Array(points.length);
-  const point: number[] = [];
-  const direction: number[] = [];
-  for (let i: number = 0; i < position.getCount(); i += 1) {
-    position.getElement(i, point);
-    const [x = 0, y = 0, z = 0] = point;
-    shaped(panel, cut, x, y, z).toArray(points, i * 3);
-    normal.getElement(i, direction);
-    new Vector3().fromArray(direction).applyNormalMatrix(panelNormal(panel, cut, x, y, z)).toArray(normals, i * 3);
-  }
-  return piece
-    .setAttribute('POSITION', document.createAccessor().setType('VEC3').setArray(points))
-    .setAttribute('NORMAL', document.createAccessor().setType('VEC3').setArray(normals))
-    .setMaterial(fabric);
-}
-
-function dyedPanel(document: Document, cutMesh: Primitive, restPosition: Accessor, panel: Panel, tint: string): Primitive {
-  const colors: Float32Array = new Float32Array(restPosition.getCount() * 3);
-  const main: Color = new Color(tint);
-  const stocking: Color = new Color(WARDROBE.stockingShade);
-  const mixed: Color = new Color();
-  const point: number[] = [];
-  for (let i: number = 0; i < restPosition.getCount(); i += 1) {
-    restPosition.getElement(i, point);
-    const [x = 0, y = 0, z = 0] = point;
-    const shade: number = 1 - detail(panel, { x, y, z }).piping * (1 - WARDROBE.trim);
-    const hem: number = panel === 'Boots' || panel === 'Leggings'
-      ? 1 - MathUtils.smoothstep(Math.abs(y - WARDROBE.stockingSeam), WARDROBE.seamInner, WARDROBE.seamOuter)
-      : 0;
-    mixed.copy(main).multiplyScalar(shade).lerp(stocking, hem);
-    colors.set([mixed.r, mixed.g, mixed.b], i * 3);
-  }
-  return cutMesh.clone().setAttribute('COLOR_0', document.createAccessor().setType('VEC3').setArray(colors));
-}
-
-interface Anchor {
-  readonly point: Vector3;
-  readonly joints: readonly number[];
-  readonly weights: readonly number[];
-}
-
-function claspAnchor(source: Primitive): Anchor {
-  const positions = required(source.getAttribute('POSITION'), 'top positions');
-  const joints = required(source.getAttribute('JOINTS_0'), 'top joints');
-  const weights = required(source.getAttribute('WEIGHTS_0'), 'top weights');
-  const target: Vector3 = new Vector3(...WARDROBE.clasp);
-  const here: Vector3 = new Vector3();
-  let best: number = 0;
-  let bestDistance: number = Infinity;
-  for (let i: number = 0; i < positions.getCount(); i += 1) {
-    here.fromArray(positions.getElement(i, []));
-    const distance: number = target.distanceToSquared(here);
-    if (distance < bestDistance) {
-      bestDistance = distance;
-      best = i;
+function tileVoronoi(u: number, v: number, cells: number, seed: number): number {
+  const x: number = u * cells;
+  const y: number = v * cells;
+  const gx: number = Math.floor(x);
+  const gy: number = Math.floor(y);
+  let d1: number = TEXTURES.voronoi.minDist;
+  let d2: number = TEXTURES.voronoi.minDist;
+  for (let dy: number = -1; dy <= 1; dy += 1) {
+    for (let dx: number = -1; dx <= 1; dx += 1) {
+      const cx: number = gx + dx;
+      const cy: number = gy + dy;
+      const px: number = cx + TEXTURES.voronoi.jitterBase + TEXTURES.voronoi.jitterSpan * hash2(cx, cy, cells, cells, seed);
+      const py: number = cy + TEXTURES.voronoi.jitterBase + TEXTURES.voronoi.jitterSpan * hash2(cx, cy, cells, cells, seed + TEXTURES.voronoi.seedOffset);
+      const dist: number = Math.hypot(x - px, y - py);
+      if (dist < d1) {
+        d2 = d1;
+        d1 = dist;
+      } else if (dist < d2) {
+        d2 = dist;
+      }
     }
   }
-  const point: Vector3 = new Vector3().fromArray(positions.getElement(best, []));
-  point.z += WARDROBE.accentDepth;
-  return { point, joints: joints.getElement(best, []), weights: weights.getElement(best, []) };
+  return clamp01((d2 - d1) * TEXTURES.voronoi.edgeScale);
 }
 
-function floats(geometry: BufferGeometry, key: string): Float32Array {
-  return Float32Array.from(geometry.getAttribute(key).array);
+function sampleRing(u: number, v: number, count: number): number {
+  const gx: number = u * count;
+  const gy: number = v * count;
+  let best: number = 0;
+  for (let oy: number = -1; oy <= 1; oy += 1) {
+    for (let ox: number = -1; ox <= 1; ox += 1) {
+      const iy: number = Math.floor(gy) + oy;
+      const stagger: number = (((iy % 2) + 2) % 2) * 0.5;
+      const ix: number = Math.floor(gx - stagger) + ox;
+      const cx: number = ix + stagger + 0.5;
+      const cy: number = iy + 0.5;
+      const dx: number = (gx - cx) * TEXTURES.ring.xScale;
+      const dy: number = (gy - cy) * TEXTURES.ring.yScale;
+      const radius: number = Math.hypot(dx, dy);
+      const ringDist: number = Math.abs(radius - TEXTURES.ring.radius);
+      if (ringDist < TEXTURES.ring.thickness) {
+        const arc: number = Math.sqrt(Math.max(0, 1 - (ringDist / TEXTURES.ring.thickness) ** 2));
+        const tilt: number = TEXTURES.ring.tiltBase + TEXTURES.ring.tiltAmp * Math.sin(dx * TEXTURES.ring.tiltX + dy * TEXTURES.ring.tiltY);
+        best = Math.max(best, arc * tilt);
+      }
+    }
+  }
+  return best;
 }
 
-function repeated<T extends Uint16Array | Float32Array>(target: T, values: readonly number[]): T {
-  for (let i: number = 0; i < target.length; i += values.length) target.set(values, i);
-  return target;
+interface Sample {
+  readonly height: number;
+  readonly shade: number;
 }
 
-function accessory(document: Document, geometry: BufferGeometry, anchor: Anchor, material: Material): Primitive {
-  geometry.translate(anchor.point.x, anchor.point.y, anchor.point.z);
-  const count: number = geometry.getAttribute('position').count;
-  const positions: Accessor = document.createAccessor().setType('VEC3').setArray(floats(geometry, 'position'));
-  const normals: Accessor = document.createAccessor().setType('VEC3').setArray(floats(geometry, 'normal'));
-  const joints: Accessor = document.createAccessor().setType('VEC4').setArray(repeated(new Uint16Array(count * 4), anchor.joints));
-  const weights: Accessor = document.createAccessor().setType('VEC4').setArray(repeated(new Float32Array(count * 4), anchor.weights));
-  const piece: Primitive = document.createPrimitive().setAttribute('POSITION', positions).setAttribute('NORMAL', normals)
-    .setAttribute('JOINTS_0', joints).setAttribute('WEIGHTS_0', weights).setMaterial(material);
-  const indices = geometry.getIndex();
-  if (indices !== null) piece.setIndices(document.createAccessor().setType('SCALAR').setArray(Uint16Array.from(indices.array)));
-  geometry.dispose();
-  return piece;
+function sampleSurface(kind: MaterialKind, u: number, v: number): Sample {
+  switch (kind) {
+    case 'cloth': {
+      const cfg = TEXTURES.cloth;
+      const warp: number = Math.sin(u * Math.PI * cfg.freq);
+      const weft: number = Math.sin(v * Math.PI * cfg.freq);
+      const weave: number = cfg.weaveBase + cfg.weaveAmp * warp * weft;
+      const slub: number = tileNoise(u, v, cfg.slubLowCells, cfg.slubLowCells, cfg.slubLowSeed) * cfg.slubLowWeight
+        + tileNoise(u, v, cfg.slubHighCells, cfg.slubHighCells, cfg.slubHighSeed) * cfg.slubHighWeight;
+      const height: number = clamp01(weave * cfg.weaveWeight + slub);
+      return { height, shade: cfg.shadeBase + cfg.shadeSpan * height };
+    }
+    case 'leather': {
+      const cfg = TEXTURES.leather;
+      const pebble: number = tileVoronoi(u, v, cfg.pebbleCells, cfg.pebbleSeed);
+      const fine: number = tileNoise(u, v, cfg.fineCells, cfg.fineCells, cfg.fineSeed);
+      const crease: number = tileNoise(u, v, cfg.creaseCells, cfg.creaseCells, cfg.creaseSeed);
+      const height: number = clamp01(pebble * cfg.pebbleWeight + fine * cfg.fineWeight + crease * cfg.creaseWeight);
+      return { height, shade: cfg.shadeBase + cfg.shadeSpan * height };
+    }
+    case 'mail': {
+      const cfg = TEXTURES.mail;
+      const ring: number = sampleRing(u, v, TEXTURES.ring.count);
+      const glint: number = tileNoise(u, v, cfg.glintCells, cfg.glintCells, cfg.glintSeed) * cfg.glintWeight;
+      const height: number = clamp01(ring * cfg.ringWeight + glint);
+      return { height, shade: cfg.shadeBase + cfg.shadeRing * ring + glint * cfg.shadeGlint };
+    }
+    case 'plate': {
+      const cfg = TEXTURES.plate;
+      const brush: number = tileNoise(u, v, cfg.brushCellsX, cfg.brushCellsY, cfg.brushSeed) * cfg.brushWeight
+        + tileNoise(u, v, cfg.midCells, cfg.midCells, cfg.midSeed) * cfg.midWeight;
+      const hammer: number = tileNoise(u, v, cfg.hammerCells, cfg.hammerCells, cfg.hammerSeed) * cfg.hammerWeight;
+      const height: number = clamp01(brush + hammer);
+      return { height, shade: cfg.shadeBase + cfg.shadeSpan * height };
+    }
+    case 'trim': {
+      const cfg = TEXTURES.trim;
+      const sheen: number = tileNoise(u, v, cfg.sheenCellsX, cfg.sheenCellsY, cfg.sheenSeed) * cfg.sheenWeight
+        + tileNoise(u, v, cfg.fineCells, cfg.fineCells, cfg.fineSeed) * cfg.fineWeight;
+      const height: number = clamp01(sheen);
+      return { height, shade: cfg.shadeBase + cfg.shadeSpan * height };
+    }
+    case 'under': {
+      const cfg = TEXTURES.under;
+      const d1: number = Math.abs((((u + v) * cfg.quiltCells) % 1 + 1) % 1 - 0.5) * 2;
+      const d2: number = Math.abs((((u - v) * cfg.quiltCells) % 1 + 1) % 1 - 0.5) * 2;
+      const seam: number = Math.min(d1, d2);
+      const puff: number = Math.sqrt(clamp01(seam * cfg.puffScale));
+      const weave: number = tileNoise(u, v, cfg.weaveCells, cfg.weaveCells, cfg.weaveSeed) * cfg.weaveWeight;
+      const height: number = clamp01(puff * cfg.puffWeight + weave);
+      return { height, shade: cfg.shadeBase + cfg.shadeSpan * height };
+    }
+  }
+  throw new Error('Unknown Mage material kind');
 }
 
-function addPiece(document: Document, skin: Skin, name: string, primitive: Primitive): void {
+const CRC_TABLE: Uint32Array = (() => {
+  const table: Uint32Array = new Uint32Array(256);
+  for (let i: number = 0; i < 256; i += 1) {
+    let c: number = i;
+    for (let k: number = 0; k < 8; k += 1) c = (c & 1) !== 0 ? TEXTURES.png.crcPoly ^ (c >>> 1) : c >>> 1;
+    table[i] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32(bytes: Uint8Array): number {
+  let c: number = TEXTURES.png.crcInit;
+  for (let i: number = 0; i < bytes.length; i += 1) {
+    const byte: number = bytes[i] ?? 0;
+    c = (CRC_TABLE[(c ^ byte) & TEXTURES.png.maxByte] ?? 0) ^ (c >>> 8);
+  }
+  return (c ^ TEXTURES.png.crcInit) >>> 0;
+}
+
+function pngChunk(kind: string, data: Uint8Array): Uint8Array {
+  const out: Uint8Array = new Uint8Array(12 + data.length);
+  const view: DataView = new DataView(out.buffer);
+  view.setUint32(0, data.length, false);
+  for (let i: number = 0; i < 4; i += 1) out[4 + i] = kind.charCodeAt(i);
+  out.set(data, 8);
+  view.setUint32(8 + data.length, crc32(out.subarray(4, 8 + data.length)), false);
+  return out;
+}
+
+function encodePng(width: number, height: number, rgba: Uint8Array): Uint8Array {
+  const stride: number = width * 4 + 1;
+  const raw: Uint8Array = new Uint8Array(stride * height);
+  for (let y: number = 0; y < height; y += 1) {
+    raw[y * stride] = 0;
+    raw.set(rgba.subarray(y * width * 4, (y + 1) * width * 4), y * stride + 1);
+  }
+  const ihdr: Uint8Array = new Uint8Array(13);
+  const ihdrView: DataView = new DataView(ihdr.buffer);
+  ihdrView.setUint32(0, width, false);
+  ihdrView.setUint32(4, height, false);
+  ihdr[8] = 8;
+  ihdr[9] = 6;
+  const signature: Uint8Array = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  const chunks: readonly Uint8Array[] = [
+    signature,
+    pngChunk('IHDR', ihdr),
+    pngChunk('IDAT', deflateSync(raw, { level: TEXTURES.png.deflateLevel })),
+    pngChunk('IEND', new Uint8Array(0)),
+  ];
+  const total: number = chunks.reduce((sum: number, part: Uint8Array): number => sum + part.length, 0);
+  const png: Uint8Array = new Uint8Array(total);
+  let offset: number = 0;
+  for (const part of chunks) {
+    png.set(part, offset);
+    offset += part.length;
+  }
+  return png;
+}
+
+function buildMaterialTextures(document: Document, kind: MaterialKind): { readonly color: Texture; readonly normal: Texture } {
+  const size: number = WARDROBE.textureSize;
+  const heights: Float32Array = new Float32Array(size * size);
+  const albedo: Uint8Array = new Uint8Array(size * size * 4);
+  for (let y: number = 0; y < size; y += 1) {
+    for (let x: number = 0; x < size; x += 1) {
+      const sample: Sample = sampleSurface(kind, x / size, y / size);
+      heights[y * size + x] = sample.height;
+      const lum: number = Math.round(clamp01(sample.shade) * TEXTURES.png.maxByte);
+      const at: number = (y * size + x) * 4;
+      albedo[at] = lum;
+      albedo[at + 1] = lum;
+      albedo[at + 2] = lum;
+      albedo[at + 3] = TEXTURES.png.maxByte;
+    }
+  }
+  const strength: number = RECIPES[kind].normalStrength;
+  const normals: Uint8Array = new Uint8Array(size * size * 4);
+  for (let y: number = 0; y < size; y += 1) {
+    const ym: number = (y - 1 + size) % size;
+    const yp: number = (y + 1) % size;
+    for (let x: number = 0; x < size; x += 1) {
+      const xm: number = (x - 1 + size) % size;
+      const xp: number = (x + 1) % size;
+      const dx: number = ((heights[y * size + xp] ?? 0) - (heights[y * size + xm] ?? 0)) * strength;
+      const dy: number = ((heights[yp * size + x] ?? 0) - (heights[ym * size + x] ?? 0)) * strength;
+      const inv: number = 1 / Math.hypot(-dx, -dy, 1);
+      const at: number = (y * size + x) * 4;
+      normals[at] = Math.round(((-dx * inv) * 0.5 + 0.5) * TEXTURES.png.maxByte);
+      normals[at + 1] = Math.round(((-dy * inv) * 0.5 + 0.5) * TEXTURES.png.maxByte);
+      normals[at + 2] = Math.round((inv * 0.5 + 0.5) * TEXTURES.png.maxByte);
+      normals[at + 3] = TEXTURES.png.maxByte;
+    }
+  }
+  const color: Texture = document.createTexture(`mage_${kind}_color`).setImage(encodePng(size, size, albedo)).setMimeType('image/png');
+  const normal: Texture = document.createTexture(`mage_${kind}_normal`).setImage(encodePng(size, size, normals)).setMimeType('image/png');
+  return { color, normal };
+}
+
+function buildMaterials(document: Document): ReadonlyMap<MaterialKind, Material> {
+  const materials: Map<MaterialKind, Material> = new Map<MaterialKind, Material>();
+  for (const kind of MATERIAL_KINDS) {
+    const recipe: MaterialRecipe = RECIPES[kind];
+    const textures = buildMaterialTextures(document, kind);
+    const material: Material = document
+      .createMaterial(kind)
+      .setBaseColorFactor([1, 1, 1, 1])
+      .setMetallicFactor(recipe.metalness)
+      .setRoughnessFactor(recipe.roughness)
+      .setBaseColorTexture(textures.color)
+      .setNormalTexture(textures.normal)
+      .setNormalScale(1);
+    materials.set(kind, material);
+  }
+  return materials;
+}
+
+function materialKindOf(name: string): MaterialKind {
+  for (const kind of MATERIAL_KINDS) {
+    if (name === kind || name.startsWith(`${kind}.`)) return kind;
+  }
+  throw new Error(`Unexpected Mage armor material name: ${name}`);
+}
+
+function copyIndices(document: Document, source: Accessor): Accessor {
+  const count: number = source.getCount();
+  const values: number[] = [];
+  let maxIndex: number = 0;
+  for (let i: number = 0; i < count; i += 1) {
+    const value: number = source.getScalar(i);
+    values.push(value);
+    if (value > maxIndex) maxIndex = value;
+  }
+  const copied: Uint16Array | Uint32Array = maxIndex > TEXTURES.png.wideIndexFrom ? Uint32Array.from(values) : Uint16Array.from(values);
+  return document.createAccessor().setType('SCALAR').setArray(copied);
+}
+
+function copyPositions(document: Document, source: Accessor, clampFloor: boolean): Accessor {
+  const count: number = source.getCount();
+  const raw: Float32Array = new Float32Array(count * 3);
+  const item: number[] = [0, 0, 0];
+  for (let i: number = 0; i < count; i += 1) {
+    source.getElement(i, item);
+    raw[i * 3] = item[0] ?? 0;
+    raw[i * 3 + 1] = clampFloor ? Math.max(0, item[1] ?? 0) : (item[1] ?? 0);
+    raw[i * 3 + 2] = item[2] ?? 0;
+  }
+  return document.createAccessor().setType('VEC3').setArray(raw);
+}
+
+function copyVecAccessor(document: Document, source: Accessor, type: 'VEC2' | 'VEC3' | 'VEC4'): Accessor {
+  const width: number = type === 'VEC2' ? 2 : type === 'VEC3' ? 3 : 4;
+  const count: number = source.getCount();
+  const raw: Float32Array = new Float32Array(count * width);
+  const item: number[] = Array.from({ length: width }, (): number => 0);
+  for (let i: number = 0; i < count; i += 1) {
+    source.getElement(i, item);
+    for (let k: number = 0; k < width; k += 1) raw[i * width + k] = item[k] ?? 0;
+  }
+  return document.createAccessor().setType(type).setArray(raw);
+}
+
+function remapJoints(document: Document, joints: Accessor, weights: Accessor, sourceSkin: Skin, targetJointMap: ReadonlyMap<string, number>, pieceName: string): Accessor {
+  const sourceNames: readonly string[] = sourceSkin.listJoints().map((joint: Node): string => joint.getName());
+  const remap: readonly number[] = sourceNames.map((name: string): number => targetJointMap.get(name) ?? -1);
+  const count: number = joints.getCount();
+  const out: Uint16Array = new Uint16Array(count * 4);
+  const jv: number[] = [0, 0, 0, 0];
+  const wv: number[] = [0, 0, 0, 0];
+  for (let i: number = 0; i < count; i += 1) {
+    joints.getElement(i, jv);
+    weights.getElement(i, wv);
+    for (let slot: number = 0; slot < 4; slot += 1) {
+      const from: number = jv[slot] ?? 0;
+      const to: number = remap[from] ?? -1;
+      if (to >= 0) {
+        out[i * 4 + slot] = to;
+      } else if ((wv[slot] ?? 0) > 0) {
+        throw new Error(`${pieceName} references unknown joint "${sourceNames[from] ?? String(from)}"`);
+      }
+    }
+  }
+  return document.createAccessor().setType('VEC4').setArray(out);
+}
+
+function copyPiece(
+  document: Document,
+  targetSkin: Skin,
+  targetJointMap: ReadonlyMap<string, number>,
+  materials: ReadonlyMap<MaterialKind, Material>,
+  sourceNode: Node,
+): void {
+  const pieceName: string = sourceNode.getName();
+  const sourceMesh = required(sourceNode.getMesh(), `${pieceName} mesh`);
+  const sourceSkin = required(sourceNode.getSkin(), `${pieceName} skin`);
+  const targetMesh = document.createMesh(pieceName);
+  const clampFloor: boolean = pieceName.includes('Boots');
+  for (const sourcePrim of sourceMesh.listPrimitives()) {
+    const pos = required(sourcePrim.getAttribute('POSITION'), `${pieceName} POSITION`);
+    const norm = required(sourcePrim.getAttribute('NORMAL'), `${pieceName} NORMAL`);
+    const uv = required(sourcePrim.getAttribute('TEXCOORD_0'), `${pieceName} TEXCOORD_0`);
+    const joints = required(sourcePrim.getAttribute('JOINTS_0'), `${pieceName} JOINTS_0`);
+    const weights = required(sourcePrim.getAttribute('WEIGHTS_0'), `${pieceName} WEIGHTS_0`);
+    const kind: MaterialKind = materialKindOf(sourcePrim.getMaterial()?.getName() ?? '');
+    const prim: Primitive = document
+      .createPrimitive()
+      .setAttribute('POSITION', copyPositions(document, pos, clampFloor))
+      .setAttribute('NORMAL', copyVecAccessor(document, norm, 'VEC3'))
+      .setAttribute('TEXCOORD_0', copyVecAccessor(document, uv, 'VEC2'))
+      .setAttribute('JOINTS_0', remapJoints(document, joints, weights, sourceSkin, targetJointMap, pieceName))
+      .setAttribute('WEIGHTS_0', copyVecAccessor(document, weights, 'VEC4'))
+      .setMaterial(required(materials.get(kind), kind));
+    const idx = sourcePrim.getIndices();
+    if (idx !== null) prim.setIndices(copyIndices(document, idx));
+    targetMesh.addPrimitive(prim);
+  }
   const scene = required(document.getRoot().listScenes()[0], 'wardrobe scene');
-  scene.addChild(document.createNode(name).setMesh(document.createMesh(name).addPrimitive(primitive)).setSkin(skin));
-}
-
-function jewellery(document: Document, skin: Skin, label: string, cut: Cut, anchor: Anchor, width: number, height: number): void {
-  const metal: Material = document.createMaterial('Mage jewellery setting').setRoughnessFactor(0.41).setMetallicFactor(0.57);
-  const stone: Material = document.createMaterial('Mage jewellery stone').setRoughnessFactor(0.31).setMetallicFactor(0.25);
-  const setting: BufferGeometry = new CylinderGeometry(1, 1, 1, cut.jewelSides).rotateX(JEWELLERY.settingTilt).rotateZ(JEWELLERY.jewelTurn).scale(width, height, JEWELLERY.settingDepth);
-  const jewel: BufferGeometry = new SphereGeometry(1, cut.jewelSides, JEWELLERY.gemRings).rotateZ(JEWELLERY.jewelTurn)
-    .scale(width * JEWELLERY.gemScale, height * JEWELLERY.gemScale, JEWELLERY.gemDepth).translate(0, 0, JEWELLERY.gemLift);
-  addPiece(document, skin, `Mage_${label}_${cut.id}_Setting`, accessory(document, setting, anchor, metal));
-  addPiece(document, skin, `Mage_${label}_${cut.id}_Stone`, accessory(document, jewel, anchor, stone));
+  scene.addChild(document.createNode(pieceName).setMesh(targetMesh).setSkin(targetSkin));
 }
 
 function checkPieces(document: Document): void {
-  const meshes: ReadonlySet<string> = new Set(document.getRoot().listNodes().filter((node): boolean => node.getMesh() !== null).map((node): string => node.getName()));
+  const meshes: ReadonlySet<string> = new Set<string>(
+    document
+      .getRoot()
+      .listNodes()
+      .filter((node: Node): boolean => node.getMesh() !== null)
+      .map((node: Node): string => node.getName()),
+  );
   const raw: unknown = JSON.parse(readFileSync(WARDROBE.definitions, 'utf8'));
   for (const def of each(raw, WARDROBE.definitions, fields)) {
     const id: string = text(def, 'id', WARDROBE.definitions);
@@ -278,41 +433,103 @@ function checkPieces(document: Document): void {
   }
 }
 
+function findBlender(): string {
+  const fromEnv: string | undefined = process.env['BLENDER'];
+  if (fromEnv !== undefined && fromEnv !== '') return fromEnv;
+  const macApp: string = '/Applications/Blender.app/Contents/MacOS/Blender';
+  return existsSync(macApp) ? macApp : 'blender';
+}
+
+async function generateRawWithBlender(io: NodeIO, outPath: string): Promise<void> {
+  const workDir: string = mkdtempSync(join(tmpdir(), 'mage-wardrobe-'));
+  try {
+    const plainIo: NodeIO = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+    const inputs: readonly (readonly [string, string])[] = [
+      [WARDROBE.mageBody, join(workDir, 'dawn-mage.glb')],
+      [WARDROBE.source, join(workDir, 'default.glb')],
+      [WARDROBE.rangerSource, join(workDir, 'woman-ranger.glb')],
+    ];
+    await Promise.all(
+      inputs.map(async ([src, dst]: readonly [string, string]): Promise<void> => {
+        const doc: Document = await io.read(src);
+        for (const ext of doc.getRoot().listExtensionsUsed()) {
+          if (ext.extensionName === 'EXT_meshopt_compression') ext.dispose();
+        }
+        await plainIo.write(dst, doc);
+      }),
+    );
+    execFileSync(
+      findBlender(),
+      [
+        '--background',
+        '--python',
+        WARDROBE.blenderScript,
+        '--',
+        '--mage',
+        join(workDir, 'dawn-mage.glb'),
+        '--default',
+        join(workDir, 'default.glb'),
+        '--ranger',
+        join(workDir, 'woman-ranger.glb'),
+        '--out',
+        outPath,
+      ],
+      { stdio: 'inherit' },
+    );
+  } finally {
+    rmSync(workDir, { recursive: true, force: true });
+  }
+}
+
+function parseRawPath(): string | null {
+  const args: readonly string[] = process.argv.slice(2);
+  const rawIdx: number = args.indexOf('--raw');
+  if (rawIdx < 0) return null;
+  const rawArg: string | undefined = args[rawIdx + 1];
+  if (rawArg === undefined || rawArg === '') throw new Error('Expected path after --raw');
+  return rawArg;
+}
+
 async function build(): Promise<void> {
   await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
-  const io: NodeIO = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
-  const document: Document = await io.read(WARDROBE.source);
-  const original = document.getRoot().listNodes().filter((node): boolean => node.getMesh() !== null);
-  const top = required(original.find((node): boolean => node.getName() === 'Mage_Top'), 'reference top');
-  const topMesh = required(top.getMesh()?.listPrimitives()[0], 'reference top geometry');
-  const skin: Skin = required(top.getSkin(), 'reference skin');
-  const head: number = skin.listJoints().findIndex((joint): boolean => joint.getName() === WARDROBE.headJoint);
-  if (head < 0) throw new Error('The reference outfit is missing the head joint');
-  const pin: Anchor = { point: new Vector3(...WARDROBE.headPin), joints: [head, 0, 0, 0], weights: [1, 0, 0, 0] };
-  const clasp: Anchor = claspAnchor(topMesh);
-  const texture = atlas(document, topMesh);
-  const garments: readonly GarmentDesign[] = readGarments(colours);
-  for (const cut of CUTS) {
-    const fabric: Material = document.createMaterial(`Mage ${cut.id} fabric`).setRoughnessFactor(cut.clothRough).setMetallicFactor(cut.clothMetal).setBaseColorTexture(texture);
-    for (const panel of PANELS) {
-      const source = required(original.find((node): boolean => node.getName() === `Mage_${panel}`)?.getMesh()?.listPrimitives()[0], panel);
-      const restPosition = required(source.getAttribute('POSITION'), panel);
-      const cutMesh: Primitive = panelVariant(document, source, panel, cut, fabric);
-      for (const design of garments) {
-        if (design.cut !== cut.id || !design.panels.includes(panel)) continue;
-        addPiece(document, skin, `Mage_${panel}_${design.item}`, dyedPanel(document, cutMesh, restPosition, panel, design.tint));
-      }
+  const io: NodeIO = new NodeIO()
+    .registerExtensions(ALL_EXTENSIONS)
+    .registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
+  const explicitRaw: string | null = parseRawPath();
+  let rawPath: string = explicitRaw ?? '';
+  let tempRawDir: string | null = null;
+  try {
+    if (explicitRaw === null) {
+      tempRawDir = mkdtempSync(join(tmpdir(), 'mage-wardrobe-out-'));
+      rawPath = join(tempRawDir, 'wardrobe_raw.glb');
+      await generateRawWithBlender(io, rawPath);
+    } else if (!existsSync(rawPath)) {
+      throw new Error(`Raw Mage wardrobe GLB not found: ${rawPath}`);
     }
-    jewellery(document, skin, 'Head', cut, pin, cut.pinWidth, cut.pinHeight);
-    jewellery(document, skin, 'Clasp', cut, clasp, cut.pinWidth * JEWELLERY.claspScale, cut.pinHeight * JEWELLERY.claspScale);
+    const document: Document = await io.read(WARDROBE.source);
+    const rawDocument: Document = await io.read(rawPath);
+    const original: readonly Node[] = document.getRoot().listNodes().filter((node: Node): boolean => node.getMesh() !== null);
+    const refNode = required(original.find((node: Node): boolean => node.getName() === 'Mage_Top'), 'reference top');
+    const targetSkin: Skin = required(refNode.getSkin(), 'reference skin');
+    const targetJointMap: ReadonlyMap<string, number> = new Map<string, number>(
+      targetSkin.listJoints().map((joint: Node, index: number): readonly [string, number] => [joint.getName(), index]),
+    );
+    const materials: ReadonlyMap<MaterialKind, Material> = buildMaterials(document);
+    const rawMeshes: readonly Node[] = rawDocument.getRoot().listNodes().filter((node: Node): boolean => node.getMesh() !== null);
+    for (const node of rawMeshes) {
+      copyPiece(document, targetSkin, targetJointMap, materials, node);
+    }
+    for (const node of original) node.dispose();
+    checkPieces(document);
+    await document.transform(prune({ keepLeaves: true }), reorder({ encoder: MeshoptEncoder, target: 'size' }));
+    const buffer = required(document.getRoot().listBuffers()[0], 'wardrobe buffer');
+    for (const accessor of document.getRoot().listAccessors()) accessor.setBuffer(buffer);
+    document.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
+    await io.write(`public/${WARDROBE.model}`, document);
+    console.log(`Wrote public/${WARDROBE.model} with ${rawMeshes.length} pieces`);
+  } finally {
+    if (tempRawDir !== null) rmSync(tempRawDir, { recursive: true, force: true });
   }
-  for (const node of original) node.dispose();
-  checkPieces(document);
-  await document.transform(prune({ keepLeaves: true }), reorder({ encoder: MeshoptEncoder, target: 'size' }));
-  const buffer = required(document.getRoot().listBuffers()[0], 'wardrobe buffer');
-  for (const accessor of document.getRoot().listAccessors()) accessor.setBuffer(buffer);
-  document.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
-  await io.write(`public/${WARDROBE.model}`, document);
 }
 
 await build();
