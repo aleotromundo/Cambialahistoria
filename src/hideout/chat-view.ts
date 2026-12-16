@@ -19,6 +19,7 @@ export const CHAT_VIEW = {
   closeKey: 'Escape',
   swapMs: 320,
   addressed: '→',
+  systemMark: '✦',
   stays: '.player-menu',
   chipLabel: key('Open chat'),
   foldLabel: key('Fold chat'),
@@ -76,6 +77,15 @@ function typingIn(target: EventTarget | null): boolean {
 
 function onControl(target: EventTarget | null): boolean {
   return target instanceof HTMLButtonElement || target instanceof HTMLAnchorElement;
+}
+
+export function isSystemEntry(entry: ChatEntry): boolean {
+  return entry.kind === 'line' && entry.line.system === true;
+}
+
+export function isMutedEntry(entry: ChatEntry, muted: (name: string) => boolean): boolean {
+  if (isSystemEntry(entry)) return false;
+  return (entry.kind === 'line' || entry.kind === 'party') && !entry.own && muted(entry.line.name);
 }
 
 export function swapText(holder: HTMLElement, text: string): void {
@@ -190,7 +200,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   );
 
   const applyMutes = (): void => {
-    for (const row of rows.values()) row.element.classList.toggle('muted', (row.entry.kind === 'line' || row.entry.kind === 'party') && !row.entry.own && options.mutes.has(row.entry.line.name));
+    for (const row of rows.values()) row.element.classList.toggle('muted', isMutedEntry(row.entry, (name: string): boolean => options.mutes.has(name)));
   };
 
   general.addEventListener('click', (): void => {
@@ -319,6 +329,15 @@ export function createChatView(options: ChatViewOptions): ChatView {
         return element;
       }
       case 'line': {
+        if (entry.line.system === true) {
+          const element: HTMLLIElement = make('li', 'chat-row chat-system');
+          const inner: HTMLDivElement = make('div', 'chat-row-inner', element);
+          const mark: HTMLSpanElement = make('span', 'chat-system-mark', inner);
+          mark.textContent = CHAT_VIEW.systemMark;
+          mark.setAttribute('aria-hidden', 'true');
+          make('span', 'chat-text', inner).textContent = entry.line.text;
+          return element;
+        }
         const element: HTMLLIElement = make('li', 'chat-row');
         const inner: HTMLDivElement = make('div', 'chat-row-inner', element);
         if (entry.own) make('span', 'chat-name own', inner).textContent = entry.line.name;

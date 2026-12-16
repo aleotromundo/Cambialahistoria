@@ -266,6 +266,25 @@
   color: #e6d9f2;
 }
 
+.chat-system .chat-row-inner {
+  padding: 2px 6px 2px 7px;
+  margin: 2px 0;
+  border-left: 2px solid rgba(242, 207, 126, 0.72);
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgba(242, 207, 126, 0.14), rgba(242, 207, 126, 0.02));
+}
+
+.chat-system-mark {
+  color: #f6d98a;
+  padding-right: 6px;
+  font-size: 0.9em;
+}
+
+.chat-system .chat-text {
+  color: #f3d9a4;
+  font-weight: 600;
+}
+
 .chat-item-link {
   display: inline;
   pointer-events: auto;

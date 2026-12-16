@@ -31,6 +31,7 @@ export function foldStep(state: FoldState, event: FoldEvent): FoldState {
 export function heard(entry: ChatEntry, muted: (name: string) => boolean): boolean {
   switch (entry.kind) {
     case 'line':
+      return entry.line.system === true || (!entry.own && !muted(entry.line.name));
     case 'party':
       return !entry.own && !muted(entry.line.name);
     case 'whisper':
@@ -72,6 +73,7 @@ export function chipText(entries: readonly ChatEntry[], muted: (name: string) =>
     if (entry === undefined) continue;
     switch (entry.kind) {
       case 'line':
+        if (entry.line.system === true) return entry.line.text;
         if (entry.own || !muted(entry.line.name)) return t('{name}: {text}', { name: entry.line.name, text: entry.line.text });
         break;
       case 'party':

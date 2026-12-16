@@ -223,6 +223,7 @@ export function isResidentName(name: string, line: ChatLine | null, known: Reado
 }
 
 function isOwn(line: ChatLine, state: ChatState): boolean {
+  if (line.system === true) return false;
   if (line.own !== null) return line.own;
   return line.from !== null && (line.from === state.you || line.from === state.me);
 }
@@ -243,7 +244,10 @@ function withEntries(state: ChatState, fresh: readonly ChatEntry[]): ChatState {
   const added: readonly ChatEntry[] = fresh.filter((entry: ChatEntry): boolean => !known.has(entry.key));
   if (added.length === 0) return state;
   let next: ChatState = { ...state, entries: kept([...state.entries, ...added]) };
-  for (const entry of added) if (entry.kind !== 'note') next = withName(next, entry.kind === 'whisper' ? entry.with : entry.line.name);
+  for (const entry of added) {
+    if (entry.kind === 'note' || (entry.kind === 'line' && entry.line.system === true)) continue;
+    next = withName(next, entry.kind === 'whisper' ? entry.with : entry.line.name);
+  }
   return next;
 }
 
@@ -396,7 +400,7 @@ export function command(state: ChatState, parsed: ChatCommand): ChatStep {
 export function speaker(entry: ChatEntry): string | null {
   switch (entry.kind) {
     case 'line':
-      return entry.own ? null : entry.line.name;
+      return entry.own || entry.line.system === true ? null : entry.line.name;
     case 'whisper':
       return entry.with;
     case 'party':

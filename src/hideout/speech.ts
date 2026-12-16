@@ -60,6 +60,7 @@ function ownLine(state: SpeechState, line: ChatLine): boolean {
 }
 
 function speakerOf(state: SpeechState, line: ChatLine): Speaker | null {
+  if (line.system === true) return null;
   if (line.resident === true) return line.own === true ? null : { kind: 'resident', id: line.from, name: line.name };
   if (ownLine(state, line)) return { kind: 'self' };
   return line.from === null ? null : { kind: 'other', id: line.from };

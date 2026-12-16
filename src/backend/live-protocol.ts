@@ -106,6 +106,7 @@ export interface ChatLine {
   readonly voice?: string;
   readonly to?: string;
   readonly item?: TradeItem;
+  readonly system?: true;
 }
 
 export type WhisperDirection = 'from' | 'to';
@@ -223,6 +224,7 @@ export function readLine(value: unknown): ChatLine | null {
   const at: string | null = stamp !== null && Number.isFinite(Date.parse(stamp)) ? stamp : null;
   const own: unknown = value['own'];
   if (typeof id !== 'number' || !Number.isSafeInteger(id) || (from === null && rawFrom !== null) || name === null || text === null) return null;
+  if (value['system'] === true) return { id, from, name, text, at, own: false, system: true };
   const linked: TradeItem | null = value['item'] === undefined ? null : readTradeItem(value['item']);
   const line: ChatLine = linked === null ? { id, from, name, text, at, own: typeof own === 'boolean' ? own : null } : { id, from, name, text, at, own: typeof own === 'boolean' ? own : null, item: linked };
   if (value['resident'] !== true) return line;
