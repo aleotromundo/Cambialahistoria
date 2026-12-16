@@ -5,6 +5,9 @@ import type { IsoCamera } from './iso-camera.ts';
 import type { TagSize, TagSizes } from './tag-sizes.ts';
 import { browserTagMeasure, clientBox, createTagSizes } from './tag-sizes.ts';
 import { floorUp } from './terrain-lift.ts';
+import { NAME_PLATES, namePlateOf, plateWanted } from './name-plates.ts';
+import type { NamePlate } from './name-plates.ts';
+import type { PackRankDef } from '../../sim/content/rank-types.ts';
 
 export const HEALTH_BARS = {
   width: 38,
@@ -121,6 +124,25 @@ function approach(current: number, target: number, dt: number, rate: number): nu
   return current + (target - current) * (1 - Math.exp(-rate * dt));
 }
 
+export function plateOfMonster(monster: MonsterState, ranks: readonly PackRankDef[]): NamePlate | null {
+  return namePlateOf({ name: monster.def.name, boss: monster.def.boss !== null, rank: monster.def.rank }, ranks);
+}
+
+export function plateShown(monster: MonsterState, world: World): boolean {
+  return plateWanted({ alive: monster.alive, yielded: monster.yielded, aggro: monster.aggro, life: monster.life, maxLife: monster.maxLife, pos: monster.pos, hidden: monster.def.dormant !== null || monster.def.behaviour.type === 'ambush' }, world.player.pos);
+}
+
+function drawName(target: CanvasRenderingContext2D, plate: NamePlate, x: number, y: number): void {
+  target.font = plate.major ? NAME_PLATES.majorFont : NAME_PLATES.minorFont;
+  target.textAlign = 'center';
+  target.textBaseline = 'alphabetic';
+  target.shadowColor = NAME_PLATES.shadow;
+  target.shadowBlur = NAME_PLATES.shadowBlur;
+  target.fillStyle = plate.color;
+  target.fillText(plate.name, x, y);
+  target.shadowBlur = 0;
+}
+
 export function barWanted(monster: Pick<MonsterState, 'alive' | 'life' | 'maxLife'>, kind: BarKind = 'plain'): boolean {
   return monster.alive && (monster.life < monster.maxLife || kind === 'piece');
 }
@@ -172,9 +194,11 @@ export function createHealthBars(root: HTMLElement, camera: IsoCamera): HealthBa
       drawn = false;
       seen.clear();
       const pieces: Set<number> = holdingPieces(world);
+      const ranks: readonly PackRankDef[] = world.content.packRanks.ranks;
       for (const monster of world.monsters) {
         const kind: BarKind = barKindOf(monster, pieces);
-        const wanted: boolean = barWanted(monster, kind);
+        const plate: NamePlate | null = plateOfMonster(monster, ranks);
+        const wanted: boolean = barWanted(monster, kind) || (plate !== null && plateShown(monster, world));
         let state: BarState | undefined = states.get(monster.id);
         if (state === undefined) {
           if (!wanted) continue;
@@ -193,14 +217,15 @@ export function createHealthBars(root: HTMLElement, camera: IsoCamera): HealthBa
         state.fill = approach(state.fill, ratio, dt, HEALTH_BARS.fillRate);
         state.hold = Math.max(0, state.hold - dt);
         if (state.hold === 0) state.trail = approach(state.trail, ratio, dt, HEALTH_BARS.trailRate);
-        state.alpha = approach(state.alpha, state.wanted ? 1 : 0, dt, HEALTH_BARS.fadeRate);
+        state.alpha = approach(state.alpha, state.wanted ? 1 : 0, dt, plate === null ? HEALTH_BARS.fadeRate : NAME_PLATES.fadeRate);
         if (state.alpha < HEALTH_BARS.gone && !state.wanted) {
           states.delete(monster.id);
           continue;
         }
         camera.project(monster.pos.x, floorUp(monster.pos.x, heightOf(monster.id) + HEALTH_BARS.lift, monster.pos.z), monster.pos.z, point);
         const look: BarLook = lookOf(kind);
-        state.width = approach(state.width, look.width, dt, HEALTH_BARS.fillRate);
+        const plateWidth: number = plate === null ? 0 : plate.major ? NAME_PLATES.majorWidth : NAME_PLATES.minorWidth;
+        state.width = approach(state.width, Math.max(look.width, plateWidth), dt, HEALTH_BARS.fillRate);
         state.height = approach(state.height, look.height, dt, HEALTH_BARS.fillRate);
         const barWidth: number = state.width;
         const barHeight: number = state.height;
@@ -214,6 +239,7 @@ export function createHealthBars(root: HTMLElement, camera: IsoCamera): HealthBa
         context.shadowBlur = HEALTH_BARS.glowBlur;
         layer(context, look.stops.fill, left, top, barWidth, barWidth * state.fill, barHeight);
         context.shadowBlur = 0;
+        if (plate !== null) drawName(context, plate, point.x, top - NAME_PLATES.gap);
       }
       for (const id of states.keys()) {
         if (!seen.has(id)) states.delete(id);

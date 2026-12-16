@@ -9,6 +9,12 @@ export const EFFECT_BURSTS = {
   levelLight: 45,
   levelRing: 2.4,
   levelLightHeight: 1.6,
+  spiralMotes: 16,
+  spiralTurns: 1.75,
+  spiralRadius: 0.75,
+  spiralBase: 0.2,
+  spiralHeight: 1.7,
+  spiralPerMote: 3,
   waveTime: 0.42,
   ringTime: 0.42,
   phaseRing: 9,
@@ -54,6 +60,7 @@ const ECHO_SPRAY: Partial<BurstOptions> = { speed: { min: 1.2, max: 4.5 }, lift:
 const REVIVE_SPRAY: Partial<BurstOptions> = { speed: { min: 0.4, max: 2.1 }, lift: { min: 1.8, max: 5.4 }, life: { min: 0.45, max: 0.95 }, size: { min: 0.18, max: 0.44 }, gravity: -0.6, drag: 1.4, jitter: 0.55 };
 const REVIVE_THREAD_SPRAY: Partial<BurstOptions> = { speed: { min: 0.1, max: 0.6 }, lift: { min: 0.4, max: 1.4 }, life: { min: 0.3, max: 0.6 }, size: { min: 0.14, max: 0.28 }, gravity: -0.4, drag: 1.8, jitter: 0.14 };
 const FIELD_END_SPRAY: Partial<BurstOptions> = { speed: { min: 0.15, max: 0.85 }, lift: { min: 0.5, max: 1.8 }, life: { min: 0.45, max: 0.85 }, size: { min: 0.18, max: 0.4 }, gravity: -0.35, drag: 1.6 };
+const SPIRAL_SPRAY: Partial<BurstOptions> = { speed: { min: 0.7, max: 1.3 }, lift: { min: 1.4, max: 2.6 }, life: { min: 1, max: 1.6 }, size: { min: 0.12, max: 0.26 }, gravity: -0.8, drag: 0.7, spread: 0.3, jitter: 0.06 };
 const FLASK_GLOW: Readonly<Record<FlaskResource, Color>> = { life: new Color(0xd8402e), mana: new Color(0x4f9be0) };
 const FLASK_SPRAY: Partial<BurstOptions> = { speed: { min: 0.3, max: 1.4 }, lift: { min: 1.5, max: 4 }, life: { min: 0.5, max: 1 }, size: { min: 0.15, max: 0.35 }, gravity: 1, drag: 1.4, jitter: 0.6 };
 const FLASK_BURST = { height: 0.5, count: 22, ring: 1.6, ringTime: 0.5 } as const;
@@ -127,6 +134,24 @@ export function handleGuardedBurst(kit: EffectBurstKit, event: Extract<WorldEven
   if (event.broken) kit.ring(event.pos.x, event.pos.z, EFFECT_BURSTS.breakRing, SPARK, EFFECT_BURSTS.ringTime);
 }
 
+export interface SpiralMote {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly dirX: number;
+  readonly dirZ: number;
+}
+
+export function levelSpiral(x: number, z: number): readonly SpiralMote[] {
+  const motes: SpiralMote[] = [];
+  for (let index: number = 0; index < EFFECT_BURSTS.spiralMotes; index += 1) {
+    const along: number = index / EFFECT_BURSTS.spiralMotes;
+    const angle: number = along * EFFECT_BURSTS.spiralTurns * Math.PI * 2;
+    motes.push({ x: x + Math.cos(angle) * EFFECT_BURSTS.spiralRadius, y: EFFECT_BURSTS.spiralBase + along * EFFECT_BURSTS.spiralHeight, z: z + Math.sin(angle) * EFFECT_BURSTS.spiralRadius, dirX: -Math.sin(angle), dirZ: Math.cos(angle) });
+  }
+  return motes;
+}
+
 export type WorldBurstEvent = Extract<
   WorldEvent,
   {
@@ -152,6 +177,7 @@ export function handleWorldBurst(kit: EffectBurstKit, event: WorldBurstEvent, wo
         kit.ring(hero.pos.x, hero.pos.z, EFFECT_BURSTS.levelRing, GOLD, 0.7);
         kit.spray(hero.pos.x, 0.3, hero.pos.z, GOLD, 60, { speed: { min: 0.5, max: 3.5 }, lift: { min: 3, max: 8 }, life: { min: 0.6, max: 1.3 }, size: { min: 0.25, max: 0.6 }, gravity: 3, drag: 1.2, jitter: 1.4 });
         kit.flashLight(hero.pos.x, EFFECT_BURSTS.levelLightHeight, hero.pos.z, GOLD, EFFECT_BURSTS.levelLight);
+        for (const mote of levelSpiral(hero.pos.x, hero.pos.z)) kit.spray(mote.x, mote.y, mote.z, GOLD, EFFECT_BURSTS.spiralPerMote, { ...SPIRAL_SPRAY, dirX: mote.dirX, dirZ: mote.dirZ });
       }
       return;
     }

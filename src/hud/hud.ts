@@ -11,6 +11,8 @@ import { onWaypoint } from '../../sim/world/waypoints.ts';
 import atlasCss from './atlas.css?inline';
 import atlasActsCss from './atlas-acts.css?inline';
 import { createBanners } from './banners.ts';
+import { createProgressRise } from './progress-rise.ts';
+import type { ProgressRise } from './progress-rise.ts';
 import { armedLine } from './armed-line.ts';
 import type { ArmedLine } from './armed-line.ts';
 import { createBarkStrip } from './bark-strip.ts';
@@ -209,6 +211,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
     }, PICKUP_NOTE.bagMs);
   };
   const xp: XpBar = createXpBar(bottom);
+  const progress: ProgressRise = createProgressRise(xp.element);
   const row: HTMLDivElement = el('div', 'hud-row', bottom);
 
   const overlays: OverlayManager = api.overlays;
@@ -479,7 +482,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
             break;
           case 'level_up':
             if (event.hero !== api.world.player.id) break;
-            banners.show(t('LEVEL {level}', { level: event.level }), t('Skill point gained'), 'level');
+            progress.level(event.level);
             refreshOpen('character');
             break;
           case 'chart_point':
@@ -494,7 +497,9 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
             if (event.reason === 'flask_empty') flasks.refused(api.world.player);
             break;
           case 'xp':
-            if (event.hero === api.world.player.id) xp.gained(event.reduced);
+            if (event.hero !== api.world.player.id) break;
+            xp.gained(event.reduced);
+            progress.xp(event.amount);
             break;
           case 'character_changed':
             characterChanged = true;
