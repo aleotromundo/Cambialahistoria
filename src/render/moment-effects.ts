@@ -1,7 +1,8 @@
-import type { Camera, Vector3, WebGLRenderer } from 'three';
+import type { Camera, WebGLRenderer } from 'three';
 import type { WorldEvent, World } from '../../sim/world/types.ts';
 import { warnInConsole } from '../backend/console-log.ts';
 import type { Effects } from './effects.ts';
+import type { FlameSite } from './torch-flames.ts';
 import type { MomentView, MomentViewDeps } from './moment-view.ts';
 import { createMomentView } from './moment-view.ts';
 import type { PortalView } from './portal-view.ts';
@@ -45,7 +46,7 @@ export function momentEffects(effects: Effects, deps: MomentViewDeps, renderer: 
     takeMoment(): boolean {
       return effects.takeMoment();
     },
-    setTorches(points: readonly Vector3[]): void {
+    setTorches(points: readonly FlameSite[]): void {
       effects.setTorches(points);
     },
     clear(): void {

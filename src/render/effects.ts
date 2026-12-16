@@ -1,5 +1,5 @@
 import { floorUp } from './terrain-lift.ts';
-import type { Group, Mesh, Object3D, Scene, Vector3 } from 'three';
+import type { Group, Mesh, Object3D, Scene } from 'three';
 import { Color } from 'three';
 import type { Delivery, SkillDef } from '../../sim/content/types.ts';
 import type { SkillVfx, VfxGather } from '../../sim/content/vfx-types.ts';
@@ -43,7 +43,7 @@ import { createFlashLights } from './flash-lights.ts';
 import { awaitsDecalDraw } from './ground-decal.ts';
 import type { ProjectileViews, ShotTint } from './projectile-views.ts';
 import { createProjectileViews, PROJECTILE_VIEWS } from './projectile-views.ts';
-import type { TorchFlames } from './torch-flames.ts';
+import type { FlameSite, TorchFlames } from './torch-flames.ts';
 import { createTorchFlames } from './torch-flames.ts';
 import { breaker } from './water-look.ts';
 import type { TailwindGlow } from './tailwind-glow.ts';
@@ -130,7 +130,7 @@ export interface Effects {
   update(dt: number, world: World): void;
   clickMarker(x: number, z: number, hostile: boolean): void;
   takeMoment(): boolean;
-  setTorches(points: readonly Vector3[]): void;
+  setTorches(points: readonly FlameSite[]): void;
   clear(): void;
   showKeepers(): () => void;
   readonly hurt: number;
@@ -588,7 +588,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
         }
       }
     },
-    setTorches(points: readonly Vector3[]): void {
+    setTorches(points: readonly FlameSite[]): void {
       torches.place(points);
     },
     clear(): void {

@@ -22,7 +22,7 @@
   {"id": "bowl", "model": "models/props/bowl.glb", "scale": 1.3, "blockRadius": 0, "light": null, "surfaces": {}},
   {"id": "branches", "model": "models/props/branches.glb", "scale": 1.4, "blockRadius": 0, "solid": false, "light": null, "surfaces": {}, "tint": "#a28a73"},
   {"id": "brass_pot", "model": "models/props/brass_pot.glb", "scale": 1.1, "blockRadius": 0, "light": null, "surfaces": {}},
-  {"id": "brazier", "model": "models/world/brazier.glb", "scale": 1, "blockRadius": 0.55, "light": {"form": "glow", "color": "#ffae60", "intensity": 24, "distance": 15, "height": 2.04, "decay": 1.7}, "surfaces": {"iron": "iron"}},
+  {"id": "brazier", "model": "models/world/brazier.glb", "scale": 1, "blockRadius": 0.55, "light": {"form": "flame", "color": "#ffae60", "intensity": 24, "distance": 15, "height": 1.26, "decay": 1.7, "reach": 0, "lift": 0.78}, "surfaces": {"iron": "iron"}},
   {"id": "bridge_broken", "model": "models/world/bridge_broken.glb", "scale": 1, "blockRadius": 0.9, "blockLength": 1.8, "light": null, "surfaces": {"wood": "planks", "iron": "iron"}},
   {"id": "broom", "model": "models/props/broom.glb", "scale": 1.0, "blockRadius": 0, "light": null, "surfaces": {}},
   {"id": "bucket", "model": "models/props/bucket.glb", "scale": 1.1, "blockRadius": 0, "light": null, "surfaces": {}},

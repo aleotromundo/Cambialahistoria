@@ -58,6 +58,7 @@ import type { Hero } from './life-motion.ts';
 import type { LiddedPlacement, LiddedProps } from './lidded-props.ts';
 import { createLiddedProps } from './lidded-props.ts';
 import { flamePoint, lightLevel, lightPoint } from './prop-lights.ts';
+import { flameProfile, type FlameSite } from './torch-flames.ts';
 import type { ZoneBounce } from './zone-bounce.ts';
 import { createZoneBounce, patchZoneBounceMaterial } from './zone-bounce.ts';
 import type { ZoneLightBake } from './zone-light-bake.ts';
@@ -113,6 +114,7 @@ interface Conditional {
 interface Source {
   readonly point: Vector3;
   readonly flame: Vector3 | null;
+  readonly flameSite: FlameSite | null;
   readonly color: Color;
   readonly intensity: number;
   readonly distance: number;
@@ -135,6 +137,7 @@ export interface ZoneView {
   readonly zone: ZoneDef;
   readonly group: Group;
   readonly torches: readonly Vector3[];
+  readonly flames: readonly FlameSite[];
   readonly lightsVersion: number;
   readonly ready: Promise<void>;
   setGraphics(preset: GraphicsPreset): void;
@@ -184,8 +187,14 @@ export function releaseOtherZones(content: Content, kept: ZoneDef): void {
   }
 }
 
-function lightSource(light: PropLight, x: number, y: number, z: number, yaw: number, conditional: Conditional | null): Source {
-  return { point: lightPoint(light, x, y, z, yaw), flame: flamePoint(light, x, y, z, yaw), color: new Color(light.color), intensity: light.intensity, distance: light.distance, decay: light.decay, form: light.form, phase: placeHash(x, z, 1) * 40, conditional, score: 0 };
+function lightSource(def: Pick<PropDef, 'model' | 'scale'>, light: PropLight, x: number, y: number, z: number, yaw: number, conditional: Conditional | null): Source {
+  const color: Color = new Color(light.color);
+  const flame: Vector3 | null = flamePoint(light, x, y, z, yaw);
+  const flameSite: FlameSite | null =
+    flame !== null && light.form === 'flame'
+      ? { point: flame, color, ...flameProfile(def, light), ...(conditional === null ? {} : { shown: (): number => conditional.shown }) }
+      : null;
+  return { point: lightPoint(light, x, y, z, yaw), flame, flameSite, color, intensity: light.intensity, distance: light.distance, decay: light.decay, form: light.form, phase: placeHash(x, z, 1) * 40, conditional, score: 0 };
 }
 
 function standardMaterials(value: unknown): MeshStandardMaterial[] {
@@ -232,6 +241,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       zone: empty.zone,
       group: empty.group,
       torches: empty.torches,
+      flames: empty.flames,
       lightsVersion: empty.lightsVersion,
       ready: Promise.all([empty.ready, rocks.ready]).then((): void => undefined),
       setGraphics(preset: GraphicsPreset): void {
@@ -296,7 +306,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     batch.list.push({ matrix: transform(x, lifted, z, yaw, def.scale * size) });
     target.set(key, batch);
     if (def.light === null) return;
-    const source: Source = lightSource(def.light, x, lifted, z, yaw, null);
+    const source: Source = lightSource({ model: def.model, scale: def.scale * size }, def.light, x, lifted, z, yaw, null);
     sources.push(source);
     if (wind?.effect.form === 'smoke' && source.flame !== null) smokeFires.push(source.flame);
   };
@@ -318,7 +328,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   const showWhen = (prop: ZoneProp, def: PropDef, wanted: (world: World) => boolean): void => {
     const conditional: Conditional = { placed: prop, wanted, def, materials: [], object: null, shown: 0, on: null };
     conditionals.push(conditional);
-    if (def.light !== null) sources.push(lightSource(def.light, prop.x, prop.y + liftAt(zone, prop.x, prop.z), prop.z, prop.rotationDegrees * DEGREES, conditional));
+    if (def.light !== null) sources.push(lightSource(def, def.light, prop.x, prop.y + liftAt(zone, prop.x, prop.z), prop.z, prop.rotationDegrees * DEGREES, conditional));
   };
   const lidded: LiddedPlacement[] = [];
   zone.props.forEach((prop: ZoneProp, index: number): void => {
@@ -328,7 +338,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     if (prop.when.length === 0 && cache === null && def.lid !== null) {
       const lifted: number = prop.y + liftAt(zone, prop.x, prop.z);
       lidded.push({ def, lid: def.lid, x: prop.x, y: lifted, z: prop.z, yaw: prop.rotationDegrees * DEGREES });
-      if (def.light !== null) sources.push(lightSource(def.light, prop.x, lifted, prop.z, prop.rotationDegrees * DEGREES, null));
+      if (def.light !== null) sources.push(lightSource(def, def.light, prop.x, lifted, prop.z, prop.rotationDegrees * DEGREES, null));
       return;
     }
     if (prop.when.length === 0 && cache === null) {
@@ -371,6 +381,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     gltf.scene.updateMatrixWorld(true);
     gltf.scene.traverse((object: Object3D): void => {
       if (!(object instanceof Mesh)) return;
+      if (def?.light?.form === 'flame' && object.name === 'brazier_flame') return;
       const geometry: unknown = object.geometry;
       const material: unknown = object.material;
       if (!(material instanceof MeshStandardMaterial) || !isGeometry(geometry)) return;
@@ -503,6 +514,9 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     },
     get torches(): readonly Vector3[] {
       return sources.flatMap((source: Source): Vector3[] => (source.flame !== null && (source.conditional === null || source.conditional.on === true) ? [source.flame] : []));
+    },
+    get flames(): readonly FlameSite[] {
+      return sources.flatMap((source: Source): FlameSite[] => (source.flameSite !== null && (source.conditional === null || source.conditional.on === true || source.conditional.shown > 0) ? [source.flameSite] : []));
     },
     get lightsVersion(): number {
       return lightsVersion;
