@@ -191,7 +191,33 @@ function video(entry: SiteVideo): JsonObject {
 }
 
 export function webSite(): JsonObject {
-  return { ...siteRef(), '@id': absolute('/#website'), alternateName: [...SITE.alternateNames], description: SITE.description, inLanguage: SITE.language, publisher: organization() };
+  return {
+    ...siteRef(),
+    '@id': absolute('/#website'),
+    alternateName: [...SITE.alternateNames],
+    description: SITE.description,
+    inLanguage: SITE.language,
+    publisher: organization(),
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: `${absolute('/heroes/')}?name={search_term_string}`,
+      'query-input': 'required name=search_term_string',
+    },
+  };
+}
+
+export function sourceCode(): JsonObject {
+  return {
+    '@type': 'SoftwareSourceCode',
+    '@id': absolute('/#source'),
+    name: SITE.name,
+    description: SITE.description,
+    codeRepository: SITE_LINKS.github,
+    license: SITE.license,
+    programmingLanguage: ['TypeScript', 'GLSL'],
+    runtimePlatform: SITE.platform,
+    author: organization(),
+  };
 }
 
 export function brand(): JsonObject {
@@ -268,5 +294,5 @@ export function ldScript(nodes: readonly JsonObject[]): string {
 
 export function fillHome(html: string, hasServer: boolean = false): string {
   const answers: readonly Answer[] = answersFor(hasServer);
-  return html.replace(HOME_LD_MARK, ldScript([webSite(), brand(), videoGame(hasServer), faqPage(answers, absolute('/'))])).replace(FAQ_MARK, answersHtml(answers));
+  return html.replace(HOME_LD_MARK, ldScript([webSite(), brand(), videoGame(hasServer), sourceCode(), faqPage(answers, absolute('/'))])).replace(FAQ_MARK, answersHtml(answers));
 }

@@ -8,6 +8,8 @@ import { sanitizeInviteName } from '../party/invite-link.ts';
 import { wireLeave } from './leave.ts';
 import { mountClips } from './clips.ts';
 import { mountHero } from './hero.ts';
+import { mountSiteHeader } from '../site/header.ts';
+import { mountGitHubStats } from '../site/github-stats.ts';
 import type { LobbyApi } from '../backend/lobby-api.ts';
 
 const LIVE: { readonly refreshMs: number; readonly rows: number; readonly timeoutMs: number } = { refreshMs: 30_000, rows: 10, timeoutMs: 4000 };
@@ -24,8 +26,9 @@ function row(entry: BoardRow): HTMLLIElement {
   rank.textContent = String(entry.rank);
   const name: HTMLSpanElement = document.createElement('span');
   name.className = entry.online ? 'live-name on' : 'live-name';
-  const text: HTMLSpanElement = document.createElement('span');
+  const text: HTMLAnchorElement = document.createElement('a');
   text.className = 'live-name-text';
+  text.href = `/heroes/?name=${encodeURIComponent(entry.name)}`;
   text.textContent = entry.name;
   name.append(text);
   if (entry.test) {
@@ -69,6 +72,10 @@ function watch(panel: HTMLElement, serverUrl: string): void {
   window.setInterval((): void => void refresh(), LIVE.refreshMs);
   document.addEventListener('visibilitychange', (): void => void refresh());
 }
+
+const headerMount: Element | null = document.querySelector('[data-site-header]');
+if (headerMount !== null) mountSiteHeader(headerMount);
+mountGitHubStats(document, import.meta.env.VITE_SERVER_URL);
 
 const server: ServerUrl = readServerUrl(import.meta.env.VITE_SERVER_URL);
 const panel: HTMLElement | null = element('live', HTMLElement);

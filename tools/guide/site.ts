@@ -105,6 +105,7 @@ export function shellHtml(key: string): string {
   </head>
   <body>
     <div id="guide" data-page="${key}"></div>
+    <script type="module" src="/src/site/header-entry.ts"></script>
   </body>
 </html>
 `;

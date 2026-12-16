@@ -15,6 +15,6 @@
     "Camera shake is gone: a heavy hit gives a short, light nudge and a level-up a gentle push-in, and both stay still with reduced motion.",
     "The Warden Porter trails further back in a smooth line and stands well behind you in a fight instead of at your shoulder.",
     "With the FPS counter on, a damage-per-second readout beside it shows the last 5 seconds, the last 30 and the whole map.",
-    "The website uses the full width of the window, and a new changelog page lists every update with its version."
+    "The website gains a unified header with account sign-in, a Heroes & Skill Tree viewer, Community Forums, live GitHub open-source stats, and numbered patch notes."
   ]
 }

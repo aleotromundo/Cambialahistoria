@@ -52,6 +52,7 @@
     <link rel="stylesheet" href="/src/landing/faq.css" />
   </head>
   <body>
+    <div class="site-header-mount" data-site-header></div>
     <header class="hero" id="top">
       <div class="hero-stage" id="hero-stage" data-hero="man">
         <picture class="hero-still" data-hero-still="man">
@@ -87,9 +88,10 @@
       <div class="hero-body">
         <p class="kicker">Free in your browser <span class="alpha-tag">3 voiced acts<span data-server> · Co-op</span></span></p>
         <h1>The Lost Storm</h1>
-        <p class="lede">A 3D hack-and-slash action RPG that runs in your browser. Fight what the storm leaves behind<span data-server> solo or in live co-op</span>, shape your build on a 500-node skill tree, and hunt loot across three voiced acts.</p>
+        <p class="lede">A 3D hack-and-slash action RPG that runs in your browser. Fight what the storm leaves behind<span data-server> solo or in live co-op</span>, shape your build on a 1,280-place skill tree, and hunt loot across three voiced acts.</p>
         <div class="actions">
           <a class="play" href="/play/">Play free</a>
+          <a class="play quiet" href="/heroes/">Heroes &amp; Skill Tree</a>
           <a class="play quiet" data-link="discord">Join the Discord</a>
         </div>
         <p class="fine">Desktop or phone. No download, no account required<span data-server>. Invite a friend with one link</span>.</p>
@@ -146,7 +148,7 @@
           </picture>
           <div class="block-text">
             <h2>Build and share your hero</h2>
-            <p>Spend your points across five paths on the Skill Tree: reshape Cleave into a burning Firewheel, call forked lightning, or fly as an Ember Swift. Copy a shareable build link or PNG card straight from the tree, or browse the <a href="/guide/">player's guide</a>.</p>
+            <p>Spend your points across five paths on the 1,280-place Skill Tree: reshape Cleave into a burning Firewheel, call forked lightning, or fly as an Ember Swift. Inspect your heroes and plan routes on the <a href="/heroes/">Heroes &amp; Skill Tree page</a>, or browse the <a href="/guide/">player's guide</a>.</p>
           </div>
         </article>
         <article class="block">
@@ -173,11 +175,98 @@
         </article>
       </section>
 
+      <section class="quickstart" aria-labelledby="quickstart-title">
+        <p class="section-title">How to play</p>
+        <div class="quickstart-head">
+          <h2 id="quickstart-title">From first strike to level 60</h2>
+          <div class="quickstart-actions">
+            <a class="play quiet" href="/guide/start/">Read the starter guide</a>
+            <a class="play quiet" href="/heroes/">Open Skill Tree planner</a>
+          </div>
+        </div>
+        <div class="quickstart-grid">
+          <article class="quickstart-card">
+            <p class="quickstart-step">Step 1 · Controls</p>
+            <h3>Click, WASD, or touch</h3>
+            <p>Click to move and attack (or switch to WASD in Settings), press Space to roll out of telegraphed slams, and drink flasks on 1 and 2.</p>
+          </article>
+          <article class="quickstart-card">
+            <p class="quickstart-step">Step 2 · Campaign</p>
+            <h3>Three voiced acts</h3>
+            <p>Follow the storm from the Hall of Time and Hourfall Caves through the Stilled Reach and Storm Rim into Act III, solo or in 4-player co-op.</p>
+          </article>
+          <article class="quickstart-card">
+            <p class="quickstart-step">Step 3 · Builds</p>
+            <h3>Shape your Skill Tree</h3>
+            <p>Every level earns a Skill Tree point across five weapon paths. Unlock keystones that transform skills, then inspect your hero on <a href="/heroes/">Heroes</a>.</p>
+          </article>
+          <article class="quickstart-card">
+            <p class="quickstart-step">Step 4 · Hideout &amp; Forums</p>
+            <h3>Trade, party, discuss</h3>
+            <p>Appraise rares, list gear at the auction house, share stash and gold across six characters, and share builds or feedback in the <a href="/forums/">Forums</a>.</p>
+          </article>
+        </div>
+      </section>
+
       <section class="changelog" aria-labelledby="changelog-title">
         <link rel="stylesheet" href="/src/landing/changelog.css" />
         <h2 id="changelog-title" class="section-title">Latest update</h2>
         <div class="changelog-latest" data-changelog></div>
         <script type="module" src="/src/landing/changelog-entry.ts"></script>
+      </section>
+
+      <section class="opensource" aria-labelledby="opensource-title">
+        <p class="section-title">Open source &amp; community</p>
+        <div class="opensource-layout">
+          <div class="opensource-copy">
+            <h2 id="opensource-title">Proudly open source, built for the open web</h2>
+            <p>The Lost Storm client is MIT-licensed TypeScript and Three.js with no closed launcher, no pay-to-win wall, and open asset credits. Read the simulation, inspect every item and skill number, or fork the repo on GitHub.</p>
+            <div class="opensource-metrics">
+              <a class="opensource-metric" href="https://github.com/marginsystems/the-lost-storm/stargazers">
+                <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/></svg>
+                <span>
+                  <span class="opensource-metric-value" data-github-stars>18</span>
+                  <span class="opensource-metric-label">GitHub Stars</span>
+                </span>
+              </a>
+              <a class="opensource-metric" href="https://github.com/marginsystems/the-lost-storm/forks">
+                <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><path d="M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9"/><path d="M12 12v3"/></svg>
+                <span>
+                  <span class="opensource-metric-value" data-github-forks>11</span>
+                  <span class="opensource-metric-label">GitHub Forks</span>
+                </span>
+              </a>
+              <a class="opensource-metric" href="https://github.com/marginsystems/the-lost-storm/blob/main/LICENSE">
+                <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4z"/></svg>
+                <span>
+                  <span class="opensource-metric-value">MIT</span>
+                  <span class="opensource-metric-label">Open Licence</span>
+                </span>
+              </a>
+            </div>
+            <div class="actions">
+              <a class="play quiet" href="https://github.com/marginsystems/the-lost-storm">Star on GitHub</a>
+              <a class="play quiet" href="/forums/">Visit the Forums</a>
+            </div>
+          </div>
+          <div class="opensource-cards">
+            <a class="opensource-card" href="https://openwebarcade.com/games/the-lost-storm">
+              <span class="opensource-card-kicker">Open Web Arcade</span>
+              <strong>Playable on Open Web Arcade</strong>
+              <span>Part of the open-source browser arcade bringing instant, zero-install web games back to the open web.</span>
+            </a>
+            <a class="opensource-card" href="/forums/">
+              <span class="opensource-card-kicker">Community Noticeboard</span>
+              <strong>General Chat, Builds, Feedback &amp; Bugs</strong>
+              <span>Share your Skill Tree builds, suggest new features, and report bugs directly with your game account.</span>
+            </a>
+            <a class="opensource-card" href="https://mergestorm.ai">
+              <span class="opensource-card-kicker">Built by Mergestorm</span>
+              <strong>Shipped continuously by Mergestorm</strong>
+              <span>Built, reviewed, and shipped openly with Mergestorm's cloud software factory.</span>
+            </a>
+          </div>
+        </div>
       </section>
 
       <section class="faq" aria-labelledby="faq-title">
@@ -201,7 +290,7 @@
 
     <footer>
       <nav class="legal" aria-label="Guide and legal">
-        <a href="/guide/">Player's guide</a><span aria-hidden="true">·</span><a href="/privacy.html">Privacy</a><span aria-hidden="true">·</span><a href="/terms.html">Terms</a><span aria-hidden="true">·</span><a href="https://openwebarcade.com/games/the-lost-storm">Listed on Open Web Arcade</a><span aria-hidden="true">·</span><a href="https://mergestorm.ai">Built by Mergestorm</a>
+        <a href="/heroes/">Heroes &amp; Tree</a><span aria-hidden="true">·</span><a href="/forums/">Forums</a><span aria-hidden="true">·</span><a href="/guide/">Player's guide</a><span aria-hidden="true">·</span><a href="/changelog/">Updates</a><span aria-hidden="true">·</span><a href="/privacy.html">Privacy</a><span aria-hidden="true">·</span><a href="/terms.html">Terms</a><span aria-hidden="true">·</span><a href="https://openwebarcade.com/games/the-lost-storm">Listed on Open Web Arcade</a><span aria-hidden="true">·</span><a href="https://mergestorm.ai">Built by Mergestorm</a>
       </nav>
       <nav class="socials" aria-label="Elsewhere">
         <button class="copy" type="button" data-copy="%LINK_SITE%/?utm_source=friend"><span class="copy-idle">Copy link</span><span class="copy-done" aria-hidden="true">Copied</span></button>

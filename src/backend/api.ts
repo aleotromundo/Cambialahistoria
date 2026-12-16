@@ -252,6 +252,7 @@ export interface ProfileStats {
 export interface ProfileBuild {
   readonly bar: readonly (string | null)[];
   readonly places: number;
+  readonly allocated?: readonly string[];
 }
 
 export interface CharacterProfile {
@@ -472,6 +473,51 @@ export function succeeded(answer: Answer | null): answer is Answer {
 
 export function headers(token: string): Record<string, string> {
   return { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+}
+
+export interface SiteGitHubStatsPayload {
+  readonly repo: string;
+  readonly url: string;
+  readonly stars: number;
+  readonly forks: number;
+  readonly openIssues: number;
+  readonly license: string;
+  readonly live: boolean;
+}
+
+function nonNegInt(value: unknown): number | null {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null;
+}
+
+export function readSiteGitHubStatsPayload(raw: unknown, fallback: SiteGitHubStatsPayload): SiteGitHubStatsPayload | null {
+  if (!isFields(raw)) return null;
+  const stars: number | null = nonNegInt(raw['stars']);
+  const forks: number | null = nonNegInt(raw['forks']);
+  if (stars === null || forks === null) return null;
+  const openIssues: number = nonNegInt(raw['openIssues']) ?? fallback.openIssues;
+  const url: unknown = raw['url'];
+  const license: unknown = raw['license'];
+  const repo: unknown = raw['repo'];
+  return {
+    repo: typeof repo === 'string' && repo !== '' ? repo : fallback.repo,
+    url: typeof url === 'string' && url.startsWith('https://github.com/') ? url : fallback.url,
+    stars,
+    forks,
+    openIssues,
+    license: typeof license === 'string' && license !== '' ? license : fallback.license,
+    live: raw['live'] === true,
+  };
+}
+
+export async function fetchSiteGitHubEndpoint(
+  baseUrl: string,
+  fallback: SiteGitHubStatsPayload,
+  fetchFn: FetchFn,
+  signal: AbortSignal,
+): Promise<SiteGitHubStatsPayload | null> {
+  const answer: Answer | null = await exchange(fetchFn, `${baseUrl}/v1/site/github`, { method: 'GET', signal });
+  if (!succeeded(answer)) return null;
+  return readSiteGitHubStatsPayload(answer.body, fallback);
 }
 
 export function createApi(baseUrl: string, fetchFn: FetchFn, content: Content): Api {

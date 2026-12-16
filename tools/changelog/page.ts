@@ -71,12 +71,7 @@ ${lineList(entry, 'update-lines')}
 }
 
 export function pageBody(entries: readonly ChangelogEntry[]): string {
-  return `<header class="bar">
-<div class="bar-inner">
-<a class="brand" href="/">${esc(SITE.name)}</a>
-<a class="play" href="${esc(SITE.playPath)}">Play</a>
-</div>
-</header>
+  return `<div class="site-header-mount" data-site-header></div>
 <main class="page changelog-page">
 <header class="intro">
 <p class="kicker">${esc(CHANGELOG_COPY.kicker)}</p>
@@ -88,7 +83,7 @@ ${entries.map(updateHtml).join('\n')}
 </ol>
 </main>
 <footer class="foot">
-<p><a href="/">Home</a><span aria-hidden="true">·</span><a href="/guide/">Player’s guide</a><span aria-hidden="true">·</span><a href="/privacy.html">Privacy</a><span aria-hidden="true">·</span><a href="/terms.html">Terms</a><span aria-hidden="true">·</span><a href="https://mergestorm.ai">Built by Mergestorm</a></p>
+<p><a href="/">Home</a><span aria-hidden="true">·</span><a href="/heroes/">Heroes &amp; Tree</a><span aria-hidden="true">·</span><a href="/forums/">Forums</a><span aria-hidden="true">·</span><a href="/guide/">Player’s guide</a><span aria-hidden="true">·</span><a href="/privacy.html">Privacy</a><span aria-hidden="true">·</span><a href="/terms.html">Terms</a><span aria-hidden="true">·</span><a href="https://openwebarcade.com/games/the-lost-storm">Open Web Arcade</a><span aria-hidden="true">·</span><a href="https://mergestorm.ai">Built by Mergestorm</a></p>
 </footer>`;
 }
 

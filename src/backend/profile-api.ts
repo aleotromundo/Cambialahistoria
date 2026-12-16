@@ -80,12 +80,28 @@ function readWornList(content: Content, value: unknown): readonly WornItem[] {
   return worn;
 }
 
+function readAllocated(content: Content, value: unknown): readonly string[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const valid: ReadonlySet<string> = new Set<string>(content.skillTree.map((node): string => node.id));
+  const seen: Set<string> = new Set<string>();
+  const out: string[] = [];
+  for (const entry of value) {
+    if (typeof entry === 'string' && valid.has(entry) && !seen.has(entry)) {
+      seen.add(entry);
+      out.push(entry);
+    }
+  }
+  return out;
+}
+
 function readBuild(content: Content, value: unknown): ProfileBuild | null {
   if (!isFields(value) || !Array.isArray(value['bar'])) return null;
   const bar: readonly unknown[] = value['bar'];
+  const allocated: readonly string[] | undefined = readAllocated(content, value['allocated']);
   return {
     bar: bar.slice(0, PROFILE_LIMITS.bar).map((entry: unknown): string | null => (typeof entry === 'string' && content.skills.has(entry) ? entry : null)),
     places: whole(value, 'places'),
+    ...(allocated === undefined ? {} : { allocated }),
   };
 }
 
@@ -129,12 +145,23 @@ export function lookupOf(content: Content, answer: Answer | null): ProfileLookup
 
 export interface ProfileApi {
   profile(name: string, signal: AbortSignal): Promise<ProfileLookup>;
+  characterProfile(token: string, characterId: string, signal: AbortSignal): Promise<ProfileLookup>;
 }
 
 export function createProfileApi(content: Content, baseUrl: string, fetchFn: FetchFn): ProfileApi {
   return {
     async profile(name: string, signal: AbortSignal): Promise<ProfileLookup> {
       return lookupOf(content, await exchange(fetchFn, `${baseUrl}${profilePath(name)}`, { method: 'GET', signal }));
+    },
+    async characterProfile(token: string, characterId: string, signal: AbortSignal): Promise<ProfileLookup> {
+      return lookupOf(
+        content,
+        await exchange(fetchFn, `${baseUrl}/v1/characters/${encodeURIComponent(characterId)}/profile`, {
+          method: 'GET',
+          headers: { Authorization: `Bearer ${token}` },
+          signal,
+        }),
+      );
     },
   };
 }

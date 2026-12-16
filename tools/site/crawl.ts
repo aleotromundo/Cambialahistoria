@@ -8,8 +8,11 @@ export const HIDDEN_PAGES: readonly string[] = ['/privacy.html', '/terms.html'];
 export const CLOSED_PATHS: readonly string[] = ['/v1/', '/sounds/', '/models/', '/textures/', '/audio/'];
 export const SITEMAP_PATH: string = '/sitemap.xml';
 
+export const HEROES_PATH: string = '/heroes/';
+export const FORUMS_PATH: string = '/forums/';
+
 export function indexedPages(): readonly string[] {
-  return ['/', SITE.playPath, CHANGELOG_PATH, ...GUIDE_PAGES.map((page: GuidePage): string => page.href)];
+  return ['/', SITE.playPath, HEROES_PATH, FORUMS_PATH, CHANGELOG_PATH, ...GUIDE_PAGES.map((page: GuidePage): string => page.href)];
 }
 
 export function sitemapXml(paths: readonly string[] = indexedPages()): string {

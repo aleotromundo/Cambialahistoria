@@ -1,5 +1,6 @@
 @import "../tokens.css";
 @import "../page-transition.css";
+@import "../site/header.css";
 @import "./sections.css";
 
 @font-face {
@@ -35,7 +36,7 @@
   --gutter: clamp(16px, 4.4vw, 88px);
   --shell: 2400px;
   --edge: max(var(--gutter), calc((100vw - var(--shell)) / 2));
-  --hero-top: max(100svh, 620px);
+  --hero-top: max(calc(100svh - var(--site-header-h, 58px)), 600px);
   --stage-width: min(54vw, 920px);
   --stage-right: calc(var(--edge) + 2vw);
 }
@@ -52,6 +53,7 @@ html {
 
 body {
   margin: 0;
+  overflow-x: clip;
   background: var(--ink);
   color: var(--text);
   font-family: var(--sans);
@@ -380,7 +382,7 @@ h1 {
   }
 
   .hero-pick {
-    top: calc(env(safe-area-inset-top) + 14px);
+    top: 16px;
     right: var(--gutter);
     bottom: auto;
     transform: none;

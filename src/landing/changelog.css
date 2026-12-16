@@ -1,8 +1,8 @@
 .changelog {
   --changelog-band: rgba(127, 212, 255, 0.025);
   position: relative;
-  padding: 56px 0 64px;
-  border-image: linear-gradient(var(--changelog-band), var(--changelog-band)) fill 0 / 0 / 0 100vw;
+  padding-block: 56px 64px;
+  background: var(--changelog-band);
   box-shadow: 0 -1px 0 var(--line);
 }
 
@@ -87,17 +87,17 @@
 }
 
 .changelog-lines {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 14px 36px;
   margin: 0;
   padding: 0;
   list-style: none;
-  columns: 17rem 3;
-  column-gap: 40px;
 }
 
 .changelog-lines li {
   position: relative;
-  break-inside: avoid;
-  margin: 0 0 14px;
+  margin: 0;
   padding-left: 18px;
   color: var(--muted);
   font-size: 16px;
@@ -139,7 +139,7 @@
 
 @media (max-width: 560px) {
   .changelog {
-    padding: 40px 0 44px;
+    padding-block: 40px 44px;
   }
 
   .changelog-lines li {
