@@ -25,6 +25,7 @@
     "pullSpares": 0.8
   },
   "party": { "range": 24, "xpPerMember": 0.05, "lifePerMember": 0.6 },
+  "storyWard": { "radius": 4.5, "rise": 0.8, "fall": 0.8, "lifetime": null, "admits": ["player"], "stopsStrikes": true, "grace": 4 },
   "scaling": {
     "lifePerLevel": 0.3,
     "damagePerLevel": 0.28,

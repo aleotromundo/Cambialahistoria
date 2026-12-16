@@ -1,6 +1,7 @@
 import type { Fields } from './read.ts';
 import type { RecoveryDef } from './combat-types.ts';
 import type { PropWind } from './zone-types.ts';
+import type { WardDef } from './scene-types.ts';
 import { packMods } from './parse-combat.ts';
 import { byId, choice, colour, ContentError, each, fields, flag, nonNegative, nullableText, numeric, positive, text, textList } from './read.ts';
 import type {
@@ -60,7 +61,7 @@ import { conditions } from './parse-conditions.ts';
 import { conditionProblems } from './road.ts';
 import { actEnd, drifts, retiredZones, triggers } from './parse-road.ts';
 import { momentField } from './parse-moments.ts';
-import { zoneScenes } from './parse-scene.ts';
+import { wardDef, zoneScenes } from './parse-scene.ts';
 import { zoneHeroLight, zoneWeather } from './parse-weather.ts';
 import { zoneTerrain } from './parse-terrain.ts';
 import { zoneTunnels } from './parse-tunnel.ts';
@@ -178,9 +179,16 @@ function npcRoutine(value: unknown, home: ZoneNpc, where: string): NpcRoutine {
   return { pace: positive(source, 'pace', where), idle: nullableText(source, 'idle', where), stops };
 }
 
+function npcWard(value: unknown, where: string): WardDef | false | undefined {
+  if (value === undefined) return undefined;
+  if (value === false) return false;
+  return wardDef(value, where);
+}
+
 function zoneNpc(value: unknown, where: string): ZoneNpc {
   const source: Fields = fields(value, where);
-  const home: ZoneNpc = { npc: text(source, 'npc', where), ...point(value, where), facingDegrees: numeric(source, 'facingDegrees', where), when: conditions(source, 'when', where), leave: source['leave'] === undefined ? 0 : nonNegative(source, 'leave', where) };
+  const ward: WardDef | false | undefined = npcWard(source['ward'], `${where}.ward`);
+  const home: ZoneNpc = { npc: text(source, 'npc', where), ...point(value, where), facingDegrees: numeric(source, 'facingDegrees', where), when: conditions(source, 'when', where), leave: source['leave'] === undefined ? 0 : nonNegative(source, 'leave', where), ...(ward === undefined ? {} : { ward }) };
   return source['routine'] === undefined ? home : { ...home, routine: npcRoutine(source['routine'], home, `${where}.routine`) };
 }
 
@@ -610,6 +618,7 @@ export function worldDef(value: unknown, where: string): WorldDef {
     withheld: source['withheld'] === undefined ? [] : textList(source, 'withheld', where),
     restraint: source['restraint'] === undefined ? [] : each(source['restraint'], `${where}.restraint`, restraintMark),
     recovery: recoveryDef(source['recovery'], `${where}.recovery`),
+    storyWard: wardDef(source['storyWard'], `${where}.storyWard`),
     party: {
       range: positive(party, 'range', `${where}.party`),
       xpPerMember: nonNegative(party, 'xpPerMember', `${where}.party`),

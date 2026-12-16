@@ -263,7 +263,8 @@ void test('the ward stands for a bounded time: left alone it comes down at its l
   const world: World = hall();
   untilPhase(world, 'ward', towardExit(world));
   const ward: WardState = wardOf(world);
-  run(world, ward.def.lifetime - 1);
+  const lifetime: number = must(ward.def.lifetime, 'scene ward lifetime');
+  run(world, lifetime - 1);
   assert.equal(world.scene?.phase, 'ward');
   assert.equal(ward.lowering, null);
   run(world, 1 + DT * 2);

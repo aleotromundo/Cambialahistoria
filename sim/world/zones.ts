@@ -11,6 +11,7 @@ import { distance } from '../math.ts';
 import { nearestWalkable, navGridPrepared, navGridWork, prepareNavGrid } from '../nav/grid.ts';
 import { zoneGrid } from '../nav/marker-bodies.ts';
 import { closeDialogue, spawnNpcs } from './dialogue.ts';
+import { syncStoryWards } from './story-wards.ts';
 import { dropOnGround } from './ground.ts';
 import { spawnPacks } from './monsters.ts';
 import { clearAreas } from './areas.ts';
@@ -155,6 +156,7 @@ export function enterZone(world: World, zone: ZoneDef, respawn: RespawnPoint, ke
   if (!restored) spawnPacks(world);
   if (restored || keepRun) syncRunTrial(world);
   else startRunTrial(world);
+  syncStoryWards(world, true);
   startMoments(world);
   if (zone.duel?.gear === 'standard') wearDuelKit(world);
 }

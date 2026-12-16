@@ -8,7 +8,7 @@ import type { ZoneDrift, ZoneHeroLight, ZoneTrigger, ZoneWeather } from './road-
 import type { ZoneTunnel } from './tunnel-types.ts';
 import type { ZoneFall } from './fall-types.ts';
 import type { MomentField } from './moment-types.ts';
-import type { SceneDef } from './scene-types.ts';
+import type { SceneDef, WardDef } from './scene-types.ts';
 
 export interface ZonePoint {
   readonly x: number;
@@ -165,6 +165,7 @@ export interface ZoneNpc {
   readonly when: readonly Condition[];
   readonly leave: number;
   readonly routine?: NpcRoutine;
+  readonly ward?: WardDef | false;
 }
 
 export interface ZoneSize {

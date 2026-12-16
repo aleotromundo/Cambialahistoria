@@ -7,13 +7,14 @@ export interface WardDef {
   readonly radius: number;
   readonly rise: number;
   readonly fall: number;
-  readonly lifetime: number;
+  readonly lifetime: number | null;
   readonly admits: readonly WardSide[];
   readonly stopsStrikes: boolean;
   readonly grace: number;
 }
 
 export interface SceneWard extends WardDef {
+  readonly lifetime: number;
   readonly leave: number;
 }
 

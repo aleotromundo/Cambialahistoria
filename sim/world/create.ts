@@ -19,6 +19,7 @@ import { addToInventory } from './character.ts';
 import { createFlasks } from './flasks.ts';
 import { decodeExplored, exploredSize, stepExploration } from './exploration.ts';
 import { spawnNpcs } from './dialogue.ts';
+import { syncStoryWards } from './story-wards.ts';
 import { dropOnGround } from './ground.ts';
 import { createGlitchState, storyProgress } from './glitch.ts';
 import { spawnPacks } from './monsters.ts';
@@ -254,6 +255,7 @@ export function createWorld(content: Content, options: WorldOptions): World {
   spawnNpcs(world);
   if (!restoreKept(world)) spawnPacks(world);
   syncRunTrial(world);
+  syncStoryWards(world, true);
   startMoments(world);
   stepExploration(world);
   world.glitch.progress = storyProgress(world);

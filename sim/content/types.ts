@@ -17,6 +17,7 @@ export type { ZoneAmbience } from './ambience-types.ts';
 import type { ActEnd, RetiredZones } from './road-types.ts';
 import type { Condition } from './condition-types.ts';
 import type { MomentLibrary } from './moment-types.ts';
+import type { WardDef } from './scene-types.ts';
 import type { ChartDef, SkillTarget, SkillVariant } from './chart-types.ts';
 import type { SkillVfx } from './vfx-types.ts';
 import type { XpCurve } from './xp-types.ts';
@@ -400,6 +401,7 @@ export interface WorldDef {
   readonly scaling: MonsterScaling;
   readonly party: PartyRules;
   readonly recovery: RecoveryDef;
+  readonly storyWard: WardDef;
   readonly acts: readonly ActDef[];
   readonly retired: RetiredZones | null;
   readonly withheld: readonly string[];

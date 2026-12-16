@@ -2,13 +2,14 @@ import { attacksHeld } from './glitch-hold.ts';
 import { kill, teamOf } from './combat.ts';
 import { holdLine, strikesOf } from './count.ts';
 import type { Actor, BurnState, World } from './types.ts';
+import { wardStops } from './wards.ts';
 
 export const BURN = {
   fallDirection: { x: 0, z: 1 },
 } as const;
 
 function scorch(world: World, target: Actor, burn: BurnState): boolean {
-  if (target.kind === 'player' && (target.invulnerable > 0 || attacksHeld(world))) return true;
+  if (target.kind === 'player' && (target.invulnerable > 0 || attacksHeld(world) || wardStops(world, { sourceId: burn.offence.sourceId, faction: burn.offence.faction }, target))) return true;
   const amount: number = target.kind === 'monster' ? holdLine(world, target, strikesOf(target) === null ? burn.perTick : 0) : burn.perTick;
   const dealt: number = Math.max(0, Math.min(amount, target.life));
   target.life -= amount;
