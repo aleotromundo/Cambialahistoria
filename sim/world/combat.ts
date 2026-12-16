@@ -201,8 +201,12 @@ export function kill(world: World, target: Actor, direction: ReadonlyVec2, sourc
   advanceRunTrial(world, target, killer);
 }
 
+export function guardRaised(target: MonsterState): boolean {
+  return target.def.guard !== null && target.stagger <= 0 && !stunned(target) && target.action?.phase !== 'recovery';
+}
+
 export function guardOutcome(target: Actor, skill: SkillDef, direction: ReadonlyVec2): GuardOutcome {
-  if (target.kind !== 'monster' || target.def.guard === null || target.stagger > 0 || stunned(target) || target.action?.phase === 'recovery') return 'open';
+  if (target.kind !== 'monster' || target.def.guard === null || !guardRaised(target)) return 'open';
   const front: number = dot(directionOf(target.facing), { x: -direction.x, z: -direction.z });
   if (front < Math.cos((target.def.guard.arcDegrees / 2) * DEGREES_TO_RADIANS)) return 'open';
   return skill.stagger >= target.def.guard.breakStagger ? 'broken' : 'blocked';

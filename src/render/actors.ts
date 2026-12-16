@@ -38,12 +38,11 @@ import { wadeOf } from '../../sim/world/wade.ts';
 import { countShadeOf, createCountLook, type CountLook, type CountShade } from './count-look.ts';
 import { createPresenceLook } from './presence-look.ts';
 import type { PresenceLook } from './presence-look.ts';
-import type { RankRim, RankLookView } from './rank-look.ts';
-import { createRankLook } from './rank-look.ts';
+import { createRankLook, type RankLookView } from './rank-look.ts';
 import type { VfxShadow } from '../../sim/content/vfx-types.ts';
-import type { BodySwap, SwapMix } from './body-swap.ts';
-import { startSwap, stepSwap } from './body-swap.ts';
+import { startSwap, stepSwap, type BodySwap, type SwapMix } from './body-swap.ts';
 import { crustBody } from './body-crust.ts';
+import { createMonsterAccents, restAccent } from './monster-accent.ts';
 import { sharesLook } from './rest-looks.ts';
 import type { ZoneBody } from './zone-bodies.ts';
 import { monsterKey, zoneBodies } from './zone-bodies.ts';
@@ -202,6 +201,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
   const librarySize = (): number => library.rigs.size + library.wearables.size + library.attachments.size;
   let dressedWith: number = librarySize();
   const monsters: Map<number, MonsterEntry> = new Map<number, MonsterEntry>();
+  const accents = createMonsterAccents();
   const npcs: Map<number, NpcEntry> = new Map<number, NpcEntry>();
   let npcZone: World['zone'] | null = null;
 
@@ -260,7 +260,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
 
   const keep = (def: MonsterDef, view: ActorView): void => {
     view.detach();
-    view.rig.setRankRim(HIT_WHITE, 0);
+    restAccent(view.rig, HIT_WHITE);
     const kept: ActorView[] = pool.get(monsterKey(def)) ?? [];
     if (kept.length >= Math.max(ACTORS.pooledPerKind, bodies.get(monsterKey(def))?.spares ?? 0)) {
       view.dispose();
@@ -467,8 +467,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
           if (wanted === null && counted.motion.value === 0) countShades.delete(monster.id);
           else countShades.set(monster.id, counted);
         }
-        const ranked: RankRim | null = entry.echo === null ? rankLook.rimOf(monster.id) : null;
-        if (ranked !== null) entry.view.rig.setRankRim(ranked.color, ranked.amount);
+        if (entry.echo === null) accents.show(monster, entry.view.rig, rankLook.rimOf(monster.id), dt);
         entry.view.setHover(monster.id === hoveredId);
         const floor: number = floorAt(monster.pos.x, monster.pos.z);
         draw(entry.view, monster.pos.x, floor, monster.pos.z);

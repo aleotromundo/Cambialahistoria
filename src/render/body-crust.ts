@@ -20,6 +20,7 @@ export interface CrustUniforms {
   readonly uCrustRim: IUniform<number>;
   readonly uCrustMin: IUniform<Vector3>;
   readonly uCrustSpan: IUniform<number>;
+  readonly uCrustSurge: IUniform<number>;
 }
 
 type CrustShader = Pick<WebGLProgramParametersWithUniforms, 'vertexShader' | 'fragmentShader' | 'uniforms'>;
@@ -30,7 +31,7 @@ function glsl(value: number): string {
   return Number.isInteger(value) ? `${value}.0` : `${value}`;
 }
 
-const CRUST_DECLARE: string = ['uniform vec3 uCrustColor;', 'uniform float uCrustCells;', 'uniform float uCrustSeam;', 'uniform float uCrustRim;', 'uniform float uCrustTime;', 'varying vec3 vCrustPos;'].join('\n');
+const CRUST_DECLARE: string = ['uniform vec3 uCrustColor;', 'uniform float uCrustCells;', 'uniform float uCrustSeam;', 'uniform float uCrustRim;', 'uniform float uCrustTime;', 'uniform float uCrustSurge;', 'varying vec3 vCrustPos;'].join('\n');
 
 export const CRUST_HELPERS: string = [
   'vec3 crustHash( vec3 p ) { p = vec3( dot( p, vec3( 127.1, 311.7, 74.7 ) ), dot( p, vec3( 269.5, 183.3, 246.1 ) ), dot( p, vec3( 113.5, 271.9, 124.6 ) ) ); return fract( sin( p ) * 43758.5453 ); }',
@@ -62,11 +63,11 @@ export function crustFragment(): string {
     `float crustSeamGlow = 1.0 - smoothstep( uCrustSeam, uCrustSeam + ${glsl(c.soft)}, crustCells( crustPlace ) );`,
     `float crustPulse = 1.0 - ${glsl(c.pulseDepth)} * ( 0.5 + 0.5 * sin( uCrustTime * ${glsl(c.pulseRate)} + dot( crustPlace, vec3( ${glsl(c.pulseSpread)} ) ) ) );`,
     'float crustFacing = clamp( 1.0 - dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 );',
-    `totalEmissiveRadiance += uCrustColor * ( crustSeamGlow * crustPulse + uCrustRim * pow( crustFacing, ${glsl(c.rimPower)} ) );`,
+    `totalEmissiveRadiance += uCrustColor * uCrustSurge * ( crustSeamGlow * crustPulse + uCrustRim * pow( crustFacing, ${glsl(c.rimPower)} ) );`,
   ].join('\n');
 }
 
-export function crustUniforms(crust: BodyCrust, glow: string, box: Box3): CrustUniforms {
+export function crustUniforms(crust: BodyCrust, glow: string, box: Box3, surge: IUniform<number> = { value: 1 }): CrustUniforms {
   const size: Vector3 = box.getSize(new Vector3());
   return {
     uCrustColor: { value: new Color(glow).multiplyScalar(crust.strength) },
@@ -75,6 +76,7 @@ export function crustUniforms(crust: BodyCrust, glow: string, box: Box3): CrustU
     uCrustRim: { value: crust.rim },
     uCrustMin: { value: box.min.clone() },
     uCrustSpan: { value: Math.max(size.x, size.y, size.z, BODY_CRUST.leastSpan) },
+    uCrustSurge: surge,
   };
 }
 
@@ -100,13 +102,22 @@ function restBox(geometry: unknown): Box3 | null {
   return geometry.boundingBox;
 }
 
-export function crustBody(model: Object3D, crust: BodyCrust, glow: string): void {
+const SURGES: WeakMap<Object3D, IUniform<number>> = new WeakMap<Object3D, IUniform<number>>();
+
+export function crustSurgeOf(model: Object3D): IUniform<number> | null {
+  return SURGES.get(model) ?? null;
+}
+
+export function crustBody(model: Object3D, crust: BodyCrust, glow: string): IUniform<number> {
+  const surge: IUniform<number> = { value: 1 };
+  SURGES.set(model, surge);
   model.traverse((object: Object3D): void => {
     if (!(object instanceof Mesh)) return;
     const shape: unknown = object.geometry;
     const box: Box3 | null = restBox(shape);
     if (box === null || box.isEmpty()) return;
     const list: readonly unknown[] = Array.isArray(object.material) ? object.material : [object.material];
-    for (const material of list) if (material instanceof MeshStandardMaterial) crustMaterial(material, crustUniforms(crust, glow, box));
+    for (const material of list) if (material instanceof MeshStandardMaterial) crustMaterial(material, crustUniforms(crust, glow, box, surge));
   });
+  return surge;
 }
