@@ -15,6 +15,7 @@ import { writeFlags } from './flags.ts';
 import { dropOnGround } from './ground.ts';
 import { forget, learn } from './learn.ts';
 import { monsterXpScale } from './monster-xp.ts';
+import { temperMods } from './run-temper.ts';
 import type { ArmedWhere, EmpowerState, ItemInstance, PlayerState, World } from './types.ts';
 
 export function refreshPlayer(world: World): void {
@@ -23,7 +24,8 @@ export function refreshPlayer(world: World): void {
 
 export function refreshHero(world: World, player: PlayerState): void {
   player.wielding = heldGroup(world.content, player.equipped);
-  player.stats = computeStats(world.content, player.level, player.equipped, player.allocated, [...buffMods(player.powers), ...heroStanceMods(world.content, player)], player.wielding);
+  const temper = player === world.player && world.setAside === null ? temperMods(world.content.runTable.temper, world.run.temper) : [];
+  player.stats = computeStats(world.content, player.level, player.equipped, player.allocated, [...buffMods(player.powers), ...heroStanceMods(world.content, player), ...temper], player.wielding);
   player.skills = resolveSkillBar(world.content, player.bar, player.allocated, heldPowers(world.content, player.equipped, player.powers), wornVariants(world.content, player.equipped), player.wielding, player.changes, player.level);
   player.maxLife = player.stats.maxLife;
   player.life = Math.min(player.life, player.maxLife);

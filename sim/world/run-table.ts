@@ -3,9 +3,8 @@ import type { Content, MonsterDef, PackMember, RarityDef, ZoneDef, ZonePack } fr
 import type { PackRankDef } from '../content/rank-types.ts';
 import { rankChance } from './ranks.ts';
 import { closePortal } from './portal.ts';
-import { clashIn, pinned, tooEarly } from './run-state.ts';
+import { clampDepth, clashIn, copySetup, depthLevel, maxUnlockedDepth, pinned, tooEarly } from './run-state.ts';
 import type { PinnedCondition } from './run-state.ts';
-import { copySetup } from './run-state.ts';
 import type { RunPin, RunSetup } from './run-types.ts';
 import { chargeGold } from './trade.ts';
 import type { World } from './types.ts';
@@ -13,7 +12,7 @@ import { enterZone } from './zones.ts';
 import { pickChoices } from './run-picks.ts';
 import type { PickChoice } from './run-picks.ts';
 
-export type RunRefusal = 'away' | 'level' | 'pins' | 'pick' | 'gold';
+export type RunRefusal = 'away' | 'level_low' | 'level' | 'depth' | 'pins' | 'pick' | 'gold';
 
 function meanAffixes(rarity: RarityDef): number {
   return (rarity.affixMin + rarity.affixMax) / 2;
@@ -38,14 +37,14 @@ function memberWorth(content: Content, member: PackMember, level: number): numbe
   const monster: MonsterDef | undefined = content.monsters.get(member.monster);
   if (monster === undefined || monster.boss !== null) return 0;
   const gold: number = monster.loot.goldChance * ((monster.loot.goldMin + monster.loot.goldMax) / 2) * (1 + content.world.scaling.xpPerLevel * (level - 1)) * rankLift(content, level, (rank: PackRankDef): number => rank.members.gold);
-  const items: number = Math.min(1, monster.loot.itemChance * rankLift(content, level, (rank: PackRankDef): number => rank.members.itemChance)) * meanSellValue(content, level);
+  const items: number = Math.min(1, monster.loot.itemChance * rankLift(content, level, (rank: PackRankDef): number => rank.members.itemChance)) * meanSellValue(content, Math.min(content.player.xp.maxLevel, level));
   return member.count * (gold + items);
 }
 
-export function clearValue(content: Content, zone: ZoneDef): number {
+export function clearValue(content: Content, zone: ZoneDef, depth: number = 1): number {
+  const scaled: number = depthLevel(content.runTable.depths, depth);
   return zone.packs.reduce((sum: number, pack: ZonePack): number => {
-    const level: number = pack.level ?? zone.level;
-    return sum + pack.members.reduce((inner: number, member: PackMember): number => inner + memberWorth(content, member, level), 0);
+    return sum + pack.members.reduce((inner: number, member: PackMember): number => inner + memberWorth(content, member, scaled), 0);
   }, 0);
 }
 
@@ -53,9 +52,9 @@ function rounded(pricing: RunPricing, value: number): number {
   return Math.max(pricing.least, Math.round(value / pricing.round) * pricing.round);
 }
 
-export function pinPrices(content: Content, zone: ZoneDef, pins: readonly RunPin[]): number[] {
+export function pinPrices(content: Content, zone: ZoneDef, pins: readonly RunPin[], depth: number = 1): number[] {
   const pricing: RunPricing = content.runTable.pricing;
-  const unit: number = clearValue(content, zone) * pricing.share;
+  const unit: number = clearValue(content, zone, depth) * pricing.share;
   const list: PinnedCondition[] = pinned(content, pins);
   const weightOf = (index: number): number => list[index]?.condition.price ?? 0;
   const order: number[] = list.map((_: PinnedCondition, index: number): number => index).toSorted((a: number, b: number): number => (weightOf(b) === weightOf(a) ? a - b : weightOf(b) - weightOf(a)));
@@ -67,8 +66,8 @@ export function pinPrices(content: Content, zone: ZoneDef, pins: readonly RunPin
   return prices;
 }
 
-export function runPrice(content: Content, zone: ZoneDef, pins: readonly RunPin[]): number {
-  return pinPrices(content, zone, pins).reduce((sum: number, price: number): number => sum + price, 0);
+export function runPrice(content: Content, zone: ZoneDef, pins: readonly RunPin[], depth: number = 1): number {
+  return pinPrices(content, zone, pins, depth).reduce((sum: number, price: number): number => sum + price, 0);
 }
 
 export function reachedLevels(world: World): ZoneDef[] {
@@ -97,35 +96,42 @@ function pinProblem(content: Content, zone: ZoneDef, pin: RunPin): RunRefusal | 
 export function setupProblem(world: World, setup: RunSetup): RunRefusal | null {
   const table: RunTableDef = world.content.runTable;
   if (world.service?.kind !== 'descent') return 'away';
+  if (world.player.level < table.minLevel) return 'level_low';
   const zone: ZoneDef | undefined = world.content.zones.get(setup.zone);
   if (zone === undefined || !reachedLevels(world).includes(zone)) return 'level';
+  const unlocked: number = maxUnlockedDepth(world.content, world.run);
+  if (!Number.isInteger(setup.depth) || setup.depth < 1 || setup.depth > unlocked) return 'depth';
+  const effectiveLevel: number = depthLevel(table.depths, setup.depth);
   const ids: string[] = setup.pins.map((pin: RunPin): string => pin.condition);
   if (setup.pins.length > table.pins || new Set<string>(ids).size !== ids.length) return 'pins';
-  if (setup.pins.some((pin: RunPin): boolean => clashIn(world.content, setup.pins, pin.condition) !== null || tooEarly(world.content, zone, pin.condition))) return 'pins';
+  if (setup.pins.some((pin: RunPin): boolean => clashIn(world.content, setup.pins, pin.condition) !== null || tooEarly(world.content, zone, pin.condition, effectiveLevel))) return 'pins';
   for (const pin of setup.pins) {
     const problem: RunRefusal | null = pinProblem(world.content, zone, pin);
     if (problem !== null) return problem;
   }
-  return world.player.gold < runPrice(world.content, zone, setup.pins) ? 'gold' : null;
+  return world.player.gold < runPrice(world.content, zone, setup.pins, setup.depth) ? 'gold' : null;
 }
 
 export function setOut(world: World, setup: RunSetup, again: boolean = false): void {
+  const normalised: RunSetup = { zone: setup.zone, depth: clampDepth(world.content.runTable.depths, setup.depth), pins: setup.pins };
   const problem: RunRefusal | null = setupProblem(world, setup);
-  const zone: ZoneDef | undefined = world.content.zones.get(setup.zone);
+  const zone: ZoneDef | undefined = world.content.zones.get(normalised.zone);
   if (problem === 'gold') world.events.push({ type: 'notice', reason: 'no_gold' });
+  if (problem === 'level_low') world.events.push({ type: 'notice', reason: 'run_level' });
   if (problem !== null || zone === undefined) {
-    if (problem !== 'gold') world.events.push({ type: 'notice', reason: 'run_refused' });
+    if (problem !== 'gold' && problem !== 'level_low') world.events.push({ type: 'notice', reason: 'run_refused' });
     return;
   }
-  const price: number = runPrice(world.content, zone, setup.pins);
+  const price: number = runPrice(world.content, zone, normalised.pins, normalised.depth);
   if (!chargeGold(world, price)) return;
-  const kept: RunSetup = copySetup(setup);
+  const kept: RunSetup = copySetup(normalised);
   world.service = null;
   if (world.portal?.zone === zone.id) closePortal(world);
-  world.run.active = setup.pins.length > 0 ? kept : null;
+  world.run.active = kept;
   world.run.last = kept;
+  world.runTrial = null;
   const from: string = world.zone.id;
   enterZone(world, zone, { type: 'waypoint' });
   world.events.push({ type: 'zone_changed', from, to: zone.id });
-  world.events.push({ type: 'run_set', zone: zone.id, price, pins: kept.pins, again });
+  world.events.push({ type: 'run_set', zone: zone.id, depth: kept.depth, price, pins: kept.pins, again });
 }

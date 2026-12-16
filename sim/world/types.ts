@@ -34,7 +34,7 @@ import type { Tally } from '../tally.ts';
 import type { PortalChannelIntent, PortalIntent, PortalStage, PortalState } from './portal-types.ts';
 import type { OpenChest } from './command-types.ts';
 import type { HeroAppearance } from '../appearance.ts';
-import type { RunEnd, RunPin, RunState } from './run-types.ts';
+import type { RunEnd, RunPin, RunState, RunTrialState } from './run-types.ts';
 
 export type { AdvanceCommand, AllocateCommand, ChooseChangeCommand, Command, DropCommand, EquipCommand, FlaskCommand, GlitchCommand, GlitchSettingCommand, HeroCommand, HoldCommand, MoveCommand, OpenChest, PickupCommand, ReadCommand, RefundCommand, RespawnChoice, RespawnCommand, RespecCommand, SkillCommand, SlotCommand, SteerCommand, StopCommand, StrikeCommand, TalkCommand, TeleportCommand, TeleportSpotCommand, TradeAction, TradeCommand, TravelCommand, UnequipCommand, UseCommand, WalkCommand } from './command-types.ts';
 export type { HazardState, MomentFigure, NpcState, ProjectileState, QueuedShot };
@@ -413,7 +413,7 @@ export type AreaStage = 'start' | 'pulse' | 'end';
 
 export type ArmedWhere = 'hand' | 'bag' | 'ground';
 
-export type NoticeReason = 'wrong_weapon' | 'wall_full' | 'no_mana' | 'on_cooldown' | 'inventory_full' | 'flask_empty' | 'life_full' | 'mana_full' | 'no_gold' | 'stash_full' | 'legendary_limit' | 'portal_town' | 'portal_boss' | 'run_refused' | 'unidentified' | 'duel_gear';
+export type NoticeReason = 'wrong_weapon' | 'wall_full' | 'no_mana' | 'on_cooldown' | 'inventory_full' | 'flask_empty' | 'life_full' | 'mana_full' | 'no_gold' | 'stash_full' | 'legendary_limit' | 'portal_town' | 'portal_boss' | 'run_refused' | 'run_level' | 'unidentified' | 'duel_gear';
 
 export type WorldEvent =
   | { readonly type: 'tailwind_rise'; readonly hero: number; readonly tier: number; readonly points: number }
@@ -501,8 +501,9 @@ export type WorldEvent =
   | UnisonEvent
   | { readonly type: 'chest_opened'; readonly moment: MomentState; readonly pos: Vec2; readonly gold: number }
   | { readonly type: 'cache_opened'; readonly prop: number; readonly pos: Vec2; readonly gold: number }
-  | { readonly type: 'run_set'; readonly zone: string; readonly price: number; readonly pins: readonly RunPin[]; readonly again: boolean }
-  | { readonly type: 'run_ended'; readonly zone: string; readonly end: RunEnd };
+  | { readonly type: 'run_set'; readonly zone: string; readonly depth: number; readonly price: number; readonly pins: readonly RunPin[]; readonly again: boolean }
+  | { readonly type: 'descent_warden'; readonly zone: string; readonly depth: number; readonly monsterId: number; readonly name: string }
+  | { readonly type: 'run_ended'; readonly zone: string; readonly depth: number; readonly end: RunEnd; readonly unlockedDepth: number | null; readonly marksGained: number };
 
 export interface VendorStock {
   stock: (ItemInstance | null)[];
@@ -594,6 +595,7 @@ export interface World {
   wards: WardState[];
   portal: PortalState | null;
   run: RunState;
+  runTrial: RunTrialState | null;
 }
 
 export type { ShoreState };

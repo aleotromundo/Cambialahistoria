@@ -683,6 +683,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
           case 'chest_opened':
           case 'cache_opened':
           case 'run_set':
+          case 'descent_warden':
           case 'run_ended':
           case 'path_marked':
             break;

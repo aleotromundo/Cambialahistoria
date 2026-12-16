@@ -8,7 +8,8 @@ import type { SkillDef } from '../content/types.ts';
 import type { RecoveryDef } from '../content/combat-types.ts';
 import { rollDrop } from './loot.ts';
 import type { RunReward } from '../content/run-table-types.ts';
-import { runReward, settleCleared } from './run-state.ts';
+import { runReward } from './run-state.ts';
+import { advanceRunTrial } from './run-trial.ts';
 import { liftsNext, makeItem } from './ledger.ts';
 import type { ItemSource } from './ledger.ts';
 import type { MonsterRank } from '../content/rank-types.ts';
@@ -147,7 +148,7 @@ function rollLoot(world: World, monster: MonsterState, reward: RunReward, loot: 
     gold = Math.max(1, Math.round(world.rng.int(drops.goldMin, drops.goldMax) * scale));
     dropOnGround(world, monster.pos, { kind: 'gold', amount: gold }, owner);
   }
-  const level: number = Math.max(monster.level, hero.level);
+  const level: number = Math.min(world.content.player.xp.maxLevel, Math.max(monster.level, hero.level));
   if (world.rng.chance(Math.min(1, drops.itemChance * (1 + reward.items) * (1 + loot)))) {
     const floor: string | null = liftedFloor(world, reward);
     const source: ItemSource = floor === null ? { kind: 'monster', monster: monster.def.id, zone: world.zone.id } : { kind: 'lifted', monster: monster.def.id, zone: world.zone.id, floor };
@@ -197,7 +198,7 @@ export function kill(world: World, target: Actor, direction: ReadonlyVec2, sourc
   sharing.forEach((hero: PlayerState, index: number): void => feedTailwind(world, target, gained[index] ?? 0, golds[index] ?? 0, hero));
   sharing.forEach((hero: PlayerState, index: number): void => grantXp(world, gained[index] ?? 0, killReduction(world, target.level, hero), hero));
   riseFrom(world, target);
-  settleCleared(world);
+  advanceRunTrial(world, target, killer);
 }
 
 export function guardOutcome(target: Actor, skill: SkillDef, direction: ReadonlyVec2): GuardOutcome {

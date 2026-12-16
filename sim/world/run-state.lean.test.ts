@@ -14,6 +14,7 @@ const TWICE: number = 2;
 
 function atTable(): World {
   const world: World = worldIn(content, content.world.town, 4);
+  world.player.level = content.runTable.minLevel;
   world.player.waypoints.push(CAVE);
   world.player.visited.push(CAVE);
   world.player.gold = 100000;
@@ -28,10 +29,10 @@ void test('favoured spoils leans a run twice as hard', (): void => {
 
 void test('a run set out with favoured spoils leans its drops while it runs, and a plain run does not', (): void => {
   const favoured: World = atTable();
-  setOut(favoured, { zone: CAVE, pins: [{ condition: FAVOURED, pick: null }] });
+  setOut(favoured, { zone: CAVE, depth: 1, pins: [{ condition: FAVOURED, pick: null }] });
   assert.equal(favoured.zone.id, CAVE);
   assert.equal(runLeanBoost(favoured), TWICE);
   const plain: World = atTable();
-  setOut(plain, { zone: CAVE, pins: [] });
+  setOut(plain, { zone: CAVE, depth: 1, pins: [] });
   assert.equal(runLeanBoost(plain), 1);
 });

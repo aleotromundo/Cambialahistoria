@@ -9,7 +9,7 @@ import type { Cache } from './caches.ts';
 import type { Vec2 } from '../math.ts';
 import { distance } from '../math.ts';
 import { blockerInReach, chasePath, chaseStalled, freshChase } from './chase.ts';
-import { allocateNode, arrangeInventory, chooseChange, dropFromInventory, equipFromInventory, refundNode, respecChart, slotSkill, sortInventory, unequip } from './character.ts';
+import { allocateNode, arrangeInventory, chooseChange, dropFromInventory, equipFromInventory, refreshPlayer, refundNode, respecChart, slotSkill, sortInventory, unequip } from './character.ts';
 import { findActor } from './combat.ts';
 import { canDash, dashAim } from './dash.ts';
 import { dodgesAtOnce, givesWayToDodge, isDodge, recoveringFromDodge } from './dodge.ts';
@@ -28,6 +28,7 @@ import type { ActionState, Actor, Command, GroundItem, MomentState, NoticeReason
 import { handlePurse } from './purse.ts';
 import { handleTrade, meetNpc, openStation, stationAt, stationReach } from './trade.ts';
 import { setOut } from './run-table.ts';
+import { applyTemper, clearTemper } from './run-temper.ts';
 import type { Station } from './trade.ts';
 import { requestGlitch, setGlitchesEnabled } from './glitch.ts';
 import { readPage } from './story.ts';
@@ -222,6 +223,8 @@ function act(world: World, player: PlayerState, command: Command): void {
     case 'leave_duel':
     case 'use_item':
     case 'set_out':
+    case 'temper':
+    case 'temper_reset':
       return;
   }
 }
@@ -293,6 +296,12 @@ export function handleCommand(world: World, player: PlayerState, command: Comman
       return;
     case 'set_out':
       setOut(world, command.setup, command.again === true);
+      return;
+    case 'temper':
+      if (applyTemper(world, command.pillar, command.delta)) refreshPlayer(world);
+      return;
+    case 'temper_reset':
+      if (clearTemper(world)) refreshPlayer(world);
       return;
     case 'flask':
       useFlask(world, player, command.slot);

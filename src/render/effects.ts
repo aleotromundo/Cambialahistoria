@@ -564,6 +564,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
           case 'moment_gone':
           case 'moment_chest':
           case 'run_set':
+          case 'descent_warden':
           case 'run_ended':
           case 'path_marked':
           case 'character_changed':

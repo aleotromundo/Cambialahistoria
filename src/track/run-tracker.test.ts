@@ -18,10 +18,12 @@ const START_AT: number = 1_800_000_000_000;
 const CAVE: string = 'under_hall';
 const SECOND: string = 'under_hall_2';
 
-function atTable(gold: number = 100_000, level: number = 20): World {
+function atTable(gold: number = 100_000, level: number = 60, bestDepth: number = 2): World {
   const world: World = worldIn(content, content.world.town, 11);
   world.player.level = level;
   world.player.gold = gold;
+  world.run.bestDepth = bestDepth;
+  world.run.clears = bestDepth;
   world.player.waypoints.push(CAVE, SECOND);
   world.service = { kind: 'descent', owner: 'descent_table', anchor: { x: 0, z: 0 } };
   return world;
@@ -53,23 +55,23 @@ void test('formatRunPins sorts pins, keeps picks, and stays inside protocol text
   assert.ok(formatRunPins(huge).length <= EVENTS_PROTOCOL.textChars);
 });
 
-void test('shaped descent logs 8-field start and end payloads with kills, deaths, duration and again', (): void => {
-  const world: World = atTable(100_000, 46);
+void test('shaped descent logs 8-field start and end payloads with depth, kills, deaths, duration and again', (): void => {
+  const world: World = atTable(100_000, 60, 2);
   const tracker: RunTracker = createRunTracker();
   const pins: readonly RunPin[] = [
     { condition: 'swift', pick: null },
     { condition: 'one_family', pick: 'many_legs' },
   ];
-  setOut(world, { zone: CAVE, pins }, true);
+  setOut(world, { zone: CAVE, depth: 3, pins }, true);
   const started: PlayerEventBody[] = runEvents(worldEvents(take(world), world, START_AT, tracker));
   assert.equal(started.length, 1);
   const startFields = must(started[0], 'start').fields;
   assert.equal(Object.keys(startFields).length, EVENTS_PROTOCOL.maxFields);
   assert.equal(startFields['run'], CAVE);
   assert.equal(startFields['stage'], 'set');
-  assert.equal(startFields['level'], 46);
+  assert.equal(startFields['level'], 60);
+  assert.equal(startFields['depth'], 3);
   assert.equal(startFields['pins'], 'one_family:many_legs,swift');
-  assert.equal(startFields['pin_count'], 2);
   assert.equal(startFields['again'], true);
   assert.ok(typeof startFields['price'] === 'number' && startFields['price'] > 0);
   assert.ok(typeof startFields['danger'] === 'number' && startFields['danger'] > 0);
@@ -78,15 +80,15 @@ void test('shaped descent logs 8-field start and end payloads with kills, deaths
   const death: WorldEvent = { type: 'death', actorId: world.player.id, team: 'player', pos: { x: 0, z: 0 }, direction: { x: 0, z: 1 } };
   assert.deepEqual(runEvents(worldEvents([death], world, START_AT + 30_000, tracker)), []);
 
-  const cleared: PlayerEventBody[] = runEvents(worldEvents([{ type: 'run_ended', zone: CAVE, end: 'cleared' }], world, START_AT + 95_400, tracker));
+  const cleared: PlayerEventBody[] = runEvents(worldEvents([{ type: 'run_ended', zone: CAVE, depth: 3, end: 'cleared', unlockedDepth: 4, marksGained: 2 }], world, START_AT + 95_400, tracker));
   assert.equal(cleared.length, 1);
   const endFields = must(cleared[0], 'cleared').fields;
   assert.equal(Object.keys(endFields).length, EVENTS_PROTOCOL.maxFields);
   assert.deepEqual(endFields, {
     run: CAVE,
     stage: 'cleared',
-    level: 46,
-    pin_count: 2,
+    level: 60,
+    depth: 3,
     danger: startFields['danger'],
     duration_s: 95,
     kills: 17,
@@ -94,10 +96,10 @@ void test('shaped descent logs 8-field start and end payloads with kills, deaths
   });
 });
 
-void test('shaped descent preserves town-portal bounce and closes superseded run when a new run starts', (): void => {
-  const world: World = atTable(100_000, 35);
+void test('descent preserves town-portal bounce and closes superseded run when a new run starts', (): void => {
+  const world: World = atTable(100_000, 60);
   const tracker: RunTracker = createRunTracker();
-  setOut(world, { zone: CAVE, pins: [{ condition: 'marked', pick: null }] });
+  setOut(world, { zone: CAVE, depth: 1, pins: [{ condition: 'marked', pick: null }] });
   runEvents(worldEvents(take(world), world, START_AT, tracker));
 
   openPortal(world, 2);
@@ -106,23 +108,25 @@ void test('shaped descent preserves town-portal bounce and closes superseded run
   assert.deepEqual(runEvents(worldEvents(take(world), world, START_AT + 20_000, tracker)), []);
 
   world.service = { kind: 'descent', owner: 'descent_table', anchor: { x: 0, z: 0 } };
-  setOut(world, { zone: SECOND, pins: [] });
+  setOut(world, { zone: SECOND, depth: 2, pins: [] });
   const next: PlayerEventBody[] = runEvents(worldEvents(take(world), world, START_AT + 40_000, tracker));
   assert.deepEqual(
     next.map((event: PlayerEventBody): [unknown, unknown] => [event.fields['run'], event.fields['stage']]),
     [[CAVE, 'left'], [SECOND, 'set']],
   );
+  const secondStart: PlayerEventBody = must(next[1], 'second start');
   assert.equal(next[0]?.fields['duration_s'], 40);
-  assert.equal(next[1]?.fields['pin_count'], 0);
+  assert.equal(secondStart.fields['depth'], 2);
+  assert.equal(secondStart.fields['pins'], '');
 });
 
-void test('plain 0-pin descent ignores death respawn and town portal, then logs clear or leave', (): void => {
-  const world: World = atTable(100_000, 22);
+void test('plain 0-pin descent ignores death respawn and town portal, then logs left when leaving', (): void => {
+  const world: World = atTable(100_000, 60);
   const tracker: RunTracker = createRunTracker();
-  setOut(world, { zone: CAVE, pins: [] });
+  setOut(world, { zone: CAVE, depth: 1, pins: [] });
   const started: PlayerEventBody[] = runEvents(worldEvents(take(world), world, START_AT, tracker));
   const plainStart: PlayerEventBody = must(started[0], 'plain start');
-  assert.equal(plainStart.fields['pin_count'], 0);
+  assert.equal(plainStart.fields['depth'], 1);
   assert.equal(plainStart.fields['price'], 0);
   assert.equal(plainStart.fields['pins'], '');
 
@@ -146,49 +150,32 @@ void test('plain 0-pin descent ignores death respawn and town portal, then logs 
   goThrough(world, must(portalEndHere(world), 'home portal'));
   assert.deepEqual(runEvents(worldEvents(take(world), world, START_AT + 30_000, tracker)), []);
 
-  for (const monster of world.monsters) monster.alive = false;
-  for (const pack of world.zone.packs) if (!world.spawnedPacks.includes(pack)) world.spawnedPacks.push(pack);
-  world.player.kills += 12;
-  const monsterDeath: WorldEvent = { type: 'death', actorId: 999, team: 'monster', pos: { x: 0, z: 0 }, direction: { x: 0, z: 1 } };
-  const cleared: PlayerEventBody[] = runEvents(worldEvents([monsterDeath], world, START_AT + 60_000, tracker));
-  assert.equal(cleared.length, 1);
-  assert.deepEqual(cleared[0]?.fields, {
-    run: CAVE,
-    stage: 'cleared',
-    level: 22,
-    pin_count: 0,
-    danger: 0,
-    duration_s: 60,
-    kills: 12,
-    deaths: 1,
-  });
-});
-
-void test('plain 0-pin descent emits left when walking away to another zone', (): void => {
-  const world: World = atTable(100_000, 18);
-  const tracker: RunTracker = createRunTracker();
-  setOut(world, { zone: CAVE, pins: [] });
-  runEvents(worldEvents(take(world), world, START_AT, tracker));
-
   enterZone(world, must(content.zones.get(SECOND), SECOND), { type: 'waypoint' });
   world.events.push({ type: 'zone_changed', from: CAVE, to: SECOND });
   const left: PlayerEventBody[] = runEvents(worldEvents(take(world), world, START_AT + 45_000, tracker));
   assert.equal(left.length, 1);
-  const leftEvent: PlayerEventBody = must(left[0], 'left event');
-  assert.equal(leftEvent.fields['run'], CAVE);
-  assert.equal(leftEvent.fields['stage'], 'left');
-  assert.equal(leftEvent.fields['duration_s'], 45);
+  assert.deepEqual(left[0]?.fields, {
+    run: CAVE,
+    stage: 'left',
+    level: 60,
+    depth: 1,
+    danger: 0,
+    duration_s: 45,
+    kills: 0,
+    deaths: 1,
+  });
 });
 
-void test('abandon emits abandoned once and entered seeds resumed shaped runs from saves', (): void => {
+void test('abandon emits abandoned once and entered seeds resumed runs from saves', (): void => {
   const world: World = atTable(100_000, 60);
   const tracker: RunTracker = createRunTracker();
-  setOut(world, { zone: CAVE, pins: [{ condition: 'hardened', pick: null }] });
+  setOut(world, { zone: CAVE, depth: 2, pins: [{ condition: 'hardened', pick: null }] });
   runEvents(worldEvents(take(world), world, START_AT, tracker));
 
   world.player.kills += 5;
   const abandoned: PlayerEventBody = must(tracker.abandon(world, START_AT + 12_000), 'abandoned');
   assert.equal(abandoned.fields['stage'], 'abandoned');
+  assert.equal(abandoned.fields['depth'], 2);
   assert.equal(abandoned.fields['kills'], 5);
   assert.equal(abandoned.fields['duration_s'], 12);
   assert.equal(tracker.abandon(world, START_AT + 15_000), null);
@@ -196,11 +183,11 @@ void test('abandon emits abandoned once and entered seeds resumed shaped runs fr
   const resumed: RunTracker = createRunTracker();
   resumed.entered(world, START_AT + 20_000);
   world.player.kills += 8;
-  const ended: PlayerEventBody[] = runEvents(worldEvents([{ type: 'run_ended', zone: CAVE, end: 'left' }], world, START_AT + 50_000, resumed));
+  const ended: PlayerEventBody[] = runEvents(worldEvents([{ type: 'run_ended', zone: CAVE, depth: 2, end: 'left', unlockedDepth: null, marksGained: 0 }], world, START_AT + 50_000, resumed));
   assert.equal(ended.length, 1);
   const endedEvent: PlayerEventBody = must(ended[0], 'ended event');
   assert.equal(endedEvent.fields['stage'], 'left');
-  assert.equal(endedEvent.fields['pin_count'], 1);
+  assert.equal(endedEvent.fields['depth'], 2);
   assert.equal(endedEvent.fields['kills'], 8);
   assert.equal(endedEvent.fields['duration_s'], 30);
 });

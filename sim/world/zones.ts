@@ -26,6 +26,7 @@ import { leavingWith } from './scene.ts';
 import { freshRun } from './packs.ts';
 import { parkZone, restoreKept } from './portal-keep.ts';
 import { settleRunZone } from './run-state.ts';
+import { startRunTrial, syncRunTrial } from './run-trial.ts';
 import { exitAllowed } from './exits.ts';
 import { writeFlags } from './flags.ts';
 import { startQuests } from './quests.ts';
@@ -150,7 +151,10 @@ export function enterZone(world: World, zone: ZoneDef, respawn: RespawnPoint, ke
   spawnNpcs(world);
   if (world.escort !== null) arriveWith(world, world.escort);
   world.escort = null;
-  if (!restoreKept(world)) spawnPacks(world);
+  const restored: boolean = restoreKept(world);
+  if (!restored) spawnPacks(world);
+  if (restored || keepRun) syncRunTrial(world);
+  else startRunTrial(world);
   startMoments(world);
   if (zone.duel?.gear === 'standard') wearDuelKit(world);
 }

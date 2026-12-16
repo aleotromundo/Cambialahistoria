@@ -158,6 +158,94 @@
       "slots": [],
       "families": [],
       "legendary": 3
+    },
+    {
+      "id": "stilled_reach",
+      "name": "the Stilled Reach",
+      "zones": [
+        "still_reach",
+        "still_reach_2",
+        "still_reach_3"
+      ],
+      "share": 2.5,
+      "weapons": [],
+      "slots": [
+        "head",
+        "charm"
+      ],
+      "families": [
+        "fencewright",
+        "hillfall"
+      ],
+      "legendary": 1
+    },
+    {
+      "id": "mended_ways",
+      "name": "the Mended Ways",
+      "zones": [
+        "mended_ways",
+        "mended_ways_2",
+        "mended_ways_3"
+      ],
+      "share": 2.5,
+      "weapons": [],
+      "slots": [
+        "chest",
+        "legs",
+        "feet"
+      ],
+      "families": [
+        "unbroken_wheel",
+        "fencewright"
+      ],
+      "legendary": 1
+    },
+    {
+      "id": "storm_rim",
+      "name": "the Storm Rim",
+      "zones": [
+        "storm_rim",
+        "storm_rim_2",
+        "storm_eye"
+      ],
+      "share": 2.5,
+      "weapons": [
+        "heavy",
+        "staff"
+      ],
+      "slots": [
+        "hands"
+      ],
+      "families": [
+        "forkweather",
+        "tumbler",
+        "groundbreaker"
+      ],
+      "legendary": 1
+    },
+    {
+      "id": "threshold_roads",
+      "name": "the Shared Threshold",
+      "zones": [
+        "lampbreak_road",
+        "holding_vault"
+      ],
+      "share": 2.5,
+      "weapons": [
+        "blade",
+        "crossbow",
+        "staff",
+        "heavy"
+      ],
+      "slots": [
+        "charm"
+      ],
+      "families": [
+        "rainmaker",
+        "tumbler",
+        "hillfall"
+      ],
+      "legendary": 1
     }
   ],
   "bases": [

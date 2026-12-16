@@ -86,6 +86,9 @@ import { createSkillBar } from './skill-bar.ts';
 import type { SkillBar } from './skill-bar.ts';
 import { createNotices, createSurgeStatus, createXpBar } from './status.ts';
 import type { Notices, WorldStatus, XpBar } from './status.ts';
+import { createDescentStatus, descentClearSubtitle, descentWardenSubtitle } from './descent-status.ts';
+import descentStatusCss from './descent-status.css?inline';
+import { shapedLine } from './run-table-model.ts';
 import { createSaleOffer } from './sale-offer.ts';
 import { createTooltip } from './tooltip.ts';
 import type { Tooltip } from './tooltip.ts';
@@ -111,6 +114,7 @@ import { key, t } from '../../sim/text/translate.ts';
 import tradeCss from './trade.css?inline';
 import stashToolsCss from './stash-tools.css?inline';
 import runTableCss from './run-table.css?inline';
+import runTemperCss from './run-temper.css?inline';
 import auctionCss from './auction.css?inline';
 import playerTradeCss from './player-trade.css?inline';
 import partyCss from './party.css?inline';
@@ -158,7 +162,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
   root.classList.add('hud');
   const style: HTMLStyleElement = el('style', '', root);
   watchFit(root);
-  style.textContent = `${hudCss}\n${globesCss}\n${fpsCss}\n${bannersCss}\n${panelsCss}\n${itemPlateCss}\n${volumeCss}\n${dialogueCss}\n${questsCss}\n${bossCss}\n${bossPiecesCss}\n${treeCss}\n${chartPlacesCss}\n${chartStormCss}\n${chartOverviewCss}\n${treeSpecialtyCss}\n${treeCardCss}\n${atlasCss}\n${atlasActsCss}\n${characterCss}\n${deathCss}\n${flasksCss}\n${tradeCss}\n${stashToolsCss}\n${runTableCss}\n${auctionCss}\n${playerTradeCss}\n${partyCss}\n${partyCopyCss}\n${dropdownCss}\n${contextCss}\n${bagFullCss}\n${bagDragCss}\n${bagHoldCss}\n${stallCss}\n${saveNoticeCss}\n${updateNoticeCss}\n${elsewhereCss}\n${pickerCss}\n${skillArtCss}\n${auraSignCss}\n${menuCss}\n${weaponHudCss}`;
+  style.textContent = `${hudCss}\n${globesCss}\n${fpsCss}\n${bannersCss}\n${panelsCss}\n${itemPlateCss}\n${volumeCss}\n${dialogueCss}\n${questsCss}\n${bossCss}\n${bossPiecesCss}\n${treeCss}\n${chartPlacesCss}\n${chartStormCss}\n${chartOverviewCss}\n${treeSpecialtyCss}\n${treeCardCss}\n${atlasCss}\n${atlasActsCss}\n${characterCss}\n${deathCss}\n${flasksCss}\n${tradeCss}\n${stashToolsCss}\n${runTableCss}\n${runTemperCss}\n${descentStatusCss}\n${auctionCss}\n${playerTradeCss}\n${partyCss}\n${partyCopyCss}\n${dropdownCss}\n${contextCss}\n${bagFullCss}\n${bagDragCss}\n${bagHoldCss}\n${stallCss}\n${saveNoticeCss}\n${updateNoticeCss}\n${elsewhereCss}\n${pickerCss}\n${skillArtCss}\n${auraSignCss}\n${menuCss}\n${weaponHudCss}`;
   const hovered: Set<HTMLElement> = new Set<HTMLElement>();
   const track = (element: HTMLElement): void => {
     element.addEventListener('pointerenter', (): void => {
@@ -180,6 +184,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
   const flasks: FlaskBelt = createFlaskBelt(globes, api.world.content, api.world.player.flasks, flaskKey, (resource: FlaskResource, on: boolean): void => globes.setRestoring(resource, on));
   const fps: FpsReadout = createFpsReadout(root, (): string => api.qualityTier());
   const surge: WorldStatus = createSurgeStatus(root);
+  const descentStatus: WorldStatus = createDescentStatus(root);
   const banners: Banners = createBanners(root);
   const death: WorldStatus = createDeathPanel(root, api);
   const targets: FrameTargets = createFrameTargets();
@@ -364,6 +369,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
       auraSign.update(world, world.player, dt);
       xp.update(world.player, world.content);
       surge.update(world);
+      descentStatus.update(world);
       death.update(world);
       quests.update(world);
       hints.update(world, pending.splice(0, pending.length));
@@ -412,7 +418,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
             banners.show(`SURGE ${event.surge}`, null, 'surge');
             break;
           case 'zone_changed':
-            banners.show(api.world.zone.name, null, 'zone');
+            banners.show(api.world.zone.name, shapedLine(api.world, api.world.zone.id), 'zone');
             overlays.send({ type: 'interrupt', cause: 'zone' });
             mapWanted = false;
             barks.clear();
@@ -519,8 +525,14 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
           case 'moment_chest':
           case 'chest_opened':
           case 'cache_opened':
-          case 'run_set':
+            break;
+          case 'descent_warden':
+            banners.show(t('DEPTH WARDEN'), descentWardenSubtitle(api.world, event.depth, event.name), 'surge');
+            break;
           case 'run_ended':
+            if (event.end === 'cleared') banners.show(t('DESCENT CLEARED'), descentClearSubtitle(api.world, event.depth, event.unlockedDepth, event.marksGained), 'level');
+            break;
+          case 'run_set':
           case 'path_marked':
           case 'skill_impact':
           case 'hazard':

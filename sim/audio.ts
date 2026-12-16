@@ -284,6 +284,7 @@ export function cuesForEvent(audio: AudioDef, world: World, event: WorldEvent): 
     case 'chest_opened':
     case 'cache_opened':
     case 'run_set':
+    case 'descent_warden':
     case 'run_ended':
     case 'path_marked':
     case 'character_changed':
@@ -431,6 +432,8 @@ export function uiActionForCommand(command: Command): UiAction | null {
     case 'use_item':
     case 'enter_portal':
     case 'set_out':
+    case 'temper':
+    case 'temper_reset':
     case 'open':
     case 'read':
     case 'glitch':

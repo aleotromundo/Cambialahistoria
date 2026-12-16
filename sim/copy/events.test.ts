@@ -45,7 +45,7 @@ void test('what the sim only ever does for the first hero, such as identifying o
   const firstOnly: WorldEvent[] = [
     { type: 'item_identified', place: 'bag', index: 0, uid: 5, good: true },
     { type: 'flask_upgraded', flask: 'life', tier: 2 },
-    { type: 'run_set', zone: 'under_hall', price: 10, pins: [], again: false },
+    { type: 'run_set', zone: 'under_hall', depth: 1, price: 10, pins: [], again: false },
   ];
   for (const event of firstOnly) {
     assert.ok(seenBy(event, ME, ME), event.type);

@@ -133,11 +133,12 @@ void test('an unidentified item stays unidentified in whichever copy is kept', (
 });
 
 void test('a shaped descent travels with whichever copy wins, through the cloud reader', (): void => {
-  const setup = { zone: 'under_hall', pins: [{ condition: 'marked', pick: null }, { condition: 'swift', pick: null }] };
-  const ahead: SaveData = { ...makeSave(9, 40), run: { active: setup, last: setup } };
+  const setup = { zone: 'under_hall', depth: 2, pins: [{ condition: 'marked', pick: null }, { condition: 'swift', pick: null }] };
+  const run = { active: setup, last: setup, bestDepth: 1, clears: 2, temper: { edge: 1, ward: 0, pace: 0, fortune: 0 } };
+  const ahead: SaveData = { ...makeSave(9, 40), run };
   const behind: SaveData = makeSave(8, 0);
   const fromCloud: SaveData = must(readSave(backendContent, JSON.parse(JSON.stringify(ahead))), 'cloud copy');
-  assert.deepEqual(fromCloud.run, { active: setup, last: setup });
+  assert.deepEqual(fromCloud.run, run);
   assert.equal(chooseOnLoad({ local: behind, record: record({ pending: true }), cloud: { save: fromCloud, revision: 4, updatedAt: '2026-11-11T10:00:00.000Z', epoch: 2 } }).side, 'cloud');
   assert.equal(chooseOnConflict({ local: ahead, current: { save: behind, revision: 4, updatedAt: '2026-11-11T10:00:00.000Z', epoch: 2 }, overwriteCloud: false }).side, 'local');
 });

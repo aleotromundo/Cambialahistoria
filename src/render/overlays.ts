@@ -484,6 +484,7 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
           case 'moment_gone':
           case 'moment_chest':
           case 'run_set':
+          case 'descent_warden':
           case 'run_ended':
           case 'path_marked':
           case 'character_changed':

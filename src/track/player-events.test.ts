@@ -25,8 +25,8 @@ void test('sim events become zone, level, death, boss, quest, skill, flask, wayp
     { type: 'skill_unlocked', hero: world.player.id, skill: 'squall', slot: 2 },
     { type: 'flask_upgraded', flask: 'life_flask', tier: 2 },
     { type: 'waypoint_unlocked', hero: world.player.id, zone: 'under_hall' },
-    { type: 'run_set', zone: 'under_hall', price: 25, pins: [{ condition: 'swift', pick: null }], again: true },
-    { type: 'run_ended', zone: 'lava_depths', end: 'cleared' },
+    { type: 'run_set', zone: 'under_hall', depth: 2, price: 25, pins: [{ condition: 'swift', pick: null }], again: true },
+    { type: 'run_ended', zone: 'lava_depths', depth: 2, end: 'cleared', unlockedDepth: 3, marksGained: 2 },
     { type: 'aggro', monsterId: 4 },
   ];
   const tracked: PlayerEventBody[] = worldEvents(events, world, AT);
@@ -40,13 +40,13 @@ void test('sim events become zone, level, death, boss, quest, skill, flask, wayp
     run: 'under_hall',
     stage: 'set',
     level: world.player.level,
+    depth: 2,
     pins: 'swift',
-    pin_count: 1,
     price: 25,
-    danger: 25,
+    danger: 39,
     again: true,
   });
-  assert.deepEqual(tracked[9]?.fields, { run: 'lava_depths', stage: 'cleared' });
+  assert.deepEqual(tracked[9]?.fields, { run: 'lava_depths', stage: 'cleared', depth: 2 });
 });
 
 void test('build and trade commands are tracked, movement is not', (): void => {

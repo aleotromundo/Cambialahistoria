@@ -3,6 +3,8 @@ import { wornPowers, wornVariants } from './powers.ts';
 import type { SaveData } from './save.ts';
 import { computeStats, expectedHit, resolveSkill, skillCycle } from './stats.ts';
 import { heldGroup } from './weapons.ts';
+import { temperMods } from './world/run-temper.ts';
+import type { TemperRanks } from './world/run-types.ts';
 import { stepSkill } from './world/skills.ts';
 import { key } from './text/translate.ts';
 
@@ -15,7 +17,7 @@ export const DAMAGE_EXPLAINED: string = key('Damage per second of your main atta
 
 export const DAMAGE_NAME: string = key('Damage per second');
 
-export type LadderSubject = Pick<SaveData, 'level' | 'equipped' | 'allocated' | 'changes' | 'bar'>;
+export type LadderSubject = Pick<SaveData, 'level' | 'equipped' | 'allocated' | 'changes' | 'bar'> & { readonly run?: { readonly temper: TemperRanks } };
 
 export interface LadderFigures {
   readonly damage: number;
@@ -52,7 +54,8 @@ export function sustainedDamage(stats: StatBlock, skill: SkillDef): number {
 }
 
 export function ladderFigures(content: Content, subject: LadderSubject): LadderFigures {
-  const stats: StatBlock = computeStats(content, subject.level, subject.equipped, subject.allocated);
+  const temper = subject.run === undefined ? [] : temperMods(content.runTable.temper, subject.run.temper);
+  const stats: StatBlock = computeStats(content, subject.level, subject.equipped, subject.allocated, temper);
   const skill: SkillDef | null = mainAttack(content, subject);
   return {
     damage: skill === null ? 0 : bounded(sustainedDamage(stats, skill)),

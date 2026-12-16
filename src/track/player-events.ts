@@ -56,7 +56,7 @@ function fromWorldEvent(event: WorldEvent, world: World, at: number, trackRuns: 
   if (event.type === 'waypoint_unlocked') return event.hero !== world.player.id ? null : playerEvent('waypoint', world, at, { unlocked: event.zone });
   if (!trackRuns) return null;
   if (event.type === 'run_set') return runSetEvent(event, world, at);
-  if (event.type === 'run_ended') return playerEvent('run', world, at, { run: event.zone, stage: event.end });
+  if (event.type === 'run_ended') return playerEvent('run', world, at, { run: event.zone, stage: event.end, depth: event.depth });
   return null;
 }
 
