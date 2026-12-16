@@ -57,6 +57,7 @@ export function matchesStashFilter(content: Content, item: ItemInstance, query: 
 
 export function createStashPanel(parent: HTMLElement, context: HudContext, kind: 'stash' | 'porter' = 'stash'): PanelView {
   const element: HTMLDivElement = el('div', 'hud-panel right beside trade-panel stash-panel', parent);
+  element.dataset['bagReceiver'] = 'stash';
   const porter: boolean = kind === 'porter';
   const title: string = porter ? t('Porter’s satchel') : t('Stash');
   element.dataset['tab'] = title;

@@ -93,7 +93,7 @@ void test('at the stash every bag click stores the item', (): void => {
   assert.equal(inventoryHint(world, item, false, false), 'Click to stash');
 });
 
-void test('at the auctioneer a bag click picks the item to sell instead of sending a command', (): void => {
+void test('at the auctioneer a bag click or right click picks the item to sell instead of sending a command', (): void => {
   const item: ItemInstance = { ...sword(4005), ledger: 'itm_AAAAAAAAAAAAAAAAAAAAAA' };
   const world: World = holding({ 1: item });
   assert.equal(picksForSale(world), false);
@@ -101,7 +101,7 @@ void test('at the auctioneer a bag click picks the item to sell instead of sendi
   assert.equal(picksForSale(world), true);
   assert.deepEqual(bagAction(world, 1, 'click'), { kind: 'pick' });
   assert.deepEqual(bagAction(world, 1, 'ctrl'), { kind: 'pick' });
-  assert.deepEqual(bagAction(world, 1, 'right'), { kind: 'deny' });
+  assert.deepEqual(bagAction(world, 1, 'right'), { kind: 'pick' });
   assert.equal(inventoryHint(world, item, false, false), 'Click to pick to sell');
   assert.equal(inventoryHint(world, { ...item, ledger: null }, false, true), UNSELLABLE_HINT);
   assert.equal(inventoryHint(world, { ...item, ledger: null }, false, false), '');

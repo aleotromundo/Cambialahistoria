@@ -1,4 +1,5 @@
 import { key, t } from '../../sim/text/translate.ts';
+import { retrigger } from './dom.ts';
 
 export const BAG_DRAG = {
   slop: 6,
@@ -14,6 +15,12 @@ export interface Box {
   readonly bottom: number;
 }
 
+export interface BagHandOff {
+  readonly target: HTMLElement;
+  readonly word: string;
+  take(): void;
+}
+
 export interface BagDragOptions {
   readonly root: HTMLElement;
   readonly panel: HTMLElement;
@@ -25,6 +32,7 @@ export interface BagDragOptions {
   started(): void;
   dropped(): void;
   moved(to: number): void;
+  receiver?(x: number, y: number): BagHandOff | null;
 }
 
 export interface BagDragHandle {
@@ -86,6 +94,14 @@ export function attachBagDrag(options: BagDragOptions): BagDragHandle {
   let swallow: boolean = false;
   let aimed: HTMLElement | null = null;
 
+  let word: HTMLElement | null = null;
+  const receiverAt = (x: number, y: number): BagHandOff | null => options.receiver?.(x, y) ?? null;
+  const sayWord = (handOff: BagHandOff | null): void => {
+    const text: string = handOff === null ? t(BAG_DRAG.dropWord) : handOff.word;
+    if (word === null || word.textContent === text) return;
+    word.textContent = text;
+    retrigger(word, 'swap');
+  };
   const leaves = (x: number, y: number): boolean => options.canLeave() && outside(panel.getBoundingClientRect(), x, y);
   const targetAt = (x: number, y: number): number => {
     const index: number = placeUnder(options.places.map((spot: HTMLElement): DOMRect => spot.getBoundingClientRect()), x, y);
@@ -106,10 +122,11 @@ export function attachBagDrag(options: BagDragOptions): BagDragHandle {
     ghost.style.height = `${String(box.height)}px`;
     const copy: Node = item.cloneNode(true);
     ghost.appendChild(copy);
-    const word: HTMLDivElement = document.createElement('div');
-    word.className = 'bag-drag-word';
-    word.textContent = t(BAG_DRAG.dropWord);
-    ghost.appendChild(word);
+    const shown: HTMLDivElement = document.createElement('div');
+    shown.className = 'bag-drag-word';
+    shown.textContent = t(BAG_DRAG.dropWord);
+    ghost.appendChild(shown);
+    word = shown;
     root.appendChild(ghost);
     dragging = { pointer: from.pointer, ghost, grabX: from.x - box.left, grabY: from.y - box.top };
     place(ghost, root, event.clientX - dragging.grabX, event.clientY - dragging.grabY);
@@ -131,7 +148,15 @@ export function attachBagDrag(options: BagDragOptions): BagDragHandle {
     const leaving: boolean = !cancelled && leaves(event.clientX, event.clientY);
     const target: number = cancelled || leaving ? -1 : targetAt(event.clientX, event.clientY);
     cell.classList.remove('lifted');
-    if (leaving) {
+    const handOff: BagHandOff | null = leaving ? receiverAt(event.clientX, event.clientY) : null;
+    if (handOff !== null) {
+      const spot: DOMRect = handOff.target.getBoundingClientRect();
+      const box: DOMRect = drag.ghost.getBoundingClientRect();
+      drag.ghost.classList.add('landing', 'handed');
+      drag.ghost.classList.remove('outside');
+      place(drag.ghost, root, spot.left + (spot.width - box.width) / 2, spot.top + (spot.height - box.height) / 2);
+      handOff.take();
+    } else if (leaving) {
       drag.ghost.classList.add('dropped');
       options.dropped();
     } else {
@@ -157,6 +182,7 @@ export function attachBagDrag(options: BagDragOptions): BagDragHandle {
       place(dragging.ghost, root, event.clientX - dragging.grabX, event.clientY - dragging.grabY);
       const away: boolean = leaves(event.clientX, event.clientY);
       dragging.ghost.classList.toggle('outside', away);
+      sayWord(away ? receiverAt(event.clientX, event.clientY) : null);
       aim(away ? null : (options.places[targetAt(event.clientX, event.clientY)] ?? null));
       return;
     }

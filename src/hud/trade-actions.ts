@@ -76,11 +76,34 @@ export function bagAction(world: World, inventoryIndex: number, click: Inventory
   const story: boolean = isStoryItem(world.content, item);
   const kind: ServiceKind | null = serviceOf(world);
   if (kind === 'stash') return send({ type: 'trade', action: { type: 'stash', inventoryIndex } });
-  if (kind === 'auction') return click === 'right' ? { kind: 'deny' } : { kind: 'pick' };
+  if (kind === 'auction') return { kind: 'pick' };
   if (kind === 'identify' && click !== 'right' && isUnidentified(item)) return send({ type: 'trade', action: { type: 'identify', place: 'bag', index: inventoryIndex } });
   if (click !== 'right') return send(usable(world, item) ? { type: 'use_item', inventoryIndex } : { type: 'equip', inventoryIndex });
   if (kind === 'vendor') return sellable(world, item) ? { kind: 'offer', uid: item.uid } : { kind: 'deny' };
   return story ? { kind: 'deny' } : send({ type: 'drop', inventoryIndex });
+}
+
+export type BagReceiver = 'auction' | 'stash';
+
+export const RECEIVER_WORDS: Readonly<Record<BagReceiver, string>> = {
+  auction: key('Sell'),
+  stash: key('Stash'),
+};
+
+const RECEIVERS: ReadonlyMap<string, BagReceiver> = new Map<string, BagReceiver>([
+  ['auction', 'auction'],
+  ['stash', 'stash'],
+]);
+
+export function readReceiver(value: string | undefined): BagReceiver | null {
+  return value === undefined ? null : (RECEIVERS.get(value) ?? null);
+}
+
+export function handOff(world: World, inventoryIndex: number, receiver: BagReceiver): BagAction | null {
+  if ((world.player.inventory[inventoryIndex] ?? null) === null) return null;
+  const kind: ServiceKind | null = serviceOf(world);
+  if (receiver === 'auction') return kind === 'auction' ? { kind: 'pick' } : null;
+  return kind === 'stash' ? send({ type: 'trade', action: { type: 'stash', inventoryIndex } }) : null;
 }
 
 export function offeredItem(world: World, uid: number | null): ItemInstance | null {

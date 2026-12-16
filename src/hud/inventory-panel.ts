@@ -5,7 +5,7 @@ import { baseOf, isStoryItem, rarityOf, slotOf } from '../../sim/items.ts';
 import { countOf } from '../../sim/stacks.ts';
 import type { ItemInstance, PlayerState } from '../../sim/world/types.ts';
 import { attachBagDrag } from './bag-drag.ts';
-import type { BagDragHandle } from './bag-drag.ts';
+import type { BagDragHandle, BagHandOff } from './bag-drag.ts';
 import { setCount } from './cell-count.ts';
 import type { HudContext, PanelView } from './context.ts';
 import { el, label, replay, retrigger } from './dom.ts';
@@ -16,8 +16,8 @@ import { attachTooltip } from './tooltip.ts';
 import { PRESS_GESTURE, createPressTracker } from './press-gesture.ts';
 import type { PressTimers, PressTracker } from './press-gesture.ts';
 import { promptText, use } from './prompts.ts';
-import type { BagAction } from './trade-actions.ts';
-import { bagAction, inventoryHint } from './trade-actions.ts';
+import type { BagAction, BagReceiver } from './trade-actions.ts';
+import { RECEIVER_WORDS, bagAction, handOff, inventoryHint, readReceiver } from './trade-actions.ts';
 import { key, t } from '../../sim/text/translate.ts';
 
 const INVENTORY = {
@@ -56,6 +56,11 @@ function buildCell(cellParent: HTMLElement, className: string): CellView {
   const cell: HTMLDivElement = el('div', className, cellParent);
   const item: HTMLDivElement = el('div', 'cell-item', cell);
   return { cell, item, current: null, image: null };
+}
+
+function landingIn(holder: HTMLElement, receiver: BagReceiver): HTMLElement {
+  const spot: Element | null = receiver === 'auction' ? holder.querySelector('.auction-picked .cell') : null;
+  return spot instanceof HTMLElement && spot.getBoundingClientRect().width > 0 ? spot : holder;
 }
 
 export function createInventoryPanel(parent: HTMLElement, context: HudContext): PanelView {
@@ -152,6 +157,18 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
         return;
     }
   };
+  const receiverAt = (index: number, view: CellView, x: number, y: number): BagHandOff | null => {
+    for (const node of document.elementsFromPoint(x, y)) {
+      const holder: Element | null = node.closest('[data-bag-receiver]');
+      if (!(holder instanceof HTMLElement)) continue;
+      const receiver: BagReceiver | null = readReceiver(holder.dataset['bagReceiver']);
+      if (receiver === null) continue;
+      const action: BagAction | null = handOff(context.api.world, index, receiver);
+      if (action === null) return null;
+      return { target: landingIn(holder, receiver), word: t(RECEIVER_WORDS[receiver]), take: (): void => act(index, view, action) };
+    }
+    return null;
+  };
   const alternate = (index: number, view: CellView): void => {
     const item: ItemInstance | null = view.current;
     if (item === null) return;
@@ -195,6 +212,7 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
       moved: (to: number): void => {
         if (view.current !== null) context.api.send({ type: 'arrange', from: index, to });
       },
+      receiver: (x: number, y: number): BagHandOff | null => receiverAt(index, view, x, y),
     });
     el('div', 'cell-hold', view.cell);
     view.cell.style.setProperty('--hold-ms', `${String(PRESS_GESTURE.holdMs)}ms`);

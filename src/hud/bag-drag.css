@@ -68,6 +68,21 @@
   translate: -50% 0;
 }
 
+.bag-drag-word.swap {
+  animation: bag-drag-word-swap var(--spring-bouncy-ms) var(--spring-bouncy);
+}
+
+@keyframes bag-drag-word-swap {
+  from {
+    opacity: 0.2;
+    scale: 0.85;
+  }
+}
+
+.bag-drag-ghost.handed {
+  scale: 0.7;
+}
+
 .cell.drop-target {
   background-color: rgba(255, 255, 255, 0.1);
 }
