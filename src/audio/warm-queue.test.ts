@@ -111,7 +111,7 @@ void test('a failed load does not stop the lane', async (): Promise<void> => {
 
 const MANIFEST: AssetManifest = {
   sfx: new Map<string, readonly string[]>([['bone_hit', ['bone_1.ogg', 'bone_2.ogg']], ['fire_ignite', ['fire_1.ogg']]]),
-  voice: new Map<string, string>([['guide_hello', 'guide_hello.ogg']]),
+  voice: new Map<string, string>([['guide_hello', 'guide_hello.ogg'], ['seeker_early', 'seeker_early.mp3'], ['seeker_doors', 'seeker_doors.mp3']]),
   clips: new Map<string, string>(),
 };
 
@@ -146,4 +146,45 @@ void test('sounds asked for before the manifest arrives load first once it does,
   await Promise.resolve();
   assert.deepEqual(started, ['fire_1.ogg', 'guide_hello.ogg', 'bone_1.ogg', 'bone_2.ogg']);
   assert.deepEqual(measured, ['guide_hello.ogg']);
+});
+
+void test('voicesFirst resolves through manifest.voice, bypasses the started guard and measures every loaded voice', async (): Promise<void> => {
+  const started: string[] = [];
+  const measured: string[] = [];
+  let manifest: AssetManifest | null = null;
+  const warmer: AssetWarmer = createAssetWarmer<string>({
+    lanes: 1,
+    full: (): boolean => false,
+    manifest: (): AssetManifest | null => manifest,
+    load: (path: string): Promise<string | null> => {
+      started.push(path);
+      return Promise.resolve(path);
+    },
+    voiceLoaded: (item: string): void => {
+      measured.push(item);
+    },
+  });
+  warmer.warm(['bone_hit'], ['guide_hello']);
+  warmer.voicesFirst(['seeker_early']);
+  manifest = MANIFEST;
+  warmer.start();
+  await Promise.resolve();
+  await Promise.resolve();
+  await Promise.resolve();
+  await Promise.resolve();
+  await Promise.resolve();
+  await Promise.resolve();
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(started[0], 'seeker_early.mp3');
+  assert.ok(measured.includes('seeker_early.mp3'));
+  assert.ok(measured.includes('guide_hello.ogg'));
+
+  warmer.voicesFirst(['seeker_doors']);
+  await Promise.resolve();
+  await Promise.resolve();
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.ok(started.includes('seeker_doors.mp3'));
+  assert.ok(measured.includes('seeker_doors.mp3'));
 });

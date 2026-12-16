@@ -2,7 +2,7 @@ import type { PortalStage } from './world/portal-types.ts';
 import type { AudioDef, CueDef, CueTable, LifeSoundEvent, PitchRange, UiAction, WeaponCue, WorldSoundEvent } from './content/audio.ts';
 import { FALLBACK_KEY, GOLD_KEY, PLAYER_KEY } from './content/audio.ts';
 import type { AreaDelivery } from './content/shape-types.ts';
-import type { ItemBaseDef, SkillDef, WeaponKind } from './content/types.ts';
+import type { Content, ItemBaseDef, MonsterDef, NpcDef, SkillDef, WeaponKind, ZoneDef } from './content/types.ts';
 import { baseOf } from './items.ts';
 import { surfaceAt } from './world/ground-surface.ts';
 import type { Vec2 } from './math.ts';
@@ -379,6 +379,47 @@ export function warmSoundIds(audio: AudioDef): readonly string[] {
     }
   }
   return [...ids];
+}
+
+export function zoneVoiceIds(content: Content, zone: ZoneDef): readonly string[] {
+  const ids: Set<string> = new Set<string>();
+  const add = (lineId: string): void => {
+    if (content.lines.has(lineId)) ids.add(lineId);
+  };
+  for (const voice of zone.voices) {
+    for (const lineId of voice.lines) add(lineId);
+  }
+  for (const placed of zone.npcs) {
+    const npc: NpcDef | undefined = content.npcs.get(placed.npc);
+    if (npc === undefined) continue;
+    for (const talk of npc.talks) {
+      for (const lineId of talk.lines) add(lineId);
+    }
+    for (const list of Object.values(npc.remarks)) {
+      for (const lineId of list) add(lineId);
+    }
+  }
+  for (const pack of zone.packs) {
+    for (const member of pack.members) {
+      const monster: MonsterDef | undefined = content.monsters.get(member.monster);
+      if (monster === undefined) continue;
+      for (const lineId of monster.barks) add(lineId);
+      if (monster.boss !== null) {
+        for (const lineId of monster.boss.barks.aggro) add(lineId);
+        for (const phase of monster.boss.phases) {
+          for (const lineId of phase.barks) add(lineId);
+        }
+        for (const lineId of monster.boss.barks.death) add(lineId);
+      }
+    }
+  }
+  return [...ids];
+}
+
+export function talkVoiceIds(world: World): readonly string[] {
+  const dialogue = world.dialogue;
+  if (dialogue === null) return NO_KEYS;
+  return dialogue.talk.lines.slice(dialogue.index).filter((lineId: string): boolean => world.content.lines.has(lineId));
 }
 
 export function cuesForLife(audio: AudioDef, event: LifeSoundEvent, position: Vec2): readonly SoundCue[] {

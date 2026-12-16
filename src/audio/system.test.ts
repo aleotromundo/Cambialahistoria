@@ -48,6 +48,7 @@ void test('with no asset base nothing is requested, nothing throws and nothing i
     system.play(CUE, CENTRE);
     system.startAmbience(ZONE, NOWHERE, 1, 1);
     system.warm(['bone_hit'], []);
+    system.warmVoicesFirst(['anything']);
     system.update(10);
     system.stopAmbience(1);
     await system.playVoice('warden_guide', 'anything');
@@ -135,6 +136,7 @@ void test('a base with no Web Audio available stays silent and requests nothing'
     system.unlock();
     system.play(CUE, CENTRE);
     system.warm(['bone_hit'], []);
+    system.warmVoicesFirst(['greeting']);
     system.update(30);
     await system.playVoice('warden_guide', 'greeting');
     assert.deepEqual(requests, []);

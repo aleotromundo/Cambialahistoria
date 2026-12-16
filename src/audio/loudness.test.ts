@@ -59,20 +59,29 @@ void test('every clip is brought to the one voice target, a quiet one up and a l
 });
 
 void test('a raise never pushes a peak past the ceiling and never exceeds the largest boost', (): void => {
-  const whisper: VoiceMeasure = { loudness: -40, peak: 0.1, seconds: 2, voicedSeconds: 2 };
+  const whisper: VoiceMeasure = { loudness: -40, peak: 0.1, seconds: 2, leadSeconds: 0, voicedSeconds: 2 };
   assert.ok(Math.abs(decibels(voiceGain(whisper)) - VOICE_LEVEL.mostBoostDb) < 1e-9);
-  const spiky: VoiceMeasure = { loudness: -30, peak: 0.8, seconds: 2, voicedSeconds: 2 };
+  const spiky: VoiceMeasure = { loudness: -30, peak: 0.8, seconds: 2, leadSeconds: 0, voicedSeconds: 2 };
   assert.ok(Math.abs(decibels(0.8 * voiceGain(spiky)) - VOICE_LEVEL.ceilingDb) < 1e-9);
-  assert.equal(voiceGain({ loudness: -Infinity, peak: 0, seconds: 1, voicedSeconds: 0 }), 1);
+  assert.equal(voiceGain({ loudness: -Infinity, peak: 0, seconds: 1, leadSeconds: 0, voicedSeconds: 0 }), 1);
 });
 
-void test('a line is spoken until its last audible sound and a short settle, never past the end of its clip', (): void => {
+void test('a line is spoken from its first audible sound with a tiny pre-roll until its last sound and settle', (): void => {
   const measure: VoiceMeasure = measureVoice([joined(tone(1.5, 0.3), new Float32Array(RATE * 2))], RATE);
+  assert.equal(measure.leadSeconds, 0);
   assert.ok(Math.abs(measure.voicedSeconds - 1.5) < 0.01);
   assert.ok(Math.abs(measure.seconds - 3.5) < 1e-9);
   assert.ok(Math.abs(spokenSeconds(measure) - (1.5 + VOICE_LEVEL.settleSeconds)) < 0.01);
   const full: VoiceMeasure = measureVoice([tone(1, 0.3)], RATE);
   assert.equal(spokenSeconds(full), full.seconds);
+
+  const delayed: VoiceMeasure = measureVoice([joined(new Float32Array(Math.round(RATE * 0.3)), tone(1.2, 0.3), new Float32Array(RATE))], RATE);
+  assert.ok(Math.abs(delayed.leadSeconds - (0.3 - VOICE_LEVEL.preRollSeconds)) < 0.005);
+  assert.ok(Math.abs(delayed.voicedSeconds - 1.5) < 0.01);
+  assert.ok(Math.abs(spokenSeconds(delayed) - (1.2 + VOICE_LEVEL.preRollSeconds + VOICE_LEVEL.settleSeconds)) < 0.01);
+
+  const silent: VoiceMeasure = measureVoice([new Float32Array(RATE)], RATE);
+  assert.equal(silent.leadSeconds, 0);
 });
 
 interface ReferenceStage {
