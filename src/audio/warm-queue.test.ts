@@ -113,6 +113,7 @@ const MANIFEST: AssetManifest = {
   sfx: new Map<string, readonly string[]>([['bone_hit', ['bone_1.ogg', 'bone_2.ogg']], ['fire_ignite', ['fire_1.ogg']]]),
   voice: new Map<string, string>([['guide_hello', 'guide_hello.ogg'], ['seeker_early', 'seeker_early.mp3'], ['seeker_doors', 'seeker_doors.mp3']]),
   clips: new Map<string, string>(),
+  models: new Map<string, string>(),
 };
 
 void test('sounds asked for before the manifest arrives load first once it does, and spoken lines are handed on to be measured', async (): Promise<void> => {

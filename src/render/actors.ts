@@ -13,7 +13,7 @@ import type { ActorState, MomentState, MonsterState, NpcState, PlayerState, Worl
 import { ACTOR, createActorView, poseOf, type ActorPose, type ActorView, type SyncOptions } from './actor-view.ts';
 import { createHeroViews, type HeroViews } from './hero-views.ts';
 import { hasWear, instantiateRig, type CharacterLibrary, type LoadedRig } from './character-loader.ts';
-import { loadedHeroRig } from './character-library.ts';
+import { loadedHeroRig, wornOn } from './character-library.ts';
 import { dressRig, heroClothesReady, holdEquipped } from './hero-gear.ts';
 import { createGhostUniforms, type GhostUniforms } from './ghost-material.ts';
 import { echoFade, momentOfEcho } from '../../sim/world/moments.ts';
@@ -238,11 +238,11 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
   };
 
   const makeMonsterView = (def: MonsterDef, facing: number, echo: EchoLook | null, partial: boolean = false, rig: LoadedRig | undefined = library.rigs.get(def.rig)): ActorView | null => {
-    if (rig === undefined || (!partial && !hasWear(library, rig.def.frame, wornWearables(content, def.rig, def.wear, null), def.gear))) return null;
+    if (rig === undefined || (!partial && !hasWear(library, rig.def.frame, wornOn(rig, wornWearables(content, def.rig, def.wear, null)), def.gear))) return null;
     const view: ActorView = createActorView(instantiateRig(rig, library, { tint: echo === null ? def.tint : '#ffffff', glow: echo === null ? def.color : '#ffffff', ghost: echo?.ghost ?? null, feather }, 'together', sharesLook(def, echo !== null)), def.scale, facing);
     if (echo === null && def.crust !== null) crustBody(view.rig.root, def.crust, def.color);
     view.rig.setGear(partial ? def.gear.filter((id: string): boolean => library.attachments.has(id)) : def.gear);
-    dressRig(content, view.rig, def.wear, null, partial ? library : undefined);
+    dressRig(content, view.rig, wornOn(rig, def.wear), null, partial ? library : undefined);
     view.rig.setOpacity(ACTORS.echoOpacity);
     if (echo !== null) view.setShadowOpacity(ACTORS.echoOpacity);
     view.prime();
@@ -281,8 +281,8 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
   };
 
   const remains: BodyRemains<MonsterEntry> = createBodyRemains<MonsterEntry>(retire);
-  const unloaded = (def: MonsterDef, frame: string): string[] => [
-    ...wornWearables(content, def.rig, def.wear, null).filter((id: string): boolean => !library.wearables.has(wearKey(frame, id))),
+  const unloaded = (def: MonsterDef, rig: LoadedRig): string[] => [
+    ...wornOn(rig, wornWearables(content, def.rig, def.wear, null)).filter((id: string): boolean => !library.wearables.has(wearKey(rig.def.frame, id))),
     ...def.gear.filter((id: string): boolean => !library.attachments.has(id)),
   ];
 
@@ -292,7 +292,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
     const choice: BodyChoice<LoadedRig> = chooseBody(library.rigs, monster.def.rig, content.rigs.get(monster.def.rig)?.frame ?? null, playerView.rig.def.id);
     if (choice.kind === 'none') return null;
     const standIn: boolean = choice.kind === 'stand_in';
-    const missing: string[] = unloaded(monster.def, choice.rig.def.frame);
+    const missing: string[] = unloaded(monster.def, choice.rig);
     const partial: boolean = standIn || missing.length > 0;
     if (standIn) warnLate(monster.def.rig, `${monster.def.id} (#${monster.id})`);
     const echo: EchoLook | null = echoLook(current, monster);
@@ -310,7 +310,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
     if ((!entry.standIn && !entry.partial) || entry.swap !== null) return entry;
     const own: LoadedRig | undefined = library.rigs.get(monster.def.rig);
     if (own === undefined || !monster.alive) return entry;
-    const missing: string[] = unloaded(monster.def, own.def.frame);
+    const missing: string[] = unloaded(monster.def, own);
     if (!bodyArrived(entry, true, missing)) {
       if (entry.warnWearAt !== null && time >= entry.warnWearAt) {
         guard.missing(monster.id, monster.def.id, missing.join(', '));

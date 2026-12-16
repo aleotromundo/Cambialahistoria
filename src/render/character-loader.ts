@@ -23,6 +23,7 @@ import { patchZoneBounceMaterial } from './zone-bounce.ts';
 import type { MeshLooks, RestLooks } from './rest-looks.ts';
 import { createMeshLooks, glowAtRest, isMesh, REST_GLOW, restLook } from './rest-looks.ts';
 import type { CharacterLibrary, LoadedAttachment, LoadedRig, LoadedWearable, RigClipSet, StanceClipSet } from './character-library.ts';
+import { wornOn } from './character-library.ts';
 import { RestingGroup } from '../three-kit/resting-group.ts';
 import { markSeeThrough } from './see-through.ts';
 import type { CasterCache, CasterPiece, CasterRange } from './shadow-caster.ts';
@@ -36,7 +37,7 @@ import { createBoneDynamics, type BoneDynamics } from './bone-dynamics.ts';
 import { createMageCloth, type MageCloth } from './mage-cloth.ts';
 
 export type { ActionClip, CharacterLibrary, Dresser, GaitClip, LoadedAttachment, LoadedRig, LoadedWearable, RigClipSet, StanceClipSet } from './character-library.ts';
-export { forgetModel, hasWear, loadCharacters, loadKeptModel, loadModel, loadNeeds, loadRemainingCharacters, usePrivateClips } from './character-library.ts';
+export { forgetModel, hasWear, loadCharacters, loadKeptModel, loadModel, loadNeeds, loadRemainingCharacters, startPrivateAssets, usePrivateClips } from './character-library.ts';
 
 export interface RigLook {
   readonly tint: string;
@@ -519,7 +520,9 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
       }
       return null;
     },
-    setWear(wearableIds: readonly string[], hiddenParts: readonly string[]): void {
+    setWear(asked: readonly string[], askedHidden: readonly string[]): void {
+      const wearableIds: readonly string[] = wornOn(rig, asked);
+      const hiddenParts: readonly string[] = wornOn(rig, askedHidden);
       const key: string = `${wearableIds.join('|')}#${hiddenParts.join('|')}`;
       if (key === wornKey || anchor === undefined) return;
       const incoming: LoadedWearable[] = [];

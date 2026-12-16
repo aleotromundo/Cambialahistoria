@@ -120,9 +120,9 @@ import type { GlitchSettingsStore } from './glitch/glitch-settings.ts';
 import type { Actors } from './render/actors.ts';
 import { createActors } from './render/actors.ts';
 import type { CharacterLibrary, Dresser } from './render/character-loader.ts';
-import { loadCharacters, loadNeeds, loadRemainingCharacters, usePrivateClips } from './render/character-loader.ts';
+import { loadCharacters, loadNeeds, loadRemainingCharacters, startPrivateAssets, usePrivateClips } from './render/character-loader.ts';
 import type { PrivateClips } from './render/private-clips.ts';
-import { browserClipDeps, loadPrivateClips } from './render/private-clips.ts';
+import { browserClipDeps } from './render/private-clips.ts';
 import { readAssetBase } from './audio/manifest.ts';
 import { createEffects } from './render/effects.ts';
 import type { Moment } from './render/time-moment.ts';
@@ -204,7 +204,7 @@ async function start(): Promise<void> {
   if (mobile.quality.tier.name === 'desktop') gameSettings.adoptGraphicsDefault(defaultGraphicsForGpu(readGpu(stage.renderer.getContext()).renderer));
   const camera: IsoCamera = createIsoCamera(stage.camera, watchSize(canvas));
   const loader: GLTFLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const privateClips: Promise<PrivateClips> = loadPrivateClips(browserClipDeps(readAssetBase(import.meta.env['VITE_ASSET_BASE']), loader));
+  const privateClips: Promise<PrivateClips> = startPrivateAssets(browserClipDeps(readAssetBase(import.meta.env['VITE_ASSET_BASE']), loader), content.rigs.values());
   const dresser: Dresser = (dress: Readonly<Record<string, string>>, material: Material): Material => dressed(content, dress, material);
 
   const save: SaveData | null = await loadingSave;

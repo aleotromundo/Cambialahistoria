@@ -23,8 +23,10 @@ import { fitClip } from './clip-fit.ts';
 import { dressPiece } from './dress-piece.ts';
 import { tintWearPieces } from './wear-tints.ts';
 import { mergeRigidAlike, mergeSkinnedAlike } from './merge-alike.ts';
-import type { PrivateClips, PrivateClipSource } from './private-clips.ts';
-import { usePrivateActions } from './private-clips.ts';
+import type { LoadedClipFile, PrivateAssets, PrivateClipDeps, PrivateClips, PrivateClipSource } from './private-clips.ts';
+import type { PrivateBodyClip, PrivateBodyFiles } from './private-bodies.ts';
+import { loadPrivateBody } from './private-bodies.ts';
+import { actionClipIds, loadPrivateClips, readPrivateAssets, usePrivateActions } from './private-clips.ts';
 import type { KeepLoadingDeps, NamedLoad } from './keep-loading.ts';
 import { loadAllKeepTrying } from './keep-loading.ts';
 import type { TurnGate } from './paced-work.ts';
@@ -66,6 +68,7 @@ export interface LoadedRig {
   readonly bodyParts: readonly string[];
   readonly bodyMasks: ReadonlyMap<string, readonly number[]>;
   readonly fitted: Map<string, readonly BufferGeometry[]>;
+  readonly privateBody?: boolean;
 }
 
 export interface LoadedAttachment {
@@ -112,6 +115,23 @@ export function usePrivateClips(library: CharacterLibrary, rigIds: Iterable<stri
   if (clips.size === 0) return;
   privateUse = { clips, rigs: new Set<string>(rigIds) };
   for (const rig of library.rigs.values()) withPrivateClips(rig);
+}
+
+let privateBodies: Promise<PrivateAssets | null> = Promise.resolve(null);
+
+export function usePrivateBodies(assets: Promise<PrivateAssets | null>): void {
+  privateBodies = assets;
+}
+
+export function startPrivateAssets(deps: PrivateClipDeps, rigs: Iterable<RigDef>): Promise<PrivateClips> {
+  const assets: Promise<PrivateAssets | null> = readPrivateAssets(deps);
+  usePrivateBodies(assets);
+  const named: ReadonlySet<string> = actionClipIds(rigs);
+  return loadPrivateClips(deps, (key: string): boolean => named.has(key), assets);
+}
+
+export function wornOn(rig: Pick<LoadedRig, 'privateBody'>, wear: readonly string[]): readonly string[] {
+  return rig.privateBody === true ? [] : wear;
 }
 
 const lanes: FetchLanes = createFetchLanes(FETCH_LANES.backgroundAtOnce);
@@ -225,15 +245,32 @@ export function loadRigFiles<T>(loadBody: (receiving: () => void) => Promise<T>,
   return Promise.all([body, clips]);
 }
 
+function noPrivateBody(): null {
+  return null;
+}
+
 async function loadRig(loader: GLTFLoader, def: RigDef, backgroundGate?: TurnGate): Promise<LoadedRig> {
+  const found: PrivateBodyFiles | null = def.private === undefined ? null : await privateBodies.then((assets: PrivateAssets | null): Promise<PrivateBodyFiles | null> => loadPrivateBody(assets, def)).catch(noPrivateBody);
+  const built: LoadedRig | null = found === null ? null : await buildRig(loader, def, found, backgroundGate).catch(noPrivateBody);
+  return built ?? buildRig(loader, def, null, backgroundGate);
+}
+
+function privateBodyFile(found: PrivateBodyFiles): Promise<LoadedClipFile> {
+  shrinkModelTextures(found.body.scene, renderBudget().maxModelTextureSize);
+  return Promise.resolve(found.body);
+}
+
+async function buildRig(loader: GLTFLoader, publicDef: RigDef, own: PrivateBodyFiles | null, backgroundGate?: TurnGate): Promise<LoadedRig> {
+  const def: RigDef = own?.def ?? publicDef;
   const gate: TurnGate = backgroundGate ?? OPEN_GATE;
   const lane: FetchLane = backgroundGate === undefined ? 'foreground' : 'background';
-  const externalClips: readonly string[] = def.clipFolder === '' ? [] : rigClipNames(def);
-  const [main, extras] = await loadRigFiles(
-    (receiving: () => void): Promise<GLTF> => loadKeptModel(loader, def.url, gate, backgroundGate === undefined ? receiving : undefined, lane),
-    (): Promise<GLTF[]> => Promise.all(externalClips.map((clip: string): Promise<GLTF> => loadKeptModel(loader, clipUrl(def, clip), gate, undefined, lane))),
+  const externalClips: readonly string[] = publicDef.clipFolder === '' ? [] : rigClipNames(publicDef);
+  const [main, extras] = await loadRigFiles<LoadedClipFile>(
+    (receiving: () => void): Promise<LoadedClipFile> => (own === null ? loadKeptModel(loader, def.url, gate, backgroundGate === undefined ? receiving : undefined, lane) : privateBodyFile(own)),
+    (): Promise<LoadedClipFile[]> => Promise.all(externalClips.map((clip: string): Promise<LoadedClipFile> => loadKeptModel(loader, clipUrl(publicDef, clip), gate, undefined, lane))),
   );
-  const sources: ClipSource[] = extras.flatMap((extra: GLTF): ClipSource[] => extra.animations.map((clip: AnimationClip): ClipSource => ({ clip, scene: extra.scene })));
+  const ownClips: readonly ClipSource[] = (own?.clips ?? []).map((named: PrivateBodyClip): ClipSource => ({ clip: named.clip, scene: named.scene }));
+  const sources: ClipSource[] = [...extras.flatMap((extra: LoadedClipFile): ClipSource[] => extra.animations.map((clip: AnimationClip): ClipSource => ({ clip, scene: extra.scene }))), ...ownClips];
   const fitted: AnimationClip[] = await eachInTurn(sources, gate, (source: ClipSource): AnimationClip => fitClip(source.clip, source.scene, main.scene));
   const available: AnimationClip[] = [...main.animations, ...fitted];
   const clip = (key: string, wanted: string): AnimationClip => pickClip(def, key, wanted, available);
@@ -281,6 +318,7 @@ async function loadRig(loader: GLTFLoader, def: RigDef, backgroundGate?: TurnGat
     bodyParts: grouping.names,
     bodyMasks: grouping.masks,
     fitted: new Map<string, readonly BufferGeometry[]>(),
+    privateBody: own !== null,
   });
 }
 
