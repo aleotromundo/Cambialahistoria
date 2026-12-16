@@ -65,9 +65,7 @@ export const ACTOR = {
   maxActionSpeed: 5,
   minFollowSpeed: 0.6,
   deathSpeed: 1.25,
-  sinkDelay: 3.4,
-  sinkSpeed: 1.1,
-  sinkLimit: 0.35,
+  settleTime: 3.4,
   riseDepth: 2.4,
   standFade: 0.45,
   chestJoints: 2,
@@ -390,9 +388,8 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
         shade(1 - fall);
         settled = fall >= 1;
       } else if (dead) {
-        const sunk: number = Math.min(ACTOR.sinkLimit, Math.max(0, actor.deadTime - ACTOR.sinkDelay) * ACTOR.sinkSpeed);
-        rig.root.position.y = options.floor + liftAt(rig.def.lift, scale, actor.deadTime, clock) - sunk;
-        settled = sunk >= ACTOR.sinkLimit && !current.isRunning();
+        rig.root.position.y = options.floor + liftAt(rig.def.lift, scale, actor.deadTime, clock);
+        settled = actor.deadTime >= ACTOR.settleTime && !current.isRunning();
       } else if (lying) {
         rig.root.position.y = options.floor;
         turnY = yaw;

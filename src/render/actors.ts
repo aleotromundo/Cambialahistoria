@@ -51,6 +51,7 @@ import type { StrikeHolds } from './strike-holds.ts';
 import { strikeHolds } from './strike-holds.ts';
 import { raiseBodies } from './body-raise.ts';
 import { easedFade } from './eased-fade.ts';
+import { createBodyRemains, type BodyRemains } from './body-remains.ts';
 import type { NpcEntry } from './npc-view.ts';
 import { createNpcEntry, refreshNpcPose } from './npc-view.ts';
 import { createMinionViews, type MinionViews } from './minion-views.ts';
@@ -279,6 +280,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
     else entry.view.dispose();
   };
 
+  const remains: BodyRemains<MonsterEntry> = createBodyRemains<MonsterEntry>(retire);
   const unloaded = (def: MonsterDef, frame: string): string[] => [
     ...wornWearables(content, def.rig, def.wear, null).filter((id: string): boolean => !library.wearables.has(wearKey(frame, id))),
     ...def.gear.filter((id: string): boolean => !library.attachments.has(id)),
@@ -442,6 +444,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
         const found: MonsterEntry | null = entryFor(current, monster);
         if (found === null) continue;
         const entry: MonsterEntry = rebuilt(monster, found, current.time);
+        remains.see(monster);
         const turning: number = 1 - monster.spawnTime / entry.spawnTime;
         if (entry.echo !== null) {
           entry.echo.ghost.tint.value.copy(entry.echo.from).lerp(entry.echo.to, turning);
@@ -503,6 +506,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
         retire(echo.entry);
         leaving.splice(index, 1);
       }
+      remains.step(dt, { turnRate: ACTOR.turnRate, floorAt, draw, seen });
       const sameZone: boolean = npcZone === current.zone;
       npcZone = current.zone;
       const ease: number = 1 - Math.exp(-ACTORS.npcAppearRate * dt);
@@ -597,7 +601,8 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
             guard.forget(event.monsterId);
             strikes.forget(event.monsterId);
             if (entry !== undefined) {
-              if (entry.echo === null) retire(entry);
+              if (remains.lay(entry, entry.view, event.monsterId, entry.echo === null && entry.swap === null, events)) monsters.delete(event.monsterId);
+              else if (entry.echo === null) retire(entry);
               else leaving.push({ entry, ghost: entry.echo.ghost, age: entry.echo.ghost.dissolve.value * ACTORS.leaveTime });
               monsters.delete(event.monsterId);
             }
@@ -612,6 +617,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
             for (const entry of monsters.values()) retire(entry);
             monsters.clear();
             for (const echo of leaving.splice(0, leaving.length)) retire(echo.entry);
+            remains.clear();
             break;
           case 'skill_impact':
           case 'channel_end':
