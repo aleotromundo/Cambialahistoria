@@ -90,7 +90,7 @@ void test('a hit plays what the skill and the target sound like, and a crit the 
   const thrall: MonsterState = monster(world, 'mended');
   const base = { type: 'damage', targetId: thrall.id, sourceId: world.player.id, targetTeam: 'monster', amount: 5, killed: false, pos: thrall.pos, direction: AWAY, burn: false, shoveGraced: false } as const;
   assert.deepEqual(sounds(cuesForEvent(audio, world, { ...base, crit: false, skill: skill('cleave') })), ['bone_hit']);
-  assert.deepEqual(sounds(cuesForEvent(audio, world, { ...base, crit: true, skill: skill('cleave') })), ['bone_hit', 'crit_hit']);
+  assert.deepEqual(sounds(cuesForEvent(audio, world, { ...base, crit: true, skill: skill('cleave') })), ['bone_hit', 'hit_bone_crit']);
   assert.deepEqual(sounds(cuesForEvent(audio, world, { ...base, crit: false, skill: skill('storm_bolt') })), ['storm_bolt_hit', 'bolt_impact', 'bone_hit']);
   const hurt: readonly SoundCue[] = cuesForEvent(audio, world, { ...base, targetId: world.player.id, targetTeam: 'player', crit: false, skill: skill('mender_needle') });
   assert.deepEqual(sounds(hurt), ['hex_impact', 'hero_hurt']);
@@ -365,7 +365,7 @@ void test('a cue filtered by weapon kind plays only for that kind, for the shot 
 
 void test('a hit picks the sound of the monster itself, else of what the target is made of', (): void => {
   const world: World = fresh();
-  const expected: Readonly<Record<BodyMaterial, string>> = { flesh: 'hit_flesh', bone: 'bone_hit', hide: 'hit_flesh', chitin: 'hit_flesh', armour: 'hit_flesh' };
+  const expected: Readonly<Record<BodyMaterial, string>> = { flesh: 'hit_flesh', bone: 'bone_hit', hide: 'hit_flesh', chitin: 'hit_chitin', armour: 'hit_shell' };
   for (const def of content.monsters.values()) {
     const target: MonsterState = place(world, def.id, { x: ARENA_CENTRE.x + 2, z: ARENA_CENTRE.z });
     const heard: string[] = hitSounds(world, target, 'cleave', false);
@@ -410,7 +410,7 @@ void test('a crit adds to the hit instead of replacing it', (): void => {
   const world: World = fresh();
   const wolf: MonsterState = place(world, 'wolf', { x: ARENA_CENTRE.x + 2, z: ARENA_CENTRE.z });
   assert.deepEqual(hitSounds(world, wolf, 'cleave', false), ['hit_flesh']);
-  assert.deepEqual(hitSounds(world, wolf, 'cleave', true), ['hit_flesh', 'crit_hit']);
+  assert.deepEqual(hitSounds(world, wolf, 'cleave', true), ['hit_flesh', 'hit_hide_crit']);
 });
 
 void test('the shield sound plays only when the sim reports a blocked or broken guard', (): void => {
@@ -462,10 +462,10 @@ void test('the shadow, water and fire skills each have their own sound, and the 
   assert.deepEqual(lands('gathered_embers'), ['fire_ignite']);
 });
 
-void test('the mite bite is a quiet pop, not the roll whoosh', (): void => {
+void test('the mite bite is a quiet skitter, not the roll whoosh', (): void => {
   const world: World = fresh();
   const bite: readonly SoundCue[] = cuesForEvent(audio, world, { type: 'skill_start', actorId: world.player.id, skill: skill('mite_bite'), direction: AWAY, windup: 0.1, recovery: 0.1 });
-  assert.deepEqual(sounds(bite), ['lava_bubble']);
+  assert.deepEqual(sounds(bite), ['mite_skitter']);
   assert.ok((bite[0]?.volume ?? 1) <= 0.5);
 });
 

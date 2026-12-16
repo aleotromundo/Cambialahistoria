@@ -44,5 +44,5 @@ void test('every monster in the game has a custom death sound and every living m
     }
   }
   assert.ok(sounds(audio.skillImpact, 'ledger_hour').includes('ground_boom'));
-  assert.ok(sounds(audio.skillImpact, 'ledger_hands').includes('slam_heavy'));
+  assert.ok(sounds(audio.skillImpact, 'ledger_hands').includes('ground_slam'));
 });
