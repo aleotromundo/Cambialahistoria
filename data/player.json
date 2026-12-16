@@ -64,7 +64,7 @@
     { "skill": "ember_swift", "bindings": ["KeyG"], "label": "G", "whenLearned": true }
   ],
   "xp": {
-    "base": 105,
+    "base": 135,
     "growth": 1.332,
     "after": { "from": 9, "growth": 1.17 },
     "maxLevel": 60,
