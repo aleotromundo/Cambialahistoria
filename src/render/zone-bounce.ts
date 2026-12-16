@@ -24,6 +24,8 @@ export const ZONE_BOUNCE = {
   wetSpecularBoost: 1.5,
   wetRoadSheen: 0.56,
   clearcoatGain: 0.5,
+  volcanicPulseDepth: 0.045,
+  volcanicPulseRate: 0.72,
 } as const;
 
 export const ZONE_BOUNCE_UNIFORMS: BounceUniforms = createBounceUniforms({
@@ -64,6 +66,17 @@ export function withZoneBounceSuspended<T>(work: () => T): T {
   }
 }
 
+export function isVolcanicZone(content: Content, zone: ZoneDef): boolean {
+  if (zone.falls.length > 0) return true;
+  for (const surfaceId of Object.values(zone.floors)) {
+    if (content.surfaces.get(surfaceId)?.glow !== null && content.surfaces.get(surfaceId)?.glow !== undefined) return true;
+  }
+  for (const blend of zone.terrain?.blends ?? []) {
+    if (content.surfaces.get(blend.surface)?.glow !== null && content.surfaces.get(blend.surface)?.glow !== undefined) return true;
+  }
+  return false;
+}
+
 export function createZoneBounce(content: Content, zone: ZoneDef, options?: ZoneBounceOptions): ZoneBounce {
   const owner: symbol = Symbol(`zone-bounce:${zone.id}`);
   activeOwner = owner;
@@ -91,6 +104,7 @@ export function createZoneBounce(content: Content, zone: ZoneDef, options?: Zone
   const abort: AbortController = new AbortController();
   const arrival: BounceArrival = createBounceArrival({ seconds: ZONE_BOUNCE.arrivalSeconds });
   const token: number = arrival.begin();
+  const volcanic: boolean = isVolcanicZone(content, zone);
   let disposed: boolean = false;
   let installedStats: BounceStats | null = null;
 
@@ -115,7 +129,9 @@ export function createZoneBounce(content: Content, zone: ZoneDef, options?: Zone
     ready,
     update(time: number): void {
       if (disposed || activeOwner !== owner || !arrival.isReady()) return;
-      setBounceStrength(ZONE_BOUNCE_UNIFORMS, arrival.update(1, time));
+      const base: number = arrival.update(1, time);
+      const pulse: number = volcanic ? 1 - ZONE_BOUNCE.volcanicPulseDepth * (1 - Math.sin(time * ZONE_BOUNCE.volcanicPulseRate)) : 1;
+      setBounceStrength(ZONE_BOUNCE_UNIFORMS, base * pulse);
     },
     stats(): BounceStats | null {
       return installedStats;

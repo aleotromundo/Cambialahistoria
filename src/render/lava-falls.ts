@@ -1,5 +1,5 @@
 import type { IUniform, Texture } from 'three';
-import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Mesh, ShaderMaterial, UniformsLib, UniformsUtils, Vector3 } from 'three';
+import { AdditiveBlending, Box3, BufferAttribute, BufferGeometry, DoubleSide, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, ShaderMaterial, Sphere, UniformsLib, UniformsUtils, Vector3 } from 'three';
 import type { Content, SurfaceDef, SurfaceGlow, ZoneDef, ZoneFall } from '../../sim/content/types.ts';
 import { GLOW_CLOCK, SURFACE_GLOW } from './surface-glow.ts';
 import { surfaceColourMap } from './surfaces.ts';
@@ -34,6 +34,20 @@ export const LAVA_FALL = {
   footFade: 0.2,
   strength: 0.95,
   order: 2,
+  sparkOrder: 5,
+  sparksPerFall: 24,
+  sparkSize: 0.11,
+  sparkRise: 2.4,
+  sparkOut: 1.45,
+  sparkSpeed: 0.58,
+  sparkCullMargin: 4,
+  streakScaleX: 2.4,
+  streakScaleY: 0.45,
+  streakSpeed: 1.55,
+  crustRgb: [0.05, 0.015, 0.01] as readonly [number, number, number],
+  deepShift: [0.62, 0.065, 0.01] as readonly [number, number, number],
+  warmShift: [1.85, 0.36, 0.02] as readonly [number, number, number],
+  hotShift: [2.85, 1.55, 0.24] as readonly [number, number, number],
 } as const;
 
 export interface FallPoint {
@@ -156,9 +170,50 @@ export const FALL_VERTEX: string = [
   '}',
 ].join('\n');
 
+export const FALL_SPARK_VERTEX: string = [
+  'attribute vec3 aFoot;',
+  'attribute vec3 aAhead;',
+  'attribute vec4 aSeed;',
+  'uniform float uGlowTime;',
+  'varying vec2 vCorner;',
+  'varying float vLife;',
+  'varying float vHot;',
+  'void main() {',
+  `  float age = fract( uGlowTime * ${glsl(LAVA_FALL.sparkSpeed)} * ( 0.65 + aSeed.w * 0.7 ) + aSeed.x );`,
+  '  float arc = age * ( 1.0 - 0.52 * age );',
+  '  vec2 side = vec2( aAhead.z, -aAhead.x );',
+  '  float sway = sin( uGlowTime * 3.8 + aSeed.y * 6.2831853 + age * 5.0 ) * 0.28 * age;',
+  `  vec3 worldPos = aFoot + aAhead * ( age * ${glsl(LAVA_FALL.sparkOut)} * ( 0.4 + aSeed.z * 0.9 ) ) + vec3( side.x * sway, arc * ${glsl(LAVA_FALL.sparkRise)} * ( 0.65 + aSeed.y * 0.75 ), side.y * sway );`,
+  '  vec4 mvPosition = modelViewMatrix * vec4( worldPos, 1.0 );',
+  `  float size = ${glsl(LAVA_FALL.sparkSize)} * ( 0.55 + aSeed.z * 0.85 ) * ( 1.0 - 0.55 * age );`,
+  '  mvPosition.xy += position.xy * size;',
+  '  vCorner = position.xy;',
+  '  vLife = smoothstep( 0.0, 0.14, age ) * ( 1.0 - smoothstep( 0.55, 1.0, age ) );',
+  '  vHot = 1.0 - age;',
+  '  gl_Position = projectionMatrix * mvPosition;',
+  '}',
+].join('\n');
+
+export const FALL_SPARK_FRAGMENT: string = [
+  'varying vec2 vCorner;',
+  'varying float vLife;',
+  'varying float vHot;',
+  'void main() {',
+  '  float r = length( vCorner );',
+  '  float glow = 1.0 - smoothstep( 0.0, 1.0, r );',
+  '  float alpha = glow * glow * vLife;',
+  '  if ( alpha < 0.004 ) discard;',
+  '  vec3 color = mix( vec3( 1.9, 0.35, 0.03 ), vec3( 3.0, 1.85, 0.42 ), vHot );',
+  '  gl_FragColor = vec4( color, alpha );',
+  '  #include <tonemapping_fragment>',
+  '  #include <colorspace_fragment>',
+  '}',
+].join('\n');
+
 export function fallFragment(): string {
   const f = LAVA_FALL;
   const g = SURFACE_GLOW;
+  const [cr, cg, cb] = f.crustRgb;
   return [
     '#include <common>',
     '#include <fog_pars_fragment>',
@@ -177,7 +232,14 @@ export function fallFragment(): string {
     `  vec2 fallSecond = vec2( vFallUv.x * ${glsl(f.secondScale)} + ${glsl(f.secondShift)}, vFallUv.y * ${glsl(f.stretch * f.secondScale)} - uGlowTime * ${glsl(f.flow * f.secondSpeed)} ) / uMetres;`,
     `  vec3 fallSample = max( texture2D( uMap, fallFirst ).rgb, texture2D( uMap, fallSecond ).rgb * ${glsl(f.secondShare)} );`,
     `  float fallHeat = smoothstep( ${glsl(f.heatFrom)}, ${glsl(f.heatTo)}, dot( fallSample, vec3( 0.2126, 0.7152, 0.0722 ) ) );`,
-    `  vec3 fallColour = mix( mix( uDeep, uWarm, smoothstep( 0.0, ${glsl(g.warmTo)}, fallHeat ) ), uHot, smoothstep( ${glsl(f.hotFrom)}, 1.0, fallHeat ) );`,
+    `  float fallStreak = fallNoise( vec2( vFallUv.x * ${glsl(f.streakScaleX)}, vFallUv.y * ${glsl(f.streakScaleY)} - uGlowTime * ${glsl(f.streakSpeed)} ) );`,
+    '  float fallCenter = 1.0 - smoothstep( 0.16, 0.5, abs( vFall.x - 0.5 ) );',
+    '  float fallPlunge = smoothstep( 0.68, 0.96, vFall.y ) * ( 0.6 + 0.4 * fallStreak );',
+    '  float fallMagma = clamp( fallHeat * ( 0.42 + 0.72 * fallStreak ) * ( 0.34 + 0.66 * fallCenter ) + fallPlunge * 0.38, 0.0, 1.0 );',
+    '  float fallHotCore = clamp( smoothstep( 0.7, 1.0, fallHeat ) * fallCenter * ( 0.55 + 0.65 * fallStreak ) + fallPlunge * 0.55, 0.0, 1.0 );',
+    `  vec3 fallCrust = vec3( ${glsl(cr)}, ${glsl(cg)}, ${glsl(cb)} );`,
+    `  vec3 fallBody = mix( mix( uDeep, uWarm, smoothstep( 0.0, ${glsl(g.warmTo)}, fallMagma ) ), uHot, fallHotCore );`,
+    '  vec3 fallColour = mix( fallCrust, fallBody, smoothstep( 0.14, 0.56, fallMagma ) );',
     `  float fallRagged = ( fallNoise( vec2( vFallUv.y * ${glsl(f.edgeScale)} - uGlowTime * ${glsl(f.flow)}, vFall.x * ${glsl(f.edgeAcross)} ) ) - 0.5 ) * ${glsl(f.edgeNoise)};`,
     `  float fallSide = smoothstep( 0.0, ${glsl(f.sideFeather)}, vFall.x + fallRagged ) * smoothstep( 0.0, ${glsl(f.sideFeather)}, 1.0 - vFall.x + fallRagged );`,
     `  float fallEnds = smoothstep( 0.0, ${glsl(f.headFade)}, vFall.y ) * ( 1.0 - smoothstep( ${glsl(1 - f.footFade)}, 1.0, vFall.y ) );`,
@@ -189,20 +251,15 @@ export function fallFragment(): string {
   ].join('\n');
 }
 
-function shifted(hex: string, strength: number, shift: readonly [number, number, number]): Vector3 {
-  const colour: Color = new Color(hex);
-  return new Vector3(colour.r * strength * shift[0], colour.g * strength * shift[1], colour.b * strength * shift[2]);
-}
-
 export function fallColours(glow: SurfaceGlow): { readonly deep: Vector3; readonly warm: Vector3; readonly hot: Vector3 } {
   const strength: number = glow.strength * LAVA_FALL.strength;
-  const colour: Color = new Color(glow.color);
-  const [r, g, b] = SURFACE_GLOW.hot;
-  const lift: number = strength * SURFACE_GLOW.hotLift;
+  const [dr, dg, db] = LAVA_FALL.deepShift;
+  const [wr, wg, wb] = LAVA_FALL.warmShift;
+  const [hr, hg, hb] = LAVA_FALL.hotShift;
   return {
-    deep: shifted(glow.color, strength, SURFACE_GLOW.deep),
-    warm: shifted(glow.color, strength, [1, 1, 1]),
-    hot: new Vector3(Math.max(colour.r, r) * lift, Math.max(colour.g, g) * lift, Math.max(colour.b, b) * lift),
+    deep: new Vector3(dr * strength, dg * strength, db * strength),
+    warm: new Vector3(wr * strength, wg * strength, wb * strength),
+    hot: new Vector3(hr * strength, hg * strength, hb * strength),
   };
 }
 
@@ -231,15 +288,84 @@ export interface LavaFalls {
   dispose(): void;
 }
 
-export function buildLavaFalls(content: Content, zone: ZoneDef): LavaFalls {
+function sparkHash(a: number, b: number, c: number): number {
+  const value: number = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;
+  return value - Math.floor(value);
+}
+
+function buildPlungeSparks(falls: readonly { readonly fall: ZoneFall; readonly span: FallSpan }[]): Mesh<InstancedBufferGeometry, ShaderMaterial> | null {
+  if (falls.length === 0) return null;
+  const geometry: InstancedBufferGeometry = new InstancedBufferGeometry();
+  geometry.setIndex([0, 1, 2, 2, 1, 3]);
+  geometry.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0]), 3));
+  const feet: number[] = [];
+  const aheads: number[] = [];
+  const seeds: number[] = [];
+  const bounds: Box3 = new Box3();
+  let count: number = 0;
+
+  falls.forEach(({ fall, span }, fallIndex: number): void => {
+    const profile: FallPoint[] = fallProfile(span.top, span.bottom);
+    const footPoint: FallPoint = profile.at(-1) ?? { along: 0, out: LAVA_FALL.foot, y: span.bottom };
+    const yaw: number = (fall.facingDegrees * Math.PI) / 180;
+    const aheadX: number = Math.sin(yaw);
+    const aheadZ: number = Math.cos(yaw);
+    const sideX: number = Math.cos(yaw);
+    const sideZ: number = -Math.sin(yaw);
+    const plungeOut: number = Math.max(0.4, footPoint.out - LAVA_FALL.foot * 0.45);
+    const centreX: number = fall.x + aheadX * plungeOut;
+    const centreY: number = footPoint.y + LAVA_FALL.lift + 0.08;
+    const centreZ: number = fall.z + aheadZ * plungeOut;
+    bounds.expandByPoint(new Vector3(centreX, centreY, centreZ));
+    for (let index: number = 0; index < LAVA_FALL.sparksPerFall; index += 1) {
+      const across: number = (sparkHash(fallIndex, index, 1) - 0.5) * fall.width * 1.1;
+      const along: number = (sparkHash(fallIndex, index, 2) - 0.5) * 0.6;
+      feet.push(centreX + sideX * across + aheadX * along, centreY, centreZ + sideZ * across + aheadZ * along);
+      aheads.push(aheadX, 0, aheadZ);
+      seeds.push(
+        index / LAVA_FALL.sparksPerFall,
+        sparkHash(fallIndex, index, 3),
+        sparkHash(fallIndex, index, 4),
+        sparkHash(fallIndex, index, 5),
+      );
+      count += 1;
+    }
+  });
+
+  geometry.setAttribute('aFoot', new InstancedBufferAttribute(new Float32Array(feet), 3));
+  geometry.setAttribute('aAhead', new InstancedBufferAttribute(new Float32Array(aheads), 3));
+  geometry.setAttribute('aSeed', new InstancedBufferAttribute(new Float32Array(seeds), 4));
+  geometry.instanceCount = count;
+  geometry.boundingSphere = bounds.expandByScalar(LAVA_FALL.sparkCullMargin).getBoundingSphere(new Sphere());
+  const material: ShaderMaterial = new ShaderMaterial({
+    name: 'fall:sparks',
+    uniforms: { uGlowTime: GLOW_CLOCK },
+    vertexShader: FALL_SPARK_VERTEX,
+    fragmentShader: FALL_SPARK_FRAGMENT,
+    transparent: true,
+    depthWrite: false,
+    blending: AdditiveBlending,
+  });
+  const mesh: Mesh<InstancedBufferGeometry, ShaderMaterial> = new Mesh(geometry, material);
+  mesh.renderOrder = LAVA_FALL.sparkOrder;
+  return mesh;
+}
+
+export function buildLavaFalls(
+  content: Content,
+  zone: ZoneDef,
+  colourMap: (def: SurfaceDef) => Texture = surfaceColourMap,
+): LavaFalls {
   const group: Group = new Group();
   const meshes: Mesh<BufferGeometry, ShaderMaterial>[] = [];
+  const builtFalls: { readonly fall: ZoneFall; readonly span: FallSpan }[] = [];
   group.name = 'lava-falls';
   for (const fall of zone.falls) {
     const def: SurfaceDef | undefined = content.surfaces.get(fall.surface);
     const glow: SurfaceGlow | null = def?.glow ?? null;
     if (def === undefined || glow === null) continue;
     const span: FallSpan = fallSpan(zone, fall);
+    builtFalls.push({ fall, span });
     const shape: FallMesh = fallMesh(fall, span.top, span.bottom);
     const geometry: BufferGeometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(shape.positions, 3));
@@ -247,10 +373,15 @@ export function buildLavaFalls(content: Content, zone: ZoneDef): LavaFalls {
     geometry.setAttribute('fall', new BufferAttribute(shape.shares, 2));
     geometry.setIndex(new BufferAttribute(shape.indices, 1));
     geometry.computeBoundingSphere();
-    const mesh: Mesh<BufferGeometry, ShaderMaterial> = new Mesh(geometry, fallMaterial(def, glow, surfaceColourMap(def)));
+    const mesh: Mesh<BufferGeometry, ShaderMaterial> = new Mesh(geometry, fallMaterial(def, glow, colourMap(def)));
     mesh.renderOrder = LAVA_FALL.order;
     meshes.push(mesh);
     group.add(mesh);
+  }
+  const sparks: Mesh<InstancedBufferGeometry, ShaderMaterial> | null = buildPlungeSparks(builtFalls);
+  if (sparks !== null) {
+    meshes.push(sparks);
+    group.add(sparks);
   }
   return {
     group,
