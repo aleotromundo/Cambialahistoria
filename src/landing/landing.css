@@ -28,15 +28,15 @@
 }
 
 :root {
-  --ink: #05070b;
-  --panel: rgba(8, 11, 17, 0.72);
-  --muted: rgba(239, 230, 214, 0.66);
-  --faint: rgba(239, 230, 214, 0.42);
-  --line: rgba(239, 230, 214, 0.08);
+  --ink: var(--site-bg);
+  --panel: var(--site-surface);
+  --muted: rgba(246, 239, 228, 0.74);
+  --faint: rgba(246, 239, 228, 0.5);
+  --line: var(--site-border);
   --gutter: clamp(16px, 4.4vw, 88px);
   --shell: 2400px;
   --edge: max(var(--gutter), calc((100vw - var(--shell)) / 2));
-  --hero-top: max(calc(100svh - var(--site-header-h, 58px)), 600px);
+  --hero-top: max(100svh, 640px);
   --stage-width: min(54vw, 920px);
   --stage-right: calc(var(--edge) + 2vw);
 }
@@ -49,6 +49,7 @@ html {
   background: var(--ink);
   color-scheme: dark;
   -webkit-text-size-adjust: 100%;
+  overflow-x: clip;
 }
 
 body {
@@ -56,9 +57,9 @@ body {
   overflow-x: clip;
   background: var(--ink);
   color: var(--text);
-  font-family: var(--sans);
-  font-size: 17px;
-  line-height: 1.5;
+  font-family: var(--ui-sans);
+  font-size: 16px;
+  line-height: 1.55;
   font-variant-numeric: lining-nums;
   -webkit-font-smoothing: antialiased;
 }
@@ -80,12 +81,17 @@ a:focus-visible {
   color: var(--ember);
 }
 
-h1,
-h2,
-h3 {
+h1 {
   font-family: var(--serif);
   font-weight: 700;
   letter-spacing: 0.03em;
+}
+
+h2,
+h3 {
+  font-family: var(--ui-heading);
+  font-weight: 700;
+  letter-spacing: -0.015em;
 }
 
 .hero {
@@ -94,7 +100,8 @@ h3 {
   max-height: 1000px;
   overflow: hidden;
   isolation: isolate;
-  background: radial-gradient(ellipse 60% 70% at 70% 46%, #0b1018 0%, var(--ink) 70%);
+  background:
+    radial-gradient(ellipse 62% 72% at 70% 42%, rgba(245, 158, 61, 0.22) 0%, rgba(34, 24, 18, 0.82) 48%, var(--ink) 78%);
 }
 
 .hero-stage {
@@ -143,8 +150,8 @@ h3 {
   pointer-events: none;
   background:
     var(--dither),
-    linear-gradient(90deg, var(--ink) 0%, rgba(5, 7, 11, 0.85) calc(var(--edge) + 380px), rgba(5, 7, 11, 0) calc(var(--edge) + 680px)),
-    linear-gradient(0deg, var(--ink) 0%, rgba(5, 7, 11, 0) 22%);
+    linear-gradient(90deg, var(--ink) 0%, rgba(16, 14, 13, 0.86) calc(var(--edge) + 380px), rgba(16, 14, 13, 0) calc(var(--edge) + 680px)),
+    linear-gradient(0deg, var(--ink) 0%, rgba(16, 14, 13, 0) 24%);
   background-size: var(--dither-size), auto, auto;
 }
 
@@ -194,27 +201,27 @@ h1 {
 
 .play {
   display: inline-block;
-  padding: 14px 34px 13px;
-  border-radius: 3px;
+  padding: 13px 28px;
+  border-radius: var(--r-md);
   background: var(--ember);
-  color: #140f06;
-  font-family: var(--serif);
-  font-size: 18px;
+  color: #160f07;
+  font-family: var(--ui-heading);
+  font-size: 15px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.02em;
   text-align: center;
   text-decoration: none;
-  box-shadow: 0 10px 30px -10px rgba(232, 184, 102, 0.55);
-  transition: transform var(--spring-snappy-ms) var(--spring-bouncy), background-color var(--spring-snappy-ms) var(--spring-snappy), box-shadow var(--spring-smooth-ms) var(--spring-smooth), color var(--spring-snappy-ms) var(--spring-snappy);
+  box-shadow: 0 10px 30px -10px rgba(245, 158, 61, 0.58);
+  transition: transform var(--spring-ios-interactive-ms) var(--spring-ios-interactive), background-color var(--spring-ios-interactive-ms) var(--spring-ios-interactive), box-shadow var(--spring-ios-smooth-ms) var(--spring-ios-smooth), color var(--spring-ios-interactive-ms) var(--spring-ios-interactive);
 }
 
 .play:hover,
 .play:focus-visible {
   outline: none;
-  color: #140f06;
-  background: #f3cb85;
+  color: #160f07;
+  background: var(--ember-bright);
   transform: translateY(-1px);
-  box-shadow: 0 14px 34px -10px rgba(232, 184, 102, 0.7);
+  box-shadow: 0 14px 34px -10px rgba(255, 184, 92, 0.72);
 }
 
 .play:active {
@@ -351,7 +358,7 @@ h1 {
   }
 
   .hero-shade {
-    background: var(--dither), linear-gradient(0deg, var(--ink) 0%, var(--ink) calc(100% - min(78svh, 136vw) - 40px), rgba(5, 7, 11, 0) calc(100% - min(78svh, 136vw) + 120px));
+    background: var(--dither), linear-gradient(0deg, var(--ink) 0%, var(--ink) calc(100% - min(78svh, 136vw) - 40px), rgba(16, 14, 13, 0) calc(100% - min(78svh, 136vw) + 120px));
     background-size: var(--dither-size), auto;
   }
 
@@ -382,7 +389,7 @@ h1 {
   }
 
   .hero-pick {
-    top: 16px;
+    top: calc(var(--site-header-h, 58px) + 10px);
     right: var(--gutter);
     bottom: auto;
     transform: none;

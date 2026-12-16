@@ -11,6 +11,7 @@ export interface PageBody {
   readonly lede: string;
   readonly description: string;
   readonly body: string;
+  readonly hero?: string;
 }
 
 export interface PageFrame {
@@ -19,6 +20,7 @@ export interface PageFrame {
   readonly title: string;
   readonly lede: string;
   readonly body: string;
+  readonly hero?: string;
   readonly nav: readonly NavEntry[];
   readonly next: NavEntry | null;
   readonly current: string;
@@ -31,16 +33,17 @@ function navLink(entry: NavEntry, current: string): string {
 
 export function frame(page: PageFrame): string {
   const next: string = page.next === null ? '' : `<nav class="next" aria-label="Next page"><a href="${esc(page.next.href)}"><span>Next</span>${esc(page.next.label)}</a></nav>`;
-  return `<div class="site-header-mount" data-site-header></div>
-<header class="bar">
-<nav class="pages" aria-label="Guide">${page.nav.map((entry: NavEntry): string => navLink(entry, page.current)).join('')}</nav>
-</header>
-<main class="page">
-<header class="intro">
+  const intro: string =
+    page.hero ??
+    `<header class="intro">
 <p class="kicker">${esc(page.kicker)}</p>
 <h1>${esc(page.title)}</h1>
 <p class="lede">${page.lede}</p>
-</header>
+</header>`;
+  return `<div class="site-header-mount" data-site-header></div>
+<main class="page">
+<nav class="pages" aria-label="Guide">${page.nav.map((entry: NavEntry): string => navLink(entry, page.current)).join('')}</nav>
+${intro}
 ${page.body}
 ${next}
 </main>

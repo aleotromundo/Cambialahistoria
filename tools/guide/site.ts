@@ -79,7 +79,17 @@ function current(page: GuidePage): string {
 export function renderGuideBody(data: GuideData, page: GuidePage): PageBody & { readonly html: string } {
   const rendered: PageBody = page.render(data);
   const body: PageBody = page.measured ? { ...rendered, body: `${staleNotice(data)}${rendered.body}` } : rendered;
-  const html: string = frame({ href: page.href, kicker: body.kicker, title: body.title, lede: body.lede, body: body.body, nav: MAIN_NAV, next: nextOf(page), current: current(page) });
+  const html: string = frame({
+    href: page.href,
+    kicker: body.kicker,
+    title: body.title,
+    lede: body.lede,
+    body: body.body,
+    ...(body.hero !== undefined ? { hero: body.hero } : {}),
+    nav: MAIN_NAV,
+    next: nextOf(page),
+    current: current(page),
+  });
   return { ...body, html };
 }
 
@@ -93,8 +103,11 @@ export function shellHtml(key: string): string {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>The Lost Storm · Guide</title>
-    <meta name="theme-color" content="#05070b" />
+    <meta name="theme-color" content="#100e0d" />
     <meta name="color-scheme" content="dark" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />

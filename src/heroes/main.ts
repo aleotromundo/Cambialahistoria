@@ -105,12 +105,25 @@ const renderInspector = (): void => {
   pathBadge.style.setProperty('--badge-tint', node.pathTint);
   badgeRow.append(pathBadge, el('span', 'tree-badge muted', node.kind));
   if (node.specialty !== null) badgeRow.append(el('span', 'tree-badge spec', node.specialty));
+  if (node.weapon !== null) badgeRow.append(el('span', 'tree-badge muted', node.weapon));
   if (held) badgeRow.append(el('span', 'tree-badge held', 'Allocated'));
 
-  const list: HTMLUListElement = el('ul', 'tree-inspector-bonuses');
-  for (const line of node.bonuses) list.append(el('li', '', line));
-
-  treeInspector.append(badgeRow, el('h3', '', node.name), list);
+  treeInspector.append(badgeRow, el('h3', '', node.name));
+  const generatedSummary: string = node.bonuses.join(' · ');
+  const hasAuthoredDescription: boolean = node.description !== '' && node.description !== generatedSummary;
+  if (hasAuthoredDescription) {
+    treeInspector.append(el('p', 'tree-inspector-desc', node.description));
+  }
+  const extraBonuses: readonly string[] = hasAuthoredDescription
+    ? node.bonuses.filter((line: string): boolean => line.trim().toLowerCase() !== node.description.trim().toLowerCase())
+    : node.bonuses;
+  if (extraBonuses.length > 0) {
+    const list: HTMLUListElement = el('ul', 'tree-inspector-bonuses');
+    for (const line of extraBonuses) list.append(el('li', '', line));
+    treeInspector.append(list);
+  } else if (!hasAuthoredDescription && node.description !== '') {
+    treeInspector.append(el('p', 'tree-inspector-desc', node.description));
+  }
   if (noteText !== '') treeInspector.append(el('p', 'tree-inspector-note', noteText));
 
   if (planning) {
@@ -166,6 +179,15 @@ const renderSummary = (): void => {
     for (const s of totals.unlockedSkills) tags.append(el('span', 'tree-tag skill', s));
     sWrap.append(tags);
     treeSummary.append(sWrap);
+  }
+
+  if (totals.transforms.length > 0) {
+    const tWrap: HTMLDivElement = el('div', 'tree-summary-block');
+    tWrap.append(el('h4', '', 'Skill Transforms'));
+    const tags: HTMLDivElement = el('div', 'tree-summary-tags');
+    for (const tr of totals.transforms) tags.append(el('span', 'tree-tag transform', tr));
+    tWrap.append(tags);
+    treeSummary.append(tWrap);
   }
 
   if (totals.stats.length > 0) {
@@ -257,6 +279,18 @@ const clearOwnedProfile = (): void => {
   syncCanvas();
 };
 
+const showProfileSkeleton = (label: string): void => {
+  if (profileCard === null) return;
+  profileCard.hidden = false;
+  profileCard.classList.add('loading');
+  profileCard.replaceChildren();
+  const head: HTMLDivElement = el('div', 'hero-skeleton-head');
+  head.append(el('div', 'ui-skeleton hero-skel-title'), el('p', 'hero-muted', label));
+  const grid: HTMLDivElement = el('div', 'hero-stats-grid');
+  for (let i: number = 0; i < 6; i += 1) grid.append(el('div', 'ui-skeleton hero-skel-stat'));
+  profileCard.append(head, grid);
+};
+
 const applyProfile = (profile: CharacterProfile): void => {
   activeProfile = profile;
   buildHero = profile.hero ?? 'man';
@@ -272,9 +306,21 @@ const applyProfile = (profile: CharacterProfile): void => {
       : '';
   if (profileCard !== null) {
     profileCard.hidden = false;
+    profileCard.classList.remove('loading');
     renderCharacterProfile(profileCard, content, profile);
   }
   syncCanvas();
+};
+
+const restoreProfileCard = (): void => {
+  if (profileCard === null) return;
+  profileCard.classList.remove('loading');
+  if (activeProfile !== null) {
+    profileCard.hidden = false;
+    renderCharacterProfile(profileCard, content, activeProfile);
+  } else {
+    profileCard.hidden = true;
+  }
 };
 
 const loadByName = async (name: string): Promise<void> => {
@@ -285,7 +331,8 @@ const loadByName = async (name: string): Promise<void> => {
     return;
   }
   const reqId: number = ++profileRequestSeq;
-  showStatus(`Looking up ${trimmed}...`);
+  showStatus('');
+  showProfileSkeleton(`Looking up ${trimmed}...`);
   const result: ProfileLookup = await profileApi.profile(trimmed, AbortSignal.timeout(TIMEOUT_MS));
   if (reqId !== profileRequestSeq) return;
   if (result.kind === 'ok') {
@@ -298,6 +345,7 @@ const loadByName = async (name: string): Promise<void> => {
     window.history.replaceState(null, '', url.toString());
     return;
   }
+  restoreProfileCard();
   if (result.kind === 'missing') {
     showStatus(`No character named "${trimmed}" was found on the live server.`, true);
   } else {
@@ -308,8 +356,10 @@ const loadByName = async (name: string): Promise<void> => {
 const loadOwnedCharacter = async (character: SiteCharacter, token: string): Promise<boolean> => {
   if (profileApi === null) return false;
   const reqId: number = ++profileRequestSeq;
+  const prevRosterId: string | null = activeRosterId;
   activeRosterId = character.id;
-  showStatus(`Loading ${character.name}...`);
+  showStatus('');
+  showProfileSkeleton(`Loading ${character.name}...`);
   let result: ProfileLookup = await profileApi.characterProfile(token, character.id, AbortSignal.timeout(TIMEOUT_MS));
   if (reqId !== profileRequestSeq) return false;
   if (result.kind === 'unsupported' || result.kind === 'missing') {
@@ -321,12 +371,21 @@ const loadOwnedCharacter = async (character: SiteCharacter, token: string): Prom
     applyProfile(result.profile);
     return true;
   }
+  activeRosterId = prevRosterId;
+  restoreProfileCard();
   showStatus(`Could not load ${character.name} right now.`, true);
   return false;
 };
 
 const renderRoster = (state: SiteAuthState): void => {
   if (rosterPanel === null) return;
+  if (state.probing && !state.signedIn) {
+    rosterPanel.replaceChildren();
+    const skel: HTMLDivElement = el('div', 'heroes-roster-cards');
+    for (let i: number = 0; i < 3; i += 1) skel.append(el('div', 'ui-skeleton hero-roster-skel'));
+    rosterPanel.append(skel);
+    return;
+  }
   rosterPanel.replaceChildren();
   const nextAccountKey: string | null = state.signedIn ? (state.accountId ?? 'signed-in') : null;
   if (lastRosterAccountId !== null && lastRosterAccountId !== nextAccountKey) {
@@ -464,10 +523,18 @@ if (treeSearch !== null) {
 }
 
 const loadLadderQuickPicks = async (): Promise<void> => {
-  if (server.kind !== 'ok' || ladderStrip === null) return;
+  if (server.kind !== 'ok' || ladderStrip === null) {
+    if (ladderStrip !== null) {
+      ladderStrip.replaceChildren(el('span', 'heroes-ladder-label', 'Top Ladder:'), el('span', 'hero-muted', 'Connect to live server to browse ladder heroes.'));
+    }
+    return;
+  }
   const lobby = createLobbyApi(server.url, FETCH_FN);
   const result: LeaderboardResult = await lobby.leaderboard(null, AbortSignal.timeout(TIMEOUT_MS));
-  if (result.kind !== 'ok' || result.board.top.length === 0) return;
+  if (result.kind !== 'ok' || result.board.top.length === 0) {
+    ladderStrip.replaceChildren(el('span', 'heroes-ladder-label', 'Top Ladder:'), el('span', 'hero-muted', 'Enter any hero name above to inspect their build.'));
+    return;
+  }
   ladderStrip.replaceChildren();
   ladderStrip.append(el('span', 'heroes-ladder-label', 'Top Ladder:'));
   result.board.top.slice(0, 8).forEach((entry: BoardRow): void => {
@@ -479,7 +546,6 @@ const loadLadderQuickPicks = async (): Promise<void> => {
     });
     ladderStrip.append(btn);
   });
-  ladderStrip.hidden = false;
 };
 
 const params: URLSearchParams = new URLSearchParams(window.location.search);

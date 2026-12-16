@@ -1,6 +1,7 @@
-import type { ChartPath, Content, SkillTreeNodeDef, SpecialtyDef, StatMod, TreeNodeKind } from '../../sim/content/types.ts';
+import type { ChartPath, Content, SkillTreeNodeDef, SpecialtyDef, StatId, StatMod, TreeNodeKind } from '../../sim/content/types.ts';
 import { canAllocate, canRefund, placeLinks, startingPlaces } from '../../sim/progression.ts';
 import { armTip } from '../../sim/specialty.ts';
+import { describeExactMod, describeSkillMod, isRatio, statLabel } from '../../sim/stat-text.ts';
 import { BUILD_SHARE, encodeBuild } from '../hud/build-share.ts';
 import type { SharedBuild } from '../hud/build-share.ts';
 
@@ -13,6 +14,7 @@ export interface TreeNodeView {
   readonly pathName: string;
   readonly pathTint: string;
   readonly specialty: string | null;
+  readonly weapon: string | null;
   readonly x: number;
   readonly y: number;
   readonly radius: number;
@@ -61,52 +63,30 @@ export interface TreeBuildTotals {
   readonly keystones: readonly string[];
   readonly notables: readonly string[];
   readonly unlockedSkills: readonly string[];
+  readonly transforms: readonly string[];
   readonly stats: readonly TreeStatLine[];
 }
 
 const SCALE: number = 12;
 const MARGIN: number = 32;
 const RADIUS: Readonly<Record<TreeNodeKind, number>> = { minor: 2.6, notable: 4.5, keystone: 6.4 };
-const FALLBACK_TINT: string = '#8fd8ff';
+const FALLBACK_TINT: string = '#f59e3d';
 
-const STAT_LABELS: Readonly<Record<string, string>> = {
-  maxLife: 'Max Life',
-  lifeRegen: 'Life Regen',
-  maxMana: 'Max Mana',
-  manaRegen: 'Mana Regen',
-  armour: 'Armour',
-  moveSpeed: 'Move Speed',
-  attackSpeed: 'Attack Speed',
-  damageMin: 'Min Damage',
-  damageMax: 'Max Damage',
-  damagePercent: 'Damage',
-  critChance: 'Crit Chance',
-  critMultiplier: 'Crit Damage',
-  stormResist: 'Storm Resist',
-  frostResist: 'Frost Resist',
-  fireResist: 'Fire Resist',
-  areaPercent: 'Area of Effect',
-  cooldownPercent: 'Cooldown Speed',
-  leech: 'Life Leech',
-  lifeOnHit: 'Life on Hit',
-  blockChance: 'Block Chance',
-};
-
-export function formatStatName(stat: string): string {
-  const known: string | undefined = STAT_LABELS[stat];
-  if (known !== undefined) return known;
-  return stat.replaceAll(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (ch: string): string => ch.toUpperCase());
+export function formatStatName(stat: StatId): string {
+  return statLabel(stat);
 }
 
 export function formatStatMod(mod: StatMod): string {
-  const sign: string = mod.value >= 0 ? '+' : '';
-  const name: string = formatStatName(mod.stat);
-  if (mod.op === 'percent') {
-    const pct: number = Math.round(mod.value * 100);
-    return `${sign}${pct}% ${name}`;
-  }
-  const rounded: number = Math.round(mod.value * 10) / 10;
-  return `${sign}${rounded} ${name}`;
+  return describeExactMod(mod);
+}
+
+function weaponLabelOf(weapon: string | null): string | null {
+  if (weapon === null || weapon.trim() === '') return null;
+  return weapon
+    .split(/[_-]+/)
+    .filter((part: string): boolean => part !== '')
+    .map((part: string): string => `${part.slice(0, 1).toUpperCase()}${part.slice(1)}`)
+    .join(' ');
 }
 
 function pathInfoOf(content: Content, node: SkillTreeNodeDef): { readonly name: string; readonly tint: string } {
@@ -123,6 +103,9 @@ function specialtyNameOf(content: Content, id: string | null): string | null {
 
 function bonusesOf(content: Content, node: SkillTreeNodeDef): readonly string[] {
   const lines: string[] = node.statMods.map(formatStatMod);
+  for (const mod of node.skillMods) {
+    lines.push(describeSkillMod(content, mod));
+  }
   if (node.unlock !== null) {
     const skillName: string = content.skills.get(node.unlock)?.name ?? node.unlock;
     lines.push(`Unlocks skill: ${skillName}`);
@@ -132,26 +115,31 @@ function bonusesOf(content: Content, node: SkillTreeNodeDef): readonly string[] 
     const nextName: string = content.skills.get(variant.becomes)?.name ?? variant.becomes;
     lines.push(`Transforms ${baseName} into ${nextName}`);
   }
-  if (lines.length === 0 && node.description.trim() !== '') lines.push(node.description.trim());
+  const weaponLabel: string | null = weaponLabelOf(node.weapon);
+  if (weaponLabel !== null) lines.push(`Requires weapon: ${weaponLabel}`);
   return lines;
 }
 
 export function buildTreeGraph(content: Content): TreeGraph {
   const nodes: TreeNodeView[] = content.skillTree.map((node: SkillTreeNodeDef): TreeNodeView => {
     const pathInfo = pathInfoOf(content, node);
+    const bonuses: readonly string[] = bonusesOf(content, node);
+    const cleanDesc: string = node.description.trim();
+    const description: string = cleanDesc !== '' ? cleanDesc : bonuses.join(' · ');
     return {
       id: node.id,
       name: node.name,
-      description: node.description,
+      description,
       kind: node.kind,
       path: node.path,
       pathName: pathInfo.name,
       pathTint: pathInfo.tint,
       specialty: specialtyNameOf(content, node.specialty),
+      weapon: weaponLabelOf(node.weapon),
       x: Math.round(node.column * SCALE * 10) / 10,
       y: Math.round(node.row * SCALE * 10) / 10,
       radius: RADIUS[node.kind],
-      bonuses: bonusesOf(content, node),
+      bonuses,
       unlockSkill: node.unlock === null ? null : (content.skills.get(node.unlock)?.name ?? node.unlock),
     };
   });
@@ -254,10 +242,16 @@ export function searchTreeNodes(graph: TreeGraph, rawQuery: string): ReadonlySet
   if (query === '') return new Set<string>();
   const matches: Set<string> = new Set<string>();
   for (const node of graph.nodes) {
-    const haystack: string = `${node.name} ${node.pathName} ${node.specialty ?? ''} ${node.kind} ${node.description} ${node.bonuses.join(' ')}`.toLowerCase();
+    const haystack: string = `${node.name} ${node.pathName} ${node.specialty ?? ''} ${node.weapon ?? ''} ${node.kind} ${node.description} ${node.bonuses.join(' ')}`.toLowerCase();
     if (haystack.includes(query)) matches.add(node.id);
   }
   return matches;
+}
+
+function formatRatioPercent(value: number): string {
+  const pct: number = Number((Math.abs(value) * 100).toFixed(1));
+  const sign: string = value < 0 ? '−' : '+';
+  return `${sign}${pct}%`;
 }
 
 export function summarizeAllocatedTree(content: Content, allocated: readonly string[]): TreeBuildTotals {
@@ -265,8 +259,9 @@ export function summarizeAllocatedTree(content: Content, allocated: readonly str
   const keystones: string[] = [];
   const notables: string[] = [];
   const unlockedSkills: string[] = [];
-  const flatTotals: Map<string, number> = new Map<string, number>();
-  const pctTotals: Map<string, number> = new Map<string, number>();
+  const transforms: string[] = [];
+  const flatTotals: Map<StatId, number> = new Map<StatId, number>();
+  const ratioTotals: Map<StatId, number> = new Map<StatId, number>();
   for (const node of content.skillTree) {
     if (!held.has(node.id)) continue;
     if (node.kind === 'keystone') keystones.push(node.name);
@@ -275,9 +270,15 @@ export function summarizeAllocatedTree(content: Content, allocated: readonly str
       const skillName: string = content.skills.get(node.unlock)?.name ?? node.unlock;
       if (!unlockedSkills.includes(skillName)) unlockedSkills.push(skillName);
     }
+    for (const variant of node.variants) {
+      const baseName: string = content.skills.get(variant.skill)?.name ?? variant.skill;
+      const nextName: string = content.skills.get(variant.becomes)?.name ?? variant.becomes;
+      const line: string = `${baseName} → ${nextName}`;
+      if (!transforms.includes(line)) transforms.push(line);
+    }
     for (const mod of node.statMods) {
-      if (mod.op === 'percent') {
-        pctTotals.set(mod.stat, (pctTotals.get(mod.stat) ?? 0) + mod.value);
+      if (isRatio(mod.stat, mod.op)) {
+        ratioTotals.set(mod.stat, (ratioTotals.get(mod.stat) ?? 0) + mod.value);
       } else {
         flatTotals.set(mod.stat, (flatTotals.get(mod.stat) ?? 0) + mod.value);
       }
@@ -287,12 +288,12 @@ export function summarizeAllocatedTree(content: Content, allocated: readonly str
   for (const [stat, value] of flatTotals.entries()) {
     if (Math.abs(value) < 0.001) continue;
     const rounded: number = Math.round(value * 10) / 10;
-    stats.push({ label: formatStatName(stat), value: `${rounded >= 0 ? '+' : ''}${rounded}` });
+    const sign: string = rounded < 0 ? '−' : '+';
+    stats.push({ label: statLabel(stat), value: `${sign}${Math.abs(rounded)}` });
   }
-  for (const [stat, value] of pctTotals.entries()) {
-    const pct: number = Math.round(value * 100);
-    if (pct === 0) continue;
-    stats.push({ label: formatStatName(stat), value: `${pct >= 0 ? '+' : ''}${pct}%` });
+  for (const [stat, value] of ratioTotals.entries()) {
+    if (Math.abs(value) < 0.0005) continue;
+    stats.push({ label: statLabel(stat), value: formatRatioPercent(value) });
   }
   stats.sort((left: TreeStatLine, right: TreeStatLine): number => left.label.localeCompare(right.label));
   return {
@@ -301,6 +302,7 @@ export function summarizeAllocatedTree(content: Content, allocated: readonly str
     keystones,
     notables,
     unlockedSkills,
+    transforms,
     stats,
   };
 }

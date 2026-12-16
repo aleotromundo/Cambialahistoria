@@ -57,14 +57,24 @@ void test('site auth remembers signed-in SYNC_KEY sessions, loads roster, and cl
 
   const loaded = await auth.refresh();
   assert.equal(loaded.signedIn, true);
+  assert.equal(loaded.probing, false);
   assert.equal(loaded.displayName, 'StormAsh');
   assert.equal(loaded.pixelSeed, 'acc-1');
   assert.equal(loaded.characters.length, 1);
+
+  const reloaded = createSiteAuth(serverUrl, store, (): Promise<Response> => Promise.resolve(jsonRes(500, {})));
+  const beforeFetch = reloaded.snapshot();
+  assert.equal(beforeFetch.signedIn, true);
+  assert.equal(beforeFetch.probing, true);
+  assert.equal(beforeFetch.displayName, 'StormAsh');
+  assert.equal(beforeFetch.pixelSeed, 'acc-1');
+  assert.equal(beforeFetch.characters.length, 1);
 
   const outcome = await auth.signOut();
   assert.equal(outcome, 'ok');
   const after = auth.snapshot();
   assert.equal(after.signedIn, false);
+  assert.equal(after.probing, false);
   assert.equal(after.pixelSeed, GUEST_AVATAR_SEED);
   assert.equal(store.read(SYNC_KEY), null);
 });
@@ -101,4 +111,49 @@ void test('site auth refuses sign out while local save progress is still pending
   assert.equal(signOutCalled, false);
   assert.equal(store.read(SYNC_KEY), rawRecord);
   assert.equal(auth.snapshot().signedIn, true);
+});
+
+void test('site auth preserves cached roster and username if /v1/characters fails while /v1/me succeeds', async (): Promise<void> => {
+  const serverUrl: string = 'https://theloststorm.com';
+  const token: string = 'c'.repeat(43);
+  const store: KeyValueStore = memoryStore({
+    [SYNC_KEY]: serializeSyncRecord({
+      serverUrl,
+      accountId: 'acc-3',
+      token,
+      revision: 5,
+      updatedAt: null,
+      savedAt: null,
+      pending: false,
+      overwriteCloud: false,
+    }),
+  });
+  let failChars: boolean = false;
+  const fetchFn = (url: string): Promise<Response> => {
+    if (url.endsWith('/v1/auth/providers')) return Promise.resolve(jsonRes(200, { google: null, email: null }));
+    if (url.endsWith('/v1/me')) return Promise.resolve(jsonRes(200, { accountId: 'acc-3', kind: 'google', name: 'Fallback Profile' }));
+    if (url.endsWith('/v1/characters')) {
+      if (failChars) return Promise.resolve(jsonRes(503, { error: 'busy' }));
+      return Promise.resolve(
+        jsonRes(200, {
+          characters: [{ id: 'acc-3', name: 'EmberAsh', hero: 'man', level: 55, furthest: 'The Storm Rim' }],
+          max: 6,
+          default: 'acc-3',
+          username: 'EmberAsh',
+        }),
+      );
+    }
+    return Promise.resolve(jsonRes(404, {}));
+  };
+
+  const first = createSiteAuth(serverUrl, store, fetchFn);
+  await first.refresh();
+  failChars = true;
+  const reloaded = createSiteAuth(serverUrl, store, fetchFn);
+  const refreshed = await reloaded.refresh();
+  assert.equal(refreshed.signedIn, true);
+  assert.equal(refreshed.username, 'EmberAsh');
+  assert.equal(refreshed.displayName, 'EmberAsh');
+  assert.equal(refreshed.characters.length, 1);
+  assert.equal(refreshed.characters[0]?.name, 'EmberAsh');
 });

@@ -26,11 +26,20 @@ const SVG_NS = 'http://www.w3.org/2000/svg' as const;
 const MIN_SCALE: number = 0.65;
 const MAX_SCALE: number = 8;
 const DRAG_THRESHOLD: number = 5;
+const TIP_OFFSET: number = 14;
+const TIP_EDGE: number = 12;
 
 function svgEl<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Readonly<Record<string, string>>): SVGElementTagNameMap[K] {
   const el: SVGElementTagNameMap[K] = document.createElementNS(SVG_NS, tag);
   for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value);
   return el;
+}
+
+function div(className: string, text: string = ''): HTMLDivElement {
+  const node: HTMLDivElement = document.createElement('div');
+  node.className = className;
+  if (text !== '') node.textContent = text;
+  return node;
 }
 
 export function createTreeCanvas(options: TreeCanvasOptions): TreeCanvasHandle {
@@ -41,6 +50,7 @@ export function createTreeCanvas(options: TreeCanvasOptions): TreeCanvasHandle {
   let viewW: number = bounds.width;
   let viewH: number = bounds.height;
   let planning: boolean = false;
+  let latestAllocated: ReadonlySet<string> = new Set<string>();
 
   const svg: SVGSVGElement = svgEl('svg', {
     class: 'tree-svg',
@@ -76,9 +86,6 @@ export function createTreeCanvas(options: TreeCanvasOptions): TreeCanvasHandle {
       'data-node-id': node.id,
       style: `--node-tint: ${node.pathTint}`,
     });
-    const title: SVGTitleElement = svgEl('title', {});
-    title.textContent = `${node.name} (${node.pathName})`;
-    circle.append(title);
     nodeLayer.append(circle);
     nodeEls.set(node.id, { el: circle, node });
   }
@@ -95,8 +102,97 @@ export function createTreeCanvas(options: TreeCanvasOptions): TreeCanvasHandle {
     labelLayer.append(text);
   }
 
+  const tip: HTMLDivElement = div('tree-hover-tip');
+  tip.setAttribute('aria-hidden', 'true');
+
   svg.append(edgeLayer, nodeLayer, labelLayer);
-  host.replaceChildren(svg);
+  host.replaceChildren(svg, tip);
+
+  let tipNodeId: string | null = null;
+  let tipNodeAllocated: boolean = false;
+  let tipClientX: number = 0;
+  let tipClientY: number = 0;
+
+  const hideTip = (): void => {
+    tipNodeId = null;
+    tipNodeAllocated = false;
+    tip.classList.remove('visible');
+  };
+
+  const positionTip = (clientX: number, clientY: number): void => {
+    tipClientX = clientX;
+    tipClientY = clientY;
+    const hostRect: DOMRect = host.getBoundingClientRect();
+    if (hostRect.width <= 0 || hostRect.height <= 0) return;
+    const tipW: number = tip.offsetWidth > 0 ? tip.offsetWidth : 260;
+    const tipH: number = tip.offsetHeight > 0 ? tip.offsetHeight : 110;
+    let left: number = clientX - hostRect.left + TIP_OFFSET;
+    let top: number = clientY - hostRect.top + TIP_OFFSET;
+    if (left + tipW + TIP_EDGE > hostRect.width) {
+      left = Math.max(TIP_EDGE, clientX - hostRect.left - tipW - TIP_OFFSET);
+    }
+    if (top + tipH + TIP_EDGE > hostRect.height) {
+      top = Math.max(TIP_EDGE, clientY - hostRect.top - tipH - TIP_OFFSET);
+    }
+    tip.style.left = `${Math.round(left)}px`;
+    tip.style.top = `${Math.round(top)}px`;
+  };
+
+  const renderTipContent = (node: TreeNodeView): void => {
+    const held: boolean = latestAllocated.has(node.id);
+    tipNodeId = node.id;
+    tipNodeAllocated = held;
+    tip.replaceChildren();
+    const head: HTMLDivElement = div('tree-hover-meta');
+    const pathSpan: HTMLSpanElement = document.createElement('span');
+    pathSpan.className = 'tree-hover-path';
+    pathSpan.style.color = node.pathTint;
+    pathSpan.textContent = node.pathName;
+    const kindSpan: HTMLSpanElement = document.createElement('span');
+    kindSpan.className = 'tree-hover-kind';
+    kindSpan.textContent = node.specialty !== null ? `${node.kind} · ${node.specialty}` : node.kind;
+    head.append(pathSpan, kindSpan);
+    if (held) {
+      const heldSpan: HTMLSpanElement = document.createElement('span');
+      heldSpan.className = 'tree-hover-held';
+      heldSpan.textContent = 'Allocated';
+      head.append(heldSpan);
+    }
+    const titleEl: HTMLParagraphElement = document.createElement('p');
+    titleEl.className = 'tree-hover-name';
+    titleEl.textContent = node.name;
+    const descEl: HTMLParagraphElement = document.createElement('p');
+    descEl.className = 'tree-hover-desc';
+    descEl.textContent = node.description;
+    tip.append(head, titleEl, descEl);
+    const generatedSummary: string = node.bonuses.join(' · ');
+    if (node.bonuses.length > 0 && node.description !== generatedSummary) {
+      const list: HTMLUListElement = document.createElement('ul');
+      list.className = 'tree-hover-bonuses';
+      for (const bonus of node.bonuses) {
+        const item: HTMLLIElement = document.createElement('li');
+        item.textContent = bonus;
+        list.append(item);
+      }
+      tip.append(list);
+    } else if (node.bonuses.length === 0 && node.weapon !== null) {
+      const reqEl: HTMLParagraphElement = document.createElement('p');
+      reqEl.className = 'tree-hover-req';
+      reqEl.textContent = `Requires ${node.weapon}`;
+      tip.append(reqEl);
+    }
+  };
+
+  const showTip = (node: TreeNodeView, clientX: number, clientY: number): void => {
+    tipClientX = clientX;
+    tipClientY = clientY;
+    const held: boolean = latestAllocated.has(node.id);
+    if (tipNodeId !== node.id || tipNodeAllocated !== held) {
+      renderTipContent(node);
+    }
+    tip.classList.add('visible');
+    positionTip(clientX, clientY);
+  };
 
   const applyViewBox = (): void => {
     svg.setAttribute('viewBox', `${viewX.toFixed(1)} ${viewY.toFixed(1)} ${viewW.toFixed(1)} ${viewH.toFixed(1)}`);
@@ -158,23 +254,27 @@ export function createTreeCanvas(options: TreeCanvasOptions): TreeCanvasHandle {
     startClientY = event.clientY;
     startViewX = viewX;
     startViewY = viewY;
+    hideTip();
     svg.classList.add('dragging');
   });
 
   svg.addEventListener('pointermove', (event: PointerEvent): void => {
-    if (!dragging) return;
-    const dx: number = event.clientX - startClientX;
-    const dy: number = event.clientY - startClientY;
-    if (!moved && Math.hypot(dx, dy) > DRAG_THRESHOLD) {
-      moved = true;
-      svg.setPointerCapture(event.pointerId);
+    if (dragging) {
+      const dx: number = event.clientX - startClientX;
+      const dy: number = event.clientY - startClientY;
+      if (!moved && Math.hypot(dx, dy) > DRAG_THRESHOLD) {
+        moved = true;
+        svg.setPointerCapture(event.pointerId);
+      }
+      if (!moved) return;
+      const rect: DOMRect = svg.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      viewX = startViewX - (dx / rect.width) * viewW;
+      viewY = startViewY - (dy / rect.height) * viewH;
+      applyViewBox();
+      return;
     }
-    if (!moved) return;
-    const rect: DOMRect = svg.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
-    viewX = startViewX - (dx / rect.width) * viewW;
-    viewY = startViewY - (dy / rect.height) * viewH;
-    applyViewBox();
+    if (tipNodeId !== null) positionTip(event.clientX, event.clientY);
   });
 
   const endDrag = (event: PointerEvent): void => {
@@ -193,6 +293,7 @@ export function createTreeCanvas(options: TreeCanvasOptions): TreeCanvasHandle {
     'wheel',
     (event: WheelEvent): void => {
       event.preventDefault();
+      hideTip();
       const rect: DOMRect = svg.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
       const anchorX: number = viewX + ((event.clientX - rect.left) / rect.width) * viewW;
@@ -220,15 +321,37 @@ export function createTreeCanvas(options: TreeCanvasOptions): TreeCanvasHandle {
   svg.addEventListener('pointerover', (event: PointerEvent): void => {
     if (dragging) return;
     const target: EventTarget | null = event.target;
-    if (!(target instanceof Element)) return;
+    if (!(target instanceof Element)) {
+      hideTip();
+      return;
+    }
     const id: string | null = target.getAttribute('data-node-id');
-    if (id === null) return;
+    if (id === null) {
+      hideTip();
+      return;
+    }
     const found = nodeEls.get(id);
-    if (found !== undefined) onSelect(found.node);
+    if (found !== undefined) {
+      onSelect(found.node);
+      if (event.pointerType !== 'touch') showTip(found.node, event.clientX, event.clientY);
+    }
   });
+
+  svg.addEventListener('pointerleave', hideTip);
 
   const update = (state: TreeCanvasState): void => {
     planning = state.planning;
+    latestAllocated = state.allocated;
+    if (tipNodeId !== null && tip.classList.contains('visible')) {
+      const nextHeld: boolean = latestAllocated.has(tipNodeId);
+      if (nextHeld !== tipNodeAllocated) {
+        const activeTipNode = nodeEls.get(tipNodeId);
+        if (activeTipNode !== undefined) {
+          renderTipContent(activeTipNode.node);
+          positionTip(tipClientX, tipClientY);
+        }
+      }
+    }
     svg.classList.toggle('planning', planning);
     const hasSearch: boolean = state.matches.size > 0;
     for (const { el, edge } of edgeEls.values()) {

@@ -9,6 +9,8 @@ import type { ServerUrl } from '../backend/server-url.ts';
 import { parseSyncRecord, serializeSyncRecord, SYNC_KEY } from '../backend/sync-record.ts';
 import type { SyncRecord } from '../backend/sync-record.ts';
 import { GUEST_AVATAR_SEED } from './pixel-avatar.ts';
+import { clearSiteAuthCache, readSiteAuthCache, writeSiteAuthCache } from './site-auth-cache.ts';
+import type { CachedSiteAuth } from './site-auth-cache.ts';
 
 export interface SiteCharacter {
   readonly id: string;
@@ -25,6 +27,7 @@ export interface SiteProviders {
 
 export interface SiteAuthState {
   readonly status: 'loading' | 'ready' | 'offline';
+  readonly probing: boolean;
   readonly serverUrl: string | null;
   readonly signedIn: boolean;
   readonly kind: AccountKind;
@@ -146,20 +149,41 @@ export function createSiteAuth(rawServerUrl: string | undefined, store: KeyValue
   const parsed: ServerUrl = readServerUrl(rawServerUrl);
   const serverUrl: string | null = parsed.kind === 'ok' ? parsed.url : null;
   const listeners: Set<SiteAuthListener> = new Set<SiteAuthListener>();
-  let state: SiteAuthState = {
-    status: serverUrl === null ? 'offline' : 'loading',
-    serverUrl,
-    signedIn: false,
-    kind: 'guest',
-    accountId: null,
-    token: null,
-    displayName: 'Guest',
-    username: null,
-    supporterTier: null,
-    pixelSeed: GUEST_AVATAR_SEED,
-    characters: [],
-    providers: NO_PROVIDERS,
-  };
+  const initialRecord: SyncRecord | null = serverUrl === null ? null : parseSyncRecord(store.read(SYNC_KEY), serverUrl);
+  const initialCache: CachedSiteAuth | null =
+    serverUrl !== null && initialRecord !== null ? readSiteAuthCache(store, serverUrl, initialRecord.accountId) : null;
+  let state: SiteAuthState =
+    initialCache !== null && initialRecord !== null
+      ? {
+          status: 'loading',
+          probing: true,
+          serverUrl,
+          signedIn: true,
+          kind: initialCache.kind,
+          accountId: initialCache.accountId,
+          token: initialRecord.token,
+          displayName: initialCache.displayName,
+          username: initialCache.username,
+          supporterTier: initialCache.supporterTier,
+          pixelSeed: initialCache.pixelSeed,
+          characters: initialCache.characters,
+          providers: NO_PROVIDERS,
+        }
+      : {
+          status: serverUrl === null ? 'offline' : 'loading',
+          probing: initialRecord !== null,
+          serverUrl,
+          signedIn: false,
+          kind: 'guest',
+          accountId: initialRecord?.accountId ?? null,
+          token: initialRecord?.token ?? null,
+          displayName: 'Guest',
+          username: null,
+          supporterTier: null,
+          pixelSeed: initialRecord !== null ? initialRecord.accountId : GUEST_AVATAR_SEED,
+          characters: [],
+          providers: NO_PROVIDERS,
+        };
 
   const emit = (next: SiteAuthState): SiteAuthState => {
     state = next;
@@ -220,14 +244,16 @@ export function createSiteAuth(rawServerUrl: string | undefined, store: KeyValue
 
   const refresh = async (): Promise<SiteAuthState> => {
     const seq: number = ++refreshSeq;
-    if (serverUrl === null) return emit({ ...state, status: 'offline' });
+    if (serverUrl === null) return emit({ ...state, status: 'offline', probing: false });
     const providersRes = await readJson(fetchFn, `${serverUrl}/v1/auth/providers`, { method: 'GET', signal: AbortSignal.timeout(TIMEOUT_MS) });
     if (seq !== refreshSeq) return state;
     const providers: SiteProviders = providersRes !== null && providersRes.status === 200 ? readProviders(providersRes.body) : NO_PROVIDERS;
     const record: SyncRecord | null = heldRecord();
     if (record === null) {
+      clearSiteAuthCache(store);
       return emit({
         status: providersRes === null ? 'offline' : 'ready',
+        probing: false,
         serverUrl,
         signedIn: false,
         kind: 'guest',
@@ -253,8 +279,10 @@ export function createSiteAuth(rawServerUrl: string | undefined, store: KeyValue
       } else {
         tokenExpired = true;
       }
+      clearSiteAuthCache(store);
       return emit({
         status: 'ready',
+        probing: false,
         serverUrl,
         signedIn: false,
         kind: 'guest',
@@ -272,6 +300,7 @@ export function createSiteAuth(rawServerUrl: string | undefined, store: KeyValue
       return emit({
         ...state,
         status: meRes === null ? 'offline' : state.status === 'loading' ? 'ready' : state.status,
+        probing: false,
         providers,
       });
     }
@@ -281,12 +310,33 @@ export function createSiteAuth(rawServerUrl: string | undefined, store: KeyValue
     const profileName: string | null = textField(meRes.body, 'name');
     const meUsername: string | null = textField(meRes.body, 'username');
     const supporterTier: SupporterTier | null = parseSupporterTier(meRes.body['supporterTier']);
-    const parsedChars = charsRes !== null && charsRes.status === 200 ? readCharacters(charsRes.body) : { characters: [], username: null };
-    const username: string | null = meUsername ?? parsedChars.username;
+    const sameAccount: boolean = state.signedIn && state.accountId === accountId;
+    const parsedChars = charsRes !== null && charsRes.status === 200 ? readCharacters(charsRes.body) : null;
+    const characters: readonly SiteCharacter[] =
+      parsedChars !== null ? parsedChars.characters : sameAccount ? state.characters : [];
+    const username: string | null =
+      meUsername ?? (parsedChars !== null ? parsedChars.username : sameAccount ? state.username : null);
     const signedIn: boolean = kind !== 'guest';
-    const displayName: string = username ?? parsedChars.characters[0]?.name ?? profileName ?? (signedIn ? 'Account' : 'Guest');
+    const displayName: string = username ?? characters[0]?.name ?? profileName ?? (signedIn ? 'Account' : 'Guest');
+    const pixelSeed: string = signedIn ? accountId : GUEST_AVATAR_SEED;
+    const resolvedTier: SupporterTier | null = signedIn ? supporterTier : null;
+    if (signedIn) {
+      writeSiteAuthCache(store, {
+        serverUrl,
+        accountId,
+        kind,
+        displayName,
+        username,
+        supporterTier: resolvedTier,
+        pixelSeed,
+        characters,
+      });
+    } else {
+      clearSiteAuthCache(store);
+    }
     return emit({
       status: 'ready',
+      probing: false,
       serverUrl,
       signedIn,
       kind,
@@ -294,9 +344,9 @@ export function createSiteAuth(rawServerUrl: string | undefined, store: KeyValue
       token: record.token,
       displayName,
       username,
-      supporterTier: signedIn ? supporterTier : null,
-      pixelSeed: signedIn ? accountId : GUEST_AVATAR_SEED,
-      characters: parsedChars.characters,
+      supporterTier: resolvedTier,
+      pixelSeed,
+      characters,
       providers,
     });
   };
@@ -387,6 +437,7 @@ export function createSiteAuth(rawServerUrl: string | undefined, store: KeyValue
         });
       }
       store.remove(SYNC_KEY);
+      clearSiteAuthCache(store);
       await refresh();
       return 'ok';
     },

@@ -38,14 +38,14 @@ function createBrandMark(): SVGSVGElement {
   const radial: SVGRadialGradientElement = document.createElementNS(SVG_NS, 'radialGradient');
   radial.setAttribute('id', 'tls-mark-bg');
   radial.setAttribute('cx', '50%');
-  radial.setAttribute('cy', '42%');
-  radial.setAttribute('r', '55%');
+  radial.setAttribute('cy', '38%');
+  radial.setAttribute('r', '60%');
   const stop1: SVGStopElement = document.createElementNS(SVG_NS, 'stop');
   stop1.setAttribute('offset', '0');
-  stop1.setAttribute('stop-color', '#1b3a57');
+  stop1.setAttribute('stop-color', '#3c2414');
   const stop2: SVGStopElement = document.createElementNS(SVG_NS, 'stop');
   stop2.setAttribute('offset', '1');
-  stop2.setAttribute('stop-color', '#05070b');
+  stop2.setAttribute('stop-color', '#120d0a');
   radial.append(stop1, stop2);
   const linear: SVGLinearGradientElement = document.createElementNS(SVG_NS, 'linearGradient');
   linear.setAttribute('id', 'tls-mark-bolt');
@@ -55,26 +55,47 @@ function createBrandMark(): SVGSVGElement {
   linear.setAttribute('y2', '1');
   const b1: SVGStopElement = document.createElementNS(SVG_NS, 'stop');
   b1.setAttribute('offset', '0');
-  b1.setAttribute('stop-color', '#f2fbff');
+  b1.setAttribute('stop-color', '#fff6e5');
   const b2: SVGStopElement = document.createElementNS(SVG_NS, 'stop');
-  b2.setAttribute('offset', '0.55');
-  b2.setAttribute('stop-color', '#9fe0ff');
+  b2.setAttribute('offset', '0.52');
+  b2.setAttribute('stop-color', '#ffb85c');
   const b3: SVGStopElement = document.createElementNS(SVG_NS, 'stop');
   b3.setAttribute('offset', '1');
-  b3.setAttribute('stop-color', '#e8b866');
+  b3.setAttribute('stop-color', '#f59e3d');
   linear.append(b1, b2, b3);
   defs.append(radial, linear);
   const bg: SVGRectElement = document.createElementNS(SVG_NS, 'rect');
   bg.setAttribute('width', '64');
   bg.setAttribute('height', '64');
-  bg.setAttribute('rx', '12');
+  bg.setAttribute('rx', '8');
   bg.setAttribute('fill', 'url(#tls-mark-bg)');
-  bg.setAttribute('stroke', 'rgba(239,230,214,0.16)');
+  bg.setAttribute('stroke', 'rgba(245,158,61,0.34)');
   bg.setAttribute('stroke-width', '2');
   const bolt: SVGPathElement = document.createElementNS(SVG_NS, 'path');
   bolt.setAttribute('d', 'M39 6 17 35h12l-6 23 25-32H36l7-20z');
   bolt.setAttribute('fill', 'url(#tls-mark-bolt)');
   svg.append(defs, bg, bolt);
+  return svg;
+}
+
+function createMobileBarsIcon(): SVGSVGElement {
+  const svg: SVGSVGElement = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('width', '14');
+  svg.setAttribute('height', '14');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', 'site-mobile-bars');
+  const line1: SVGLineElement = document.createElementNS(SVG_NS, 'line');
+  line1.setAttribute('x1', '2');
+  line1.setAttribute('y1', '5.5');
+  line1.setAttribute('x2', '14');
+  line1.setAttribute('y2', '5.5');
+  const line2: SVGLineElement = document.createElementNS(SVG_NS, 'line');
+  line2.setAttribute('x1', '2');
+  line2.setAttribute('y1', '10.5');
+  line2.setAttribute('x2', '14');
+  line2.setAttribute('y2', '10.5');
+  svg.append(line1, line2);
   return svg;
 }
 
@@ -84,10 +105,11 @@ export function isNavCurrent(link: SiteNavLink, pathname: string): boolean {
   return false;
 }
 
-function menuLink(href: string, label: string, meta: string = ''): HTMLAnchorElement {
+function menuLink(href: string, label: string, current: boolean, meta: string = ''): HTMLAnchorElement {
   const anchor: HTMLAnchorElement = document.createElement('a');
-  anchor.className = 'site-menu-item';
+  anchor.className = current ? 'site-menu-item active' : 'site-menu-item';
   anchor.href = href;
+  if (current) anchor.setAttribute('aria-current', 'page');
   const text: HTMLSpanElement = document.createElement('span');
   text.textContent = label;
   anchor.append(text);
@@ -142,11 +164,17 @@ export function mountSiteHeader(target: Element, auth: SiteAuthController = getS
   const right: HTMLDivElement = document.createElement('div');
   right.className = 'site-nav-right';
 
+  const signInSlot: HTMLDivElement = document.createElement('div');
+  signInSlot.className = 'site-signin-slot no-anim';
+  const signInInner: HTMLDivElement = document.createElement('div');
+  signInInner.className = 'site-signin-inner';
   const signInBtn: HTMLButtonElement = document.createElement('button');
   signInBtn.type = 'button';
   signInBtn.className = 'site-nav-signin';
   signInBtn.textContent = 'Sign in';
   signInBtn.addEventListener('click', (): void => modal.open());
+  signInInner.append(signInBtn);
+  signInSlot.append(signInInner);
 
   const userWrap: HTMLDivElement = document.createElement('div');
   userWrap.className = 'site-user-wrap';
@@ -157,6 +185,11 @@ export function mountSiteHeader(target: Element, auth: SiteAuthController = getS
   trigger.setAttribute('aria-label', 'Account menu');
   trigger.setAttribute('aria-expanded', 'false');
   trigger.setAttribute('aria-haspopup', 'dialog');
+
+  const mobileBars: SVGSVGElement = createMobileBarsIcon();
+  const avatarSlot: HTMLSpanElement = document.createElement('span');
+  avatarSlot.className = 'site-avatar-slot';
+  trigger.append(mobileBars, avatarSlot);
 
   const scrim: HTMLButtonElement = document.createElement('button');
   scrim.type = 'button';
@@ -171,12 +204,14 @@ export function mountSiteHeader(target: Element, auth: SiteAuthController = getS
   panel.inert = true;
 
   userWrap.append(trigger, panel);
-  right.append(signInBtn, userWrap);
+  right.append(signInSlot, userWrap);
   row.append(brand, nav, right);
   header.append(row);
   target.replaceChildren(header, scrim);
 
   let open: boolean = false;
+  let lastAvatarSeed: string = '';
+  let hydrated: boolean = false;
 
   const setOpen = (next: boolean): void => {
     open = next;
@@ -202,9 +237,22 @@ export function mountSiteHeader(target: Element, auth: SiteAuthController = getS
   });
 
   const renderState = (state: SiteAuthState): void => {
-    signInBtn.hidden = state.signedIn || state.status === 'offline';
-    trigger.replaceChildren(createPixelAvatarSvg(state.pixelSeed, 32));
-    trigger.setAttribute('aria-label', state.signedIn ? `${state.displayName} account menu` : 'Guest menu');
+    const hideSignIn: boolean = state.signedIn || state.probing || state.status === 'offline';
+    signInSlot.classList.toggle('collapsed', hideSignIn);
+    signInSlot.setAttribute('aria-hidden', String(hideSignIn));
+    signInBtn.tabIndex = hideSignIn ? -1 : 0;
+
+    if (state.pixelSeed !== lastAvatarSeed) {
+      const shouldMorph: boolean = hydrated && lastAvatarSeed !== '';
+      lastAvatarSeed = state.pixelSeed;
+      avatarSlot.replaceChildren(createPixelAvatarSvg(state.pixelSeed, 30));
+      if (shouldMorph) {
+        avatarSlot.classList.remove('morphing');
+        void avatarSlot.offsetWidth;
+        avatarSlot.classList.add('morphing');
+      }
+    }
+    trigger.setAttribute('aria-label', state.signedIn ? `${state.displayName} account menu` : 'Navigation and guest menu');
 
     panel.replaceChildren();
 
@@ -223,10 +271,10 @@ export function mountSiteHeader(target: Element, auth: SiteAuthController = getS
     ident.append(name);
     if (state.supporterTier !== null) ident.append(createSupporterBadge(state.supporterTier));
     ident.append(sub);
-    head.append(createPixelAvatarSvg(state.pixelSeed, 38), ident);
+    head.append(createPixelAvatarSvg(state.pixelSeed, 36), ident);
     panel.append(head);
 
-    if (!state.signedIn && state.status !== 'offline') {
+    if (!state.signedIn && !state.probing && state.status !== 'offline') {
       const cta: HTMLButtonElement = document.createElement('button');
       cta.type = 'button';
       cta.className = 'site-menu-cta';
@@ -244,7 +292,7 @@ export function mountSiteHeader(target: Element, auth: SiteAuthController = getS
 
     const primaryGroup: HTMLElement = document.createElement('nav');
     primaryGroup.className = 'site-menu-group';
-    primaryGroup.setAttribute('aria-label', 'Mobile navigation');
+    primaryGroup.setAttribute('aria-label', 'Site navigation');
     for (const link of SITE_NAV_LINKS) {
       const meta: string =
         link.href === '/play/'
@@ -253,7 +301,7 @@ export function mountSiteHeader(target: Element, auth: SiteAuthController = getS
             ? String(state.characters.length)
             : '';
       const label: string = link.href === '/heroes/' && state.signedIn ? 'My Heroes & Skill Tree' : link.label;
-      primaryGroup.append(menuLink(link.href, label, meta));
+      primaryGroup.append(menuLink(link.href, label, isNavCurrent(link, pathname), meta));
     }
     panel.append(primaryGroup);
 
@@ -305,6 +353,12 @@ export function mountSiteHeader(target: Element, auth: SiteAuthController = getS
   };
 
   renderState(auth.snapshot());
+  window.requestAnimationFrame((): void => {
+    window.requestAnimationFrame((): void => {
+      hydrated = true;
+      signInSlot.classList.remove('no-anim');
+    });
+  });
   auth.subscribe(renderState);
   void auth.refresh();
 

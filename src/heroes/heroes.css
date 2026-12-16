@@ -27,12 +27,12 @@
 }
 
 :root {
-  --ink: #05070b;
-  --panel: rgba(12, 16, 24, 0.84);
-  --panel-soft: rgba(239, 230, 214, 0.04);
-  --muted: rgba(239, 230, 214, 0.68);
-  --faint: rgba(239, 230, 214, 0.44);
-  --line: rgba(239, 230, 214, 0.1);
+  --ink: var(--site-bg);
+  --panel: var(--site-surface);
+  --panel-soft: var(--site-surface-soft);
+  --muted: rgba(246, 239, 228, 0.74);
+  --faint: rgba(246, 239, 228, 0.48);
+  --line: var(--site-border);
   --gutter: clamp(16px, 4.4vw, 88px);
   --shell: 1480px;
   --edge: max(var(--gutter), calc((100vw - var(--shell)) / 2));
@@ -45,67 +45,102 @@
 html {
   background: var(--ink);
   color-scheme: dark;
+  overflow-x: clip;
 }
 
 body {
   margin: 0;
+  overflow-x: clip;
   background:
-    radial-gradient(ellipse 80% 45% at 72% 0%, rgba(127, 212, 255, 0.08), rgba(5, 7, 11, 0) 68%),
+    radial-gradient(ellipse 85% 42% at 68% -4%, rgba(245, 158, 61, 0.16), rgba(16, 14, 13, 0) 64%),
+    radial-gradient(ellipse 60% 38% at 14% 26%, rgba(255, 132, 46, 0.08), rgba(16, 14, 13, 0) 70%),
     var(--ink);
   color: var(--text);
-  font-family: var(--sans);
-  font-size: 17px;
-  line-height: 1.5;
+  font-family: var(--ui-sans);
+  font-size: 15px;
+  line-height: 1.55;
+  font-variant-numeric: lining-nums;
   -webkit-font-smoothing: antialiased;
 }
 
-h1,
-h2,
-h3,
-h4 {
+h1 {
   font-family: var(--serif);
   font-weight: 700;
   letter-spacing: 0.03em;
 }
 
+h2,
+h3,
+h4 {
+  font-family: var(--ui-heading);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+@keyframes ui-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.ui-skeleton {
+  border-radius: var(--r-md);
+  background: linear-gradient(90deg, rgba(255, 224, 184, 0.05) 25%, rgba(245, 158, 61, 0.13) 50%, rgba(255, 224, 184, 0.05) 75%);
+  background-size: 200% 100%;
+  animation: ui-shimmer 1.6s linear infinite;
+}
+
 .heroes-main {
-  padding: clamp(28px, 3.6vw, 48px) var(--edge) 72px;
+  padding: calc(var(--site-header-h, 58px) + clamp(24px, 3vw, 44px)) var(--edge) 72px;
   display: grid;
-  gap: 28px;
+  gap: 24px;
 }
 
 .heroes-intro {
   display: grid;
-  gap: 10px;
-  max-width: 78ch;
+  gap: 8px;
+  max-width: 72ch;
 }
 
 .heroes-kicker {
   margin: 0;
-  color: var(--ember);
-  font-size: 13px;
+  color: var(--ember-bright);
+  font-family: var(--ui-heading);
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
 .heroes-intro h1 {
   margin: 0;
-  font-size: clamp(30px, 4vw, 48px);
+  font-size: clamp(30px, 4vw, 46px);
   line-height: 1.08;
 }
 
 .heroes-lede {
   margin: 0;
   color: var(--muted);
-  font-size: 18px;
+  font-size: 16px;
+}
+
+.heroes-roster-slot {
+  min-height: 70px;
+}
+
+.hero-roster-skel {
+  width: 210px;
+  height: 64px;
 }
 
 .heroes-toolbar {
   display: grid;
-  gap: 14px;
-  padding: 18px 20px;
-  border-radius: 8px;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: var(--r-lg);
   border: 1px solid var(--line);
   background: var(--panel);
 }
@@ -119,13 +154,15 @@ h4 {
 
 .heroes-input {
   flex: 1 1 240px;
-  padding: 10px 14px;
-  border: 1px solid rgba(239, 230, 214, 0.18);
-  border-radius: 6px;
-  background: #06090f;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid rgba(255, 224, 184, 0.18);
+  border-radius: var(--r-md);
+  background: #120f0d;
   color: var(--text);
-  font: inherit;
-  font-size: 16px;
+  font-family: var(--ui-sans);
+  font-size: 14px;
+  transition: border-color var(--spring-ios-interactive-ms) var(--spring-ios-interactive);
 }
 
 .heroes-input:focus {
@@ -138,39 +175,47 @@ h4 {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 10px 18px;
+  padding: 9px 16px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--r-md);
   background: var(--ember);
-  color: #140f06;
-  font-family: var(--serif);
-  font-size: 14px;
+  color: #160f07;
+  font-family: var(--ui-heading);
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.01em;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 150ms ease, transform 150ms ease;
+  transition:
+    background-color var(--spring-ios-interactive-ms) var(--spring-ios-interactive),
+    transform var(--spring-ios-interactive-ms) var(--spring-ios-interactive),
+    border-color var(--spring-ios-interactive-ms) var(--spring-ios-interactive),
+    color var(--spring-ios-interactive-ms) var(--spring-ios-interactive);
 }
 
 .heroes-btn:hover,
 .heroes-btn:focus-visible {
-  background: #f3cb85;
-  color: #140f06;
+  background: var(--ember-bright);
+  color: #160f07;
   outline: none;
 }
 
+.heroes-btn:active {
+  transform: scale(0.97);
+}
+
 .heroes-btn.quiet {
-  background: rgba(239, 230, 214, 0.08);
+  background: rgba(255, 224, 184, 0.07);
   color: var(--text);
-  border: 1px solid rgba(239, 230, 214, 0.14);
+  border: 1px solid rgba(255, 224, 184, 0.15);
 }
 
 .heroes-btn.quiet:hover,
 .heroes-btn.quiet:focus-visible,
 .heroes-btn.quiet[aria-pressed="true"] {
-  background: rgba(232, 184, 102, 0.18);
-  border-color: rgba(232, 184, 102, 0.5);
-  color: var(--ember);
+  background: rgba(245, 158, 61, 0.18);
+  border-color: rgba(245, 158, 61, 0.55);
+  color: var(--ember-bright);
 }
 
 .heroes-roster-guest {
@@ -179,8 +224,9 @@ h4 {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  min-height: 64px;
   padding: 14px 18px;
-  border-radius: 8px;
+  border-radius: var(--r-lg);
   border: 1px solid var(--line);
   background: var(--panel-soft);
 }
@@ -198,173 +244,200 @@ h4 {
 
 .hero-roster-card {
   display: grid;
-  gap: 3px;
-  padding: 10px 16px;
+  gap: 2px;
+  min-height: 64px;
+  padding: 10px 15px;
   border: 1px solid var(--line);
-  border-radius: 7px;
-  background: rgba(12, 16, 24, 0.72);
+  border-radius: var(--r-md);
+  background: var(--panel);
   color: var(--text);
-  font: inherit;
+  font-family: var(--ui-sans);
   text-align: left;
   cursor: pointer;
-  transition: border-color 150ms ease, background-color 150ms ease;
+  transition:
+    border-color var(--spring-ios-interactive-ms) var(--spring-ios-interactive),
+    background-color var(--spring-ios-interactive-ms) var(--spring-ios-interactive),
+    transform var(--spring-ios-interactive-ms) var(--spring-ios-interactive);
 }
 
 .hero-roster-card strong {
-  font-family: var(--serif);
-  font-size: 15px;
+  font-family: var(--ui-heading);
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .hero-roster-card span {
-  font-size: 13px;
+  font-size: 12px;
   color: var(--muted);
 }
 
 .hero-roster-card:hover,
 .hero-roster-card.active {
-  border-color: rgba(232, 184, 102, 0.65);
-  background: rgba(232, 184, 102, 0.1);
+  border-color: rgba(245, 158, 61, 0.65);
+  background: rgba(245, 158, 61, 0.12);
+}
+
+.hero-roster-card:active {
+  transform: scale(0.98);
 }
 
 .heroes-ladder-strip {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-}
-
-.heroes-ladder-strip[hidden] {
-  display: none;
+  gap: 6px;
+  min-height: 30px;
 }
 
 .heroes-ladder-label {
   color: var(--faint);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
+  margin-right: 2px;
+}
+
+.hero-ladder-skel {
+  width: 132px;
+  height: 26px;
 }
 
 .heroes-ladder-chip {
-  padding: 5px 11px;
-  border: 1px solid rgba(239, 230, 214, 0.12);
-  border-radius: 999px;
-  background: rgba(239, 230, 214, 0.04);
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 224, 184, 0.13);
+  border-radius: var(--r-sm);
+  background: rgba(255, 224, 184, 0.04);
   color: var(--muted);
-  font: inherit;
-  font-size: 13px;
+  font-family: var(--ui-sans);
+  font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
-  transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease;
+  transition:
+    color var(--spring-ios-interactive-ms) var(--spring-ios-interactive),
+    border-color var(--spring-ios-interactive-ms) var(--spring-ios-interactive),
+    background-color var(--spring-ios-interactive-ms) var(--spring-ios-interactive);
 }
 
 .heroes-ladder-chip:hover,
 .heroes-ladder-chip:focus-visible {
-  color: var(--ember);
-  border-color: rgba(232, 184, 102, 0.5);
-  background: rgba(232, 184, 102, 0.09);
+  color: var(--ember-bright);
+  border-color: rgba(245, 158, 61, 0.55);
+  background: rgba(245, 158, 61, 0.12);
   outline: none;
 }
 
 .heroes-status {
   margin: 0;
   padding: 10px 14px;
-  border-radius: 6px;
-  border: 1px solid rgba(127, 212, 255, 0.24);
-  background: rgba(127, 212, 255, 0.08);
-  color: var(--storm);
-  font-size: 15px;
-}
-
-.heroes-status[hidden] {
-  display: none;
+  border-radius: var(--r-md);
+  border: 1px solid rgba(245, 158, 61, 0.3);
+  background: rgba(245, 158, 61, 0.1);
+  color: var(--ember-bright);
+  font-size: 14px;
 }
 
 .heroes-status.error {
-  border-color: rgba(244, 164, 164, 0.32);
-  background: rgba(244, 164, 164, 0.08);
+  border-color: rgba(244, 164, 164, 0.34);
+  background: rgba(244, 164, 164, 0.09);
   color: #f4a4a4;
 }
 
 .hero-profile-card {
   display: grid;
-  gap: 22px;
-  padding: 24px;
-  border-radius: 10px;
+  gap: 20px;
+  min-height: 240px;
+  padding: 22px;
+  border-radius: var(--r-lg);
   border: 1px solid var(--line);
   background: var(--panel);
+  transition: opacity var(--spring-ios-interactive-ms) var(--ease-ios);
 }
 
-.hero-profile-card[hidden] {
-  display: none;
+.hero-skeleton-head {
+  display: grid;
+  gap: 8px;
+}
+
+.hero-skel-title {
+  width: 220px;
+  height: 28px;
+}
+
+.hero-skel-stat {
+  height: 66px;
 }
 
 .hero-sheet-namerow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
 .hero-sheet-namerow h2 {
   margin: 0;
-  font-size: clamp(24px, 3vw, 34px);
+  font-size: clamp(22px, 2.6vw, 30px);
 }
 
 .hero-online-pill {
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: rgba(125, 220, 138, 0.14);
-  color: #7ddc8a;
-  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: var(--r-sm);
+  background: rgba(125, 220, 138, 0.15);
+  color: #8ee59b;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .hero-sheet-meta {
   margin: 4px 0 0;
   color: var(--muted);
-  font-size: 16px;
+  font-size: 14px;
 }
 
 .hero-stats-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
   gap: 10px;
 }
 
 .hero-stat-card {
   display: grid;
   gap: 3px;
-  padding: 12px 14px;
-  border-radius: 6px;
-  background: rgba(5, 7, 11, 0.65);
-  border: 1px solid rgba(239, 230, 214, 0.07);
+  padding: 11px 13px;
+  border-radius: var(--r-md);
+  background: rgba(14, 11, 10, 0.72);
+  border: 1px solid rgba(255, 224, 184, 0.08);
 }
 
 .hero-stat-label {
   color: var(--faint);
-  font-size: 12px;
-  letter-spacing: 0.08em;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .hero-stat-value {
-  font-family: var(--serif);
-  font-size: 20px;
+  font-family: var(--ui-heading);
+  font-size: 19px;
+  font-weight: 700;
   color: var(--text);
 }
 
 .hero-section {
   display: grid;
-  gap: 12px;
+  gap: 10px;
 }
 
 .hero-section-title {
   margin: 0;
   color: var(--faint);
-  font-size: 13px;
-  letter-spacing: 0.14em;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
@@ -375,34 +448,34 @@ h4 {
 }
 
 .hero-skill-chip {
-  padding: 6px 12px;
-  border-radius: 5px;
-  border: 1px solid rgba(127, 212, 255, 0.25);
-  background: rgba(127, 212, 255, 0.08);
+  padding: 5px 11px;
+  border-radius: var(--r-sm);
+  border: 1px solid rgba(245, 158, 61, 0.28);
+  background: rgba(245, 158, 61, 0.1);
   color: var(--text);
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .hero-gear-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 12px;
+  gap: 10px;
 }
 
 .hero-gear-card {
-  --rarity-color: #c9d3df;
+  --rarity-color: #d6c8b6;
   display: grid;
   align-content: start;
-  gap: 6px;
-  padding: 14px;
-  border-radius: 7px;
-  background: rgba(5, 7, 11, 0.72);
-  border: 1px solid color-mix(in srgb, var(--rarity-color) 32%, transparent);
+  gap: 5px;
+  padding: 13px;
+  border-radius: var(--r-md);
+  background: rgba(14, 11, 10, 0.78);
+  border: 1px solid color-mix(in srgb, var(--rarity-color) 34%, transparent);
 }
 
 .hero-gear-card.empty {
-  border-color: rgba(239, 230, 214, 0.06);
+  border-color: rgba(255, 224, 184, 0.07);
   opacity: 0.65;
 }
 
@@ -410,12 +483,12 @@ h4 {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 12px;
+  font-size: 11px;
 }
 
 .hero-gear-slot {
   color: var(--faint);
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   font-weight: 700;
 }
@@ -427,23 +500,23 @@ h4 {
 .hero-gear-name {
   margin: 0;
   color: var(--rarity-color);
-  font-family: var(--serif);
-  font-size: 16px;
+  font-family: var(--ui-heading);
+  font-size: 15px;
   font-weight: 700;
 }
 
 .hero-gear-rarity {
   margin: 0;
   color: var(--faint);
-  font-size: 12px;
+  font-size: 11px;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
 }
 
 .hero-gear-empty {
   margin: 4px 0 0;
   color: var(--faint);
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .hero-gear-affixes {
@@ -451,20 +524,20 @@ h4 {
   padding: 0;
   list-style: none;
   display: grid;
-  gap: 4px;
-  font-size: 14px;
+  gap: 3px;
+  font-size: 13px;
   color: var(--muted);
 }
 
 .hero-gear-power {
-  color: var(--ember);
-  font-weight: 700;
+  color: var(--ember-bright);
+  font-weight: 600;
 }
 
 .hero-muted {
   margin: 0;
   color: var(--muted);
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .site-footer {
@@ -475,7 +548,7 @@ h4 {
   gap: 12px 24px;
   padding: 20px var(--edge) 32px;
   border-top: 1px solid var(--line);
-  font-size: 14px;
+  font-size: 13px;
   color: var(--faint);
 }
 
@@ -488,8 +561,15 @@ h4 {
 .site-footer a {
   color: var(--muted);
   text-decoration: none;
+  transition: color var(--spring-ios-interactive-ms) var(--spring-ios-interactive);
 }
 
 .site-footer a:hover {
-  color: var(--ember);
+  color: var(--ember-bright);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-skeleton {
+    animation: none;
+  }
 }

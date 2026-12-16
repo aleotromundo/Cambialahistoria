@@ -1,8 +1,8 @@
 import type { AffixDef, Content, ItemBaseDef, ItemSlot, RarityDef } from '../../sim/content/types.ts';
 import { ITEM_SLOTS } from '../../sim/content/types.ts';
+import { describeMod } from '../../sim/stat-text.ts';
 import type { CharacterProfile, WornItem } from '../backend/api.ts';
 import { createSupporterBadge } from '../site/supporter-badge.ts';
-import { formatStatName } from './tree-planner.ts';
 
 const SLOT_LABELS: Readonly<Record<ItemSlot, string>> = {
   weapon: 'Weapon',
@@ -22,16 +22,18 @@ function formatPlayed(ms: number): string {
   return `${minutes}m`;
 }
 
+function humanizeId(id: string): string {
+  return id
+    .split(/[_-]+/)
+    .filter((part: string): boolean => part !== '')
+    .map((part: string): string => `${part.slice(0, 1).toUpperCase()}${part.slice(1)}`)
+    .join(' ');
+}
+
 function formatAffixLine(content: Content, affixId: string, value: number): string {
   const def: AffixDef | undefined = content.affixes.get(affixId);
-  if (def === undefined) return `${affixId}: ${value}`;
-  const sign: string = value >= 0 ? '+' : '';
-  if (def.op === 'percent') {
-    const pct: number = Math.round(value * 100);
-    return `${sign}${pct}% ${def.label}`;
-  }
-  const rounded: number = Math.round(value * 10) / 10;
-  return `${sign}${rounded} ${def.label}`;
+  if (def === undefined) return `${humanizeId(affixId)}: ${value}`;
+  return describeMod({ stat: def.stat, op: def.op, value });
 }
 
 function rarityOf(content: Content, id: string): RarityDef | null {
@@ -93,7 +95,7 @@ export function renderCharacterProfile(host: HTMLElement, content: Content, prof
       if (skillId === null) continue;
       shown += 1;
       const skill = content.skills.get(skillId);
-      const chip: HTMLSpanElement = el('span', 'hero-skill-chip', skill?.name ?? formatStatName(skillId));
+      const chip: HTMLSpanElement = el('span', 'hero-skill-chip', skill?.name ?? humanizeId(skillId));
       skillRow.append(chip);
     }
     if (shown === 0) skillRow.append(el('span', 'hero-muted', 'No active skills slotted yet.'));

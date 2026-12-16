@@ -308,9 +308,15 @@ a.live-name-text:focus-visible {
   align-content: start;
   gap: 8px;
   padding: 20px 22px;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   border: 1px solid var(--line);
-  background: rgba(11, 15, 23, 0.72);
+  background: var(--panel);
+  transition: border-color var(--spring-ios-interactive-ms) var(--spring-ios-interactive), background-color var(--spring-ios-interactive-ms) var(--spring-ios-interactive);
+}
+
+.quickstart-card:hover {
+  border-color: rgba(245, 158, 61, 0.42);
+  background: var(--site-surface-hi);
 }
 
 .quickstart-step {
@@ -336,7 +342,7 @@ a.live-name-text:focus-visible {
 
 .opensource {
   padding-block: clamp(48px, 5vw, 84px);
-  background: radial-gradient(ellipse 65% 85% at 80% 40%, rgba(127, 212, 255, 0.06) 0%, rgba(5, 7, 11, 0) 72%);
+  background: radial-gradient(ellipse 68% 85% at 80% 40%, rgba(245, 158, 61, 0.14) 0%, rgba(16, 14, 13, 0) 72%);
 }
 
 .opensource-layout {
@@ -371,15 +377,17 @@ a.live-name-text:focus-visible {
   align-items: center;
   gap: 10px;
   padding: 12px 16px;
-  border-radius: 8px;
-  border: 1px solid rgba(239, 230, 214, 0.12);
-  background: rgba(11, 15, 23, 0.82);
+  border-radius: var(--r-md);
+  border: 1px solid rgba(255, 224, 184, 0.14);
+  background: var(--panel);
   text-decoration: none;
   color: var(--text);
+  transition: border-color var(--spring-ios-interactive-ms) var(--spring-ios-interactive), background-color var(--spring-ios-interactive-ms) var(--spring-ios-interactive);
 }
 
 .opensource-metric:hover {
-  border-color: rgba(232, 184, 102, 0.5);
+  border-color: rgba(245, 158, 61, 0.56);
+  background: var(--site-surface-hi);
   color: var(--text);
 }
 
@@ -392,8 +400,9 @@ a.live-name-text:focus-visible {
 
 .opensource-metric-value {
   display: block;
-  font-family: var(--serif);
-  font-size: 22px;
+  min-width: 3ch;
+  font-family: var(--ui-heading);
+  font-size: 21px;
   font-weight: 700;
   line-height: 1.1;
 }
@@ -415,32 +424,32 @@ a.live-name-text:focus-visible {
   display: grid;
   gap: 6px;
   padding: 18px 20px;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   border: 1px solid var(--line);
-  background: rgba(11, 15, 23, 0.78);
+  background: var(--panel);
   text-decoration: none;
-  transition: border-color 160ms ease, background-color 160ms ease;
+  transition: border-color var(--spring-ios-interactive-ms) var(--spring-ios-interactive), background-color var(--spring-ios-interactive-ms) var(--spring-ios-interactive);
 }
 
 .opensource-card:hover,
 .opensource-card:focus-visible {
-  border-color: rgba(232, 184, 102, 0.45);
-  background: rgba(15, 21, 32, 0.88);
+  border-color: rgba(245, 158, 61, 0.52);
+  background: var(--site-surface-hi);
   outline: none;
 }
 
 .opensource-card-kicker {
-  color: var(--storm);
+  color: var(--ember-bright);
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
 .opensource-card strong {
   color: var(--text);
-  font-family: var(--serif);
-  font-size: 18px;
+  font-family: var(--ui-heading);
+  font-size: 17px;
 }
 
 .opensource-card span:last-child {
@@ -454,7 +463,7 @@ a.live-name-text:focus-visible {
   gap: 24px clamp(32px, 5vw, 96px);
   align-items: start;
   padding-block: clamp(48px, 5vw, 88px);
-  background: radial-gradient(ellipse 60% 90% at 18% 40%, rgba(232, 184, 102, 0.06) 0%, rgba(5, 7, 11, 0) 70%);
+  background: radial-gradient(ellipse 65% 90% at 18% 40%, rgba(245, 158, 61, 0.14) 0%, rgba(16, 14, 13, 0) 70%);
 }
 
 .alpha h2 {
