@@ -37,6 +37,8 @@ import { HIDEOUT_CHAT, startHideoutChat } from './hideout-chat.ts';
 import type { HideoutMenu } from './hideout-menu.ts';
 import { startHideoutMenu } from './hideout-menu.ts';
 import type { Hud } from '../hud/hud-api.ts';
+import type { UpdateNotice } from '../hud/update-notice.ts';
+import { createUpdateNotice } from '../hud/update-notice.ts';
 import type { PlayerTrade } from '../player-trade/trade-flow.ts';
 import { createTradeFlow } from '../player-trade/trade-flow.ts';
 import { tradeBusy } from '../player-trade/trade-model.ts';
@@ -110,6 +112,7 @@ export interface HideoutParts {
   readonly headRiseOf: (actorId: number, dt: number) => number;
   readonly effects: Effects;
   readonly particles: ParticleSystem;
+  readonly build?: string | undefined;
   readonly onAuctionSold?: () => void;
 }
 
@@ -147,6 +150,7 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
   const copy: CopyFlow = createCopyFlow({ live: server.live, inParty: (): boolean => inParty(party.state()), save: parts.copySave });
   const toasts: SocialToasts = createSocialToasts(parts.hud);
   parts.screen.track(toasts.element);
+  const updateNotice: UpdateNotice = createUpdateNotice({ parent: parts.hud, localBuild: parts.build, sync: parts.sync, reload: parts.reload, timers: WINDOW_TIMERS, track: parts.screen.track });
   const emoteBar: EmoteBar = createEmoteBar({ root: parts.hud, events: window });
   parts.screen.track(emoteBar.element);
   const linkedUids: Map<string, number> = new Map<string, number>();
@@ -360,6 +364,7 @@ export function startHideout(rawUrl: string | undefined, parts: HideoutParts): H
     }
     chat.handle(event);
     menu.handle(event);
+    updateNotice.handle(event);
   });
   copy.onNote((text: string): void => {
     chat.notice(text);

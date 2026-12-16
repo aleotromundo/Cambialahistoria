@@ -181,6 +181,8 @@ export function createCopyFlow(options: CopyFlowOptions): CopyFlow {
       case 'teleport':
       case 'drops':
       case 'fx':
+      case 'release':
+      case 'update_notice':
       case 'away':
         return;
     }

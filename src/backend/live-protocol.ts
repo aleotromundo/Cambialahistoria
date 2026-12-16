@@ -130,7 +130,8 @@ export interface FriendEvent {
 const FRIEND_EVENTS: readonly FriendEventKind[] = ['requested', 'accepted', 'removed'];
 
 export type ServerFrame =
-  | { readonly type: 'welcome'; readonly roaming: Welcome | null; readonly trade: boolean; readonly party: boolean; readonly finder: boolean; readonly copy: boolean; readonly claimed: boolean; readonly wayfarer?: true; readonly teleport?: true; readonly drops?: true; readonly fx?: true; readonly tradeUnidentified?: true }
+  | { readonly type: 'welcome'; readonly roaming: Welcome | null; readonly trade: boolean; readonly party: boolean; readonly finder: boolean; readonly copy: boolean; readonly claimed: boolean; readonly wayfarer?: true; readonly teleport?: true; readonly drops?: true; readonly fx?: true; readonly tradeUnidentified?: true; readonly clientBuild?: string; readonly updateNote?: string }
+  | { readonly type: 'update_notice'; readonly inSeconds: number; readonly note: string | null }
   | { readonly type: 'present'; readonly zone: string; readonly you: string; readonly players: readonly LivePlayer[]; readonly chat: readonly ChatLine[] | null }
   | { readonly type: 'said'; readonly line: ChatLine }
   | { readonly type: 'whisper'; readonly dir: WhisperDirection; readonly with: string; readonly line: ChatLine }
@@ -212,6 +213,17 @@ export function readPlayer(value: unknown): LivePlayer | null {
 }
 
 const VOICE_KEY: RegExp = /^[0-9a-f]{64}$/;
+const UPDATE_BUILD: RegExp = /^[0-9a-f]{7,40}$/;
+const UPDATE_NOTE_CHARS: number = 200;
+const UPDATE_SECONDS_MAX: number = 86_400;
+
+function readClientBuild(value: unknown): string | null {
+  return typeof value === 'string' && UPDATE_BUILD.test(value) ? value : null;
+}
+
+function readUpdateNote(value: unknown): string | null {
+  return shortText(value, UPDATE_NOTE_CHARS);
+}
 
 export function readLine(value: unknown): ChatLine | null {
   if (!isFields(value)) return null;
@@ -275,7 +287,9 @@ function readFriendEvent(value: unknown): FriendEvent | null {
 
 function readFields(source: Fields): ServerFrame | null {
   switch (source['type']) {
-    case 'welcome':
+    case 'welcome': {
+      const clientBuild: string | null = readClientBuild(source['clientBuild']);
+      const updateNote: string | null = readUpdateNote(source['updateNote']);
       return {
         type: 'welcome',
         roaming: readWelcome(source),
@@ -289,7 +303,18 @@ function readFields(source: Fields): ServerFrame | null {
         ...(source['drops'] === HIDEOUT_DROPS_VERSION ? { drops: true } : {}),
         ...(source['fx'] === HIDEOUT_FX_VERSION ? { fx: true } : {}),
         ...(source['tradeUnidentified'] === TRADE_UNIDENTIFIED_VERSION ? { tradeUnidentified: true } : {}),
+        ...(clientBuild === null ? {} : { clientBuild }),
+        ...(updateNote === null ? {} : { updateNote }),
       };
+    }
+    case 'update_notice': {
+      const inSeconds: unknown = source['inSeconds'];
+      if (typeof inSeconds !== 'number' || !Number.isSafeInteger(inSeconds) || inSeconds < 0 || inSeconds > UPDATE_SECONDS_MAX) return null;
+      const rawNote: unknown = source['note'];
+      const note: string | null = rawNote === undefined || rawNote === null ? null : readUpdateNote(rawNote);
+      if (rawNote !== undefined && rawNote !== null && note === null) return null;
+      return { type: 'update_notice', inSeconds, note };
+    }
     case 'full':
       return { type: 'full' };
     case 'replaced':

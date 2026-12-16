@@ -52,6 +52,8 @@ export type LiveEvent =
   | { readonly type: 'teleport'; readonly frame: TeleportFrame }
   | { readonly type: 'drops'; readonly frame: HideoutDropsFrame }
   | { readonly type: 'fx'; readonly frame: HideoutFxFrame; readonly at: number }
+  | { readonly type: 'release'; readonly clientBuild: string; readonly updateNote: string | null }
+  | { readonly type: 'update_notice'; readonly inSeconds: number; readonly note: string | null }
   | { readonly type: 'away' }
   | { readonly type: 'gone' };
 
@@ -151,7 +153,9 @@ export function createLive(options: LiveOptions): Live {
     if (event.type === 'gone') {
       if (!shown) return;
       shown = false;
-    } else shown = true;
+    } else if (event.type !== 'release' && event.type !== 'update_notice') {
+      shown = true;
+    }
     for (const listener of listeners) {
       try {
         listener(event);
@@ -217,9 +221,13 @@ export function createLive(options: LiveOptions): Live {
         if (frame.claimed) options.play?.claimed();
         failures = 0;
         roaming = frame.roaming !== null;
+        if (frame.clientBuild !== undefined) emit({ type: 'release', clientBuild: frame.clientBuild, updateNote: frame.updateNote ?? null });
         if (frame.roaming === null) return;
         send(mutesFrame(muted));
         emit({ type: 'welcome', you: frame.roaming.you, chat: frame.roaming.chat });
+        return;
+      case 'update_notice':
+        emit({ type: 'update_notice', inSeconds: frame.inSeconds, note: frame.note });
         return;
       case 'present':
         refusals = 0;

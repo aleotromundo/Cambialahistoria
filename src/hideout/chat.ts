@@ -298,6 +298,8 @@ export function receive(state: ChatState, event: LiveEvent): ChatState {
     case 'teleport':
     case 'drops':
     case 'fx':
+    case 'release':
+    case 'update_notice':
     case 'away':
       return state;
   }

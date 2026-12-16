@@ -471,6 +471,8 @@ export function createOthers(options: OthersOptions): Others {
         case 'voice':
         case 'teleport':
         case 'drops':
+        case 'release':
+        case 'update_notice':
           return;
       }
     },
