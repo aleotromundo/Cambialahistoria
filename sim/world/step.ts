@@ -114,7 +114,7 @@ export function stepWorld(world: World, commands: readonly Command[], dt: number
   easeLeaving(world, dt);
   stepWards(world, dt);
   stepMoments(world, dt);
-  stepPorter(world, context?.steerPorter);
+  stepPorter(world, dt, context?.steerPorter);
   stepNpcs(world, dt);
   stepBosses(world);
   stepVoices(world);

@@ -13,7 +13,7 @@ import type { Recall } from './recall.ts';
 
 export type RequestPorterMove = (obs: Float32Array, mask: Uint8Array, answer: (move: number) => void) => boolean;
 
-const STEER = { minimumProgress: 0.55, legShare: 0.5, minLeg: 0.25 } as const;
+const STEER = { minimumProgress: 0.8, legShare: 0.5, minLeg: 0.25 } as const;
 
 interface Walker {
   readonly hero: PlayerState;

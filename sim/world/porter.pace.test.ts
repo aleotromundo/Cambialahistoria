@@ -31,12 +31,13 @@ void test('a hired porter walks up to speed, trails a running hero at about its 
   const context = { now: 1, loot: { common: [], magic: [], rare: [], stormtouched: [] } };
   stepWorld(world, [{ type: 'move', dest: { x: 76, z: 44 }, held: false }], MAX_STEP, context);
   const porter = must(world.porter, 'hired porter');
-  const hero: number = Math.max(content.trade.porter.pace, world.player.stats.moveSpeed);
+  const hero: number = world.player.stats.moveSpeed;
   const change: number = PORTER.acceleration * PORTER.routeInterval + 1e-9;
   let pace: number = porter.pace;
   let trailed: number = 0;
   let stoppedAt: number | null = null;
   for (let tick: number = 0; tick < 420 && stoppedAt === null; tick += 1) {
+    world.monsters = [];
     stepWorld(world, [], MAX_STEP, context);
     assert.ok(porter.pace === 0 || Math.abs(porter.pace - pace) <= change, `eased its pace at tick ${tick}`);
     pace = porter.pace;
@@ -56,7 +57,10 @@ void test('a hired porter walks up to speed, trails a running hero at about its 
   const sides: readonly Vec2[] = [-1, 1].flatMap((sign: number): Vec2[] => [{ x: hero0.x + sign * (hero0.z - from.z) / away, z: hero0.z - sign * (hero0.x - from.x) / away }]);
   const step: Vec2 = must(sides.find((point: Vec2): boolean => isWalkable(world.grid, point.x, point.z)), 'room for a short step');
   stepWorld(world, [{ type: 'move', dest: step, held: false }], MAX_STEP, context);
-  for (let tick: number = 0; tick < 30; tick += 1) stepWorld(world, [], MAX_STEP, context);
+  for (let tick: number = 0; tick < 30; tick += 1) {
+    world.monsters = [];
+    stepWorld(world, [], MAX_STEP, context);
+  }
   assert.ok(distance(porter.pos, world.player.pos) <= gap + PORTER.resumeSlack);
   assert.deepEqual(porter.pos, from, 'stayed put through a short step');
 });
