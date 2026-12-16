@@ -35,9 +35,10 @@
       "color": "#ff9a4a",
       "marker": "shaft",
       "weight": 1,
-      "affixMin": 3,
-      "affixMax": 3,
+      "affixMin": 4,
+      "affixMax": 4,
       "powers": true,
+      "implicitFloor": true,
       "wornLimit": 3
     }
   ],

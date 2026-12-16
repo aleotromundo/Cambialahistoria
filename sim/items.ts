@@ -14,7 +14,7 @@ export interface ItemLine {
   readonly source: 'implicit' | 'affix';
 }
 
-const FALLBACK_RARITY: RarityDef = { id: 'unknown', name: key('Unknown'), color: '#9aa3ad', marker: 'none', weight: 0, affixMin: 0, affixMax: 0, powers: false, wornLimit: null };
+const FALLBACK_RARITY: RarityDef = { id: 'unknown', name: key('Unknown'), color: '#9aa3ad', marker: 'none', weight: 0, affixMin: 0, affixMax: 0, powers: false, implicitFloor: false, wornLimit: null };
 
 export function emptyEquipment(): Equipment {
   return { weapon: null, head: null, chest: null, hands: null, legs: null, feet: null, charm: null };
@@ -43,13 +43,42 @@ function ratioImplicitFactor(content: Content, steps: number): number {
   return 1 + (linear * headroom) / (headroom + linear);
 }
 
-function implicitMods(content: Content, item: ItemInstance): StatMod[] {
+const PLAIN_PEERS: WeakMap<Content, Map<string, ItemBaseDef | null>> = new WeakMap();
+
+function plainPeer(content: Content, base: ItemBaseDef, level: number): ItemBaseDef | null {
+  const known: Map<string, ItemBaseDef | null> = PLAIN_PEERS.get(content) ?? new Map<string, ItemBaseDef | null>();
+  PLAIN_PEERS.set(content, known);
+  const id: string = `${base.id}@${level}`;
+  const held: ItemBaseDef | null | undefined = known.get(id);
+  if (held !== undefined) return held;
+  let best: ItemBaseDef | null = null;
+  for (const candidate of content.itemBases.values()) {
+    const peer: boolean = candidate.power === null && candidate.dropWeight > 0 && candidate.slot === base.slot && candidate.weaponKind === base.weaponKind && candidate.minLevel <= level;
+    if (peer && (best === null || candidate.minLevel > best.minLevel)) best = candidate;
+  }
+  known.set(id, best);
+  return best;
+}
+
+function implicitOf(content: Content, item: ItemInstance): readonly StatMod[] {
   const base: ItemBaseDef | null = baseOf(content, item);
   if (base === null) return [];
+  const peer: ItemBaseDef | null = rarityOf(content, item).implicitFloor ? plainPeer(content, base, item.level) : null;
+  if (peer === null) return base.implicit;
+  const strongest: Map<string, StatMod> = new Map();
+  for (const mod of [...base.implicit, ...peer.implicit]) {
+    const slot: string = `${mod.stat}:${mod.op}`;
+    const held: StatMod | undefined = strongest.get(slot);
+    if (held === undefined || mod.value > held.value) strongest.set(slot, mod);
+  }
+  return [...strongest.values()];
+}
+
+function implicitMods(content: Content, item: ItemInstance): StatMod[] {
   const steps: number = item.level - 1;
   const flatFactor: number = 1 + content.itemScaling.implicitPerLevel * steps;
   const ratioFactor: number = ratioImplicitFactor(content, steps);
-  return base.implicit.map((mod: StatMod): StatMod => ({
+  return implicitOf(content, item).map((mod: StatMod): StatMod => ({
     stat: mod.stat,
     op: mod.op,
     value: roundStat(mod.stat, mod.op, mod.value * (isRatio(mod.stat, mod.op) ? ratioFactor : flatFactor)),

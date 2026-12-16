@@ -18,7 +18,7 @@ function item(uid: number, base: string, rarity: string, affixes: ItemInstance['
 }
 
 const breeches: ItemInstance = item(1, 'gyre_stitched_breeches', 'stormtouched', [{ affix: 'sturdy', value: 0.1 }, { affix: 'grounded', value: 0.09 }, { affix: 'hearthwarm', value: 0.16 }], 17);
-const chausses: ItemInstance = item(2, 'mailed_chausses', 'magic', [{ affix: 'sturdy', value: 0.13 }], 14);
+const chausses: ItemInstance = item(2, 'iron_greaves', 'rare', [{ affix: 'sturdy', value: 0.13 }, { affix: 'plated', value: 18 }, { affix: 'hale', value: 16 }], 22);
 
 function owner(legs: ItemInstance): VerdictSubject {
   return {
@@ -42,18 +42,18 @@ function nearThe(zone: string): Threat {
   return threatNear(content, [zone], zoneOf(content, zone), 22);
 }
 
-void test('the owner case: the Gyre-Stitched Breeches over the Sturdy Mailed Chausses are a trade, not worse, on the road to the Inner Hall', (): void => {
+void test('the owner case: the Gyre-Stitched Breeches over stronger rare Iron Greaves are a trade, not worse, on the road to the Inner Hall', (): void => {
   const subject: VerdictSubject = owner(chausses);
-  assert.equal(Math.round(buildOf(content, subject, subject.equipped).stats.maxLife), 444);
+  assert.equal(Math.round(buildOf(content, subject, subject.equipped).stats.maxLife), 499);
   const verdict: Verdict = must(itemVerdict(content, subject, nearThe('ledger_hall_3'), breeches), 'verdict');
   assert.equal(verdict.scored, 'worse');
   assert.equal(verdict.kind, 'trade');
-  assert.equal(Math.round(verdict.toughness * 100), -13);
+  assert.equal(Math.round(verdict.toughness * 100), -15);
   assert.ok(verdict.move > VERDICT.move);
   assert.deepEqual(verdict.gained, { name: 'Millwheel', count: 2, of: 3 });
   assert.equal(verdict.lost, null);
-  assert.deepEqual(verdictParts(verdict), ['+4% movement speed', '−13% toughness', 'Millwheel power, 2/3 worn']);
-  assert.equal(verdictNote(verdict), 'Storm and frost hit hardest in the Inner Hall: −11% toughness there');
+  assert.deepEqual(verdictParts(verdict), ['+4% movement speed', '−15% toughness', 'Millwheel power, 2/3 worn']);
+  assert.equal(verdictNote(verdict), 'Storm and frost hit hardest in the Inner Hall: −12% toughness there');
 });
 
 void test('the owner case standing in the Inner Hall: the resistances count against its own mix and the verdict is still a trade', (): void => {

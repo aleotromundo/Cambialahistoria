@@ -24,7 +24,7 @@ void test('a base with a stat outside the item stats, a line that rolls backward
     ...content,
     itemBases: new Map<string, ItemBaseDef>([...content.itemBases, [odd.id, odd]]),
     affixes: new Map<string, AffixDef>([...content.affixes, [backwards.id, backwards]]),
-    rarities: [...content.rarities, { id: 'huge', name: 'Huge', color: '#ffffff', marker: 'none', weight: 1, affixMin: 9, affixMax: 9, powers: false, wornLimit: null }],
+    rarities: [...content.rarities, { id: 'huge', name: 'Huge', color: '#ffffff', marker: 'none', weight: 1, affixMin: 9, affixMax: 9, powers: false, implicitFloor: false, wornLimit: null }],
   };
   const problems: string[] = itemProblems(broken);
   assert.ok(problems.some((problem: string): boolean => problem.includes('rusted_blade has goldFind')));
