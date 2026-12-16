@@ -2,14 +2,20 @@ import type { Camera, IUniform, Material, Object3D, Texture, ToneMapping, WebGLR
 import { ACESFilmicToneMapping, AgXToneMapping, BufferAttribute, BufferGeometry, CineonToneMapping, Color, ColorManagement, CustomToneMapping, HalfFloatType, LinearToneMapping, Mesh, MeshStandardMaterial, NeutralToneMapping, OrthographicCamera, ReinhardToneMapping, Scene, ShaderMaterial, SRGBTransfer, Vector2, VSMShadowMap, WebGLRenderTarget } from 'three';
 import type { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import type { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import type { QualityName } from '../mobile/quality.ts';
+import { frameGuardPass } from '../render/frame-guard.ts';
 import { ditheredOutputPass } from '../render/output-dither.ts';
 import type { FramePacer } from '../render/paced-work.ts';
+import { postBufferTarget } from '../render/scene-pass.ts';
 import { shadowLights, withShadowStandIns } from '../render/shadow-warm.ts';
 import type { ShadowLights } from '../render/shadow-warm.ts';
+import { STAGE } from '../render/stage.ts';
 import { unsorted, warmUp } from '../render/warm-up.ts';
 import type { ShaderCompiler } from '../render/warm-up.ts';
+import { withZoneBounceSuspended } from '../render/zone-bounce.ts';
+import { withZoneLightSuspended } from '../render/zone-light-bake.ts';
 
 export interface LobbyBloom {
   readonly strength: number;
@@ -33,6 +39,19 @@ export const LOBBY_RENDER: { readonly tiers: Readonly<Record<QualityName, LobbyR
 
 export function lobbyPixelRatio(name: QualityName, devicePixelRatio: number, canvasPixelRatio: number): number {
   return Math.min(LOBBY_RENDER.tiers[name].pixelRatio, devicePixelRatio > 0 ? devicePixelRatio : 1, canvasPixelRatio > 0 ? canvasPixelRatio : 1);
+}
+
+export function lobbySamples(wanted: number, maxSamples: number): number {
+  return Math.min(wanted, Math.max(0, maxSamples));
+}
+
+export interface TargetSize {
+  readonly width: number;
+  readonly height: number;
+}
+
+export function lobbyTargetSize(cssWidth: number, cssHeight: number, pixelRatio: number): TargetSize {
+  return { width: Math.max(1, Math.round(cssWidth * pixelRatio)), height: Math.max(1, Math.round(cssHeight * pixelRatio)) };
 }
 
 export interface LobbyPipeline {
@@ -200,6 +219,8 @@ export function drawBloom(renderer: WebGLRenderer, bloomed: Bloomed, source: Tex
 
 interface Built {
   readonly target: WebGLRenderTarget;
+  readonly guarded: WebGLRenderTarget;
+  readonly guard: ShaderPass;
   readonly output: OutputPass;
   readonly bloomed: Bloomed | null;
   readonly samples: number;
@@ -209,11 +230,22 @@ interface Built {
 function build(samples: number, bloom: LobbyBloom | null): Built {
   const output: OutputPass = ditheredOutputPass();
   output.renderToScreen = true;
-  return { target: new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples }), output, bloomed: bloom === null ? null : bloomOutput(output, bloom), samples, bloom };
+  const guard: ShaderPass = frameGuardPass();
+  guard.renderToScreen = false;
+  return {
+    target: new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples }),
+    guarded: postBufferTarget(false),
+    guard,
+    output,
+    bloomed: bloom === null ? null : bloomOutput(output, bloom),
+    samples,
+    bloom,
+  };
 }
 
 function freeTargets(built: Built): void {
   built.target.dispose();
+  built.guarded.dispose();
   const pass: UnrealBloomPass | undefined = built.bloomed?.pass;
   if (pass === undefined) return;
   pass.renderTargetBright.dispose();
@@ -223,6 +255,8 @@ function freeTargets(built: Built): void {
 function free(built: Built | null): void {
   if (built === null) return;
   built.target.dispose();
+  built.guarded.dispose();
+  built.guard.dispose();
   built.output.dispose();
   built.bloomed?.pass.dispose();
   built.bloomed?.quad.dispose();
@@ -245,7 +279,10 @@ export function createLobbyPipeline(renderer: WebGLRenderer, scene: Scene, camer
     return built;
   };
 
-  const tierBuilt = (name: QualityName): Built => ready(LOBBY_RENDER.tiers[name].samples, LOBBY_RENDER.tiers[name].bloom);
+  const tierBuilt = (name: QualityName): Built => {
+    const tier: LobbyRenderTier = LOBBY_RENDER.tiers[name];
+    return ready(lobbySamples(tier.samples, renderer.capabilities.maxSamples), tier.bloom);
+  };
 
   const anisotropyFor = (name: QualityName): number => Math.min(LOBBY_RENDER.tiers[name].anisotropy, renderer.capabilities.getMaxAnisotropy());
 
@@ -261,8 +298,10 @@ export function createLobbyPipeline(renderer: WebGLRenderer, scene: Scene, camer
     renderer.getSize(size);
     if (size.x <= 0 || size.y <= 0) return false;
     if (drawn.x !== size.x || drawn.y !== size.y || ratio !== next) {
-      active.target.setSize(size.x * next, size.y * next);
-      active.bloomed?.pass.setSize(size.x * next, size.y * next);
+      const pixels: TargetSize = lobbyTargetSize(size.x, size.y, next);
+      active.target.setSize(pixels.width, pixels.height);
+      active.guarded.setSize(pixels.width, pixels.height);
+      active.bloomed?.pass.setSize(pixels.width, pixels.height);
       drawn.copy(size);
       ratio = next;
     }
@@ -293,7 +332,7 @@ export function createLobbyPipeline(renderer: WebGLRenderer, scene: Scene, camer
       const previous: WebGLRenderTarget | null = renderer.getRenderTarget();
       renderer.setRenderTarget(active.target);
       try {
-        unsorted(renderer, (): void => renderer.render(target, viewer));
+        unsorted(renderer, (): void => withZoneBounceSuspended((): void => withZoneLightSuspended((): void => renderer.render(target, viewer))));
       } finally {
         renderer.setRenderTarget(previous);
       }
@@ -306,10 +345,11 @@ export function createLobbyPipeline(renderer: WebGLRenderer, scene: Scene, camer
   const compile = (name: QualityName): Promise<void> => {
     const active: Built = tierBuilt(name);
     active.output.material.defines = outputDefines(renderer.outputColorSpace, renderer.toneMapping);
-    const passes: readonly Material[] = [sky, ...(active.bloomed === null ? [] : bloomMaterials(active.bloomed.pass))];
+    const postPasses: readonly Material[] = [active.guard.material, ...(active.bloomed === null ? [] : bloomMaterials(active.bloomed.pass))];
     return Promise.all([
       compileInto(scene),
-      compileWith(renderer, active.target, (): Promise<Object3D> => renderer.compileAsync(quadScene(passes), QUAD_CAMERA)),
+      compileWith(renderer, active.target, (): Promise<Object3D> => renderer.compileAsync(quadScene([sky]), QUAD_CAMERA)),
+      compileWith(renderer, active.guarded, (): Promise<Object3D> => renderer.compileAsync(quadScene(postPasses), QUAD_CAMERA)),
       compileWith(renderer, null, (): Promise<Object3D> => renderer.compileAsync(quadScene([active.output.material]), QUAD_CAMERA)),
     ]).then((): void => undefined);
   };
@@ -329,21 +369,28 @@ export function createLobbyPipeline(renderer: WebGLRenderer, scene: Scene, camer
       await warmUp(compiler, scene, camera, standIns, null, pacer);
     },
     render(name: QualityName, devicePixelRatio: number): void {
-      const tier: LobbyRenderTier = LOBBY_RENDER.tiers[name];
       sharpenFor(name);
-      const active: Built = ready(tier.samples, tier.bloom);
+      const active: Built = tierBuilt(name);
       if (!fit(name, devicePixelRatio, active)) return;
       const previous: WebGLRenderTarget | null = renderer.getRenderTarget();
       const keptAuto: boolean = renderer.autoClear;
-      renderer.autoClear = false;
-      renderer.setRenderTarget(active.target);
-      renderer.clear();
-      skyQuad.render(renderer);
-      renderer.render(scene, camera);
-      renderer.autoClear = keptAuto;
-      if (active.bloomed !== null) active.bloomed.bloom.value = drawBloom(renderer, active.bloomed, active.target.texture);
-      active.output.render(renderer, active.target, active.target, 0, false);
-      renderer.setRenderTarget(previous);
+      const keptExposure: number = renderer.toneMappingExposure;
+      try {
+        renderer.autoClear = false;
+        renderer.toneMappingExposure = STAGE.exposure;
+        renderer.setRenderTarget(active.target);
+        renderer.clear();
+        skyQuad.render(renderer);
+        withZoneBounceSuspended((): void => withZoneLightSuspended((): void => renderer.render(scene, camera)));
+        renderer.autoClear = keptAuto;
+        active.guard.render(renderer, active.guarded, active.target, 0, false);
+        if (active.bloomed !== null) active.bloomed.bloom.value = drawBloom(renderer, active.bloomed, active.guarded.texture);
+        active.output.render(renderer, active.guarded, active.guarded, 0, false);
+      } finally {
+        renderer.autoClear = keptAuto;
+        renderer.toneMappingExposure = keptExposure;
+        renderer.setRenderTarget(previous);
+      }
     },
   };
 }

@@ -439,6 +439,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
   const stepHeldPiece = (piece: HeldPiece, step: number): void => {
     if (settledPiece(piece)) return;
     springTo(piece, step, WEAR_FADE.overshoot);
+    piece.holder.visible = piece.value > 0;
     piece.holder.scale.setScalar(piece.size * piece.value);
   };
   const stepPlanting = (dt: number): void => {
@@ -499,6 +500,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
         holder.position.set(socket.position[0], socket.position[1], socket.position[2]);
         holder.rotation.set(socket.rotationDegrees[0] * DEGREES, socket.rotationDegrees[1] * DEGREES, socket.rotationDegrees[2] * DEGREES);
         const piece: HeldPiece = { holder, id, rest: holder.quaternion.clone(), size: socket.scale, materials: [], value: instant ? 1 : 0, velocity: 0, target: 1 };
+        holder.visible = piece.value > 0;
         holder.scale.setScalar(socket.scale * piece.value);
         const copy: Object3D = attachment.template.clone(true);
         if (look.ghost !== null) copy.traverse((object: Object3D): void => dress(object, look, glow, piece.materials, skinTint, null));

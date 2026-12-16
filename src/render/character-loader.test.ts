@@ -78,6 +78,7 @@ void test('a weapon put away shrinks out and leaves the hand, and one taken up g
   const size: number = must(rigDef.sockets[bladeDef.socket], 'socket').scale;
   const first: Object3D = must(hand.children[0], 'first holder');
   assert.equal(scaleOf(first), size);
+  assert.equal(first.visible, true);
   rig.setGear([]);
   rig.stepWear(FRAME);
   assert.ok(scaleOf(first) < size);
@@ -87,8 +88,10 @@ void test('a weapon put away shrinks out and leaves the hand, and one taken up g
   rig.setGear([visual]);
   const second: Object3D = must(hand.children[0], 'second holder');
   assert.equal(scaleOf(second), 0);
+  assert.equal(second.visible, false);
   rig.stepWear(FRAME);
   assert.ok(scaleOf(second) > 0);
+  assert.equal(second.visible, true);
   settle(rig);
   assert.equal(scaleOf(second), size);
   rig.setGear([visual]);

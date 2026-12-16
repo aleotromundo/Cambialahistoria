@@ -21,6 +21,7 @@ import { createOpeningEdgeAntialias, type OpeningEdgeAntialias } from './opening
 import { GPU } from '../gpu-release.ts';
 import { unsorted } from './warm-up.ts';
 import { installDarkLightSkip } from '../three-kit/dark-lights.ts';
+import { installSafeNormals } from '../three-kit/safe-normals.ts';
 import { holdPrograms } from '../three-kit/held-programs.ts';
 import type { GpuQueue } from './gpu-fence.ts';
 import { createGpuQueue } from './gpu-fence.ts';
@@ -103,6 +104,7 @@ export function installGrade(): void {
 
 installGrade();
 installDarkLightSkip();
+installSafeNormals();
 
 export function rimFor(ambience: ZoneAmbience): Color {
   const background: Color = new Color(ambience.background);

@@ -4,7 +4,8 @@ import type { IUniform, Texture } from 'three';
 import { DataTexture, MeshStandardMaterial, ShaderLib } from 'three';
 import type { LightBakes } from './zone-light-bakes.ts';
 import { patchBounceShader } from '../three-kit/bounce-light/three-adapter.ts';
-import { createZoneLightBake, patchZoneLightMaterial, patchZoneLightShader, ZONE_LIGHT, ZONE_LIGHT_UNIFORMS, zoneLightStrength } from './zone-light-bake.ts';
+import { SKILL_LIGHT_UNIFORMS } from './skill-lights.ts';
+import { createZoneLightBake, patchZoneLightMaterial, patchZoneLightShader, withZoneLightSuspended, ZONE_LIGHT, ZONE_LIGHT_UNIFORMS, zoneLightStrength } from './zone-light-bake.ts';
 import { patchZoneBounceMaterial, ZONE_BOUNCE_UNIFORMS } from './zone-bounce.ts';
 
 const BAKES: LightBakes = { zones: { cave: { x: 0, z: 0, width: 40, depth: 20, texel: 0.5, fingerprint: 'f' } } };
@@ -110,4 +111,29 @@ void test('a map that arrives after the hero has left is thrown away', async ():
   assert.equal(loader.disposed, 1);
   assert.notEqual(ZONE_LIGHT_UNIFORMS.uZoneLightMap.value, loader.texture);
   next.dispose();
+});
+
+void test('withZoneLightSuspended zeroes uZoneLightOn and uSkillLightCount during work and restores them even if work throws', (): void => {
+  const saved: number = ZONE_LIGHT_UNIFORMS.uZoneLightOn.value;
+  const savedSkills: number = SKILL_LIGHT_UNIFORMS.uSkillLightCount.value;
+  ZONE_LIGHT_UNIFORMS.uZoneLightOn.value = 0.75;
+  SKILL_LIGHT_UNIFORMS.uSkillLightCount.value = 3;
+  try {
+    const inside: readonly [number, number] = withZoneLightSuspended((): readonly [number, number] => [ZONE_LIGHT_UNIFORMS.uZoneLightOn.value, SKILL_LIGHT_UNIFORMS.uSkillLightCount.value]);
+    assert.deepEqual(inside, [0, 0]);
+    assert.equal(ZONE_LIGHT_UNIFORMS.uZoneLightOn.value, 0.75);
+    assert.equal(SKILL_LIGHT_UNIFORMS.uSkillLightCount.value, 3);
+    assert.throws((): void => {
+      withZoneLightSuspended((): never => {
+        assert.equal(ZONE_LIGHT_UNIFORMS.uZoneLightOn.value, 0);
+        assert.equal(SKILL_LIGHT_UNIFORMS.uSkillLightCount.value, 0);
+        throw new Error('boom');
+      });
+    }, /boom/);
+    assert.equal(ZONE_LIGHT_UNIFORMS.uZoneLightOn.value, 0.75);
+    assert.equal(SKILL_LIGHT_UNIFORMS.uSkillLightCount.value, 3);
+  } finally {
+    ZONE_LIGHT_UNIFORMS.uZoneLightOn.value = saved;
+    SKILL_LIGHT_UNIFORMS.uSkillLightCount.value = savedSkills;
+  }
 });

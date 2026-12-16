@@ -111,6 +111,19 @@ export function zoneLightStrength(secondsSinceReady: number): number {
   return t * t * (3 - 2 * t);
 }
 
+export function withZoneLightSuspended<T>(work: () => T): T {
+  const saved: number = ZONE_LIGHT_UNIFORMS.uZoneLightOn.value;
+  const savedSkills: number = SKILL_LIGHT_UNIFORMS.uSkillLightCount.value;
+  ZONE_LIGHT_UNIFORMS.uZoneLightOn.value = 0;
+  SKILL_LIGHT_UNIFORMS.uSkillLightCount.value = 0;
+  try {
+    return work();
+  } finally {
+    ZONE_LIGHT_UNIFORMS.uZoneLightOn.value = saved;
+    SKILL_LIGHT_UNIFORMS.uSkillLightCount.value = savedSkills;
+  }
+}
+
 export interface ZoneLightBake {
   readonly ready: Promise<boolean>;
   update(time: number): void;
