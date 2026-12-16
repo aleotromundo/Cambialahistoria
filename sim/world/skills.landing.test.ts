@@ -62,7 +62,7 @@ void test('a flight whose hold is dropped without a release comes down without a
 void test('a flight that names no landing comes down without an impact', (): void => {
   const world: World = shapeArena(['ember_swift']);
   const swift: SkillDef = shapeSkill('ember_swift');
-  const quiet: SkillDef = { ...swift, press: { type: 'travel', max: 1.4, move: 1.8, land: null, hint: null } };
+  const quiet: SkillDef = { ...swift, trail: null, press: { type: 'travel', max: 1.4, move: 1.8, land: null, hint: null } };
   world.player.skills = [quiet];
   stepWorld(world, takeOff, SHAPE_DT);
   const target: MonsterState = dummy(world, { x: world.player.pos.x + 1, z: world.player.pos.z });

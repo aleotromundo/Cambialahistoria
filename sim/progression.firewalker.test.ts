@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { must } from '../test/support.ts';
 import { loadContent } from './content/content.ts';
 import type { Content, SkillTreeNodeDef } from './content/types.ts';
-import { placeLinks } from './progression.ts';
+import { placeLinks, startingPlaces } from './progression.ts';
 
 const content: Content = loadContent();
 
@@ -15,6 +15,23 @@ function unlockerOf(skill: string): string {
   return must(content.skillTree.find((node: SkillTreeNodeDef): boolean => node.unlock === skill), skill).id;
 }
 
+function reachableWithout(target: string, blocked: string): boolean {
+  const links: ReadonlyMap<string, readonly string[]> = placeLinks(content);
+  const seen: Set<string> = new Set<string>([blocked]);
+  const queue: string[] = startingPlaces(content).filter((id: string): boolean => id !== blocked);
+  for (const id of queue) seen.add(id);
+  for (let index: number = 0; index < queue.length; index += 1) {
+    const at: string | undefined = queue[index];
+    if (at === target) return true;
+    for (const next of at === undefined ? [] : (links.get(at) ?? [])) {
+      if (seen.has(next)) continue;
+      seen.add(next);
+      queue.push(next);
+    }
+  }
+  return false;
+}
+
 void test('the fire path unlocks Firewall itself, and no place teaches Fire Slam any more', (): void => {
   assert.equal(place('stone_fire_burst').unlock, 'firewall');
   assert.equal(content.skillTree.some((node: SkillTreeNodeDef): boolean => node.unlock === 'fire_slam'), false);
@@ -24,5 +41,7 @@ void test('the fire path unlocks Firewall itself, and no place teaches Fire Slam
 void test('Flashover is reached only through the place that unlocks the skill it changes', (): void => {
   const node: SkillTreeNodeDef = place('stone_flashover');
   const base: string = must(node.variants[0], 'stone_flashover').skill;
-  assert.deepEqual(placeLinks(content).get('stone_flashover'), [unlockerOf(base)]);
+  const gate: string = unlockerOf(base);
+  assert.deepEqual(node.requires, [gate]);
+  assert.equal(reachableWithout('stone_flashover', gate), false);
 });

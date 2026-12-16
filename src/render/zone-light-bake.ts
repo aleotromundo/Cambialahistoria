@@ -5,6 +5,7 @@ import { ZONE_BAKE, zoneBakePath } from './zone-bake-scene.ts';
 import type { LightBakeEntry, LightBakes } from './zone-light-bakes.ts';
 import { readLightBakes } from './zone-light-bakes.ts';
 import { assetUrl } from './asset-url.ts';
+import { SKILL_LIGHT_FRAGMENT_BODY, SKILL_LIGHT_FRAGMENT_HEAD, SKILL_LIGHT_UNIFORMS } from './skill-lights.ts';
 
 export const ZONE_LIGHT = {
   programKey: 'zone-light-bake-v1',
@@ -82,9 +83,11 @@ const FRAGMENT_BODY: string = [
 ].join('\n');
 
 export function patchZoneLightShader(shader: Pick<WebGLProgramParametersWithUniforms, 'vertexShader' | 'fragmentShader' | 'uniforms'>): void {
-  Object.assign(shader.uniforms, ZONE_LIGHT_UNIFORMS);
+  Object.assign(shader.uniforms, ZONE_LIGHT_UNIFORMS, SKILL_LIGHT_UNIFORMS);
   shader.vertexShader = shader.vertexShader.replace('void main() {', `${VERTEX_HEAD}\nvoid main() {`).replace(ZONE_LIGHT.vertexAnchor, `${ZONE_LIGHT.vertexAnchor}\n${VERTEX_BODY}`);
-  shader.fragmentShader = shader.fragmentShader.replace('void main() {', `${FRAGMENT_HEAD}\nvoid main() {`).replace(ZONE_LIGHT.fragmentAnchor, `${FRAGMENT_BODY}\n${ZONE_LIGHT.fragmentAnchor}`);
+  shader.fragmentShader = shader.fragmentShader
+    .replace('void main() {', `${FRAGMENT_HEAD}\n${SKILL_LIGHT_FRAGMENT_HEAD}\nvoid main() {`)
+    .replace(ZONE_LIGHT.fragmentAnchor, `${FRAGMENT_BODY}\n${SKILL_LIGHT_FRAGMENT_BODY}\n${ZONE_LIGHT.fragmentAnchor}`);
 }
 
 const patched: WeakSet<MeshStandardMaterial> = new WeakSet<MeshStandardMaterial>();

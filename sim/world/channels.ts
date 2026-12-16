@@ -10,7 +10,11 @@ import { beamEnd } from './shapes.ts';
 import type { ActionState, Actor, AreaState, ChannelState, World } from './types.ts';
 
 export function beginChannel(world: World, actor: Actor, action: ActionState, aim: ReadonlyVec2): void {
-  if (action.skill.press?.type === 'channel') world.channels.push({ actorId: actor.id, action, aim: { x: aim.x, z: aim.z }, last: null, piecesDrawn: 0 });
+  const press = action.skill.press;
+  if (press?.type === 'channel' || (press?.type === 'travel' && action.skill.trail !== null)) {
+    const last: Vec2 | null = action.skill.trail?.from === 'feet' ? { x: actor.pos.x, z: actor.pos.z } : null;
+    world.channels.push({ actorId: actor.id, action, aim: { x: aim.x, z: aim.z }, last, piecesDrawn: 0 });
+  }
 }
 
 export function aimChannel(world: World, actor: Actor, aim: ReadonlyVec2): void {
@@ -29,7 +33,7 @@ export function endChannels(world: World): void {
   if (world.channels.length === 0) return;
   world.channels = world.channels.filter((channel: ChannelState): boolean => {
     if (channelling(world, channel)) return true;
-    world.events.push({ type: 'channel_end', actorId: channel.actorId, skill: channel.action.skill });
+    if (channel.action.skill.press?.type === 'channel') world.events.push({ type: 'channel_end', actorId: channel.actorId, skill: channel.action.skill });
     return false;
   });
 }
@@ -65,10 +69,7 @@ function burnOutOldest(world: World, actor: Actor, trail: SkillTrail): void {
   for (const area of laid.slice(0, Math.max(0, spare))) area.timeLeft = 0;
 }
 
-function drawTrail(world: World, actor: Actor, channel: ChannelState, trail: SkillTrail): void {
-  const left: SkillDef | undefined = world.content.skills.get(trail.skill);
-  if (left === undefined) return;
-  const point: Vec2 = drawnPoint(world, actor, channel.aim, trail.range);
+function drawAlong(world: World, actor: Actor, channel: ChannelState, trail: SkillTrail, left: SkillDef, point: Vec2): void {
   let last: Vec2 | null = channel.last;
   if (last === null) {
     channel.last = point;
@@ -79,12 +80,23 @@ function drawTrail(world: World, actor: Actor, channel: ChannelState, trail: Ski
   let remaining: number = trail.stopAtLimit ? Math.min(trail.limit - channel.piecesDrawn, drawCapacity(world, actor, trail)) : Infinity;
   while (gap >= trail.every && remaining > 0) {
     const toward: Vec2 = { x: (point.x - last.x) / gap, z: (point.z - last.z) / gap };
+    const clear: number = beamEnd(world, last, toward, trail.every);
+    if (clear < 1e-4) {
+      last = point;
+      break;
+    }
     if (!trail.stopAtLimit) burnOutOldest(world, actor, trail);
-    placeArea(world, offenceOf(actor), leftBehind(world, actor.id, channel.action.skill, left), last, toward, trail.every);
-    last = { x: last.x + toward.x * trail.every, z: last.z + toward.z * trail.every };
+    const placed: AreaState | null = placeArea(world, offenceOf(actor), leftBehind(world, actor.id, channel.action.skill, left), last, toward, clear);
+    if (placed === null || placed.reach < 1e-4) {
+      last = point;
+      break;
+    }
+    const step: number = placed.reach;
+    last = { x: last.x + toward.x * step, z: last.z + toward.z * step };
     channel.piecesDrawn += 1;
     remaining -= 1;
-    gap -= trail.every;
+    if (step < trail.every - 1e-4) break;
+    gap -= step;
   }
   channel.last = last;
   if (remaining === 0) dropChannel(actor);
@@ -96,12 +108,15 @@ export function stepChannelTrails(world: World): void {
     if (trail === null || !channelling(world, channel)) continue;
     const actor: Actor | null = findActor(world, channel.actorId);
     if (actor === null) continue;
+    const left: SkillDef | undefined = world.content.skills.get(trail.skill);
+    if (left === undefined) continue;
     switch (trail.from) {
       case 'feet':
-        layTrail(world, actor, channel.action.skill, trail);
+        if (left.delivery.type === 'area' && left.delivery.length > 0) drawAlong(world, actor, channel, trail, left, { x: actor.pos.x, z: actor.pos.z });
+        else layTrail(world, actor, channel.action.skill, trail);
         break;
       case 'aim':
-        drawTrail(world, actor, channel, trail);
+        drawAlong(world, actor, channel, trail, left, drawnPoint(world, actor, channel.aim, trail.range));
         break;
     }
   }

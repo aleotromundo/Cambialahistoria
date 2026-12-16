@@ -1,3 +1,4 @@
+import type { PressDef } from './content/shape-types.ts';
 import type { ChartGroup, Content, DamageType, Delivery, EmpoweredMod, PowerDef, ResistanceRules, ResistedType, SkillCap, SkillTarget, SkillDef, SkillMod, SkillModField, SkillTreeNodeDef, SkillVariant, StatBlock, StatId, StatMod } from './content/types.ts';
 import { ITEM_SLOTS, STAT_IDS } from './content/types.ts';
 import { itemMods } from './items.ts';
@@ -238,6 +239,10 @@ export function resolveLeft(content: Content, parent: SkillDef, left: SkillDef, 
   return modded(content, { skill: left, through: [parent.id, left.id] }, left, allocatedNodes(content, allocated, held), powers, held, { allocated, level });
 }
 
+function scaledPress(press: PressDef | null, duration: number): PressDef | null {
+  return press !== null && press.type === 'travel' ? { ...press, max: press.max * duration } : press;
+}
+
 function modded(content: Content, { skill, through }: ChosenSkill, base: SkillDef, placed: readonly SkillTreeNodeDef[], powers: readonly PowerDef[], held: string | null, hero: SkillProgress): SkillDef {
   const empowered: readonly SkillMod[] = empoweredMods(empoweredBy(skill, base), held).map((mod: EmpoweredMod): SkillMod => ({ target: { type: 'skill', skill: skill.id }, field: mod.field, value: mod.value }));
   const mods: SkillMod[] = [...placed.flatMap((node: SkillTreeNodeDef): readonly SkillMod[] => node.skillMods), ...powers.flatMap((power: PowerDef): readonly SkillMod[] => power.skillMods)].filter((mod: SkillMod): boolean => modTargets(content, mod, through));
@@ -246,10 +251,11 @@ function modded(content: Content, { skill, through }: ChosenSkill, base: SkillDe
   if (mods.length === 0) return cooldown === skill.cooldown ? skill : { ...skill, cooldown };
   const sum: FieldTotal = (field: SkillModField): number => cappedSkillMod(content.player.skillCaps, field, sumSkillMod(mods, field));
   const area: number = scaleOf(sum('areaPercent'));
+  const duration: number = scaleOf(sum('durationPercent'));
   const delivery: Delivery = scaledDelivery(skill.delivery, {
     area,
     range: scaleOf(sum('rangePercent')),
-    duration: scaleOf(sum('durationPercent')),
+    duration,
     projectiles: sum('projectiles'),
     pierce: sum('pierce'),
     chains: sum('chains'),
@@ -261,6 +267,7 @@ function modded(content: Content, { skill, through }: ChosenSkill, base: SkillDe
   return {
     ...skill,
     delivery,
+    press: scaledPress(skill.press, duration),
     vfx: widerWave(skill.vfx, area),
     damage: { type: skill.damage.type, weaponPercent: skill.damage.weaponPercent * damageScale, flatMin: skill.damage.flatMin * damageScale, flatMax: skill.damage.flatMax * damageScale },
     cooldown,

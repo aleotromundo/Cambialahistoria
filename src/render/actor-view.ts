@@ -32,7 +32,7 @@ import type { ClipSpin } from './spin-clips.ts';
 import { loopDue, SPIN_CLIPS, startClipSpin } from './spin-clips.ts';
 import { createRunningLean, RUNNING_LEAN, type RunningLean } from './running-lean.ts';
 
-const FLIGHT = { height: 0.8, lift: 0.45, takeoff: 0.16 } as const;
+const FLIGHT = { height: 0.86, lift: 0.48, takeoff: 0.16, scale: 1.28, bank: 0.55, bankCap: 0.42 } as const;
 
 export const ACTOR = {
   turnRate: 22,
@@ -367,9 +367,14 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       const beforeYaw: number = yaw;
       if (actor.flightTime !== undefined && !dead) {
         bird ??= firebirdMesh();
-        if (bird.parent === null) rig.root.add(bird);
+        if (bird.parent === null) {
+          bird.scale.setScalar(FLIGHT.scale);
+          rig.root.add(bird);
+        }
         rig.model.visible = false;
         bird.position.y = FLIGHT.height + Math.min(1, actor.flightTime / FLIGHT.takeoff) * FLIGHT.lift;
+        const turnDelta: number = angleBetween(beforeYaw, actor.facing);
+        bird.rotation.z = Math.max(-FLIGHT.bankCap, Math.min(FLIGHT.bankCap, -turnDelta * FLIGHT.bank));
         beatWings(bird, actor.flightTime, 0);
       } else if (bird?.parent === rig.root) {
         bird.removeFromParent();

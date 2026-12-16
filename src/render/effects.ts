@@ -30,6 +30,9 @@ import { createGatherOrbs, gatherOrbKeepers } from './gather-orb.ts';
 import { lightPoolKeeper } from './light-pool.ts';
 import type { FireBursts } from './fire-burst.ts';
 import { createFireBursts } from './fire-burst.ts';
+import { fireAuraKeeper } from './fire-aura.ts';
+import { firebirdMesh } from './firebird.ts';
+import { clearSkillLights, SKILL_LIGHTS, syncSkillLights } from './skill-lights.ts';
 import { createGhostWaves, type GhostWaves } from './ghost-wave.ts';
 import type { HurtWash } from './hurt-wash.ts';
 import { CALM_WASH, stepWash, washHit } from './hurt-wash.ts';
@@ -172,7 +175,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
 
   const flashes: FlashLights = createFlashLights(scene, Math.min(EFFECTS.flashLights, renderBudget().flashLights));
 
-  const keepers: Mesh[] = [...programKeepers(WHITE), dashTrailKeeper(WHITE), ...gatherOrbKeepers(WHITE), lightPoolKeeper(WHITE)];
+  const keepers: Mesh[] = [...programKeepers(WHITE), dashTrailKeeper(WHITE), ...gatherOrbKeepers(WHITE), lightPoolKeeper(WHITE), firebirdMesh(), fireAuraKeeper(WHITE)];
   let warmFrames: number = EFFECTS.warmFrames;
   let warming: Mesh[] = keepers;
   for (const keeper of keepers) {
@@ -278,7 +281,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const orbs: GatherOrbs = createGatherOrbs({ add, spray, gather: riseLight, flashLight });
   const waves: GhostWaves = createGhostWaves({ parent: scene, spray });
   const fires: FireBursts = createFireBursts({ parent: scene, kit, spray, flashLight, colorOf, trauma: (amount: number): void => camera.addTrauma(amount) });
-  const flightFx: FlightFx = createFlightFx({ spray, ring, flashLight, colorOf });
+  const flightFx: FlightFx = createFlightFx({ spray, ring, flashLight, colorOf, parent: scene });
   const monsterFx: MonsterFx = createMonsterFx({ spray, ring, flashLight, colorOf });
   const mends: MendPulses = createMendPulses({ add, spray, flashLight });
   const fightLight: FightLight = createFightLight({ parent: scene, flash: flashLight, spray, shade: (x: number, z: number, radius: number): void => cues.shade(x, z, radius), colorOf, glows: (): number => FIGHT_GLOWS[renderBudget().name] });
@@ -620,6 +623,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       monsterFx.clear();
       fightLight.clear();
       telegraphs.clear();
+      clearSkillLights();
     },
     showKeepers(): () => void {
       lit = lightCensus(scene);
@@ -653,6 +657,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
         warming = warming.filter((keeper: Mesh): boolean => awaitsDecalDraw(keeper));
       }
       flashes.update(dt);
+      syncSkillLights(world, colorOf, renderBudget().name === 'mobile' ? SKILL_LIGHTS.mobileSlots : SKILL_LIGHTS.slots);
       streakGlow.update(dt, world);
       wash = stepWash(wash, world.player.maxLife > 0 ? world.player.life / world.player.maxLife : 1, dt);
       torches.update(dt, world.time);
