@@ -57,113 +57,116 @@
   <body>
     <div class="site-header-mount" data-site-header></div>
     <header class="hero" id="top">
+      <canvas class="hero-canvas" id="hero-canvas" aria-hidden="true"></canvas>
       <div class="hero-stage" id="hero-stage" data-hero="man">
-        <picture class="hero-still" data-hero-still="man">
-          <source type="image/avif" srcset="/landing/hero-man.avif" />
-          <img src="/landing/hero-man.webp" width="840" height="1120" alt="The hero stands in a shaft of light on black rock, the mist drifting around him." fetchpriority="high" decoding="async" />
-        </picture>
-        <picture class="hero-still" data-hero-still="woman">
-          <source type="image/avif" data-srcset="/landing/hero-woman.avif" />
-          <img data-src="/landing/hero-woman.webp" width="840" height="1120" alt="The heroine, a red-haired mage in a long dark coat, stands in a shaft of light on black rock, the mist drifting around her." decoding="async" />
-        </picture>
-        <video class="hero-loop" data-hero-loop="man" muted loop playsinline disablepictureinpicture preload="none" width="840" height="1120" aria-hidden="true">
-          <source data-src="/landing/hero-man.webm" type="video/webm; codecs=av01.0.05M.08" />
-          <source data-src="/landing/hero-man.mp4" type="video/mp4" />
-        </video>
-        <video class="hero-loop" data-hero-loop="woman" muted loop playsinline disablepictureinpicture preload="none" width="840" height="1120" aria-hidden="true">
-          <source data-src="/landing/hero-woman.webm" type="video/webm; codecs=av01.0.05M.08" />
-          <source data-src="/landing/hero-woman.mp4" type="video/mp4" />
-        </video>
-        <script>
-          (function () {
-            var art = document.querySelector('.hero-still img[src]');
-            if (!art || art.complete) return;
-            art.classList.add('waiting');
-            var show = function () {
-              art.classList.remove('waiting');
-            };
-            art.addEventListener('load', show);
-            art.addEventListener('error', show);
-          })();
-        </script>
+        <div class="hero-portrait">
+          <picture class="hero-still" data-hero-still="man">
+            <source type="image/avif" srcset="/landing/hero-man.avif" />
+            <img src="/landing/hero-man.webp" width="840" height="1120" alt="The hero stands in a shaft of light on black rock, the mist drifting around him." fetchpriority="high" decoding="async" />
+          </picture>
+          <picture class="hero-still" data-hero-still="woman">
+            <source type="image/avif" data-srcset="/landing/hero-woman.avif" />
+            <img data-src="/landing/hero-woman.webp" width="840" height="1120" alt="The heroine, a red-haired mage in a long dark coat, stands in a shaft of light on black rock, the mist drifting around her." decoding="async" />
+          </picture>
+          <video class="hero-loop" data-hero-loop="man" muted loop playsinline disablepictureinpicture preload="none" width="840" height="1120" aria-hidden="true">
+            <source data-src="/landing/hero-man.webm" type="video/webm; codecs=av01.0.05M.08" />
+            <source data-src="/landing/hero-man.mp4" type="video/mp4" />
+          </video>
+          <video class="hero-loop" data-hero-loop="woman" muted loop playsinline disablepictureinpicture preload="none" width="840" height="1120" aria-hidden="true">
+            <source data-src="/landing/hero-woman.webm" type="video/webm; codecs=av01.0.05M.08" />
+            <source data-src="/landing/hero-woman.mp4" type="video/mp4" />
+          </video>
+          <script>
+            (function () {
+              var art = document.querySelector('.hero-still img[src]');
+              if (!art || art.complete) return;
+              art.classList.add('waiting');
+              var show = function () {
+                art.classList.remove('waiting');
+              };
+              art.addEventListener('load', show);
+              art.addEventListener('error', show);
+            })();
+          </script>
+        </div>
       </div>
       <div class="hero-shade" aria-hidden="true"></div>
       <div class="hero-body">
-        <p class="kicker">Free in your browser <span class="alpha-tag">3 voiced acts<span data-server> · Co-op</span></span></p>
-        <h1>The Lost Storm</h1>
-        <p class="lede">A 3D hack-and-slash action RPG that runs in your browser. Fight what the storm leaves behind<span data-server> solo or in live co-op</span>, shape your build on a 1,280-place skill tree, and hunt loot across three voiced acts.</p>
-        <div class="actions">
+        <p class="kicker home-rise home-rise-1">Free in your browser <span class="alpha-tag">3 voiced acts<span data-server> · Co-op</span></span></p>
+        <h1 class="home-rise home-rise-2">The Lost Storm</h1>
+        <p class="lede home-rise home-rise-3">A 3D hack-and-slash action RPG in your browser. Cut through storms<span data-server> solo or in live co-op</span>, chart a 1,280-place skill tree, and hunt loot across three voiced acts.</p>
+        <div class="actions home-rise home-rise-4">
           <a class="play" href="/play/">Play free</a>
           <a class="play quiet" href="/heroes/">Heroes &amp; Skill Tree</a>
           <a class="play quiet" data-link="discord">Join the Discord</a>
         </div>
-        <p class="fine">Desktop or phone. No download, no account required<span data-server>. Invite a friend with one link</span>.</p>
+        <p class="fine home-rise home-rise-5">Desktop or phone. No download, no account required<span data-server>. Invite a friend with one link</span>.</p>
         <p class="live-now" id="live-now" aria-live="polite"><span class="live-dot" aria-hidden="true"></span><b id="live-now-count">0</b> playing now</p>
       </div>
-      <div class="hero-pick" role="group" aria-label="Who wakes">
-        <button type="button" class="hero-pick-option" data-pick="man" aria-pressed="true">Man</button>
-        <button type="button" class="hero-pick-option" data-pick="woman" aria-pressed="false">Woman</button>
+      <div class="hero-pick home-rise home-rise-5" role="group" aria-label="Who wakes">
+        <button type="button" class="hero-pick-option" data-pick="man" aria-pressed="true">Wayfarer</button>
+        <button type="button" class="hero-pick-option" data-pick="woman" aria-pressed="false">Mage</button>
       </div>
     </header>
 
     <main>
-      <section class="played" aria-labelledby="played-title">
+      <section class="played" aria-labelledby="played-title" data-reveal>
         <h2 id="played-title" class="section-title">See it played</h2>
-        <div class="clips">
-          <figure class="clip">
+        <div class="clips home-card-stagger">
+          <figure class="clip home-card">
             <div class="clip-frame">
-              <video class="clip-video" muted loop playsinline disablepictureinpicture preload="none" width="1280" height="720" data-poster="/landing/fight-poster.webp" aria-label="In the rain on the black shore of the Hall of Time, the hero cuts down a pack of pale echoes; damage numbers rise and gear drops where they fall.">
+              <video class="clip-video" muted loop playsinline disablepictureinpicture preload="none" width="1280" height="720" data-poster="/landing/fight-poster.webp" aria-label="In the rain-slicked Hall of Time, the Mage unleashes Standing Storm and Storm Bolt through a pack of echoes as crits rise.">
                 <source data-src="/landing/fight.webm" type="video/webm; codecs=av01.0.05M.08" />
                 <source data-src="/landing/fight.mp4" type="video/mp4" />
               </video>
             </div>
-            <figcaption><b>The Hall of Time</b> A black shore under a night storm. Lightning leaves moments behind, and each one wakes into a fight.</figcaption>
+            <figcaption><b>The Hall of Time</b> Wet black stone, lantern fire, and storm lightning waking packs out of the mist.</figcaption>
           </figure>
-          <figure class="clip">
+          <figure class="clip home-card">
             <div class="clip-frame">
-              <video class="clip-video" muted loop playsinline disablepictureinpicture preload="none" width="1280" height="720" data-poster="/landing/spin-poster.webp" aria-label="The Millwheel build spins through a pack of echoes, its momentum growing with every one it strikes.">
+              <video class="clip-video" muted loop playsinline disablepictureinpicture preload="none" width="1280" height="720" data-poster="/landing/spin-poster.webp" aria-label="In the Lava Depths, a Wayfarer spins Firewheel through molten caverns, setting enemies and the floor ablaze.">
                 <source data-src="/landing/spin.webm" type="video/webm; codecs=av01.0.05M.08" />
                 <source data-src="/landing/spin.mp4" type="video/mp4" />
               </video>
             </div>
-            <figcaption><b>The Millwheel</b> One of the builds in the guide: Cleave turns into a spin you hold, and it speeds up with every enemy it strikes.</figcaption>
+            <figcaption><b>The Lava Depths</b> Cleave reshaped into Firewheel: spin through glowing magma chambers and leave burning trails behind.</figcaption>
           </figure>
         </div>
       </section>
 
       <section class="blocks" aria-label="What you do">
-        <article class="block">
+        <article class="block" data-reveal>
           <picture>
             <source type="image/avif" srcset="/src/landing/images/loot-640.avif 640w, /src/landing/images/loot-1200.avif 1200w" sizes="(max-width: 760px) 100vw, 62vw" />
             <source type="image/webp" srcset="/src/landing/images/loot-640.webp 640w, /src/landing/images/loot-1200.webp 1200w" sizes="(max-width: 760px) 100vw, 62vw" />
-            <img src="/src/landing/images/loot-640.webp" width="1200" height="675" loading="lazy" decoding="async" alt="Beams of light mark the gear the echoes dropped, each piece named on the ground: a Gale Charm, breeches and leathers." />
+            <img src="/src/landing/images/loot-640.webp" width="1200" height="675" loading="lazy" decoding="async" alt="Beams of golden and blue light rise from Legendary and Rare gear dropped across glowing stone in the Lava Depths." />
           </picture>
           <div class="block-text">
             <h2>Fight, loot, level</h2>
-            <p>Click to move and swing, or play with touch on a phone. Monsters drop gold and gear with random affixes; wear the better piece. Every level brings a point for the Skill Tree.</p>
+            <p>Click, WASD, or touch on mobile. Slay packs for gold and rolled rares or legendaries, then spend every level on the Skill Tree.</p>
           </div>
         </article>
-        <article class="block">
+        <article class="block" data-reveal>
           <picture>
             <source type="image/avif" srcset="/landing/tree-640.avif 640w, /landing/tree-1200.avif 1200w" sizes="(max-width: 760px) 100vw, 62vw" />
             <source type="image/webp" srcset="/landing/tree-640.webp 640w, /landing/tree-1200.webp 1200w" sizes="(max-width: 760px) 100vw, 62vw" />
-            <img src="/landing/tree-640.webp" width="1200" height="675" loading="lazy" decoding="async" alt="The Skill Tree: five paths spiral out from the centre, and a lightning build lights up the Gathering Storm." />
+            <img src="/landing/tree-640.webp" width="1200" height="675" loading="lazy" decoding="async" alt="The 1,280-place Skill Tree: five weapon paths spiral outward with an allocated build glowing across the Gathering Storm." />
           </picture>
           <div class="block-text">
             <h2>Build and share your hero</h2>
-            <p>Spend your points across five paths on the 1,280-place Skill Tree: reshape Cleave into a burning Firewheel, call forked lightning, or fly as an Ember Swift. Inspect your heroes and plan routes on the <a href="/heroes/">Heroes &amp; Skill Tree page</a>, or browse the <a href="/guide/">player's guide</a>.</p>
+            <p>Chart five paths across 1,280 places to reshape Cleave into Firewheel or chain forked lightning. Plan routes on <a href="/heroes/">Heroes &amp; Skill Tree</a> or read the <a href="/guide/">player's guide</a>.</p>
           </div>
         </article>
-        <article class="block">
+        <article class="block" data-reveal>
           <picture>
             <source type="image/avif" srcset="/landing/hideout-640.avif 640w, /landing/hideout-1200.avif 1200w" sizes="(max-width: 760px) 100vw, 62vw" />
             <source type="image/webp" srcset="/landing/hideout-640.webp 640w, /landing/hideout-1200.webp 1200w" sizes="(max-width: 760px) 100vw, 62vw" />
-            <img src="/landing/hideout-640.webp" width="1200" height="675" loading="lazy" decoding="async" alt="The Hideout at night: a fire, lamps, and the Wardens who keep the trade, the auction and the waypoint." />
+            <img src="/landing/hideout-640.webp" width="1200" height="675" loading="lazy" decoding="async" alt="The Hideout at night: roaring campfire flames, warm lanterns, wet reflective stone, the solid waypoint, and the Wardens." />
           </picture>
           <div class="block-text">
             <h2>At the Hideout fire</h2>
-            <p>The Hideout keeps a trader, a shared stash, an appraiser and a waypoint.</p>
-            <p data-server>Invite a friend into live co-op with a single link, meet other players by the fire, trade gear, and climb the live ladder.</p>
+            <p>Trade with the Wardens, share stash across six characters, appraise drops, and jump straight to any unlocked waypoint.</p>
+            <p data-server>Invite friends into 4-player co-op with one link and climb the live ladder.</p>
             <aside class="live" id="live" aria-label="Players and ladder">
               <div class="live-panel">
                 <div class="live-card">
@@ -178,52 +181,52 @@
         </article>
       </section>
 
-      <section class="quickstart" aria-labelledby="quickstart-title">
+      <section class="quickstart" aria-labelledby="quickstart-title" data-reveal>
         <p class="section-title">How to play</p>
         <div class="quickstart-head">
           <h2 id="quickstart-title">From first strike to level 60</h2>
           <div class="quickstart-actions">
-            <a class="play quiet" href="/guide/start/">Read the starter guide</a>
-            <a class="play quiet" href="/heroes/">Open Skill Tree planner</a>
+            <a class="play quiet" href="/guide/start/">Starter guide</a>
+            <a class="play quiet" href="/heroes/">Skill Tree planner</a>
           </div>
         </div>
-        <div class="quickstart-grid">
-          <article class="quickstart-card">
-            <p class="quickstart-step">Step 1 · Controls</p>
+        <div class="quickstart-grid home-card-stagger">
+          <article class="quickstart-card home-card">
+            <p class="quickstart-step">01 · Controls</p>
             <h3>Click, WASD, or touch</h3>
-            <p>Click to move and attack (or switch to WASD in Settings), press Space to roll out of telegraphed slams, and drink flasks on 1 and 2.</p>
+            <p>Move and swing with click, WASD, or touch. Press Space to dodge slams and 1-2 for flasks.</p>
           </article>
-          <article class="quickstart-card">
-            <p class="quickstart-step">Step 2 · Campaign</p>
+          <article class="quickstart-card home-card">
+            <p class="quickstart-step">02 · Campaign</p>
             <h3>Three voiced acts</h3>
-            <p>Follow the storm from the Hall of Time and Hourfall Caves through the Stilled Reach and Storm Rim into Act III, solo or in 4-player co-op.</p>
+            <p>Fight from the Hall of Time and Lava Depths to Act III solo or in 4-player live co-op.</p>
           </article>
-          <article class="quickstart-card">
-            <p class="quickstart-step">Step 3 · Builds</p>
-            <h3>Shape your Skill Tree</h3>
-            <p>Every level earns a Skill Tree point across five weapon paths. Unlock keystones that transform skills, then inspect your hero on <a href="/heroes/">Heroes</a>.</p>
+          <article class="quickstart-card home-card">
+            <p class="quickstart-step">03 · Builds</p>
+            <h3>1,280-place tree</h3>
+            <p>Unlock keystones that reshape skills, then inspect builds and gear on <a href="/heroes/">Heroes</a>.</p>
           </article>
-          <article class="quickstart-card">
-            <p class="quickstart-step">Step 4 · Hideout &amp; Forums</p>
-            <h3>Trade, party, discuss</h3>
-            <p>Appraise rares, list gear at the auction house, share stash and gold across six characters, and share builds or feedback in the <a href="/forums/">Forums</a>.</p>
+          <article class="quickstart-card home-card">
+            <p class="quickstart-step">04 · Community</p>
+            <h3>Hideout, Auction &amp; Forums</h3>
+            <p>Trade gear at the auction house and share builds or feedback on the <a href="/forums/">Forums</a>.</p>
           </article>
         </div>
       </section>
 
-      <section class="changelog" aria-labelledby="changelog-title">
+      <section class="changelog" aria-labelledby="changelog-title" data-reveal>
         <link rel="stylesheet" href="/src/landing/changelog.css" />
         <h2 id="changelog-title" class="section-title">Latest update</h2>
         <div class="changelog-latest" data-changelog></div>
         <script type="module" src="/src/landing/changelog-entry.ts"></script>
       </section>
 
-      <section class="opensource" aria-labelledby="opensource-title">
+      <section class="opensource" aria-labelledby="opensource-title" data-reveal>
         <p class="section-title">Open source &amp; community</p>
         <div class="opensource-layout">
           <div class="opensource-copy">
             <h2 id="opensource-title">Proudly open source, built for the open web</h2>
-            <p>The Lost Storm client is MIT-licensed TypeScript and Three.js with no closed launcher, no pay-to-win wall, and open asset credits. Read the simulation, inspect every item and skill number, or fork the repo on GitHub.</p>
+            <p>MIT-licensed TypeScript and Three.js with no closed launcher and zero pay-to-win. Read the simulation, inspect every number, or fork the repo on GitHub.</p>
             <div class="opensource-metrics">
               <a class="opensource-metric" href="https://github.com/marginsystems/the-lost-storm/stargazers">
                 <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/></svg>
@@ -253,18 +256,18 @@
               <a class="play quiet" href="/support/">Supporter Packs</a>
             </div>
           </div>
-          <div class="opensource-cards">
-            <a class="opensource-card" href="https://openwebarcade.com/games/the-lost-storm">
+          <div class="opensource-cards home-card-stagger">
+            <a class="opensource-card home-card" href="https://openwebarcade.com/games/the-lost-storm">
               <span class="opensource-card-kicker">Open Web Arcade</span>
               <strong>Playable on Open Web Arcade</strong>
-              <span>Part of the open-source browser arcade bringing instant, zero-install web games back to the open web.</span>
+              <span>Instant, zero-install browser gaming built for the open web.</span>
             </a>
-            <a class="opensource-card" href="/forums/">
+            <a class="opensource-card home-card" href="/forums/">
               <span class="opensource-card-kicker">Community Noticeboard</span>
-              <strong>General Chat, Builds, Feedback &amp; Bugs</strong>
-              <span>Share your Skill Tree builds, suggest new features, and report bugs directly with your game account.</span>
+              <strong>Builds, Feedback &amp; Bugs</strong>
+              <span>Discuss Skill Tree routes and report bugs with your game account.</span>
             </a>
-            <a class="opensource-card" href="https://mergestorm.ai">
+            <a class="opensource-card home-card" href="https://mergestorm.ai">
               <span class="opensource-card-kicker">Built by Mergestorm</span>
               <strong>Shipped continuously by Mergestorm</strong>
               <span>Built, reviewed, and shipped openly with Mergestorm's cloud software factory.</span>
@@ -273,21 +276,29 @@
         </div>
       </section>
 
-      <section class="faq" aria-labelledby="faq-title">
-        <h2 id="faq-title" class="section-title">Questions players ask</h2>
-        <div class="faq-list" data-faq></div>
+      <section class="faq" id="faq" aria-labelledby="faq-title" data-reveal>
+        <div class="faq-shell">
+          <div class="faq-aside">
+            <p class="section-title">FAQ</p>
+            <h2 id="faq-title">Questions players ask</h2>
+            <p>Click any question to expand the answer, or jump straight into the guide or community forums.</p>
+            <div class="faq-aside-links">
+              <a class="play quiet" href="/guide/">Player's guide</a>
+              <a class="play quiet" href="/forums/">Forums</a>
+            </div>
+          </div>
+          <div class="faq-list" data-faq></div>
+        </div>
       </section>
 
-      <section class="alpha" aria-labelledby="alpha-title">
+      <section class="alpha" aria-labelledby="alpha-title" data-reveal>
         <div class="alpha-head">
           <h2 id="alpha-title">Open beta, playable now</h2>
           <a class="play" href="/play/">Play free</a>
         </div>
         <div class="alpha-copy">
-          <p>Wake in the mist and follow the first lightning strike to find the Warden. Beyond the Hideout, three voiced acts lead from the Ledger to the Storm Rim and the shuttered crossing of Act III. Build your hero up to level 60<span data-server> solo or in live co-op</span>.</p>
-          <p>New zones, skills, and balance updates land every week. Your progress saves automatically in your browser<span data-server>, with optional cloud sync to keep your heroes across devices</span>.</p>
-          <p data-server>Help shape what lands next: send Feedback from the pause menu or share builds and party up in our Discord.</p>
-          <p>The game is open source under the MIT licence: read the code or report a bug on <a href="https://github.com/marginsystems/the-lost-storm">GitHub</a>. Models, animations and textures come from free libraries, listed in the <a href="https://github.com/marginsystems/the-lost-storm/blob/main/ASSETS.md">asset credits</a>.</p>
+          <p>Three voiced acts up to level 60<span data-server>, solo or in live co-op</span>. Saves automatically in your browser<span data-server> with optional cloud sync across devices</span>.</p>
+          <p>Open source under the MIT licence on <a href="https://github.com/marginsystems/the-lost-storm">GitHub</a> with open <a href="https://github.com/marginsystems/the-lost-storm/blob/main/ASSETS.md">asset credits</a>.</p>
         </div>
       </section>
     </main>

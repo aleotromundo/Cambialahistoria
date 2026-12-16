@@ -39,19 +39,33 @@ function versionTag(entry: ChangelogEntry, className: string): string {
   return `<span class="${className}">${esc(versionLabel(entry))}</span>`;
 }
 
-function lineList(entry: ChangelogEntry, className: string): string {
-  return `<ul class="${className}">${entry.lines.map((line: string): string => `<li>${esc(line)}</li>`).join('')}</ul>`;
+function lineItems(lines: readonly string[]): string {
+  return lines.map((line: string): string => `<li>${esc(line)}</li>`).join('');
 }
+
+function lineList(entry: ChangelogEntry, className: string): string {
+  return `<ul class="${className}">${lineItems(entry.lines)}</ul>`;
+}
+
+const LATEST_PREVIEW_LINES: number = 4;
 
 export function latestHtml(entry: ChangelogEntry): string {
   const link: string = `${CHANGELOG_PATH}#${anchorOf(entry)}`;
+  const shown: readonly string[] = entry.lines.slice(0, LATEST_PREVIEW_LINES);
+  const rest: readonly string[] = entry.lines.slice(LATEST_PREVIEW_LINES);
+  const extra: string =
+    rest.length > 0
+      ? `\n<details class="changelog-extra"><summary class="changelog-extra-toggle">Show ${rest.length} more changes</summary><ul class="changelog-lines changelog-lines-extra">${lineItems(rest)}</ul></details>`
+      : '';
   return `<div class="changelog-latest" data-changelog>
 <div class="changelog-head">
 <p class="changelog-date">${versionTag(entry, 'changelog-version')}${stamp(entry)}</p>
 <h3 class="changelog-name"><a href="${esc(link)}">${esc(entry.title)}</a></h3>
 <a class="changelog-more" href="${esc(CHANGELOG_PATH)}">${esc(CHANGELOG_COPY.more)}</a>
 </div>
-${lineList(entry, 'changelog-lines')}
+<div class="changelog-body">
+<ul class="changelog-lines">${lineItems(shown)}</ul>${extra}
+</div>
 </div>`;
 }
 

@@ -21,6 +21,7 @@ const SITE_CSS: readonly string[] = [
   'src/guide/guide-parts.css',
   'src/changelog/changelog-page.css',
   'src/support/support.css',
+  'src/landing/faq.css',
 ];
 
 void test('site header stays transparent, borderless, fixed, and uses iOS spring auth slide', (): void => {
@@ -52,6 +53,10 @@ void test('every website HTML shell loads Google Fonts, viewport-fit=cover, and 
   const forums: string = readFileSync('forums/index.html', 'utf8');
   assert.ok(forums.includes('forum-thread-skel'), 'forums/index.html missing thread skeleton');
   assert.ok(forums.includes('All Boards'), 'forums/index.html missing static category tabs');
+  const home: string = readFileSync('index.html', 'utf8');
+  assert.ok(home.includes('id="hero-canvas"'), 'index.html missing interactive hero canvas');
+  assert.ok(home.includes('data-reveal'), 'index.html missing scroll reveal markers');
+  assert.ok(home.includes('hero-portrait'), 'index.html missing framed hero-portrait wrapper');
 });
 
 void test('website stylesheets keep crisp border-radius and wrap mobile footers cleanly', (): void => {

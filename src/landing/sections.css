@@ -4,6 +4,7 @@ main {
 
 main > section {
   padding-inline: var(--edge);
+  scroll-margin-top: calc(var(--site-header-h, 58px) + 12px);
 }
 
 main > section + section {
@@ -19,7 +20,7 @@ main > section + section {
 }
 
 .played {
-  padding-block: 48px 80px;
+  padding-block: 72px 84px;
 }
 
 .clips {
@@ -35,10 +36,17 @@ figure {
 .clip-frame {
   position: relative;
   overflow: hidden;
-  border-radius: 4px;
-  background: #0b0e14;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: #14110f;
   aspect-ratio: 16 / 9;
   box-shadow: 0 24px 60px -30px rgba(0, 0, 0, 0.9);
+  transition: transform var(--spring-ios-interactive-ms) var(--spring-ios-interactive), border-color var(--spring-ios-interactive-ms) var(--spring-ios-interactive);
+}
+
+.clip:hover .clip-frame {
+  transform: translateY(-2px);
+  border-color: rgba(245, 158, 61, 0.42);
 }
 
 .clip-video {
@@ -85,7 +93,7 @@ main > section.blocks {
 
 .block picture {
   display: block;
-  background: #0b0e14;
+  background: #14110f;
   -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 82%, transparent 100%), linear-gradient(180deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
   -webkit-mask-composite: source-in;
   mask-image: linear-gradient(90deg, #000 0%, #000 82%, transparent 100%), linear-gradient(180deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
@@ -315,6 +323,7 @@ a.live-name-text:focus-visible {
 }
 
 .quickstart-card:hover {
+  transform: translateY(-2px);
   border-color: rgba(245, 158, 61, 0.42);
   background: var(--site-surface-hi);
 }
@@ -433,6 +442,7 @@ a.live-name-text:focus-visible {
 
 .opensource-card:hover,
 .opensource-card:focus-visible {
+  transform: translateY(-2px);
   border-color: rgba(245, 158, 61, 0.52);
   background: var(--site-surface-hi);
   outline: none;

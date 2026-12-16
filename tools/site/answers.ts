@@ -57,7 +57,12 @@ export function answersFor(hasServer: boolean): readonly Answer[] {
 }
 
 export function answersHtml(entries: readonly Answer[]): string {
-  const items: string = entries.map((entry: Answer): string => `<div class="faq-item"><h3>${esc(entry.question)}</h3><p>${esc(entry.answer)}</p></div>`).join('');
+  const items: string = entries
+    .map(
+      (entry: Answer): string =>
+        `<details class="faq-item"><summary class="faq-trigger"><h3>${esc(entry.question)}</h3><span class="faq-icon" aria-hidden="true"></span></summary><div class="faq-body"><p>${esc(entry.answer)}</p></div></details>`,
+    )
+    .join('');
   return `<div class="faq-list">${items}</div>`;
 }
 

@@ -8,8 +8,8 @@
   "scope": "/",
   "display": "standalone",
   "display_override": ["fullscreen", "standalone"],
-  "background_color": "#05070b",
-  "theme_color": "#05070b",
+  "background_color": "#100e0d",
+  "theme_color": "#100e0d",
   "categories": ["games", "entertainment"],
   "icons": [
     { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
