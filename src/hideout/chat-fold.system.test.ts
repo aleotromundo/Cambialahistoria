@@ -41,7 +41,7 @@ void test('system announcements bypass mutes in folded chat and render bare anno
   assert.equal(isMutedEntry(SYSTEM_ENTRY, muteAll), false);
   assert.equal(isMutedEntry(PLAYER_ENTRY, muteAll), true);
   assert.equal(heard(SYSTEM_ENTRY, muteAll), true);
-  assert.equal(freshLines([SYSTEM_ENTRY], { backlog: false, docked: true }, muteAll), 1);
+  assert.equal(freshLines([SYSTEM_ENTRY], { backlog: false, counted: true }, muteAll), 1);
   assert.equal(chipText([SYSTEM_ENTRY], muteAll), 'Ada defeated Reeve, Keeper of the Ledger.');
   assert.equal(chipText([SYSTEM_ENTRY, PLAYER_ENTRY], muteAll), 'Ada defeated Reeve, Keeper of the Ledger.');
 });

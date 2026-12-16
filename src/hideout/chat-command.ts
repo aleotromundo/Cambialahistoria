@@ -13,6 +13,8 @@ export const CHAT_COMMAND = {
   leave: ['leave'],
   teleport: ['tp', 'teleport'],
   help: ['help', '?'],
+  discord: ['discord'],
+  discordSaid: '!discord',
 } as const;
 
 export type ChatCommand =
@@ -99,6 +101,7 @@ export function parseChat(raw: string, names: readonly string[]): ChatCommand {
   if (among(word, CHAT_COMMAND.general)) return { kind: 'general', text: textOf(rest) };
   if (among(word, CHAT_COMMAND.reply)) return { kind: 'reply', text: textOf(rest) };
   if (among(word, CHAT_COMMAND.help)) return { kind: 'help' };
+  if (among(word, CHAT_COMMAND.discord)) return { kind: 'say', text: CHAT_COMMAND.discordSaid };
   if (among(word, CHAT_COMMAND.party)) return { kind: 'party', text: textOf(rest) };
   if (among(word, CHAT_COMMAND.leave)) return { kind: 'leave' };
   const partyCommand: 'invite' | 'kick' | 'lead' | 'teleport' | null = among(word, CHAT_COMMAND.invite) ? 'invite' : among(word, CHAT_COMMAND.kick) ? 'kick' : among(word, CHAT_COMMAND.lead) ? 'lead' : among(word, CHAT_COMMAND.teleport) ? 'teleport' : null;

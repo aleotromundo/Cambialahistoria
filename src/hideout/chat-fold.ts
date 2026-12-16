@@ -44,16 +44,16 @@ export function heard(entry: ChatEntry, muted: (name: string) => boolean): boole
 
 export interface Arrival {
   readonly backlog: boolean;
-  readonly docked: boolean;
+  readonly counted: boolean;
 }
 
 export function freshLines(added: readonly ChatEntry[], arrival: Arrival, muted: (name: string) => boolean): number {
-  if (arrival.backlog || !arrival.docked) return 0;
+  if (arrival.backlog || !arrival.counted) return 0;
   return added.filter((entry: ChatEntry): boolean => heard(entry, muted)).length;
 }
 
 export function freshWhispers(added: readonly ChatEntry[], arrival: Arrival, muted: (name: string) => boolean): number {
-  if (arrival.backlog || !arrival.docked) return 0;
+  if (arrival.backlog || !arrival.counted) return 0;
   return added.filter((entry: ChatEntry): boolean => entry.kind === 'whisper' && entry.dir === 'from' && !muted(entry.with)).length;
 }
 

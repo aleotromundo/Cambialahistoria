@@ -18,6 +18,7 @@ import { addNote, CHAT_WORDS, command, EMPTY_CHAT, friendText, GENERAL, PARTY, r
 import { parseChat } from './chat-command.ts';
 import type { ChatItemHooks, ChatView, Submitted } from './chat-view.ts';
 import { createChatView } from './chat-view.ts';
+import { CHAT_MINIMIZE } from './chat-minimize.ts';
 import type { FriendsState, FriendsStep } from './friends.ts';
 import { friendPresenceChanges, friendsFetched, NO_FRIENDS, wantFriends } from './friends.ts';
 import type { FriendsView } from './friends-view.ts';
@@ -243,6 +244,12 @@ export function startHideoutChat(server: HideoutServer, root: HTMLElement, canFo
     root,
     events: window,
     mutes,
+    minimize: {
+      stored: store.read(CHAT_MINIMIZE.storeKey),
+      save: (value: string): void => {
+        store.write(CHAT_MINIMIZE.storeKey, value);
+      },
+    },
     ...(social?.items === undefined ? {} : { items: social.items }),
     submit,
     pick,

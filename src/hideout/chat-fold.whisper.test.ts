@@ -20,8 +20,8 @@ void test('freshWhispers counts only incoming unmuted whispers while docked and 
     { kind: 'whisper', key: 'w-4', line: line(4, 'Me', 'hi'), dir: 'to', with: 'Cy' },
     { kind: 'whisper', key: 'w-5', line: line(5, 'Dan', 'hey'), dir: 'from', with: 'Dan' },
   ];
-  assert.equal(freshWhispers(entries, { backlog: false, docked: true }, (): boolean => false), 2);
-  assert.equal(freshWhispers(entries, { backlog: false, docked: true }, muteDan), 1);
-  assert.equal(freshWhispers(entries, { backlog: true, docked: true }, (): boolean => false), 0);
-  assert.equal(freshWhispers(entries, { backlog: false, docked: false }, (): boolean => false), 0);
+  assert.equal(freshWhispers(entries, { backlog: false, counted: true }, (): boolean => false), 2);
+  assert.equal(freshWhispers(entries, { backlog: false, counted: true }, muteDan), 1);
+  assert.equal(freshWhispers(entries, { backlog: true, counted: true }, (): boolean => false), 0);
+  assert.equal(freshWhispers(entries, { backlog: false, counted: false }, (): boolean => false), 0);
 });

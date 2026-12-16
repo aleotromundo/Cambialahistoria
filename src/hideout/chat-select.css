@@ -1,0 +1,75 @@
+.hideout-chat .chat-lines {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.hideout-chat :is(.chat-text, .chat-dir, .chat-addressee, .chat-system-mark, .chat-day-label) {
+  pointer-events: auto;
+  cursor: text;
+}
+
+.hideout-chat.selecting .chat-scroll {
+  pointer-events: auto;
+}
+
+.hideout-chat .chat-lines ::selection {
+  background: rgba(159, 198, 232, 0.34);
+  color: var(--text);
+}
+
+.chat-invite {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  margin: 3px 0 2px;
+}
+
+.chat-invite-link {
+  pointer-events: auto;
+  padding: 2px 8px;
+  border-radius: 3px;
+  background: rgba(114, 137, 218, 0.2);
+  color: #c4d0fb;
+  font-weight: 700;
+  text-decoration: none;
+  outline: none;
+  cursor: pointer;
+  transition:
+    background-color var(--spring-snappy-ms) var(--spring-snappy),
+    color var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.chat-invite-link:is(:hover, :focus-visible) {
+  background: rgba(114, 137, 218, 0.34);
+  color: #e3e8fd;
+}
+
+.chat-invite-copy {
+  position: relative;
+  min-width: 64px;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 12px;
+  text-align: center;
+  pointer-events: auto;
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    background-color var(--spring-snappy-ms) var(--spring-snappy),
+    color var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.chat-invite-copy:is(:hover, :focus-visible) {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text);
+}
+
+.chat-invite-copy .swap.leaving {
+  inset-inline: 0;
+}
