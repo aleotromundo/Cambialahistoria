@@ -9,7 +9,7 @@ import { MAGE_RIG } from '../../sim/mage-looks.ts';
 import type { Look } from '../../sim/wear.ts';
 import { heroBase, lookOf } from '../../sim/wear.ts';
 import type { Equipment } from '../../sim/world/types.ts';
-import { instantiateRig, RIM_LIGHT, updateRigAnimation } from '../render/character-loader.ts';
+import { hasWear, instantiateRig, RIM_LIGHT, updateRigAnimation } from '../render/character-loader.ts';
 import type { CharacterLibrary, LoadedRig, RigInstance } from '../render/character-loader.ts';
 import { contactShadow } from '../render/contact-shadow.ts';
 import { surfaceMaterial } from '../render/surfaces.ts';
@@ -377,6 +377,8 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
   let shadowMesh: Object3D | null = null;
   let veiling: boolean = false;
   let wanted: LobbyLook | null = null;
+  let waitingForWardrobe: number | null = null;
+  const wardrobeSize = (): number => library.rigs.size + library.wearables.size;
   let heroAppearance: HeroAppearance | undefined;
   const gate: HeroGate = createHeroGate();
 
@@ -454,20 +456,28 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
 
   const dress = (look: LobbyLook): void => {
     wanted = look;
+    const loaded: LoadedRig | undefined = library.rigs.get(look.rig);
+    const worn: Look = lookOf(content, look.rig, heroBase(content, look.rig, look.appearance), look.equipped);
+    if (loaded === undefined || !hasWear(library, loaded.def.frame, worn.wearables, [])) {
+      waitingForWardrobe = wardrobeSize();
+      veiling = false;
+      return;
+    }
+    waitingForWardrobe = null;
     if (hero === null) {
       const made: RigInstance | null = stand(look);
       if (made !== null) wear(made, look);
       return;
     }
     const bodyChanged: boolean = hero.def.id !== look.rig || (heroAppearance === undefined) !== (look.appearance === undefined);
-    if (bodyChanged && presence.x <= LOBBY_STAGE.presenceGone && library.rigs.has(look.rig)) {
+    if (bodyChanged && presence.x <= LOBBY_STAGE.presenceGone) {
       const made: RigInstance | null = stand(look);
       if (made !== null) wear(made, look);
       veiling = false;
       return;
     }
     if (bodyChanged) {
-      veiling = library.rigs.has(look.rig);
+      veiling = true;
       return;
     }
     veiling = false;
@@ -500,6 +510,7 @@ export function createLobbyStage(content: Content, library: CharacterLibrary, lo
     dress,
     render(renderer: WebGLRenderer, dt: number, tier: QualityName, devicePixelRatio: number): void {
       if (document.hidden) return;
+      if (wanted !== null && waitingForWardrobe !== null && waitingForWardrobe !== wardrobeSize()) dress(wanted);
       lights.step(dt);
       mists.forEach((mist: Mesh<PlaneGeometry, MeshBasicMaterial>, index: number): void => {
         mist.position.x += LOBBY_STAGE.mistDrift * dt * (index % 2 === 0 ? 1 : -1) * (1 + index * 0.12);

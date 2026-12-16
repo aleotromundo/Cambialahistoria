@@ -42,7 +42,9 @@ void test('the Mage wears only her own armour in the lobby and loads those piece
   assert.deepEqual(look.hidden, []);
   assert.ok(look.held.includes(must(content.itemBases.get(weapon)?.visual, 'weapon visual')));
   const needs = zoneCharacterNeeds(content, zone, equipped, 'woman');
-  assert.deepEqual([...needs.wearables].filter((key: string): boolean => key.startsWith('mage/')), look.wearables.map((id: string): string => `mage/${id}`));
+  const defaults: readonly string[] = lookOf(content, MAGE_RIG, base, null).wearables;
+  assert.deepEqual(new Set([...needs.wearables].filter((key: string): boolean => key.startsWith('mage/'))),
+    new Set([...look.wearables, ...defaults].map((id: string): string => `mage/${id}`)));
 });
 
 void test('the Mage has her own wearable for every armour and charm base', (): void => {

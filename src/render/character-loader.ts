@@ -119,9 +119,11 @@ interface WornPiece {
   readonly coversHair: boolean;
   readonly meshes: SkinnedMesh[];
   readonly materials: MeshStandardMaterial[];
-  value: number;
-  velocity: number;
-  target: number;
+}
+
+interface FittedWearable {
+  readonly wearable: LoadedWearable;
+  readonly geometry: readonly BufferGeometry[];
 }
 
 export const RIM_LIGHT: IUniform<Color> = { value: new Color(0x000000) };
@@ -329,10 +331,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
   let castKey: string | null = null;
   if (caster !== null && anchor !== undefined) (anchor.parent ?? model).add(caster);
   const worn: Map<string, WornPiece> = new Map<string, WornPiece>();
-  const leaving: WornPiece[] = [];
   let shownParts: readonly string[] = [];
-  let finalParts: readonly string[] = [];
-  let partsPending: boolean = false;
   let wearMoving: boolean = false;
   let dressedCache: MeshStandardMaterial[] | null = null;
   const shownRanges = (body: BodyMesh): readonly CasterRange[] | null => {
@@ -364,7 +363,6 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
   };
   const hide = (parts: readonly string[]): void => {
     shownParts = parts;
-    partsPending = shownParts.join('|') !== finalParts.join('|');
     for (const body of bodies) {
       const masks: readonly number[] | undefined = rig.bodyMasks.get(body.mesh.name);
       body.mesh.material = parts.length === 0 || masks === undefined ? body.skin : masks.map((mask: number): Material => (maskHidden(mask, rig.bodyParts, parts) ? UNSEEN : body.skin));
@@ -374,16 +372,10 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
   };
   const coverHair = (): void => {
     if (mage === null) return;
-    const covered: boolean = [...worn.values(), ...leaving].some((piece: WornPiece): boolean => piece.coversHair);
+    const covered: boolean = [...worn.values()].some((piece: WornPiece): boolean => piece.coversHair);
     if (covered === hairCovered) return;
     hairCovered = covered;
     mage.setHairCovered(covered);
-    castTogether();
-  };
-  const fade = (piece: WornPiece, value: number): void => {
-    piece.value = value;
-    seeThrough(piece.materials, value < 1 || look.ghost !== null || shadeSees);
-    if (look.ghost === null) for (const material of piece.materials) material.opacity = value;
   };
   const drop = (piece: WornPiece): void => {
     for (const mesh of piece.meshes) {
@@ -397,11 +389,8 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
       material.dispose();
     }
   };
-  const build = (id: string, skinAnchor: SkinnedMesh): WornPiece | null => {
-    const wearable: LoadedWearable | undefined = library.wearables.get(wearKey(def.frame, id));
-    if (wearable === undefined) return null;
-    const piece: WornPiece = { meshes: [], materials: [], coversHair: wearable.def.covers.includes('hair'), value: 1, velocity: 0, target: 1 };
-    const fitted: readonly BufferGeometry[] = fittedPieces(rig, wearable, skinAnchor);
+  const build = (wearable: LoadedWearable, fitted: readonly BufferGeometry[], skinAnchor: SkinnedMesh): WornPiece => {
+    const piece: WornPiece = { meshes: [], materials: [], coversHair: wearable.def.covers.includes('hair') };
     wearable.drawn.forEach((source: SkinnedMesh, index: number): void => {
       const geometry: BufferGeometry | undefined = fitted[index];
       const cloned: MeshStandardMaterial[] = flashing(source.material, { tint: wearable.def.tint, glow: WHITE, ghost: look.ghost, feather: look.feather }, glow, wearable.def.wakeLamps, skinTint, rests, wearable.def, appearance);
@@ -423,13 +412,19 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
       for (const material of cloned) mage?.dye(material);
       piece.materials.push(...cloned);
     });
+    if (look.ghost === null) {
+      seeThrough(piece.materials, faded < 1 || shadeSees);
+      if (faded < 1) fadeMaterials(piece.materials, faded);
+    } else {
+      seeThrough(piece.materials, true);
+      for (const material of piece.materials) material.opacity = faded;
+    }
     return piece;
   };
   const dressed = (): readonly MeshStandardMaterial[] => {
     if (dressedCache !== null) return dressedCache;
     const all: MeshStandardMaterial[] = [...materials];
     for (const piece of worn.values()) all.push(...piece.materials);
-    for (const piece of leaving) all.push(...piece.materials);
     for (const piece of held.values()) all.push(...piece.materials);
     for (const piece of lettingGo) all.push(...piece.materials);
     dressedCache = all;
@@ -439,12 +434,6 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     forgetMeshes(piece.holder);
     piece.holder.removeFromParent();
     for (const material of piece.materials) material.dispose();
-  };
-  const stepWornPiece = (piece: WornPiece, step: number): boolean => {
-    if (settledPiece(piece)) return false;
-    const moved: boolean = springTo(piece, step, 1);
-    fade(piece, piece.value);
-    return moved;
   };
   const stepHeldPiece = (piece: HeldPiece, step: number): void => {
     if (settledPiece(piece)) return;
@@ -458,22 +447,12 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     for (const piece of held.values()) if (plantedIds.includes(piece.id)) plantHeld(piece.holder, piece.rest, planting.value);
   };
   const stepWearing = (dt: number): void => {
-    if (!wearMoving && !partsPending) return;
+    if (!wearMoving) return;
     const step: number = Math.min(dt, WEAR_FADE.longestStep);
-    let moving: boolean = false;
-    for (const piece of worn.values()) if (stepWornPiece(piece, step)) moving = true;
-    for (const piece of leaving) if (stepWornPiece(piece, step)) moving = true;
     for (const piece of held.values()) stepHeldPiece(piece, step);
     for (const piece of lettingGo) stepHeldPiece(piece, step);
-    const released: boolean = dropSettled(lettingGo, release);
-    const left: boolean = dropSettled(leaving, drop);
-    if (left) {
-      coverHair();
-      refreshDynamics();
-    }
-    if (left || released) dressedCache = null;
-    wearMoving = lettingGo.length > 0 || leaving.length > 0 || anyUnsettled(worn.values()) || anyUnsettled(held.values());
-    if (!moving && partsPending) hide(finalParts);
+    if (dropSettled(lettingGo, release)) dressedCache = null;
+    wearMoving = lettingGo.length > 0 || anyUnsettled(held.values());
   };
   let wornKey: string = '';
   castTogether();
@@ -541,32 +520,27 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
       return null;
     },
     setWear(wearableIds: readonly string[], hiddenParts: readonly string[]): void {
-      const key: string = `${wearableIds.join('|')}#${hiddenParts.join('|')}#${library.wearables.size}`;
+      const key: string = `${wearableIds.join('|')}#${hiddenParts.join('|')}`;
       if (key === wornKey || anchor === undefined) return;
-      const instant: boolean = wornKey === '' || look.ghost !== null;
+      const incoming: LoadedWearable[] = [];
+      for (const id of wearableIds) {
+        if (worn.has(id)) continue;
+        const wearable: LoadedWearable | undefined = library.wearables.get(wearKey(def.frame, id));
+        if (wearable === undefined) return;
+        incoming.push(wearable);
+      }
+      const fitted: FittedWearable[] = incoming.map((wearable: LoadedWearable): FittedWearable => ({ wearable, geometry: fittedPieces(rig, wearable, anchor) }));
+      for (const { wearable, geometry } of fitted) worn.set(wearable.def.id, build(wearable, geometry, anchor));
       wornKey = key;
       dressedCache = null;
-      wearMoving = true;
       for (const [id, piece] of worn) {
         if (wearableIds.includes(id)) continue;
         worn.delete(id);
-        if (instant) drop(piece);
-        else {
-          piece.target = 0;
-          leaving.push(piece);
-        }
-      }
-      for (const id of wearableIds) {
-        if (worn.has(id)) continue;
-        const piece: WornPiece | null = build(id, anchor);
-        if (piece === null) continue;
-        worn.set(id, piece);
-        if (!instant) fade(piece, 0);
-        else fade(piece, 1);
+        drop(piece);
       }
       coverHair();
-      finalParts = [...hiddenParts];
-      hide(instant ? finalParts : shownParts.filter((part: string): boolean => hiddenParts.includes(part)));
+      hide([...hiddenParts]);
+      if (rests !== null) looks.settle(false);
       refreshDynamics();
     },
     setPlanted(attachmentIds: readonly string[]): void {
@@ -583,7 +557,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     stepWear(dt: number): void {
       stepWearing(dt);
       stepPlanting(dt);
-      if (rests !== null) looks.settle(glowAtRest(glow) && faded === 1 && !shadeSees && !wearMoving && !partsPending);
+      if (rests !== null) looks.settle(glowAtRest(glow) && faded === 1 && !shadeSees && !wearMoving);
     },
     sharedLook(): boolean {
       return looks.resting();
@@ -597,6 +571,7 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
     },
     setOpacity(opacity: number): void {
       if (look.ghost === null) return;
+      faded = opacity;
       for (const material of dressed()) material.opacity = opacity;
     },
     setFade(amount: number): void {
