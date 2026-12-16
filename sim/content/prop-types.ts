@@ -101,6 +101,7 @@ export interface PropDef {
   readonly climb: PropClimb | null;
   readonly rises: RiseSide | null;
   readonly shadow: boolean;
+  readonly occluder: boolean;
   readonly float?: boolean;
   readonly footprints: readonly (readonly ReadonlyVec2[])[];
   readonly height: number;

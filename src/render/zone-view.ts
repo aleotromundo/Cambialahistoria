@@ -4,6 +4,8 @@ import { liftAt, useTerrain } from './terrain-lift.ts';
 import type { FigureSize } from './figure-gauge.ts';
 import { propCell } from './prop-cells.ts';
 import { claimCutaway, isTall, resetCutaway, withCutaway } from './prop-cutaway.ts';
+import type { FadeSet } from './prop-fade.ts';
+import { claimFade, createFadeSet, fadeGeometry, fadeTargets, resetFade, setFadeTargets, withFade } from './prop-fade.ts';
 import type { Material, Object3D, Scene, WebGLRenderer } from 'three';
 import { BufferGeometry, Color, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, PlaneGeometry, PointLight, Quaternion, Vector2, Vector3 } from 'three';
 import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -149,7 +151,15 @@ export interface ZoneView {
 const DEGREES: number = Math.PI / 180;
 
 function loosePlacement(def: PropDef): boolean {
-  return def.footprints.length === 0 && def.blockRadius === 0 && !def.shadow && def.light === null && !isTall(def.height);
+  return def.footprints.length === 0 && def.blockRadius === 0 && !def.shadow && def.light === null && !isTall(def.height) && !def.occluder;
+}
+
+function meshParts(scene: Object3D): { readonly geometry: BufferGeometry; readonly matrix: Matrix4 }[] {
+  const parts: { readonly geometry: BufferGeometry; readonly matrix: Matrix4 }[] = [];
+  scene.traverse((object: Object3D): void => {
+    if (object instanceof Mesh && isGeometry(object.geometry)) parts.push({ geometry: object.geometry, matrix: object.matrixWorld });
+  });
+  return parts;
 }
 
 function isGeometry(value: unknown): value is BufferGeometry {
@@ -277,8 +287,16 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   const conditionals: Conditional[] = [];
   const tintedMaterials: MeshStandardMaterial[] = [];
   const occluders: Object3D[] = [];
+  const fadeSets: FadeSet[] = [];
+  const fadeGeometries: BufferGeometry[] = [];
+  const fadeFor = (material: Material): Material => {
+    if (!(material instanceof MeshStandardMaterial)) return material;
+    const own: MeshStandardMaterial = carryLook(material, material.clone());
+    tintedMaterials.push(own);
+    return withFade(own);
+  };
   const cutFor = (def: PropDef | undefined, material: Material): Material => {
-    if (def === undefined || !isTall(def.height) || !(material instanceof MeshStandardMaterial)) return material;
+    if (def === undefined || !isTall(def.height) || def.occluder || !(material instanceof MeshStandardMaterial)) return material;
     const own: MeshStandardMaterial = carryLook(material, material.clone());
     tintedMaterials.push(own);
     return withCutaway(own, propWidth(def));
@@ -380,6 +398,8 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     const def: PropDef | undefined = content.props.get(propId);
     const dress: Readonly<Record<string, string>> = batch.horizon?.surfaces ?? def?.surfaces ?? {};
     gltf.scene.updateMatrixWorld(true);
+    const fades: FadeSet | null = batch.horizon === undefined && def?.occluder === true ? createFadeSet(list.map((placement: Placement): Matrix4 => placement.matrix), meshParts(gltf.scene)) : null;
+    if (fades !== null) fadeSets.push(fades);
     gltf.scene.traverse((object: Object3D): void => {
       if (!(object instanceof Mesh)) return;
       if (def?.light?.form === 'flame' && object.name === 'brazier_flame') return;
@@ -395,14 +415,16 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
           tintedMaterials.push(own);
           look = withCutaway(own);
         } else {
-          look = cutFor(def, finish(def, surface));
+          look = fades === null ? cutFor(def, finish(def, surface)) : fadeFor(finish(def, surface));
         }
       }
       looks.set(lookKey, look);
       const awning: AwningPlacement | undefined = batch.awning;
       const flutter: AwningFlutter | null = awning !== undefined && material.name === awning.def.material ? createAwningFlutter(geometry, awning.def) : null;
       if (flutter !== null && awning !== undefined) awnings.push({ flutter, windX: Math.sin(awning.yaw), windZ: Math.cos(awning.yaw) });
-      const instanced: InstancedMesh = new InstancedMesh(flutter?.geometry ?? geometry, look, list.length);
+      const shape: BufferGeometry = flutter?.geometry ?? (fades === null ? geometry : fadeGeometry(geometry, fades));
+      if (fades !== null) fadeGeometries.push(shape);
+      const instanced: InstancedMesh = new InstancedMesh(shape, look, list.length);
       list.forEach((placement: Placement, index: number): void => {
         instanced.setMatrixAt(index, new Matrix4().multiplyMatrices(placement.matrix, object.matrixWorld));
       });
@@ -415,7 +437,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
         update(GLOW_CLOCK.value);
         floating.push(update);
       }
-      if (batch.horizon?.foreground === true || isTall(def?.height ?? 0)) occluders.push(instanced);
+      if (batch.horizon?.foreground === true || (isTall(def?.height ?? 0) && def?.occluder !== true)) occluders.push(instanced);
       instances.push(instanced);
       group.add(instanced);
     });
@@ -497,6 +519,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   void dressLate().catch((): void => undefined);
 
   const cutaway: symbol = claimCutaway(occluders, terrainSight);
+  const fadeClaim: symbol = claimFade(fadeSets);
   const zoneBounce: ZoneBounce = createZoneBounce(content, zone);
   const zoneLight: ZoneLightBake = createZoneLightBake(zone.id);
   const life: LifeView = createLifeView(LIFE, placesFor(LIFE, zone.id, 'zone'), lifeDensity(1, quality === 'mobile'));
@@ -530,6 +553,8 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       zoneBounce.dispose();
       zoneLight.dispose();
       resetCutaway(cutaway);
+      resetFade(fadeClaim);
+      for (const geometry of fadeGeometries) geometry.dispose();
       lids.dispose();
       roofs.dispose();
       life.dispose();
@@ -566,6 +591,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       mistWall?.update(time, focus.flash);
       life.update(time, dt, world.player.pos, groundAt, fightsInto(world, fights));
       roofs.update(world.player.pos.x, world.player.pos.z, dt);
+      if (fadeSets.length > 0) setFadeTargets(fadeTargets(world.player.pos, world.monsters, world.ground, groundAt));
       lids.update(world.service, time, dt);
       for (const conditional of conditionals) {
         const wanted: boolean = conditional.wanted(world);

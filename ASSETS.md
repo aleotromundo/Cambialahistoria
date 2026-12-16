@@ -1103,6 +1103,13 @@ node tools/compress-models.ts public/models/cave/mushrooms_grey.glb public/model
 |---|---|---|---|---|
 | `public/models/cave/urn_round.glb` | `urn-round` of Graveyard Kit (5.0) | Kenney | CC0 1.0 | Scaled and set on the ground |
 | `public/models/cave/urn_square.glb` | `urn-square` of Graveyard Kit (5.0) | Kenney | CC0 1.0 | Scaled and set on the ground |
+| `public/models/world/coffin.glb` | `coffin-old` of Graveyard Kit (5.0) | Kenney | CC0 1.0 | Scaled, centred and set on the ground; the colour atlas removed and its faces split into named materials (wood) that `surfaces` dresses |
+| `public/models/world/crypt.glb` | `crypt-small` of Graveyard Kit (5.0) | Kenney | CC0 1.0 | Scaled, centred and set on the ground; the colour atlas removed and its faces split into named materials (stone) that `surfaces` dresses |
+| `public/models/world/grave_mound.glb` | `grave` of Graveyard Kit (5.0) | Kenney | CC0 1.0 | Scaled, centred and set on the ground; the colour atlas removed and its faces split into named materials (earth) that `surfaces` dresses |
+| `public/models/world/grave_shovel.glb` | `shovel-dirt` of Graveyard Kit (5.0) | Kenney | CC0 1.0 | Scaled, centred and set on the ground; the colour atlas removed and its faces split into named materials (earth, wood, iron) that `surfaces` dresses |
+| `public/models/world/iron_fence.glb` | `iron-fence` of Graveyard Kit (5.0) | Kenney | CC0 1.0 | Scaled, centred and set on the ground; the colour atlas removed and its faces split into named materials (iron) that `surfaces` dresses |
+| `public/models/world/iron_fence_broken.glb` | `iron-fence-damaged` of Graveyard Kit (5.0) | Kenney | CC0 1.0 | Scaled, centred and set on the ground; the colour atlas removed and its faces split into named materials (iron) that `surfaces` dresses |
+| `public/models/world/obelisk.glb` | `pillar-obelisk` of Graveyard Kit (5.0) | Kenney | CC0 1.0 | Scaled, centred and set on the ground; the colour atlas removed and its faces split into named materials (stone) that `surfaces` dresses |
 
 ### Detail built for this game
 

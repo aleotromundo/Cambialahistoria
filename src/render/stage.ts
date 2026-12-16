@@ -16,6 +16,7 @@ import type { ScenePass } from './scene-pass.ts';
 import { postBufferTarget, scenePass, singleSampleAntialias } from './scene-pass.ts';
 import { RIM_LIGHT } from './character-loader.ts';
 import { aimCutaway } from './prop-cutaway.ts';
+import { aimFade } from './prop-fade.ts';
 import { ditheredOutputPass } from './output-dither.ts';
 import { createOpeningEdgeAntialias, type OpeningEdgeAntialias } from './opening-edge-aa.ts';
 import { GPU } from '../gpu-release.ts';
@@ -389,6 +390,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
       else drawing.set(sceneTarget.width, sceneTarget.height);
       const now: number = performance.now();
       aimCutaway(camera, { x: heroAt.x, z: heroAt.y, floor: heroFloor }, drawing.x, drawing.y, drawnAt === null ? 0 : (now - drawnAt) / 1000);
+      aimFade(camera.position, drawnAt === null ? 0 : (now - drawnAt) / 1000);
       drawnAt = now;
       if (renderer.shadowMap.enabled) steadyShadows.sweep(scene);
       if (composer === null) renderer.render(scene, camera);
