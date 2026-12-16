@@ -3,6 +3,7 @@ import type { Content } from '../../sim/content/types.ts';
 import type { SaveData } from '../../sim/save.ts';
 import { toSave } from '../../sim/save.ts';
 import { createWorld } from '../../sim/world/create.ts';
+import { shelvedSave } from '../../sim/world/shared-stash.ts';
 import type { ItemInstance } from '../../sim/world/types.ts';
 import type { Api, CloudStash, CloudState, GuestResult, ReadResult, WriteResult } from './api.ts';
 import type { Backend, BackendState, Clock, KeyValueStore, Logger, SaveOptions, Timers } from './backend.ts';
@@ -484,10 +485,16 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
 
   const withSharedGold = (save: SaveData): SaveData => (gold === null ? save : { ...save, gold });
 
+  const withShared = (save: SaveData): SaveData => {
+    const held: SaveData = withSharedGold(save);
+    return stash === null || JSON.stringify(stash) === JSON.stringify(save.stash) ? held : shelvedSave(content, held, stash);
+  };
+
   const shareOffline = (): void => {
     const held: HeldStash | null = heldStash(options.shared?.read() ?? null, record?.accountId ?? null);
     sharing = held?.owner ?? null;
     stash = held?.items ?? null;
+    keptStash = stash;
     gold = held?.gold ?? null;
   };
 
@@ -495,6 +502,7 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
     if (options.shared === undefined || cloud === null) {
       sharing = null;
       stash = null;
+      keptStash = null;
       gold = null;
       return;
     }
@@ -505,6 +513,7 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
     if (chosen !== device) options.shared.adopt(chosen);
     sharing = owner;
     stash = chosen.items;
+    keptStash = chosen.items;
     gold = chosen.gold;
   };
 
@@ -520,7 +529,7 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
       setState('offline');
       announceOffline();
       if (record !== null && record.token !== tokenBefore && localSave !== null) keep({ ...record, pending: true, savedAt: now() });
-      if (record?.pending === true && localSave !== null) latest = withSharedGold(localSave);
+      if (record?.pending === true && localSave !== null) latest = withShared(localSave);
       if (record === null) unsent = localSave;
       schedule(TIMING.retryBaseMs);
       enrolLater();
@@ -554,7 +563,7 @@ export function createRemoteBackend(options: RemoteOptions): Backend {
       if (cloud.save !== null && pending) log.info(`loaded this device's save (${describe(localSave)}): ${decision.reason}.`);
       keep({ ...held, revision: cloud.revision, updatedAt: cloud.updatedAt, pending });
       if (pending) {
-        latest = withSharedGold(localSave);
+        latest = withShared(localSave);
         schedule(0);
       }
     }
