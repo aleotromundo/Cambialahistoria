@@ -54,6 +54,8 @@ import type { FlightFx } from './flight-fx.ts';
 import { createFlightFx } from './flight-fx.ts';
 import type { MonsterFx } from './monster-fx.ts';
 import { createMonsterFx } from './monster-fx.ts';
+import type { FightLight } from './fight-light.ts';
+import { createFightLight, FIGHT_GLOWS } from './fight-light.ts';
 import { momentousKill } from './time-moment.ts';
 import type { VolleyHit } from './volley-kick.ts';
 import { volleyKicks } from './volley-kick.ts';
@@ -145,6 +147,10 @@ const ATTACK_MARK: Color = new Color(0xd9705a);
 const TELEGRAPH: Color = new Color(0xc65a4a);
 const WHITE: Color = new Color(0xffffff);
 const ROOT: Color = new Color(0x5d7a52);
+
+function strikesAround(delivery: Delivery): boolean {
+  return delivery.type === 'arc' || (delivery.type === 'area' && delivery.pushForward);
+}
 
 function landsAhead(skill: SkillDef): boolean {
   const delivery = skill.delivery;
@@ -275,6 +281,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const flightFx: FlightFx = createFlightFx({ spray, ring, flashLight, colorOf });
   const monsterFx: MonsterFx = createMonsterFx({ spray, ring, flashLight, colorOf });
   const mends: MendPulses = createMendPulses({ add, spray, flashLight });
+  const fightLight: FightLight = createFightLight({ parent: scene, flash: flashLight, spray, shade: (x: number, z: number, radius: number): void => cues.shade(x, z, radius), colorOf, glows: (): number => FIGHT_GLOWS[renderBudget().name] });
   const shockwave: Shockwave = createShockwave({ add, spray, flashLight, shade: (x: number, z: number, radius: number): void => cues.shade(x, z, radius), kit, dust: DUST });
 
   const burst = (x: number, z: number, radius: number, skill: SkillDef): void => {
@@ -334,6 +341,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
     const casts: boolean = type === 'projectile' || type === 'mark' || type === 'field' || type === 'revive';
     const lands: { readonly x: number; readonly z: number } = landsAhead(event.skill) || type === 'field' ? (monster.action?.target ?? monster.pos) : monster.pos;
     const warning: Color = delivery.type === 'nova' && delivery.side === 'allies' ? colorOf(event.skill.vfx.color) : TELEGRAPH;
+    fightLight.windup(monster, event.skill, event.windup, world);
     if (!casts || type === 'projectile' || type === 'field') telegraphs.start(monster.id, 'actor', lands, event.direction, event.skill, event.windup, warning, event.skill.leap?.lane === true ? Math.hypot(lands.x - monster.pos.x, lands.z - monster.pos.z) : 0);
     if (casts) spray(monster.pos.x + event.direction.x * 0.6, 1.7, monster.pos.z + event.direction.z * 0.6, colorOf(event.skill.vfx.color), 16, { speed: { min: 0.3, max: 1.6 }, lift: { min: 0.3, max: 2.2 }, life: { min: 0.3, max: event.windup + 0.1 }, gravity: -1, size: { min: 0.25, max: 0.55 } });
   };
@@ -343,6 +351,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
     const delivery = event.skill.delivery;
     if (!event.echo) cancelOwned(event.actorId);
     if (event.echo) handleEchoBurst(burstKit, event);
+    fightLight.release(event, world);
     if (event.skill.vfx.gather !== null) orbs.release(launchPoint(event.origin, event.direction), PROJECTILE_VIEWS.height, event.direction, event.skill.vfx.gather, color);
     switch (delivery.type) {
       case 'arc': {
@@ -385,6 +394,8 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const onDamage = (event: Extract<WorldEvent, { type: 'damage' }>, world: World): void => {
     const skillColor: Color = colorOf(event.skill.vfx.color);
     if (event.targetTeam === 'player') {
+      const struck = event.skill.vfx.impact;
+      if (struck !== null && strikesAround(event.skill.delivery)) kit.impact(event.pos.x, event.pos.z, skillColor, struck, event.skill.vfx.light, 0);
       if (event.targetId === world.player.id) {
         wash = washHit(wash);
         camera.addTrauma(Math.max(EFFECTS.hurtShake, event.skill.shake));
@@ -397,8 +408,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       return;
     }
     const impact = event.skill.vfx.impact;
-    const delivery = event.skill.delivery;
-    if (impact !== null && (delivery.type === 'arc' || (delivery.type === 'area' && delivery.pushForward))) kit.impact(event.pos.x, event.pos.z, skillColor, impact, event.skill.vfx.light, 0);
+    if (impact !== null && strikesAround(event.skill.delivery)) kit.impact(event.pos.x, event.pos.z, skillColor, impact, event.skill.vfx.light, 0);
     const count: number = event.crit ? 22 : 11;
     spray(event.pos.x, 1.25, event.pos.z, BONE, count, { dirX: event.direction.x, dirZ: event.direction.z, spread: 1.1, speed: { min: 4, max: event.crit ? 15 : 10 }, lift: { min: 0.5, max: 6 } });
     spray(event.pos.x, 1.25, event.pos.z, skillColor, Math.ceil(count / 2), { dirX: event.direction.x, dirZ: event.direction.z, spread: 1.8, speed: { min: 2, max: 8 }, size: { min: 0.3, max: 0.8 }, life: { min: 0.15, max: 0.4 } });
@@ -465,6 +475,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
             break;
           case 'skill_interrupt':
             cancelOwned(event.actorId);
+            fightLight.cancel(event.actorId);
             break;
           case 'hazard':
             handleHazardBurst(burstKit, event);
@@ -478,6 +489,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
             break;
           case 'death':
             cancelOwned(event.actorId);
+            fightLight.fall(event, world);
             streakGlow.handle(event, world);
             break;
           case 'tailwind_rise':
@@ -606,6 +618,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       fires.clear();
       flightFx.clear();
       monsterFx.clear();
+      fightLight.clear();
       telegraphs.clear();
     },
     showKeepers(): () => void {
@@ -618,6 +631,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       fires.update(dt, world);
       flightFx.update(dt, world);
       monsterFx.update(dt, world);
+      fightLight.update(dt, world);
       storm.update(dt, world);
       telegraphs.update(dt, world);
       for (const transient of transients) {
