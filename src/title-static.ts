@@ -7,7 +7,7 @@ export interface StaticText {
 }
 
 export const TITLE_STATIC: readonly StaticText[] = [
-  { selector: '#title .alpha-tag', attribute: 'text', texts: [key('Alpha')] },
+  { selector: '#title .alpha-tag', attribute: 'text', texts: [key('Beta')] },
   { selector: '#title-reset', attribute: 'text', texts: [key('Start over')] },
   { selector: '#title-controls-open', attribute: 'text', texts: [key('Controls')] },
   { selector: '#title-credits-open', attribute: 'text', texts: [key('Credits')] },
