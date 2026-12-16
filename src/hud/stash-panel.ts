@@ -2,11 +2,14 @@ import type { Content, ItemBaseDef, ItemSlot } from '../../sim/content/types.ts'
 import { isUnidentified } from '../../sim/identify.ts';
 import { baseOf, itemLines, itemName, rarityOf, rarityRank, slotName, slotOf } from '../../sim/items.ts';
 import type { ItemInstance, World } from '../../sim/world/types.ts';
+import { attachBagDrag } from './bag-drag.ts';
+import type { BagDragHandle, BagHandOff } from './bag-drag.ts';
 import type { HudContext, PanelView } from './context.ts';
 import { el, label, retrigger, setText } from './dom.ts';
 import type { ItemCell } from './item-cell.ts';
 import { createItemCell, showItem } from './item-cell.ts';
 import { promptText, use } from './prompts.ts';
+import { readSlot } from './trade-actions.ts';
 import type { ScrollFade } from './scroll-fade.ts';
 import { watchScrollFade } from './scroll-fade.ts';
 import { key, t } from '../../sim/text/translate.ts';
@@ -17,7 +20,24 @@ const STASH = {
   searchPlaceholder: key('Search stash...'),
   searchLabel: key('Search stash'),
   clearSearch: key('Clear search'),
+  packWord: key('Take'),
 } as const;
+
+interface PackSpot {
+  readonly target: HTMLElement;
+  readonly slot: number | null;
+}
+
+function packAt(x: number, y: number): PackSpot | null {
+  for (const node of document.elementsFromPoint(x, y)) {
+    const panel: Element | null = node.closest('[data-pack]');
+    if (!(panel instanceof HTMLElement)) continue;
+    const spot: Element | null = node.closest('[data-pack-slot]');
+    if (spot instanceof HTMLElement && panel.contains(spot)) return { target: spot, slot: readSlot(spot.dataset['packSlot']) };
+    return { target: panel, slot: null };
+  }
+  return null;
+}
 
 export type StashRarityFilter = 'all' | 'magic' | 'rare' | 'stormtouched';
 
@@ -125,6 +145,7 @@ export function createStashPanel(parent: HTMLElement, context: HudContext, kind:
   const scroll: HTMLDivElement = el('div', 'stash-scroll', element);
   const fade: ScrollFade = watchScrollFade(scroll);
   const grid: HTMLDivElement = el('div', 'inv-grid stash-grid', scroll);
+  const places: HTMLElement[] = [];
   const cells: ItemCell[] = Array.from({ length: porter ? context.api.world.content.trade.porter.capacity : context.api.world.content.trade.stashSize }, (_: unknown, index: number): ItemCell => {
     const view: ItemCell = createItemCell(context, grid, (): string => promptText(context.api.touch, use(t(STASH.hint))));
     const take = (): void => {
@@ -132,7 +153,39 @@ export function createStashPanel(parent: HTMLElement, context: HudContext, kind:
       context.tooltip.hide();
       context.api.send({ type: 'trade', action: porter ? { type: 'take_satchel', uid: view.current.uid } : { type: 'unstash', index } });
     };
+    const handTo = (x: number, y: number): BagHandOff | null => {
+      const pack: PackSpot | null = view.current === null ? null : packAt(x, y);
+      if (pack === null) return null;
+      return {
+        target: pack.target,
+        word: t(STASH.packWord),
+        take: (): void => {
+          context.api.send({ type: 'trade', action: pack.slot === null ? { type: 'unstash', index } : { type: 'unstash_at', index, inventoryIndex: pack.slot } });
+        },
+      };
+    };
+    const drag: BagDragHandle | null = porter
+      ? null
+      : attachBagDrag({
+          root: parent,
+          panel: element,
+          cell: view.cell,
+          item: view.item,
+          places,
+          canDrag: (): boolean => view.current !== null,
+          canLeave: (): boolean => view.current !== null,
+          started: (): void => {
+            context.tooltip.hide();
+          },
+          moved: (to: number): void => {
+            if (view.current !== null) context.api.send({ type: 'trade', action: { type: 'arrange_stash', from: index, to } });
+          },
+          receiver: handTo,
+        });
+    if (!porter) view.cell.dataset['stashSlot'] = String(index);
+    places.push(view.cell);
     view.cell.addEventListener('click', (event: MouseEvent): void => {
+      if (drag?.consumeClick() === true) return;
       if (!porter && event.shiftKey && view.current !== null && context.api.linkItem !== undefined) {
         context.tooltip.hide();
         if (!context.api.linkItem(view.current)) retrigger(view.cell, 'deny');

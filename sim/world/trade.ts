@@ -8,7 +8,7 @@ import type { TradeGood } from '../content/trade-types.ts';
 import type { Vec2 } from '../math.ts';
 import { distance, facingOf } from '../math.ts';
 import { createRng, pickWeighted } from '../rng.ts';
-import { countOf, fits, moveStack, placeIn } from '../stacks.ts';
+import { countOf, fits, moveStack, placeAt, placeIn } from '../stacks.ts';
 import { pickLine } from './chatter.ts';
 import { allHold } from './conditions.ts';
 import { hasNews, openDialogue } from './dialogue.ts';
@@ -369,6 +369,15 @@ export function handleTrade(world: World, action: TradeAction): void {
       return;
     case 'unstash':
       if (service.kind === 'stash') unstash(world, action.index);
+      return;
+    case 'stash_at':
+      if (service.kind === 'stash' && placeAt(world.content, world.player.inventory, action.inventoryIndex, world.stash, action.index)) changed(world);
+      return;
+    case 'unstash_at':
+      if (service.kind === 'stash' && placeAt(world.content, world.stash, action.index, world.player.inventory, action.inventoryIndex)) changed(world);
+      return;
+    case 'arrange_stash':
+      if (service.kind === 'stash' && placeAt(world.content, world.stash, action.from, world.stash, action.to)) changed(world);
       return;
     case 'sort_stash':
       if (service.kind === 'stash') sortStash(world);

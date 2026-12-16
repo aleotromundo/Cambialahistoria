@@ -99,11 +99,17 @@ export function readReceiver(value: string | undefined): BagReceiver | null {
   return value === undefined ? null : (RECEIVERS.get(value) ?? null);
 }
 
-export function handOff(world: World, inventoryIndex: number, receiver: BagReceiver): BagAction | null {
+export function handOff(world: World, inventoryIndex: number, receiver: BagReceiver, at: number | null): BagAction | null {
   if ((world.player.inventory[inventoryIndex] ?? null) === null) return null;
   const kind: ServiceKind | null = serviceOf(world);
   if (receiver === 'auction') return kind === 'auction' ? { kind: 'pick' } : null;
-  return kind === 'stash' ? send({ type: 'trade', action: { type: 'stash', inventoryIndex } }) : null;
+  if (kind !== 'stash') return null;
+  return send({ type: 'trade', action: at === null ? { type: 'stash', inventoryIndex } : { type: 'stash_at', inventoryIndex, index: at } });
+}
+
+export function readSlot(value: string | undefined): number | null {
+  const slot: number = value === undefined || value === '' ? Number.NaN : Number(value);
+  return Number.isInteger(slot) && slot >= 0 ? slot : null;
 }
 
 export function offeredItem(world: World, uid: number | null): ItemInstance | null {

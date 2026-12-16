@@ -10,7 +10,7 @@ import { computeStats, modTargets, resolveSkill, resolveSkillBar, variantChain }
 import { heldGroup } from '../weapons.ts';
 import { buffMods, heldPowers, wornVariants, wouldPassLimit } from '../powers.ts';
 import { heroStanceMods } from '../stances.ts';
-import { countOf, fits, placeIn, stackSize, stacksWith, withCount } from '../stacks.ts';
+import { fits, placeAt, placeIn } from '../stacks.ts';
 import { writeFlags } from './flags.ts';
 import { dropOnGround } from './ground.ts';
 import { forget, learn } from './learn.ts';
@@ -130,19 +130,7 @@ export function dropFromInventory(world: World, inventoryIndex: number): void {
 }
 
 export function arrangeInventory(world: World, from: number, to: number): void {
-  const bag: (ItemInstance | null)[] = world.player.inventory;
-  const item: ItemInstance | null = bag[from] ?? null;
-  if (item === null || from === to || to < 0 || to >= bag.length) return;
-  const there: ItemInstance | null = bag[to] ?? null;
-  const taken: number = there === null || !stacksWith(world.content, there, item) ? 0 : Math.min(countOf(item), stackSize(world.content, there) - countOf(there));
-  if (there !== null && taken > 0) {
-    bag[to] = withCount(there, countOf(there) + taken);
-    bag[from] = taken === countOf(item) ? null : withCount(item, countOf(item) - taken);
-  } else {
-    bag[to] = item;
-    bag[from] = there;
-  }
-  world.events.push({ type: 'character_changed' });
+  if (placeAt(world.content, world.player.inventory, from, world.player.inventory, to)) world.events.push({ type: 'character_changed' });
 }
 
 export function sortInventory(world: World, player: PlayerState = world.player): void {

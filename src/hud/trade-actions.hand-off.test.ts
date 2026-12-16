@@ -6,7 +6,7 @@ import type { Content } from '../../sim/content/types.ts';
 import { generateItem } from '../../sim/items.ts';
 import { createRng } from '../../sim/rng.ts';
 import type { ItemInstance, World } from '../../sim/world/types.ts';
-import { handOff, readReceiver } from './trade-actions.ts';
+import { handOff, readReceiver, readSlot } from './trade-actions.ts';
 
 const content: Content = loadContent();
 
@@ -23,23 +23,24 @@ function sword(uid: number): ItemInstance {
 void test('a pack item dragged onto the open auction window is picked to sell, not dropped', (): void => {
   const world: World = packWith({ ...sword(5001), ledger: 'itm_AAAAAAAAAAAAAAAAAAAAAA' }, 3);
   world.service = { kind: 'auction', owner: 'any', anchor: { x: 0, z: 0 } };
-  assert.deepEqual(handOff(world, 3, 'auction'), { kind: 'pick' });
-  assert.equal(handOff(world, 3, 'stash'), null);
+  assert.deepEqual(handOff(world, 3, 'auction', null), { kind: 'pick' });
+  assert.equal(handOff(world, 3, 'stash', null), null);
 });
 
 void test('a pack item dragged onto the open stash window goes into the stash', (): void => {
   const world: World = packWith(sword(5002), 5);
   world.service = { kind: 'stash', owner: 'any', anchor: { x: 0, z: 0 } };
-  assert.deepEqual(handOff(world, 5, 'stash'), { kind: 'send', command: { type: 'trade', action: { type: 'stash', inventoryIndex: 5 } } });
-  assert.equal(handOff(world, 5, 'auction'), null);
+  assert.deepEqual(handOff(world, 5, 'stash', null), { kind: 'send', command: { type: 'trade', action: { type: 'stash', inventoryIndex: 5 } } });
+  assert.equal(handOff(world, 5, 'auction', null), null);
+  assert.deepEqual(handOff(world, 5, 'stash', 40), { kind: 'send', command: { type: 'trade', action: { type: 'stash_at', inventoryIndex: 5, index: 40 } } });
 });
 
 void test('with no window open to take it, or an empty slot, nothing is handed over', (): void => {
   const world: World = packWith(sword(5003), 0);
-  assert.equal(handOff(world, 0, 'auction'), null);
-  assert.equal(handOff(world, 0, 'stash'), null);
+  assert.equal(handOff(world, 0, 'auction', null), null);
+  assert.equal(handOff(world, 0, 'stash', null), null);
   world.service = { kind: 'auction', owner: 'any', anchor: { x: 0, z: 0 } };
-  assert.equal(handOff(world, 1, 'auction'), null);
+  assert.equal(handOff(world, 1, 'auction', null), null);
 });
 
 void test('only the known receiver names are read from a panel', (): void => {
@@ -47,4 +48,13 @@ void test('only the known receiver names are read from a panel', (): void => {
   assert.equal(readReceiver('stash'), 'stash');
   assert.equal(readReceiver('vendor'), null);
   assert.equal(readReceiver(undefined), null);
+});
+
+void test('a slot number is read from a cell only when it is a whole number from zero up', (): void => {
+  assert.equal(readSlot('0'), 0);
+  assert.equal(readSlot('41'), 41);
+  assert.equal(readSlot(''), null);
+  assert.equal(readSlot('-1'), null);
+  assert.equal(readSlot('2.5'), null);
+  assert.equal(readSlot(undefined), null);
 });

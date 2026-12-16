@@ -17,7 +17,7 @@ import { PRESS_GESTURE, createPressTracker } from './press-gesture.ts';
 import type { PressTimers, PressTracker } from './press-gesture.ts';
 import { promptText, use } from './prompts.ts';
 import type { BagAction, BagReceiver } from './trade-actions.ts';
-import { RECEIVER_WORDS, bagAction, handOff, inventoryHint, readReceiver } from './trade-actions.ts';
+import { RECEIVER_WORDS, bagAction, handOff, inventoryHint, readReceiver, readSlot } from './trade-actions.ts';
 import { key, t } from '../../sim/text/translate.ts';
 
 const INVENTORY = {
@@ -65,6 +65,7 @@ function landingIn(holder: HTMLElement, receiver: BagReceiver): HTMLElement {
 
 export function createInventoryPanel(parent: HTMLElement, context: HudContext): PanelView {
   const element: HTMLDivElement = el('div', 'hud-panel right inventory-panel', parent);
+  element.dataset['pack'] = '';
   element.addEventListener('contextmenu', (event: MouseEvent): void => {
     event.preventDefault();
   });
@@ -163,9 +164,11 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
       if (!(holder instanceof HTMLElement)) continue;
       const receiver: BagReceiver | null = readReceiver(holder.dataset['bagReceiver']);
       if (receiver === null) continue;
-      const action: BagAction | null = handOff(context.api.world, index, receiver);
+      const spot: Element | null = receiver === 'stash' ? node.closest('[data-stash-slot]') : null;
+      const slot: HTMLElement | null = spot instanceof HTMLElement && holder.contains(spot) ? spot : null;
+      const action: BagAction | null = handOff(context.api.world, index, receiver, slot === null ? null : readSlot(slot.dataset['stashSlot']));
       if (action === null) return null;
-      return { target: landingIn(holder, receiver), word: t(RECEIVER_WORDS[receiver]), take: (): void => act(index, view, action) };
+      return { target: slot ?? landingIn(holder, receiver), word: t(RECEIVER_WORDS[receiver]), take: (): void => act(index, view, action) };
     }
     return null;
   };
@@ -183,6 +186,7 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
   };
   for (let index: number = 0; index < context.api.world.content.player.inventorySize; index += 1) {
     const view: CellView = buildCell(grid, 'cell');
+    view.cell.dataset['packSlot'] = String(index);
     label('cell-drop', t(INVENTORY.dropAsk), view.cell);
     inventoryCells.push(view);
     inventoryPlaces.push(view.cell);

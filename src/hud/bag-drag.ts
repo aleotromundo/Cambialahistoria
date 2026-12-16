@@ -30,7 +30,7 @@ export interface BagDragOptions {
   canDrag(): boolean;
   canLeave(): boolean;
   started(): void;
-  dropped(): void;
+  dropped?(): void;
   moved(to: number): void;
   receiver?(x: number, y: number): BagHandOff | null;
 }
@@ -156,7 +156,7 @@ export function attachBagDrag(options: BagDragOptions): BagDragHandle {
       drag.ghost.classList.remove('outside');
       place(drag.ghost, root, spot.left + (spot.width - box.width) / 2, spot.top + (spot.height - box.height) / 2);
       handOff.take();
-    } else if (leaving) {
+    } else if (leaving && options.dropped !== undefined) {
       drag.ghost.classList.add('dropped');
       options.dropped();
     } else {
@@ -180,10 +180,11 @@ export function attachBagDrag(options: BagDragOptions): BagDragHandle {
   cell.addEventListener('pointermove', (event: PointerEvent): void => {
     if (dragging !== null && dragging.pointer === event.pointerId) {
       place(dragging.ghost, root, event.clientX - dragging.grabX, event.clientY - dragging.grabY);
-      const away: boolean = leaves(event.clientX, event.clientY);
-      dragging.ghost.classList.toggle('outside', away);
-      sayWord(away ? receiverAt(event.clientX, event.clientY) : null);
-      aim(away ? null : (options.places[targetAt(event.clientX, event.clientY)] ?? null));
+      const left: boolean = leaves(event.clientX, event.clientY);
+      const handOff: BagHandOff | null = left ? receiverAt(event.clientX, event.clientY) : null;
+      dragging.ghost.classList.toggle('outside', left && (handOff !== null || options.dropped !== undefined));
+      sayWord(handOff);
+      aim(left ? null : (options.places[targetAt(event.clientX, event.clientY)] ?? null));
       return;
     }
     if (pending === null || pending.pointer !== event.pointerId) return;
