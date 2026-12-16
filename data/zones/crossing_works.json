@@ -46,7 +46,9 @@
   "outside": {"surface":"basalt","reach":1.5},
   "walls": null,
   "scatter": [
-    {"type":"open","props":["lava_rubble_chip","lava_rubble_grit","still_pebble_bed"],"count":38,"clump":2,"spread":1.3,"size":{"least":0.8,"most":1.15},"clear":2.3}
+    {"type":"open","props":["lava_rubble_chip","lava_rubble_grit","still_pebble_bed"],"count":38,"clump":2,"spread":1.3,"size":{"least":0.8,"most":1.15},"clear":2.3},
+    {"type":"open","props":["lava_rubble_grit","lava_rubble_chip"],"count":44,"clump":2,"spread":1.6,"size":{"least":0.6,"most":1.0},"clear":1.6},
+    {"type":"around","props":["lava_rubble_chip","lava_rubble_grit"],"anchors":["lava_scaffold","basalt_column","lava_column_broken","charred_cart","lava_cart_wreck"],"each":2,"spread":1.3,"size":{"least":0.7,"most":1.05}}
   ],
   "playerStart": {"x":16.5,"z":58.5},
   "props": [
@@ -73,7 +75,31 @@
     {"prop":"grate","x":98,"z":44,"y":0,"rotationDegrees":270},
     {"prop":"lava_chain_coil","x":85,"z":53,"y":0,"rotationDegrees":14},
     {"prop":"gate_lantern_lit","x":91,"z":30,"y":0,"rotationDegrees":180},
-    {"prop":"crossing_fractured_deck","x":53.65,"z":55.8,"y":-0.18,"rotationDegrees":0}
+    {"prop":"crossing_fractured_deck","x":53.65,"z":55.8,"y":-0.18,"rotationDegrees":0},
+    {"prop":"lava_glow","x":89.16,"z":70.5,"y":0,"rotationDegrees":243},
+    {"prop":"lava_glow","x":73.5,"z":83.16,"y":0,"rotationDegrees":169},
+    {"prop":"lava_glow","x":75.84,"z":25.5,"y":0,"rotationDegrees":92},
+    {"prop":"lava_glow","x":101.16,"z":46.5,"y":0,"rotationDegrees":263},
+    {"prop":"lava_glow","x":34.5,"z":86.16,"y":0,"rotationDegrees":156},
+    {"prop":"lava_glow","x":52.5,"z":92.16,"y":0,"rotationDegrees":156},
+    {"prop":"hall_brazier","x":34.5,"z":42.84,"y":0,"rotationDegrees":353},
+    {"prop":"hall_brazier","x":55.5,"z":63.84,"y":0,"rotationDegrees":7},
+    {"prop":"hall_brazier","x":30.84,"z":79.5,"y":0,"rotationDegrees":66},
+    {"prop":"hall_brazier","x":75.84,"z":49.5,"y":0,"rotationDegrees":79},
+    {"prop":"hall_brazier","x":64.5,"z":83.16,"y":0,"rotationDegrees":161},
+    {"prop":"hall_brazier","x":13.5,"z":51.84,"y":0,"rotationDegrees":12},
+    {"prop":"hall_brazier","x":22.5,"z":74.16,"y":0,"rotationDegrees":200},
+    {"prop":"lava_barrel_wreck","x":73.5,"z":54.84,"y":0,"rotationDegrees":9},
+    {"prop":"lava_plank_pile","x":89.16,"z":73.5,"y":0,"rotationDegrees":274},
+    {"prop":"lava_chain_coil","x":25.5,"z":74.16,"y":0,"rotationDegrees":182},
+    {"prop":"lava_pickaxe_heads","x":47.16,"z":61.5,"y":0,"rotationDegrees":274},
+    {"prop":"lava_plank_pile","x":36.84,"z":37.5,"y":0,"rotationDegrees":119},
+    {"prop":"lava_barrel_wreck","x":58.5,"z":53.16,"y":0,"rotationDegrees":179},
+    {"prop":"lava_pickaxe_heads","x":39.84,"z":88.5,"y":0,"rotationDegrees":68},
+    {"prop":"lava_pickaxe_heads","x":61.97,"z":85.97,"y":0,"rotationDegrees":233},
+    {"prop":"lava_chain_coil","x":21.84,"z":49.5,"y":0,"rotationDegrees":95},
+    {"prop":"lava_plank_pile","x":70.5,"z":27.84,"y":0,"rotationDegrees":340},
+    {"prop":"lava_chain_coil","x":46.5,"z":30.84,"y":0,"rotationDegrees":29}
   ],
   "packs": [
     {"x":31,"z":54,"members":[{"monster":"tally_runner","count":4},{"monster":"crossing_bulwark","count":2}],"when":[]},
@@ -102,7 +128,7 @@
   "waypoint": null,
   "npcs": [],
   "markerSurfaces": {"stone":"cracked_basalt"},
-  "ambience": {"background":"#573f37","abyss":"#201516","fogNear":14,"fogFar":66,"skyColor":"#d5a9a5","groundColor":"#493334","skyIntensity":4.7,"keyColor":"#ffdc9e","keyIntensity":3.2},
-  "weather": {"rain":0,"wet":0.03,"lightning":null,"mistWall":null,"embers":0.23},
-  "heroLight": {"strength":13,"radius":20,"height":7,"falloff":1,"rim":0.42}
+  "ambience": {"background":"#4e3530","abyss":"#201516","fogNear":9,"fogFar":58,"skyColor":"#c89890","groundColor":"#47302e","skyIntensity":4.1,"keyColor":"#ffcf90","keyIntensity":2.8},
+  "weather": {"rain":0,"wet":0.1,"lightning":null,"mistWall":null,"embers":0.35},
+  "heroLight": {"strength":17,"radius":11.5,"height":2.4,"falloff":1.4,"rim":0.32}
 }
