@@ -1,4 +1,4 @@
-import type { Box3, Material, Vector2 } from 'three';
+import type { Box3, Material, Ray, Vector2 } from 'three';
 import { Raycaster } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -251,6 +251,7 @@ async function start(): Promise<void> {
   keepZones(world.zone, keptZonesOf(world, mobile.quality.tier.releaseOtherZones));
   let markers: PlaceMarkers = createPlaceMarkers(stage.scene, loader, content, world.zone, world);
   const placeRay: Raycaster = new Raycaster();
+  const rayAt = (pointer: Vector2): Ray => { placeRay.setFromCamera(pointer, stage.camera); return placeRay.ray; };
   stage.setAmbience(world.zone.ambience);
   stage.setHeroLight(world.zone.heroLight);
   placeLine.show(world.zone.name);
@@ -332,10 +333,8 @@ async function start(): Promise<void> {
       overlays.aimExit(place === null ? null : place.type === 'exit' ? place.exit : place.type === 'waypoint' ? OVERLAYS.waypointId : null);
       markers.aim(place);
     },
-    placeAt: (pointer: Vector2): PlaceRef | null => {
-      placeRay.setFromCamera(pointer, stage.camera);
-      return markers.pick(placeRay.ray);
-    },
+    placeAt: (pointer: Vector2): PlaceRef | null => markers.pick(rayAt(pointer)),
+    portalUnder: (pointer: Vector2): boolean => effects.portalHit(rayAt(pointer)),
     usePlace: (place: PlaceRef): void => markers.use(place),
     aimItem: (groundId: number | null): void => overlays.aimItem(groundId),
     pause: (): void => (playing && !transition.blocking ? pauseMenu.open(null) : undefined),

@@ -12,7 +12,7 @@ import type { SaveData } from '../save.ts';
 import { parseSaveText, readSave, toSave } from '../save.ts';
 import { createWorld } from './create.ts';
 import { respawnPlayer } from './death.ts';
-import { PORTAL, goThrough, homeSpot, portalEndHere, portalEnds, stepChannel, useItem } from './portal.ts';
+import { PORTAL, goThrough, homeSpot, portalEndHere, portalEnds, portalSpotAhead, stepChannel, useItem } from './portal.ts';
 import { PORTAL_KEEP } from './portal-keep.ts';
 import type { PortalEnd, PortalState } from './portal-types.ts';
 import { stepWorld } from './step.ts';
@@ -186,9 +186,9 @@ void test('both portal ends stand on open ground: the Hideout end and where the 
   assert.ok(isWalkable(world.grid, spot.x, spot.z + PORTAL.arriveOffset));
 });
 
-void test('using the good channels, then opens a portal where the hero stands and spends the good', (): void => {
+void test('using the good channels, then opens a portal at the spot chosen ahead of the hero and spends the good', (): void => {
   const world: World = wild();
-  const at = { ...world.player.pos };
+  const at = portalSpotAhead(world);
   const portal: PortalState = openHere(world);
   assert.equal(portal.zone, WILD);
   assert.deepEqual(portal.pos, at);

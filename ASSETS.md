@@ -860,6 +860,10 @@ Rebuild from the repository root with Blender 4.4 and `cwebp`. Set `STORM_BLENDE
 node tools/bake-zone-light.ts --wake
 ```
 
+## The portal's glimpse of the Hideout
+
+`public/textures/portal/hideout-glimpse.webp` is a frame of this game's own Hideout, drawn by the game's renderer from the Hideout's portal spot with the interface hidden, then cropped and scaled to 384 × 600, the shape of the portal's oval. It shows only models and textures already listed in this file, under their own licences; the frame itself is MIT. The town portal shows it, warped, inside the way out.
+
 ## Zone floor lightmaps
 
 The files in `public/textures/light-bakes/` named after a zone are MIT-licensed Cycles bakes of that zone's own placed walls, rocks, props and prop lights, made by this repository's tools from this repository's models. Each covers the zone's whole tile grid at 0.5 m a texel. RGB stores the warm pools of the zone's static prop lights, shadowed by the props, and alpha stores contact occlusion. `data/light-bakes.json` holds each bake's span and the fingerprint of the layout it was baked from.

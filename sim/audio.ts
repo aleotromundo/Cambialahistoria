@@ -95,7 +95,7 @@ function stepCues(audio: AudioDef, world: World, position: Vec2): readonly Sound
   return own.length > 0 ? own : worldCues(audio, 'hero_step', position);
 }
 
-const PORTAL_SOUNDS: Readonly<Record<PortalStage, WorldSoundEvent | null>> = { channel: null, broken: null, opened: 'portal_opened', entered: 'portal_entered', arrived: 'portal_arrived', closed: 'portal_closed' };
+const PORTAL_SOUNDS: Readonly<Record<PortalStage, WorldSoundEvent | null>> = { channel: 'portal_channel', broken: null, opened: 'portal_opened', entered: 'portal_entered', arrived: 'portal_arrived', closed: 'portal_closed' };
 
 function portalCues(audio: AudioDef, stage: PortalStage, position: Vec2): readonly SoundCue[] {
   const sound: WorldSoundEvent | null = PORTAL_SOUNDS[stage];

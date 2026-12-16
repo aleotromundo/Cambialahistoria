@@ -1,4 +1,4 @@
-import type { Camera, WebGLRenderer } from 'three';
+import type { Camera, Ray, WebGLRenderer } from 'three';
 import type { WorldEvent, World } from '../../sim/world/types.ts';
 import { warnInConsole } from '../backend/console-log.ts';
 import type { Effects } from './effects.ts';
@@ -16,6 +16,7 @@ export const MOMENT_EFFECTS = {
 
 export interface MomentEffects extends Effects {
   showWarm(x: number, z: number): () => void;
+  portalHit(ray: Ray): boolean;
   readonly ready: Promise<void>;
 }
 
@@ -57,6 +58,9 @@ export function momentEffects(effects: Effects, deps: MomentViewDeps, renderer: 
     },
     showKeepers(): () => void {
       return effects.showKeepers();
+    },
+    portalHit(ray: Ray): boolean {
+      return portals.hit(ray);
     },
     showWarm(x: number, z: number): () => void {
       const hideMoments: () => void = moments.showWarm(x, z);

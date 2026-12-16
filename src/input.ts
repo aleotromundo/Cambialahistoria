@@ -17,7 +17,7 @@ import { cacheNear } from '../sim/world/caches.ts';
 import type { Cache } from '../sim/world/caches.ts';
 import type { Command, GroundItem, MomentState, MonsterState, NpcState, PlayerState, World } from '../sim/world/types.ts';
 import { waypointAt } from '../sim/world/waypoints.ts';
-import { portalNear } from '../sim/world/portal.ts';
+import { portalEndHere, portalNear } from '../sim/world/portal.ts';
 import type { PortalEnd } from '../sim/world/portal-types.ts';
 import type { ClickFacts, ClickResolution, InputReading, PersonPick, PressLatch } from './click-reading.ts';
 import { describeInput, latchOf, resolveClick } from './click-reading.ts';
@@ -73,6 +73,7 @@ export interface InputHooks {
   clickMarker(x: number, z: number, hostile: boolean): void;
   aimPlace(place: PlaceRef | null): void;
   placeAt(pointer: Vector2): PlaceRef | null;
+  portalUnder?(pointer: Vector2): boolean;
   usePlace(place: PlaceRef): void;
   aimItem(groundId: number | null): void;
   playerAt(x: number, y: number): string | null;
@@ -349,8 +350,10 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
   };
 
   const portalAt = (ground: Vec2 | null): PortalEnd | null => {
-    if (ground === null || !pointerInside || hud.isPointerOverUi()) return null;
-    return portalNear(world, ground);
+    if (!pointerInside || hud.isPointerOverUi()) return null;
+    const near: PortalEnd | null = ground === null ? null : portalNear(world, ground);
+    if (near !== null) return near;
+    return hooks.portalUnder?.(pointer) === true ? portalEndHere(world) : null;
   };
 
   const stationAt = (ground: Vec2 | null): Station | Cache | null => {

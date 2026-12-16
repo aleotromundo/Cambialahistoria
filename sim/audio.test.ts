@@ -436,16 +436,17 @@ void test('the flask drink is one short cork-and-gulp sound at the hero', (): vo
   assert.deepEqual(drunk[0]?.position, world.player.pos);
 });
 
-void test('a portal opens with a sound where it stands, the step through and the arrival travel, and a closing portal is silent', (): void => {
+void test('a portal charges, tears open over its old open sound where it stands, the step through and the arrival travel, and it shuts with a sound', (): void => {
   const world: World = fresh();
   const stage = (kind: 'opened' | 'entered' | 'arrived' | 'closed' | 'channel'): readonly SoundCue[] => cuesForEvent(audio, world, { type: 'portal', stage: kind, zone: 'hideout', pos: AWAY });
-  assert.deepEqual(sounds(stage('opened')), ['portal_open']);
+  assert.deepEqual(sounds(stage('opened')), ['portal_tear', 'portal_open']);
   assert.deepEqual(stage('opened')[0]?.position, AWAY);
   assert.deepEqual(sounds(stage('entered')), ['portal_travel']);
   assert.deepEqual(sounds(stage('arrived')), ['portal_travel']);
   assert.ok((stage('arrived')[0]?.volume ?? 1) < (stage('entered')[0]?.volume ?? 0));
-  assert.deepEqual(stage('closed'), []);
-  assert.deepEqual(stage('channel'), []);
+  assert.deepEqual(sounds(stage('closed')), ['portal_shut']);
+  assert.deepEqual(sounds(stage('channel')), ['portal_charge']);
+  assert.deepEqual(stage('channel')[0]?.position, AWAY);
 });
 
 void test('the shadow, water and fire skills each have their own sound, and the Millwheel and the Riptide roll are told apart by their form and the whirl swings like Cleave', (): void => {
