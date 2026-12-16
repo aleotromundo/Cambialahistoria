@@ -280,7 +280,11 @@
       "z": 18,
       "members": [
         {
-          "monster": "timekeeper_rank",
+          "monster": "timekeeper_marshal",
+          "count": 1
+        },
+        {
+          "monster": "timekeeper_duelist",
           "count": 2
         }
       ],
@@ -301,7 +305,11 @@
       "z": 18,
       "members": [
         {
-          "monster": "timekeeper_rank",
+          "monster": "timekeeper_marshal",
+          "count": 1
+        },
+        {
+          "monster": "timekeeper_duelist",
           "count": 2
         }
       ],
