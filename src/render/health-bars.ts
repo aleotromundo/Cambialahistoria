@@ -5,8 +5,8 @@ import type { IsoCamera } from './iso-camera.ts';
 import type { TagSize, TagSizes } from './tag-sizes.ts';
 import { browserTagMeasure, clientBox, createTagSizes } from './tag-sizes.ts';
 import { floorUp } from './terrain-lift.ts';
-import { NAME_PLATES, namePlateOf, plateWanted } from './name-plates.ts';
-import type { NamePlate } from './name-plates.ts';
+import { NAME_PLATES, clearPlates, namePlateOf, plateWanted } from './name-plates.ts';
+import type { NamePlate, PlateBox } from './name-plates.ts';
 import type { PackRankDef } from '../../sim/content/rank-types.ts';
 
 export const HEALTH_BARS = {
@@ -114,6 +114,17 @@ interface BarState {
   wanted: boolean;
   width: number;
   height: number;
+  name: number;
+}
+
+interface BarDraw {
+  readonly id: number;
+  readonly state: BarState;
+  readonly look: BarLook;
+  readonly left: number;
+  readonly top: number;
+  readonly x: number;
+  readonly plate: NamePlate | null;
 }
 
 export interface HealthBars {
@@ -132,8 +143,18 @@ export function plateShown(monster: MonsterState, world: World): boolean {
   return plateWanted({ alive: monster.alive, yielded: monster.yielded, aggro: monster.aggro, life: monster.life, maxLife: monster.maxLife, pos: monster.pos, hidden: monster.def.dormant !== null || monster.def.behaviour.type === 'ambush' }, world.player.pos);
 }
 
+function plateFont(plate: NamePlate): string {
+  return plate.major ? NAME_PLATES.majorFont : NAME_PLATES.minorFont;
+}
+
+function plateBox(target: CanvasRenderingContext2D, draw: BarDraw, plate: NamePlate): PlateBox {
+  target.font = plateFont(plate);
+  const height: number = plate.major ? NAME_PLATES.majorHeight : NAME_PLATES.minorHeight;
+  return { id: draw.id, major: plate.major, x: draw.x, y: draw.top - NAME_PLATES.gap - height / 2, width: target.measureText(plate.name).width, height };
+}
+
 function drawName(target: CanvasRenderingContext2D, plate: NamePlate, x: number, y: number): void {
-  target.font = plate.major ? NAME_PLATES.majorFont : NAME_PLATES.minorFont;
+  target.font = plateFont(plate);
   target.textAlign = 'center';
   target.textBaseline = 'alphabetic';
   target.shadowColor = NAME_PLATES.shadow;
@@ -195,6 +216,7 @@ export function createHealthBars(root: HTMLElement, camera: IsoCamera): HealthBa
       seen.clear();
       const pieces: Set<number> = holdingPieces(world);
       const ranks: readonly PackRankDef[] = world.content.packRanks.ranks;
+      const draws: BarDraw[] = [];
       for (const monster of world.monsters) {
         const kind: BarKind = barKindOf(monster, pieces);
         const plate: NamePlate | null = plateOfMonster(monster, ranks);
@@ -202,7 +224,7 @@ export function createHealthBars(root: HTMLElement, camera: IsoCamera): HealthBa
         let state: BarState | undefined = states.get(monster.id);
         if (state === undefined) {
           if (!wanted) continue;
-          state = { fill: 1, trail: 1, hold: 0, alpha: 0, wanted, width: lookOf(kind).width, height: lookOf(kind).height };
+          state = { fill: 1, trail: 1, hold: 0, alpha: 0, wanted, width: lookOf(kind).width, height: lookOf(kind).height, name: 0 };
           states.set(monster.id, state);
         }
         seen.add(monster.id);
@@ -227,19 +249,25 @@ export function createHealthBars(root: HTMLElement, camera: IsoCamera): HealthBa
         const plateWidth: number = plate === null ? 0 : plate.major ? NAME_PLATES.majorWidth : NAME_PLATES.minorWidth;
         state.width = approach(state.width, Math.max(look.width, plateWidth), dt, HEALTH_BARS.fillRate);
         state.height = approach(state.height, look.height, dt, HEALTH_BARS.fillRate);
-        const barWidth: number = state.width;
-        const barHeight: number = state.height;
-        const left: number = point.x - barWidth / 2;
-        const top: number = point.y - barHeight / 2;
+        draws.push({ id: monster.id, state, look, left: point.x - state.width / 2, top: point.y - state.height / 2, x: point.x, plate });
+      }
+      const boxes: PlateBox[] = [];
+      for (const draw of draws) if (draw.plate !== null) boxes.push(plateBox(context, draw, draw.plate));
+      const clear: ReadonlySet<number> = clearPlates(boxes);
+      for (const draw of draws) {
+        const { state, look, left, top } = draw;
         drawn = true;
         context.globalAlpha = state.alpha;
-        layer(context, look.stops.back, left, top, barWidth, barWidth, barHeight);
-        layer(context, look.stops.trail, left, top, barWidth, barWidth * state.trail, barHeight);
+        layer(context, look.stops.back, left, top, state.width, state.width, state.height);
+        layer(context, look.stops.trail, left, top, state.width, state.width * state.trail, state.height);
         context.shadowColor = look.glow;
         context.shadowBlur = HEALTH_BARS.glowBlur;
-        layer(context, look.stops.fill, left, top, barWidth, barWidth * state.fill, barHeight);
+        layer(context, look.stops.fill, left, top, state.width, state.width * state.fill, state.height);
         context.shadowBlur = 0;
-        if (plate !== null) drawName(context, plate, point.x, top - NAME_PLATES.gap);
+        state.name = approach(state.name, clear.has(draw.id) ? 1 : 0, dt, NAME_PLATES.fadeRate);
+        if (draw.plate === null || state.name < HEALTH_BARS.gone) continue;
+        context.globalAlpha = state.alpha * state.name;
+        drawName(context, draw.plate, draw.x, top - NAME_PLATES.gap);
       }
       for (const id of states.keys()) {
         if (!seen.has(id)) states.delete(id);

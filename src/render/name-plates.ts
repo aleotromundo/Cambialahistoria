@@ -12,12 +12,24 @@ export const NAME_PLATES = {
   fadeRate: 6,
   majorWidth: 64,
   minorWidth: 48,
+  majorHeight: 13,
+  minorHeight: 11,
+  clearance: 2,
 } as const;
 
 export interface NamePlate {
   readonly name: string;
   readonly color: string;
   readonly major: boolean;
+}
+
+export interface PlateBox {
+  readonly id: number;
+  readonly major: boolean;
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
 }
 
 export interface PlateBearer {
@@ -49,4 +61,15 @@ export function plateWanted(watch: PlateWatch, hero: Vec2, reach: number = NAME_
   if (!watch.alive || watch.yielded) return false;
   if (watch.aggro || watch.life < watch.maxLife) return true;
   return !watch.hidden && Math.hypot(watch.pos.x - hero.x, watch.pos.z - hero.z) <= reach;
+}
+
+function overlaps(a: PlateBox, b: PlateBox, clearance: number): boolean {
+  return Math.abs(a.x - b.x) * 2 < a.width + b.width + clearance * 2 && Math.abs(a.y - b.y) * 2 < a.height + b.height + clearance * 2;
+}
+
+export function clearPlates(boxes: readonly PlateBox[], clearance: number = NAME_PLATES.clearance): ReadonlySet<number> {
+  const kept: PlateBox[] = [];
+  const order: PlateBox[] = boxes.toSorted((a: PlateBox, b: PlateBox): number => a.major === b.major ? a.id - b.id : Number(b.major) - Number(a.major));
+  for (const box of order) if (!kept.some((other: PlateBox): boolean => overlaps(box, other, clearance))) kept.push(box);
+  return new Set<number>(kept.map((box: PlateBox): number => box.id));
 }

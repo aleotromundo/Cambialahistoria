@@ -18,7 +18,11 @@
 }
 
 .xp-rise {
-  bottom: 0;
+  left: auto;
+  right: 0;
+  translate: none;
+  bottom: -14px;
+  transform-origin: right bottom;
   transform: translateY(10px) scale(0.86);
   transition:
     opacity var(--spring-smooth-ms) var(--spring-smooth),
@@ -47,7 +51,7 @@
 }
 
 .level-rise {
-  bottom: 30px;
+  bottom: 52px;
   transform: translateY(14px) scale(0.92);
   transition:
     opacity var(--spring-smooth-ms) var(--spring-smooth),
@@ -102,4 +106,22 @@
   letter-spacing: 0.08em;
   color: var(--text);
   text-shadow: var(--legible-shadow);
+}
+
+body.touch .progress-rise {
+  left: var(--ph-hint-left);
+  right: var(--ph-hint-right);
+  bottom: calc(var(--ph-rise-bottom) + 10px);
+}
+
+body.touch .xp-rise {
+  left: 50%;
+  right: auto;
+  translate: -50% 0;
+  bottom: 0;
+  transform-origin: center bottom;
+}
+
+body.touch .level-rise {
+  bottom: 24px;
 }
