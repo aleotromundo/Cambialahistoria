@@ -39,6 +39,7 @@ export interface SurfaceGlow {
 export interface SurfaceHeat {
   readonly skill: string;
   readonly lifeShare: number;
+  readonly hurtsMonsters: boolean;
 }
 
 export interface SurfaceDef {

@@ -451,6 +451,7 @@
   },
   "silent": {
     "ground_heat": "the burning ground is a surface, not a cast: its burn events play hero_burn",
+    "swamp_venom": "the poison swamp is a surface, not a cast: its venom events play hero_venom",
     "firewall_slam": "a body thrown into a Firewall is never cast: the slam is heard through its hit",
     "storm_fence_slam": "a body thrown into a Storm Fence is never cast: the slam is heard through its hit"
   },
@@ -749,6 +750,7 @@
   "world": {
     "hero_step": [{"sound":"footstep_stone","volume":0.35,"maxVoices":2,"pitch":[0.92,1.08],"volumeJitter":0.14}],
     "hero_burn": [{"sound":"burn_sizzle","volume":0.55,"maxVoices":1,"cooldown":1.5}],
+    "hero_venom": [{"sound":"bubble_hostile","volume":0.4,"maxVoices":1,"cooldown":1.8,"pitch":[0.85,1.05]}],
     "level_up": [{"sound":"level_up","volume":1,"maxVoices":1}],
     "item_identified": [{"sound":"item_identified","volume":0.7,"maxVoices":1,"cooldown":0.15}],
     "empowered": [{"sound":"spell_flick","volume":0.3,"maxVoices":1,"cooldown":0.3,"pitch":[1.1,1.25]},{"sound":"shade_breath","volume":0.25,"maxVoices":1,"cooldown":0.3,"pitch":[1.1,1.25]}],
@@ -796,6 +798,7 @@
     "scorched_stone": [{"sound":"step_ash","volume":0.38,"maxVoices":2,"pitch":[0.94,1.06],"volumeJitter":0.12}],
     "cooled_crust": [{"sound":"step_ash","volume":0.38,"maxVoices":2,"pitch":[0.94,1.06],"volumeJitter":0.12}],
     "vent_bed": [{"sound":"step_ash","volume":0.38,"maxVoices":2,"pitch":[0.94,1.06],"volumeJitter":0.12}],
+    "poison_swamp": [{"sound":"footstep_wade","volume":0.34,"maxVoices":2,"pitch":[0.9,1.08],"volumeJitter":0.14}],
     "molten": [{"sound":"lava_glop","volume":0.32,"maxVoices":2,"pitch":[0.85,1.2],"volumeJitter":0.15}]
   },
   "tailwindKill": {

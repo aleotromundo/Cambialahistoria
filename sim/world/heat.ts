@@ -18,9 +18,9 @@ export function heatAt(world: World, x: number, z: number): SurfaceHeat | null {
   return surface?.heat ?? null;
 }
 
-function feelsHeat(actor: Actor): boolean {
+function feelsHeat(actor: Actor, heat: SurfaceHeat): boolean {
   if (!actor.alive) return false;
-  return actor.kind === 'player' || !actor.def.heatproof;
+  return actor.kind === 'player' || (heat.hurtsMonsters && !actor.def.heatproof);
 }
 
 function stillBurning(burn: BurnState | null, skill: SkillDef): boolean {
@@ -28,9 +28,8 @@ function stillBurning(burn: BurnState | null, skill: SkillDef): boolean {
 }
 
 function scorchActor(world: World, actor: Actor): void {
-  if (!feelsHeat(actor)) return;
   const heat: SurfaceHeat | null = heatAt(world, actor.pos.x, actor.pos.z);
-  if (heat === null) return;
+  if (heat === null || !feelsHeat(actor, heat)) return;
   const skill: SkillDef | undefined = world.content.skills.get(heat.skill);
   if (skill === undefined || stillBurning(actor.burn, skill)) return;
   ignite(world, GROUND_OFFENCE, actor, skill, actor.maxLife * heat.lifeShare);

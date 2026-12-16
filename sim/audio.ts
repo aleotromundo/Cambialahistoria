@@ -245,7 +245,7 @@ export function cuesForEvent(audio: AudioDef, world: World, event: WorldEvent): 
       found = cues(audio.encounterShown, event.encounter, null);
       break;
     case 'burn':
-      if (event.targetId === world.player.id) found = worldCues(audio, 'hero_burn', event.pos);
+      if (event.targetId === world.player.id) found = worldCues(audio, event.skill.burn?.kind === 'venom' ? 'hero_venom' : 'hero_burn', event.pos);
       break;
     case 'hazard':
       if (event.burst) found = bySkill(audio.skillImpact, event.hazard.skill, event.hazard.pos);
