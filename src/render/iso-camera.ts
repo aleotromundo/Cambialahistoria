@@ -10,18 +10,18 @@ import { VOLLEY } from './volley-kick.ts';
 export { liftAt } from './terrain-lift.ts';
 
 export const CAMERA = {
-  fov: 30,
+  fov: 40,
   yawDegrees: 45,
-  pitchDegrees: 50,
-  vistaPitch: 31,
+  pitchDegrees: 45,
+  vistaPitch: 36,
   vistaHeight: 3.1,
-  distance: 28,
-  minDistance: 9,
-  maxDistance: 32,
+  distance: 20,
+  minDistance: 12,
+  maxDistance: 26,
   zoomStep: 0.0016,
   zoomRate: 16,
   followRate: 11,
-  lookHeight: 1.1,
+  lookHeight: -1.2,
 } as const;
 
 export interface ShotPose {

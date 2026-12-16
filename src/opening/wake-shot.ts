@@ -4,8 +4,8 @@ import type { CameraShot, ShotPose } from '../render/iso-camera.ts';
 import { throughKnots } from '../render/wake-pose.ts';
 
 export const WAKE_SHOT = {
-  start: { distance: 5.0, pitchDegrees: 24, yawDegrees: 82, lookHeight: 0.35, fitWidth: 3.6 },
-  push: 0.35,
+  start: { distance: 3.7, pitchDegrees: 24, yawDegrees: 82, lookHeight: 0.35, fitWidth: 3.6 },
+  push: 0.26,
   pullAt: 0.18,
   pullPower: 1.35,
   sway: { amount: 0.045, lift: 0.025, rates: [0.21, 0.34, 0.57], phases: [0.4, 2.1, 4.3], liftPhase: 1.05 },
