@@ -292,7 +292,7 @@ export function handleCommand(world: World, player: PlayerState, command: Comman
       useItem(world, command.inventoryIndex);
       return;
     case 'set_out':
-      setOut(world, command.setup);
+      setOut(world, command.setup, command.again === true);
       return;
     case 'flask':
       useFlask(world, player, command.slot);

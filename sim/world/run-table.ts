@@ -109,7 +109,7 @@ export function setupProblem(world: World, setup: RunSetup): RunRefusal | null {
   return world.player.gold < runPrice(world.content, zone, setup.pins) ? 'gold' : null;
 }
 
-export function setOut(world: World, setup: RunSetup): void {
+export function setOut(world: World, setup: RunSetup, again: boolean = false): void {
   const problem: RunRefusal | null = setupProblem(world, setup);
   const zone: ZoneDef | undefined = world.content.zones.get(setup.zone);
   if (problem === 'gold') world.events.push({ type: 'notice', reason: 'no_gold' });
@@ -127,5 +127,5 @@ export function setOut(world: World, setup: RunSetup): void {
   const from: string = world.zone.id;
   enterZone(world, zone, { type: 'waypoint' });
   world.events.push({ type: 'zone_changed', from, to: zone.id });
-  world.events.push({ type: 'run_set', zone: zone.id, price });
+  world.events.push({ type: 'run_set', zone: zone.id, price, pins: kept.pins, again });
 }

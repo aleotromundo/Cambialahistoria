@@ -18,4 +18,5 @@ export type RunEnd = 'left' | 'cleared';
 export interface SetOutCommand {
   readonly type: 'set_out';
   readonly setup: RunSetup;
+  readonly again?: boolean;
 }

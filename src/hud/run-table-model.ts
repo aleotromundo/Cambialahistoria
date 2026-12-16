@@ -170,7 +170,7 @@ function againAction(world: World): TableAction {
   const short: boolean = isShort(price, world.player.gold);
   const names: string = pinned(world.content, last.pins).map((entry: PinnedCondition): string => entry.condition.name).join(', ');
   const note: string = short ? goldShortText(price, world.player.gold) : names === '' ? zone.name : t('{zone}: {conditions}', { zone: zone.name, conditions: names });
-  return { command: short ? null : { type: 'set_out', setup: last }, label: price > 0 ? t('Again · {gold} gold', { gold: price }) : t('Again'), note, short };
+  return { command: short ? null : { type: 'set_out', setup: last, again: true }, label: price > 0 ? t('Again · {gold} gold', { gold: price }) : t('Again'), note, short };
 }
 
 export function tableView(world: World, pick: TablePick): TableView {

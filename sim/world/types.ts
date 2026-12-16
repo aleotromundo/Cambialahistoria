@@ -34,7 +34,7 @@ import type { Tally } from '../tally.ts';
 import type { PortalChannelIntent, PortalIntent, PortalStage, PortalState } from './portal-types.ts';
 import type { OpenChest } from './command-types.ts';
 import type { HeroAppearance } from '../appearance.ts';
-import type { RunEnd, RunState } from './run-types.ts';
+import type { RunEnd, RunPin, RunState } from './run-types.ts';
 
 export type { AdvanceCommand, AllocateCommand, ChooseChangeCommand, Command, DropCommand, EquipCommand, FlaskCommand, GlitchCommand, GlitchSettingCommand, HeroCommand, HoldCommand, MoveCommand, OpenChest, PickupCommand, ReadCommand, RefundCommand, RespawnChoice, RespawnCommand, RespecCommand, SkillCommand, SlotCommand, SteerCommand, StopCommand, StrikeCommand, TalkCommand, TeleportCommand, TeleportSpotCommand, TradeAction, TradeCommand, TravelCommand, UnequipCommand, UseCommand, WalkCommand } from './command-types.ts';
 export type { HazardState, MomentFigure, NpcState, ProjectileState, QueuedShot };
@@ -501,7 +501,7 @@ export type WorldEvent =
   | UnisonEvent
   | { readonly type: 'chest_opened'; readonly moment: MomentState; readonly pos: Vec2; readonly gold: number }
   | { readonly type: 'cache_opened'; readonly prop: number; readonly pos: Vec2; readonly gold: number }
-  | { readonly type: 'run_set'; readonly zone: string; readonly price: number }
+  | { readonly type: 'run_set'; readonly zone: string; readonly price: number; readonly pins: readonly RunPin[]; readonly again: boolean }
   | { readonly type: 'run_ended'; readonly zone: string; readonly end: RunEnd };
 
 export interface VendorStock {

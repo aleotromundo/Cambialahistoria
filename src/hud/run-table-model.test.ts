@@ -136,7 +136,7 @@ void test('again repeats the last setup for its price', (): void => {
   world.run.last = setup;
   const view: TableView = tableView(world, firstPick(world));
   assert.deepEqual(firstPick(world), { zone: 'under_hall', pins: setup.pins });
-  assert.deepEqual(view.again.command, { type: 'set_out', setup });
+  assert.deepEqual(view.again.command, { type: 'set_out', setup, again: true });
   assert.match(view.again.label, /^Again · \d+ gold$/);
   assert.equal(view.again.note, 'Hourfall Caves: Swift packs');
 });
