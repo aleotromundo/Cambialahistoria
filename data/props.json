@@ -369,6 +369,8 @@
   {"id": "lava_float_planks", "model": "models/cave/plank_pile.glb", "scale": 0.88, "blockRadius": 0, "solid": false, "shadow": false, "light": null, "surfaces": {"wood": "charred_planks", "iron": "rusted_iron"}, "float": true},
   {"id": "lava_ash_drift_a", "model": "models/cave/puddle_b.glb", "scale": 1.0, "blockRadius": 0, "solid": false, "shadow": false, "light": null, "surfaces": {"patch": "ash"}},
   {"id": "lava_ash_drift_b", "model": "models/cave/puddle_a.glb", "scale": 1.0, "blockRadius": 0, "solid": false, "shadow": false, "light": null, "surfaces": {"patch": "ash"}},
+  {"id": "lava_cinder_bed", "model": "models/cave/puddle_a.glb", "scale": 1.0, "blockRadius": 0, "solid": false, "shadow": false, "light": null, "surfaces": {"patch": "vent_bed"}},
+  {"id": "lava_roots_charred", "model": "models/cave/earth_roots_b.glb", "scale": 0.65, "blockRadius": 0, "solid": false, "shadow": false, "light": null, "surfaces": {}, "tint": "#3a2e28"},
   {"id": "lava_crust_patch", "model": "models/cave/puddle_c.glb", "scale": 1.0, "blockRadius": 0, "solid": false, "shadow": false, "light": null, "surfaces": {"patch": "cooled_crust"}},
   {"id": "lava_chain_coil", "model": "models/cave/chain_coil.glb", "scale": 1.0, "blockRadius": 0, "solid": false, "shadow": false, "light": null, "surfaces": {"iron": "rusted_iron"}},
   {"id": "lava_pickaxe_heads", "model": "models/cave/pickaxe_head_pile.glb", "scale": 1.0, "blockRadius": 0, "solid": false, "shadow": false, "light": null, "surfaces": {"wood": "charred_planks", "iron": "rusted_iron"}},
@@ -397,5 +399,6 @@
   {"id": "lava_chunk_cool", "model": "models/cave/rock_chunk_a.glb", "scale": 1.1, "blockRadius": 0, "solid": false, "shadow": false, "light": null, "surfaces": {"rock_07": "cooled_crust"}},
   {"id": "lava_chunk_vent", "model": "models/cave/rock_chunk_b.glb", "scale": 1.2, "blockRadius": 0, "solid": false, "shadow": false, "light": null, "surfaces": {"rock_09": "vent_ground"}},
   {"id": "lava_glow", "model": "models/props/rock_set_3.glb", "scale": 1.4, "blockRadius": 0, "light": {"form": "glow", "color": "#ff5a1a", "intensity": 20, "distance": 16, "height": 1.8, "decay": 2}, "surfaces": {"rock_moss_set_01": "basalt"}},
+  {"id": "lava_vent_glow", "model": "models/cave/rock_chunk_b.glb", "scale": 1.0, "blockRadius": 0, "solid": false, "shadow": false, "light": {"form": "glow", "color": "#ff6a22", "intensity": 22, "distance": 16, "height": 1.4, "decay": 2}, "surfaces": {"rock_09": "vent_ground"}},
   {"id": "basalt_stair", "model": "models/world/wide_stair.glb", "rises": "-z", "scale": 1, "blockRadius": 0, "walkOn": true, "light": null, "surfaces": {"stone": "basalt"}}
 ]

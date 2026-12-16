@@ -23,6 +23,7 @@
   },
   "outside": {"surface": "cobble", "reach": 6},
   "walls": null,
+  "scatter": [{"type":"around","props":["hideout_moss_a","hideout_moss_b"],"anchors":["house_a","house_b","barrel","crate"],"each":1,"spread":1.6,"size":{"least":0.6,"most":0.9}},{"type":"open","props":["rubble_chip","rubble_shard"],"count":8,"clump":2,"spread":1.4,"size":{"least":0.5,"most":0.8},"clear":1.4}],
   "playerStart": {"x": 14, "z": 37},
   "props": [
     {"prop": "house_a", "x": 14, "z": 0.5, "y": 0, "rotationDegrees": 0},
@@ -65,13 +66,14 @@
   "ambience": {
     "background": "#2b2236",
     "abyss": "#120d18",
-    "fogNear": 20,
-    "fogFar": 64,
+    "fogNear": 12,
+    "fogFar": 58,
     "skyColor": "#8a74a8",
     "groundColor": "#3d2f2a",
-    "skyIntensity": 3.2,
+    "skyIntensity": 3.0,
     "keyColor": "#ffb27a",
-    "keyIntensity": 2.6
+    "keyIntensity": 2.4
   },
-  "weather": {"lightning": null, "rain": 0, "wet": 0.15, "mistWall": null}
+  "weather": {"lightning": null, "rain": 0, "wet": 0.4, "mistWall": null, "embers": 0.08},
+  "heroLight": {"strength": 16, "radius": 11, "height": 2.4, "falloff": 1.4, "rim": 0.3}
 }

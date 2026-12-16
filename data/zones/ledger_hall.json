@@ -5,12 +5,15 @@
   "outside": {"surface":"hall_bed","reach":3,"barrier":null},
   "walls": null,
   "scatter": [
-    {"type":"around","props":["rubble_chip","rubble_shard"],"anchors":["hall_column_broken","hall_column_fallen","hall_rubble_large","hall_loose_blocks"],"each":10,"spread":0.8,"size":{"least":0.9,"most":1.2}}
+    {"type":"cliff","props":["rubble_chip","rubble_shard","rubble_chip"],"side":"foot","step":1.6,"drop":2.5,"cover":0.7,"tuck":0.3,"size":{"least":0.6,"most":0.9}},
+    {"type":"around","props":["rubble_chip","rubble_shard"],"anchors":["hall_column_broken","hall_column_fallen","hall_rubble_large","hall_loose_blocks"],"each":10,"spread":0.8,"size":{"least":0.9,"most":1.2}},
+    {"type":"open","props":["rubble_chip","rubble_shard","rubble_chip"],"count":60,"clump":3,"spread":1.3,"size":{"least":0.5,"most":0.85},"clear":1.0},
+    {"type":"around","props":["rubble_chip","rubble_shard"],"anchors":["hall_column","hall_column_dark","hall_statue_base","hall_plinth","hall_shelf"],"each":1,"spread":1.4,"size":{"least":0.6,"most":1.0}}
   ],
   "surge": null,
-  "ambience": {"background":"#07080b","abyss":"#030305","fogNear":36,"fogFar":96,"skyColor":"#8494b4","groundColor":"#1e2129","skyIntensity":4.6,"keyColor":"#a8b8d8","keyIntensity":1.7},
-  "weather": {"lightning":null,"rain":0,"wet":0.05,"mistWall":null},
-  "heroLight": {"strength":12,"radius":20,"height":7,"falloff":1,"rim":0.3},
+  "ambience": {"background":"#272b34","abyss":"#0d0f13","fogNear":14,"fogFar":72,"skyColor":"#7a88a6","groundColor":"#2b2722","skyIntensity":3.9,"keyColor":"#9fb0cc","keyIntensity":1.5},
+  "weather": {"lightning":null,"rain":0,"wet":0.3,"mistWall":null,"embers":0.1},
+  "heroLight": {"strength":14,"radius":11,"height":2.4,"falloff":1.4,"rim":0.3},
   "id": "ledger_hall",
   "name": "The Columned Hall",
   "level": 25,

@@ -43,7 +43,7 @@
     "corner": "hall_pier",
     "halfThickness": 0.5
   },
-  "scatter": [],
+  "scatter": [{"type":"open","props":["rubble_chip","rubble_shard"],"count":16,"clump":3,"spread":1.2,"size":{"least":0.5,"most":0.8},"clear":1.0},{"type":"around","props":["rubble_shard","rubble_chip"],"anchors":["hall_column","hall_column_dark","tally_stone"],"each":1,"spread":1.3,"size":{"least":0.6,"most":0.9}}],
   "playerStart": {
     "x": 19.0,
     "z": 32.0
@@ -305,20 +305,28 @@
   "markerSurfaces": {"stone": "hall_marble"},
   "npcs": [],
   "ambience": {
-    "background": "#0b0b0d",
-    "abyss": "#050506",
-    "fogNear": 34,
-    "fogFar": 110,
+    "background": "#2c2823",
+    "abyss": "#0e0c0a",
+    "fogNear": 14,
+    "fogFar": 76,
     "skyColor": "#6a6458",
     "groundColor": "#3a342c",
-    "skyIntensity": 5.2,
+    "skyIntensity": 4.4,
     "keyColor": "#e8dcc6",
-    "keyIntensity": 3.6
+    "keyIntensity": 3.0
   },
   "weather": {
     "lightning": null,
     "rain": 0,
-    "wet": 0,
-    "mistWall": null
+    "wet": 0.3,
+    "mistWall": null,
+    "embers": 0.1
+  },
+  "heroLight": {
+    "strength": 14,
+    "radius": 11,
+    "height": 2.4,
+    "falloff": 1.4,
+    "rim": 0.3
   }
 }
