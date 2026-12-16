@@ -17,7 +17,10 @@ import { postBufferTarget, scenePass, singleSampleAntialias } from './scene-pass
 import { RIM_LIGHT } from './character-loader.ts';
 import { aimCutaway } from './prop-cutaway.ts';
 import { aimFade } from './prop-fade.ts';
-import { ditheredOutputPass } from './output-dither.ts';
+import type { GradeUniforms } from './grade.ts';
+import { applyGrade, createGradeUniforms, gradedOutputPass } from './grade.ts';
+import type { Haze } from './haze.ts';
+import { createHaze } from './haze.ts';
 import { createOpeningEdgeAntialias, type OpeningEdgeAntialias } from './opening-edge-aa.ts';
 import { GPU } from '../gpu-release.ts';
 import { unsorted } from './warm-up.ts';
@@ -64,13 +67,7 @@ export const STAGE = {
   flashSwing: 34,
 } as const;
 
-export const GRADE = {
-  coolTint: [0.86, 0.95, 1.06],
-  coolReach: 0.32,
-  coolAmount: 0.55,
-  floor: 0.0048,
-  contrast: 1.09,
-  pivot: 0.18,
+export const TONE = {
   shoulder: 0.045,
 } as const;
 
@@ -78,32 +75,25 @@ function glsl(value: number): string {
   return Number.isInteger(value) ? `${value}.0` : `${value}`;
 }
 
-export function gradeShader(): string {
-  const [r, g, b] = GRADE.coolTint;
+export function toneShader(): string {
   return [
     'vec3 CustomToneMapping( vec3 color ) {',
     '  float peak = max( 0.0, max( color.r, max( color.g, color.b ) ) );',
-    `  vec3 mapped = ACESFilmicToneMapping( color / ( 1.0 + ${glsl(GRADE.shoulder)} * peak ) );`,
-    '  float light = dot( mapped, vec3( 0.2126, 0.7152, 0.0722 ) );',
-    `  float shade = 1.0 - smoothstep( 0.0, ${glsl(GRADE.coolReach)}, light );`,
-    `  mapped = mix( mapped, mapped * vec3( ${glsl(r)}, ${glsl(g)}, ${glsl(b)} ), shade * ${glsl(GRADE.coolAmount)} );`,
-    `  vec3 deeper = ${glsl(GRADE.pivot)} * pow( max( mapped, vec3( 0.0 ) ) / ${glsl(GRADE.pivot)}, vec3( ${glsl(GRADE.contrast)} ) );`,
-    `  mapped = mix( mapped, min( deeper, mapped ), shade );`,
-    `  return clamp( mapped + ${glsl(GRADE.floor)} * shade, 0.0, 1.0 );`,
+    `  return ACESFilmicToneMapping( color / ( 1.0 + ${glsl(TONE.shoulder)} * peak ) );`,
     '}',
   ].join('\n');
 }
 
 const PASSTHROUGH: string = 'vec3 CustomToneMapping( vec3 color ) { return color; }';
-export function installGrade(): void {
+export function installTone(): void {
   const chunk: string = ShaderChunk.tonemapping_pars_fragment;
-  const grade: string = gradeShader();
-  if (chunk.includes(grade)) return;
-  if (!chunk.includes(PASSTHROUGH)) throw new Error('The tone-mapping chunk has no passthrough CustomToneMapping to replace; the grade cannot be installed');
-  ShaderChunk.tonemapping_pars_fragment = chunk.replace(PASSTHROUGH, grade);
+  const tone: string = toneShader();
+  if (chunk.includes(tone)) return;
+  if (!chunk.includes(PASSTHROUGH)) throw new Error('The tone-mapping chunk has no passthrough CustomToneMapping to replace; the tone curve cannot be installed');
+  ShaderChunk.tonemapping_pars_fragment = chunk.replace(PASSTHROUGH, tone);
 }
 
-installGrade();
+installTone();
 installDarkLightSkip();
 installSafeNormals();
 
@@ -222,6 +212,10 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
   let tear: Pass | null = null;
   let builtTear: Pass | null = null;
   const openingEdge: OpeningEdgeAntialias = createOpeningEdgeAntialias();
+  const grade: GradeUniforms = createGradeUniforms();
+  const haze: Haze = createHaze();
+  let zoneExposure: number = 1;
+  const startedAt: number = performance.now();
 
   const buildComposer = (): EffectComposer => {
     const samples: number = msaaSamples();
@@ -238,7 +232,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
       made.addPass(bloom);
     }
     if (builtFinish !== null) made.addPass(builtFinish);
-    const output = ditheredOutputPass();
+    const output = haze.patch(gradedOutputPass(grade));
     made.addPass(samples > 0 ? openingEdge.output(output) : output);
     if (samples === 0) made.addPass(singleSampleAntialias());
     if (builtTear !== null) made.addPass(builtTear);
@@ -309,6 +303,10 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
       storm.intensity = keyIntensity;
       rimBase.copy(rimFor(ambience));
       RIM_LIGHT.value.copy(rimBase);
+      applyGrade(grade, ambience.grade);
+      zoneExposure = ambience.grade.exposure;
+      renderer.toneMappingExposure = STAGE.exposure * zoneExposure;
+      haze.setZone(ambience.haze);
     },
     setHeroLight(light: ZoneHeroLight): void {
       springTo(heroStrength, light.strength);
@@ -334,6 +332,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
       hero.position.set(x + STAGE.heroToward * Math.SQRT1_2, floor + heroHeight.value, z + STAGE.heroToward * Math.SQRT1_2);
       heroAt.set(x, z);
       heroFloor = floor;
+      haze.follow(x, z, floor);
     },
     pushFog(by: number): void {
       fogPush = Math.max(0, by);
@@ -353,7 +352,8 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
       shownBackground.copy(background).lerp(flashBackground, amount);
       fog.near = fogPush + fogNear + (Math.max(fogNear, STAGE.flashFogNear) - fogNear) * amount;
       fog.far = fogPush + fogFar + (Math.max(fogFar, STAGE.flashFogFar) - fogFar) * amount;
-      renderer.toneMappingExposure = STAGE.exposure * (1 + STAGE.flashExposure * amount - STAGE.flashDip * light.dip);
+      renderer.toneMappingExposure = STAGE.exposure * zoneExposure * (1 + STAGE.flashExposure * amount - STAGE.flashDip * light.dip);
+      haze.setFlash(flashBackground, amount);
       RIM_LIGHT.value.copy(rimBase).multiplyScalar(1 + STAGE.rimFlash * amount);
     },
     applyGraphics(next: GraphicsPreset): void {
@@ -393,6 +393,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
       aimFade(camera.position, drawnAt === null ? 0 : (now - drawnAt) / 1000);
       drawnAt = now;
       if (renderer.shadowMap.enabled) steadyShadows.sweep(scene);
+      haze.frame(camera, sceneTarget?.depthTexture ?? null, (now - startedAt) / 1000);
       if (composer === null) renderer.render(scene, camera);
       else composer.render();
       gpu.mark();

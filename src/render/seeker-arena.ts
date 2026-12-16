@@ -1,5 +1,7 @@
 import type { Mesh, Scene } from 'three';
 import { Color, DodecahedronGeometry, Group, Mesh as ThreeMesh, MeshStandardMaterial, OctahedronGeometry } from 'three';
+import type { ZoneGrade } from '../../sim/content/ambience-types.ts';
+import { DEFAULT_GRADE, DEFAULT_HAZE } from '../../sim/content/parse-look.ts';
 import type { ZoneLightning, ZoneWeather } from '../../sim/content/road-types.ts';
 import type { ZoneAmbience } from '../../sim/content/types.ts';
 import type { MonsterState, World, WorldEvent } from '../../sim/world/types.ts';
@@ -54,6 +56,8 @@ export const SEEKER_ARENA = {
   chaosTrauma: 0.22,
 } as const;
 
+const PHASE_GRADE: ZoneGrade = { ...DEFAULT_GRADE, saturation: 0.95, warmSaturation: 1.05, shadowAmount: 0.2, highlightAmount: 0.08 };
+
 const PHASE1_AMBIENCE: ZoneAmbience = {
   background: '#3d3222',
   abyss: '#130e08',
@@ -64,6 +68,8 @@ const PHASE1_AMBIENCE: ZoneAmbience = {
   skyIntensity: 5.2,
   keyColor: '#ffdc92',
   keyIntensity: 3.3,
+  grade: PHASE_GRADE,
+  haze: { ...DEFAULT_HAZE, color: '#dfb468' },
 };
 
 const PHASE2_AMBIENCE: ZoneAmbience = {
@@ -76,6 +82,8 @@ const PHASE2_AMBIENCE: ZoneAmbience = {
   skyIntensity: 5.4,
   keyColor: '#ff7aa8',
   keyIntensity: 3.55,
+  grade: PHASE_GRADE,
+  haze: { ...DEFAULT_HAZE, color: '#bf72ec' },
 };
 
 const PHASE3_SCARLET: ZoneAmbience = {
@@ -88,6 +96,8 @@ const PHASE3_SCARLET: ZoneAmbience = {
   skyIntensity: 5.9,
   keyColor: '#ff6e78',
   keyIntensity: 4.0,
+  grade: PHASE_GRADE,
+  haze: { ...DEFAULT_HAZE, color: '#ff5268' },
 };
 
 const PHASE3_CYAN: ZoneAmbience = {
@@ -100,6 +110,8 @@ const PHASE3_CYAN: ZoneAmbience = {
   skyIntensity: 6.2,
   keyColor: '#98ecff',
   keyIntensity: 4.15,
+  grade: PHASE_GRADE,
+  haze: { ...DEFAULT_HAZE, color: '#66e2ff' },
 };
 
 const LIGHTNING_PHASE1: ZoneLightning = {

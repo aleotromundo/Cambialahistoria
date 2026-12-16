@@ -6,7 +6,7 @@ import type { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import type { QualityName } from '../mobile/quality.ts';
 import { frameGuardPass } from '../render/frame-guard.ts';
-import { ditheredOutputPass } from '../render/output-dither.ts';
+import { createGradeUniforms, gradedOutputPass } from '../render/grade.ts';
 import type { FramePacer } from '../render/paced-work.ts';
 import { postBufferTarget } from '../render/scene-pass.ts';
 import { shadowLights, withShadowStandIns } from '../render/shadow-warm.ts';
@@ -228,7 +228,7 @@ interface Built {
 }
 
 function build(samples: number, bloom: LobbyBloom | null): Built {
-  const output: OutputPass = ditheredOutputPass();
+  const output: OutputPass = gradedOutputPass(createGradeUniforms());
   output.renderToScreen = true;
   const guard: ShaderPass = frameGuardPass();
   guard.renderToScreen = false;

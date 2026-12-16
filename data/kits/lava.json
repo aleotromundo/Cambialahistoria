@@ -1004,7 +1004,8 @@
       "groundColor": "#9a4418",
       "skyIntensity": 5.8,
       "keyColor": "#e2a47c",
-      "keyIntensity": 3.3
+      "keyIntensity": 3.3,
+      "grade": {"saturation": 0.9, "warmSaturation": 1.1, "shadowAmount": 0.28, "highlightAmount": 0.1}
     },
     "weather": {
       "lightning": null,

@@ -165,6 +165,8 @@
     "groundColor": "#b9bec4",
     "skyIntensity": 2.2,
     "keyColor": "#f3f5f8",
-    "keyIntensity": 0.9
+    "keyIntensity": 0.9,
+    "grade": {"contrast": 1.04, "saturation": 0.92, "warmSaturation": 1, "shadowAmount": 0.18, "highlightAmount": 0},
+    "haze": {"density": 0.3}
   }
 }

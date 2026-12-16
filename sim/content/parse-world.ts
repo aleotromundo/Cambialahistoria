@@ -3,6 +3,7 @@ import type { RecoveryDef } from './combat-types.ts';
 import type { PropWind } from './zone-types.ts';
 import type { WardDef } from './scene-types.ts';
 import { packMods } from './parse-combat.ts';
+import { zoneGrade, zoneHaze } from './parse-look.ts';
 import { byId, choice, colour, ContentError, each, fields, flag, nonNegative, nullableText, numeric, positive, text, textList } from './read.ts';
 import type {
   ActDef,
@@ -257,6 +258,8 @@ function zoneAmbience(value: unknown, where: string): ZoneAmbience {
     skyIntensity: numeric(source, 'skyIntensity', where),
     keyColor: text(source, 'keyColor', where),
     keyIntensity: numeric(source, 'keyIntensity', where),
+    grade: zoneGrade(source['grade'], `${where}.grade`),
+    haze: zoneHaze(source['haze'], text(source, 'skyColor', where), `${where}.haze`),
   };
 }
 
