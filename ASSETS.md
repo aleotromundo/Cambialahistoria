@@ -1118,7 +1118,7 @@ Effects (slashes, bolts, shockwaves, lightning, particles), the HUD and its icon
 
 | File | Used for | Author | Licence |
 |---|---|---|---|
-| `public/audio/assets/maljut/musica-fondo.mp3` | Music for Maljut | Author of this project | MIT |
+| `public/audio/generated/psychedelic_exploration.mp3` | Temporary ambient loop for Maljut | Made for this project | MIT |
 
 ## Trained models
 
