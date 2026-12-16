@@ -54,7 +54,7 @@
       "width": 400,
       "depth": 400,
       "texel": 0.5,
-      "fingerprint": "c430e5e7e8cd4a35"
+      "fingerprint": "8eed191a4bb5408c"
     },
     "lava_depths_2": {
       "x": 0,
@@ -62,7 +62,7 @@
       "width": 400,
       "depth": 400,
       "texel": 0.5,
-      "fingerprint": "abf84e36faed4a98"
+      "fingerprint": "df6d9f80acf7df1a"
     },
     "lava_depths_3": {
       "x": 0,
@@ -70,7 +70,7 @@
       "width": 400,
       "depth": 400,
       "texel": 0.5,
-      "fingerprint": "d362fb6df72482cb"
+      "fingerprint": "e566e8d13b417233"
     },
     "ledger_court": {
       "x": 0,
@@ -78,7 +78,7 @@
       "width": 38,
       "depth": 38,
       "texel": 0.5,
-      "fingerprint": "6a1efc2c7175f9b6"
+      "fingerprint": "90aacdb5f13af6bb"
     },
     "ledger_hall": {
       "x": 0,
@@ -86,7 +86,7 @@
       "width": 184,
       "depth": 184,
       "texel": 0.5,
-      "fingerprint": "e4573b72348a85c8"
+      "fingerprint": "e168430cd0f8fd7a"
     },
     "ledger_hall_2": {
       "x": 0,
@@ -94,7 +94,7 @@
       "width": 184,
       "depth": 184,
       "texel": 0.5,
-      "fingerprint": "3535489678e8edc4"
+      "fingerprint": "92473a7e4647ee2c"
     },
     "ledger_hall_3": {
       "x": 0,
@@ -102,7 +102,7 @@
       "width": 184,
       "depth": 184,
       "texel": 0.5,
-      "fingerprint": "c338b1af4fcb6c15"
+      "fingerprint": "53f38a135d385e29"
     },
     "mended_ways": {
       "x": 0,
@@ -142,7 +142,7 @@
       "width": 28,
       "depth": 44,
       "texel": 0.5,
-      "fingerprint": "bc4a5e685389ccee"
+      "fingerprint": "8324977f57d5c045"
     },
     "proving_ground": {
       "x": 0,
