@@ -170,6 +170,7 @@
   {"id": "still_ash_bed", "model": "models/cave/puddle_a.glb", "scale": 1, "blockRadius": 0, "solid": false, "shadow": false, "light": null, "surfaces": {"patch": "ash"}},
   {"id": "still_pebble_bed", "model": "models/cave/puddle_b.glb", "scale": 1, "blockRadius": 0, "solid": false, "shadow": false, "light": null, "surfaces": {"patch": "cave_pebbles"}},
   {"id": "still_lamp_post", "model": "models/world/post_lantern.glb", "scale": 1, "blockRadius": 0.35, "light": null, "surfaces": {"wood": "bark", "iron": "rusted_iron", "stone": "lichen_stone", "void": "hall_dark"}},
+  {"id": "still_lamp_post_lit", "model": "models/world/post_lantern_lit.glb", "scale": 1, "blockRadius": 0.35, "light": {"form": "glow", "color": "#f2dcb4", "intensity": 22, "distance": 15, "height": 2.4, "decay": 1.7}, "surfaces": {"wood": "bark", "iron": "rusted_iron", "stone": "lichen_stone"}},
   {"id": "still_cart", "model": "models/world/sunken_cart.glb", "scale": 1, "blockRadius": 1, "light": null, "surfaces": {"wood": "bark", "iron": "rusted_iron"}},
   {"id": "still_tree", "model": "models/world/dead_tree_medium.glb", "scale": 1, "blockRadius": 0.5, "light": null, "surfaces": {"bark": "ash_bone"}},
   {"id": "still_tree_tall", "model": "models/world/dead_tree_large.glb", "scale": 1, "blockRadius": 0.7, "light": null, "surfaces": {"bark": "ash_bone"}},

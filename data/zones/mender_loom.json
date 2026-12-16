@@ -36,7 +36,11 @@
   "floors": {"b": "hall_border", "c": "cave_floor", "m": "hall_marble", "x": "scorched_stone", "f": "hall_floor", "g": "cave_gravel", "v": "vent_bed"},
   "outside": null,
   "walls": {"tall": ["hall_wall_a", "hall_wall_b"], "low": "hall_wall_low", "corner": "hall_pier", "halfThickness": 0.5},
-  "scatter": [],
+  "scatter": [
+    {"type": "around", "props": ["cave_puddle_a", "cave_puddle_b"], "anchors": ["hall_brazier", "cave_lantern"], "each": 2, "spread": 1.5, "size": {"least": 0.6, "most": 0.9}},
+    {"type": "around", "props": ["rubble_chip", "rubble_shard", "cave_debris", "cave_chain_coil"], "anchors": ["hall_column_broken", "hall_column_fallen", "hall_rubble_large", "hall_loose_blocks", "hall_column_dark"], "each": 6, "spread": 1.2, "size": {"least": 0.75, "most": 1.1}},
+    {"type": "open", "props": ["cave_moss_a", "cave_puddle_a", "lava_ash_drift_a", "lava_crust_patch", "cave_pebble_bed", "cave_chain_coil"], "count": 26, "clump": 2, "spread": 1.6, "size": {"least": 0.6, "most": 0.95}, "clear": 1.6}
+  ],
   "playerStart": {"x": 24, "z": 42},
   "props": [
     {"prop": "hall_column_broken", "x": 17.5, "z": 5.5, "y": 0, "rotationDegrees": 0},
@@ -50,7 +54,11 @@
     {"prop": "hall_column_dark", "x": 40, "z": 40, "y": 0, "rotationDegrees": 0},
     {"prop": "lava_chunk_a", "x": 5, "z": 28, "y": 0, "rotationDegrees": 80},
     {"prop": "lava_chunk_b", "x": 19, "z": 38, "y": 0, "rotationDegrees": 200},
-    {"prop": "hall_rubble_large", "x": 34, "z": 40, "y": 0, "rotationDegrees": 120}
+    {"prop": "hall_rubble_large", "x": 34, "z": 40, "y": 0, "rotationDegrees": 120},
+    {"prop": "hall_brazier", "x": 7.5, "z": 39, "y": 0, "rotationDegrees": 0},
+    {"prop": "hall_brazier", "x": 40.5, "z": 39, "y": 0, "rotationDegrees": 0},
+    {"prop": "cave_lantern", "x": 4.5, "z": 22, "y": 0, "rotationDegrees": 90},
+    {"prop": "cave_lantern", "x": 43.5, "z": 23, "y": 0, "rotationDegrees": 270}
   ],
   "packs": [
     {"x": 24, "z": 12, "members": [{"monster": "the_loom", "count": 1}], "when": [{"type": "defeated", "monster": "the_loom", "not": true}]},
@@ -68,6 +76,7 @@
   "waypoint": null,
   "markerSurfaces": {"stone": "hall_marble"},
   "npcs": [],
-  "ambience": {"background": "#0a0908", "abyss": "#040303", "fogNear": 34, "fogFar": 110, "skyColor": "#8a8478", "groundColor": "#3a2a22", "skyIntensity": 5.2, "keyColor": "#e8dcc0", "keyIntensity": 3.4},
-  "weather": {"lightning": null, "rain": 0, "wet": 0, "mistWall": null}
+  "ambience": {"background": "#33281f", "abyss": "#0e0a08", "fogNear": 12, "fogFar": 70, "skyColor": "#857a6c", "groundColor": "#3a2a22", "skyIntensity": 5.6, "keyColor": "#e6d2ae", "keyIntensity": 3.3},
+  "weather": {"lightning": null, "rain": 0, "wet": 0.4, "mistWall": null, "embers": 0.28},
+  "heroLight": {"strength": 16, "radius": 12, "height": 2.6, "falloff": 1.4, "rim": 0.3}
 }

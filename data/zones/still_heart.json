@@ -37,7 +37,12 @@
   "floors": {"g":"crag_ground","l":"lichen_stone","k":"black_ledge","p":"cave_pebbles","a":"ash","w":"worn_path"},
   "outside": {"surface":"crag_ground","reach":3,"barrier":null},
   "walls": null,
-  "scatter": [],
+  "scatter": [
+    {"type":"around","props":["still_ash_bed","still_pebble_bed","rubble_chip"],"anchors":["still_figure","still_figure_bowed"],"each":3,"spread":1.3,"size":{"least":0.6,"most":1}},
+    {"type":"around","props":["still_pebble_bed","still_ash_bed"],"anchors":["still_lamp_post_lit","still_quartz","still_clock","still_spire"],"each":3,"spread":1.6,"size":{"least":0.65,"most":1}},
+    {"type":"cliff","props":["rubble_chip","still_ash_bed","rubble_shard","still_pebble_bed"],"side":"foot","step":2.2,"drop":2.5,"cover":0.8,"tuck":0.9,"size":{"least":0.7,"most":1.15}},
+    {"type":"open","props":["still_ash_bed","still_pebble_bed","rubble_chip"],"count":14,"clump":2,"spread":1.6,"size":{"least":0.6,"most":0.95},"clear":1.6}
+  ],
   "playerStart": {"x":25,"z":43},
   "props": [
     {"prop":"still_quartz","x":29,"z":41,"y":0,"rotationDegrees":272},
@@ -69,7 +74,16 @@
     {"prop":"still_shards","x":29,"z":19.88,"y":0,"rotationDegrees":308},
     {"prop":"still_clock","x":25,"z":15,"y":0,"rotationDegrees":0},
     {"prop":"still_spire","x":16,"z":13,"y":0,"rotationDegrees":30},
-    {"prop":"still_spire","x":35,"z":14,"y":0,"rotationDegrees":200}
+    {"prop":"still_spire","x":35,"z":14,"y":0,"rotationDegrees":200},
+    {"prop":"candles","x":38.55,"z":36.11,"y":0,"rotationDegrees":306},
+    {"prop":"candles","x":19,"z":10.79,"y":0,"rotationDegrees":97},
+    {"prop":"candles","x":36,"z":11.29,"y":0,"rotationDegrees":33},
+    {"prop":"still_lamp_post_lit","x":7,"z":8,"y":0,"rotationDegrees":45},
+    {"prop":"still_lamp_post_lit","x":43,"z":8,"y":0,"rotationDegrees":135},
+    {"prop":"still_lamp_post_lit","x":7,"z":38,"y":0,"rotationDegrees":315},
+    {"prop":"still_lamp_post_lit","x":43,"z":38,"y":0,"rotationDegrees":225},
+    {"prop":"still_quartz","x":6.5,"z":24,"y":0,"rotationDegrees":40},
+    {"prop":"still_quartz","x":43.5,"z":26,"y":0,"rotationDegrees":200}
   ],
   "packs": [
     {"x":25,"z":21,"members":[{"monster":"first_to_stop","count":1}],"when":[{"type":"defeated","monster":"first_to_stop","not":true}]},
@@ -86,9 +100,9 @@
   "waypoint": null,
   "markerSurfaces": {"stone":"lichen_stone"},
   "npcs": [],
-  "ambience": {"background":"#363c42","abyss":"#202428","fogNear":14,"fogFar":52,"skyColor":"#9aa4ae","groundColor":"#565d64","skyIntensity":5.2,"keyColor":"#d0d8e0","keyIntensity":3},
-  "weather": {"lightning":null,"rain":0,"wet":0.08,"mistWall":null},
-  "heroLight": {"strength":13,"radius":20,"height":7,"falloff":1,"rim":0.4},
+  "ambience": {"background":"#474c55","abyss":"#1e2125","fogNear":9,"fogFar":50,"skyColor":"#96a2b0","groundColor":"#50565e","skyIntensity":5.6,"keyColor":"#c6d0dc","keyIntensity":3.1},
+  "weather": {"lightning":null,"rain":0,"wet":0.36,"mistWall":null,"embers":0},
+  "heroLight": {"strength":16,"radius":12,"height":2.6,"falloff":1.4,"rim":0.34},
   "terrain": {"rise":1.84,"groundStep":0.6,"cliff":"black_ledge","rough":{"reach":1.2,"scale":3,"calm":[]},"blends":[{"surface":"lichen_stone","scale":8,"cover":0.26},{"surface":"ash","scale":6,"cover":0.3},{"surface":"cave_pebbles","scale":4,"cover":0.2},{"surface":"black_rock","scale":11,"cover":0.18},{"surface":"cave_cracked","scale":5,"cover":0.14},{"surface":"worn_path","scale":3,"cover":0.75,"near":"/","reach":6}],"cliffs":[{"props":["still_rock_face_b","still_boulder","still_rock_chunk_a","still_boulder_low","still_rock_face_a","still_rock_chunk_a"],"side":"foot","step":2.5,"drop":2.5,"cover":0.8,"tuck":0.6,"size":{"least":0.7,"most":1.2}},{"props":["still_rock_chunk_a","still_rock_chunk_b","still_shards","still_shards","still_boulder_low"],"side":"rim","step":2.6,"drop":2.5,"cover":0.7,"tuck":0.4,"size":{"least":0.6,"most":1.1}},{"props":["still_rubble_heap","still_scree","still_slab_pile","still_rubble_heap","still_scree"],"side":"foot","step":3.2,"drop":2.5,"cover":0.8,"tuck":0.9,"size":{"least":0.85,"most":1.3}}], "levels": [
     "0000000000000000000000000",
     "0000000000000000000000000",
