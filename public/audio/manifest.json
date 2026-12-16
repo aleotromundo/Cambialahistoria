@@ -815,6 +815,9 @@
     "music_pad_high": [
       "assets/opengameart/aspecty_dark_ambience.mp3"
     ],
+    "music_maljut": [
+      "assets/maljut/musica-fondo.mp3"
+    ],
     "music_psychedelic": [
       "generated/psychedelic_exploration.mp3"
     ],

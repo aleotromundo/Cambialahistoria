@@ -1114,7 +1114,11 @@ The font files are not committed. They come from npm packages that Vite bundles 
 
 ## Everything else
 
-Effects (slashes, bolts, shockwaves, lightning, particles), the HUD and its icons are drawn in code or CSS in this repository and are covered by the MIT licence in [LICENSE](LICENSE). This repository holds no audio: the game's sounds are licensed for use in the game only and are served separately.
+Effects (slashes, bolts, shockwaves, lightning, particles), the HUD and its icons are drawn in code or CSS in this repository and are covered by the MIT licence in [LICENSE](LICENSE).
+
+| File | Used for | Author | Licence |
+|---|---|---|---|
+| `public/audio/assets/maljut/musica-fondo.mp3` | Music for Maljut | Author of this project | MIT |
 
 ## Trained models
 
