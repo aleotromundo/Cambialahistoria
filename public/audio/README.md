@@ -17,6 +17,7 @@ Este directorio contiene el paquete redistribuible usado por las builds locales 
 - [Loopable Dungeon Ambience](https://opengameart.org/content/loopable-dungeon-ambience), de JaggedStone; CC0.
 - [Dark Ambience](https://opengameart.org/content/dark-ambience), música en loop de Aspecty; CC BY 4.0. Se conserva la atribución “soundtrack by Aspecty”; licencia en [licenses/CC-BY-4.0.txt](../../licenses/CC-BY-4.0.txt).
 - [Lava Loop](https://opengameart.org/content/lava-loop), de Blender Foundation, del juego Yo Frankie!, subido por Lamoot; CC BY 3.0. Atribución y licencia en [licenses/CC-BY-3.0.txt](../../licenses/CC-BY-3.0.txt).
+- `assets/maljut/musica-fondo.mp3` es el tema de fondo de Maljut, creado para este proyecto por el autor del repositorio y cubierto por la licencia MIT.
 
 La licencia aplicable y la atribución de cada asset quedan documentadas aquí; los archivos CC BY conservan sus atribuciones y no se presentan como obras propias.
 
