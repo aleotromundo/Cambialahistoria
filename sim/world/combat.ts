@@ -20,13 +20,13 @@ import { affinityTaken, elementOf, heroTaken, monsterTaken } from './element.ts'
 import { grantXp, killReduction, killXp, refreshHero } from './character.ts';
 import { firePowers } from '../powers.ts';
 import { isDashing, isInvulnerable, rollsSteady } from './dash.ts';
-import { knockTime, readablePush } from './movement.ts';
+import { MOVEMENT, knockTime, readablePush } from './movement.ts';
 import { closeDialogue } from './dialogue.ts';
 import type { Side } from './factions.ts';
 import { mayStrike, provoke, regardOf } from './factions.ts';
 import { gainFlaskCharges } from './flask-charges.ts';
 import { dropOnGround } from './ground.ts';
-import { afterHold, afterInterrupt, holdScale, recovering, steadiness, unbroken } from './poise.ts';
+import { afterHold, afterInterrupt, holdScale, recovering, sparedPull, steadiness, unbroken } from './poise.ts';
 import { settleTurn, steadied } from './momentum.ts';
 import { flinchTogether } from './unison.ts';
 import { dealtScale } from './weaken.ts';
@@ -228,6 +228,16 @@ export function holdsFirm(target: MonsterState, skill: SkillDef, guard: GuardOut
   return resolved || action.elapsed >= action.windup * action.skill.commit.at;
 }
 
+export function pullOn(world: World, striker: Actor | null, target: Actor, direction: ReadonlyVec2, strength: number): ReadonlyVec2 {
+  const full: ReadonlyVec2 = { x: direction.x * strength, z: direction.z * strength };
+  if (sparedPull(world.content.world.recovery, target)) return { x: 0, z: 0 };
+  if (striker === null || target.kind !== 'monster') return full;
+  const room: number = Math.max(0, Math.hypot(target.pos.x - striker.pos.x, target.pos.z - striker.pos.z) - striker.radius - target.radius);
+  const inward: number = Math.max(0, -(target.knock.x * direction.x + target.knock.z * direction.z));
+  const speed: number = Math.max(0, Math.min(-strength, room * MOVEMENT.knockFriction - inward));
+  return { x: -direction.x * speed, z: -direction.z * speed };
+}
+
 function knockBack(target: Actor, push: ReadonlyVec2): boolean {
   if (target.action !== null && !isDashing(target)) return false;
   const knock: ReadonlyVec2 = { x: target.knock.x + push.x, z: target.knock.z + push.z };
@@ -297,7 +307,7 @@ export function applyHit(world: World, offence: Offence, target: Actor, skill: S
   const dealt: number = Math.max(0, Math.min(amount, target.life));
   target.life -= amount;
   const poise: number = steadiness(target) * (guard === 'blocked' ? COMBAT.guardedKnockback : 1);
-  const push: ReadonlyVec2 = { x: direction.x * skill.knockback * poise, z: direction.z * skill.knockback * poise };
+  const push: ReadonlyVec2 = skill.knockback < 0 ? pullOn(world, striker, target, direction, skill.knockback * poise) : { x: direction.x * skill.knockback * poise, z: direction.z * skill.knockback * poise };
   const steady: boolean = steadied(target) || rollsSteady(target);
   if (skill.root > 0 && target.kind === 'player' && target.rootGrace <= 0 && !steady) {
     target.root = Math.max(target.root, skill.root);

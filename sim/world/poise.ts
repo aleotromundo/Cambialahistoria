@@ -6,6 +6,10 @@ export function steadiness(target: Actor): number {
   return target.def.boss === null ? target.def.poise.knockback : target.def.boss.poise.knockback;
 }
 
+export function sparedPull(recovery: RecoveryDef, target: Actor): boolean {
+  return target.kind === 'monster' && (target.def.boss !== null || target.radius >= recovery.pullSpares);
+}
+
 export function pushShare(a: MonsterState, b: MonsterState): number {
   const aGives: boolean = steadiness(a) > 0;
   if (aGives === steadiness(b) > 0) return 0.5;
