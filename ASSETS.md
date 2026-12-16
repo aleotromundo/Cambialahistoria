@@ -870,10 +870,10 @@ node tools/bake-zone-light.ts --stale
 | File | Zone | Pixels | Size | Source | Licence |
 | --- | --- | --- | --- | --- | --- |
 | `public/textures/light-bakes/crossing_works.webp` | crossing_works | 216 x 198 | 4 KB | Baked by `tools/bake-zone-light.ts` | MIT |
-| `public/textures/light-bakes/hall_of_time.webp` | hall_of_time | 160 x 120 | 6 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/hall_of_time.webp` | hall_of_time | 160 x 120 | 7 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/hideout.webp` | hideout | 112 x 88 | 5 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/holding_vault.webp` | holding_vault | 186 x 222 | 5 KB | Baked by `tools/bake-zone-light.ts` | MIT |
-| `public/textures/light-bakes/keepers_gate.webp` | keepers_gate | 96 x 88 | 3 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/keepers_gate.webp` | keepers_gate | 96 x 88 | 4 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/lampbreak_road.webp` | lampbreak_road | 192 x 228 | 5 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/lava_depths.webp` | lava_depths | 800 x 800 | 50 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/lava_depths_2.webp` | lava_depths_2 | 800 x 800 | 47 KB | Baked by `tools/bake-zone-light.ts` | MIT |
@@ -899,9 +899,9 @@ node tools/bake-zone-light.ts --stale
 | `public/textures/light-bakes/the_landing.webp` | the_landing | 138 x 126 | 3 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/the_search.webp` | the_search | 100 x 100 | 1 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 | `public/textures/light-bakes/the_threshold.webp` | the_threshold | 135 x 125 | 2 KB | Baked by `tools/bake-zone-light.ts` | MIT |
-| `public/textures/light-bakes/under_hall.webp` | under_hall | 704 x 912 | 44 KB | Baked by `tools/bake-zone-light.ts` | MIT |
-| `public/textures/light-bakes/under_hall_2.webp` | under_hall_2 | 680 x 680 | 45 KB | Baked by `tools/bake-zone-light.ts` | MIT |
-| `public/textures/light-bakes/under_hall_3.webp` | under_hall_3 | 680 x 680 | 49 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/under_hall.webp` | under_hall | 704 x 912 | 49 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/under_hall_2.webp` | under_hall_2 | 680 x 680 | 49 KB | Baked by `tools/bake-zone-light.ts` | MIT |
+| `public/textures/light-bakes/under_hall_3.webp` | under_hall_3 | 680 x 680 | 54 KB | Baked by `tools/bake-zone-light.ts` | MIT |
 
 ## Surface textures
 

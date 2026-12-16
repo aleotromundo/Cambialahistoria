@@ -14,7 +14,7 @@
       "width": 80,
       "depth": 60,
       "texel": 0.5,
-      "fingerprint": "ab27b6f3e8f18421"
+      "fingerprint": "91e6ba975725a1b9"
     },
     "hideout": {
       "x": 0,
@@ -38,7 +38,7 @@
       "width": 48,
       "depth": 44,
       "texel": 0.5,
-      "fingerprint": "b4cb4c71239adb47"
+      "fingerprint": "8f0a069d96b293c3"
     },
     "lampbreak_road": {
       "x": 0,
@@ -150,7 +150,7 @@
       "width": 36,
       "depth": 36,
       "texel": 0.5,
-      "fingerprint": "2084b986f0bdef38"
+      "fingerprint": "332724d87acdc972"
     },
     "sluice_yard": {
       "x": 0,
@@ -246,7 +246,7 @@
       "width": 352,
       "depth": 456,
       "texel": 0.5,
-      "fingerprint": "9a8c9e25c9c93647"
+      "fingerprint": "01e3c5f7db478b15"
     },
     "under_hall_2": {
       "x": 0,
@@ -254,7 +254,7 @@
       "width": 340,
       "depth": 340,
       "texel": 0.5,
-      "fingerprint": "546cc0d7814675c5"
+      "fingerprint": "9ec2c7b1fe81ac77"
     },
     "under_hall_3": {
       "x": 0,
@@ -262,7 +262,7 @@
       "width": 340,
       "depth": 340,
       "texel": 0.5,
-      "fingerprint": "5a1659ad608cd093"
+      "fingerprint": "823d970127acb30b"
     }
   }
 }
