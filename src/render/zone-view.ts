@@ -228,6 +228,7 @@ export function shoreLocal(at: ReadonlyVec2, facing: ReadonlyVec2, point: Readon
 
 export async function buildZoneView(loader: GLTFLoader, content: Content, zone: ZoneDef, scene: Scene, quality: QualityName, renderer: WebGLRenderer | null = null): Promise<ZoneView> {
   if (zone.kind === 'void') {
+    useTerrain(zone, content.props);
     const voidBounce: ZoneBounce = createZoneBounce(content, zone);
     const rockId: string | null = zone.void?.shore?.surface ?? null;
     const glimpses: VoidGlimpses = createVoidGlimpses(loader, content, zone.void?.glimpses ?? [], zone.floorHeight);

@@ -147,23 +147,25 @@ export function surfaceMaterial(def: SurfaceDef, use: SurfaceUse, wet: number = 
 export interface PropDressing {
   readonly wet: number;
   readonly ground: number;
+  readonly lift?: boolean;
 }
 
 export function propDressing(zone: ZoneDef): PropDressing {
-  return { wet: zone.weather.wet, ground: zone.floorHeight };
+  return { wet: zone.weather.wet, ground: zone.floorHeight, lift: zone.kind !== 'void' };
 }
 
 export function looseDressing(zone: ZoneDef): PropDressing {
-  return { wet: zone.weather.wet, ground: zone.floorHeight - PROP_SURFACE.contactHeight };
+  return { wet: zone.weather.wet, ground: zone.floorHeight - PROP_SURFACE.contactHeight, lift: zone.kind !== 'void' };
 }
 
 export function propSurfaceMaterial(def: SurfaceDef, dressing: PropDressing): MeshStandardMaterial {
-  const key: string = `${def.id}:prop:${dressing.wet}:${dressing.ground}`;
+  const lift: boolean = dressing.lift === true;
+  const key: string = `${def.id}:prop:${dressing.wet}:${dressing.ground}:${lift ? 'lift' : 'flat'}`;
   const cached: Made | undefined = materials.get(key);
   if (cached !== undefined) return cached.material;
   const made: MeshStandardMaterial = surfaceMaterial(def, 'solid').clone();
   made.name = key;
-  withPropLook(made, { tileMetres: def.metres, wet: dressing.wet, ground: dressing.ground });
+  withPropLook(made, { tileMetres: def.metres, wet: dressing.wet, ground: dressing.ground, lift });
   patchZoneBounceMaterial(made);
   const used: string[] = [def.color, def.normal, def.orm].filter((path: string | null): path is string => path !== null).map((path: string): string => textureKey(path, def.metres));
   materials.set(key, { surface: def.id, material: made, textures: used });
@@ -178,12 +180,13 @@ export function dressedProp(content: Content, dress: Readonly<Record<string, str
   if (def !== undefined) return propSurfaceMaterial(def, dressing);
   const plain: Material = matte(material);
   if (!(plain instanceof MeshStandardMaterial)) return plain;
-  const key: string = `${dressing.wet}:${dressing.ground}`;
+  const lift: boolean = dressing.lift === true;
+  const key: string = `${dressing.wet}:${dressing.ground}:${lift ? 'lift' : 'flat'}`;
   const known: Map<string, MeshStandardMaterial> = ownLooks.get(plain) ?? new Map<string, MeshStandardMaterial>();
   ownLooks.set(plain, known);
   const cached: MeshStandardMaterial | undefined = known.get(key);
   if (cached !== undefined) return cached;
-  const own: MeshStandardMaterial = patchZoneBounceMaterial(withPropLook(plain.clone(), { tileMetres: null, wet: dressing.wet, ground: dressing.ground }));
+  const own: MeshStandardMaterial = patchZoneBounceMaterial(withPropLook(plain.clone(), { tileMetres: null, wet: dressing.wet, ground: dressing.ground, lift }));
   known.set(key, own);
   return own;
 }

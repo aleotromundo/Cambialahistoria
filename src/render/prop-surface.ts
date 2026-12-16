@@ -1,4 +1,5 @@
 import type { IUniform, MeshStandardMaterial, WebGLProgramParametersWithUniforms, WebGLRenderer } from 'three';
+import { LIFT_SAMPLER, LIFT_UNIFORMS } from './terrain-lift.ts';
 
 export const PROP_SURFACE = {
   blendSharpness: 4,
@@ -27,18 +28,27 @@ export const PROP_SURFACE = {
   edgeGloss: 0.55,
   contactHeight: 0.45,
   contactDarken: 0.45,
+  skirtHeight: 0.48,
+  skirtNoiseScale: 1.45,
+  skirtNoiseAmp: 0.22,
+  skirtDarken: 0.58,
+  skirtRoughness: 0.92,
+  skirtRoughMix: 0.48,
+  skirtUpKeep: 0.6,
 } as const;
 
 export interface PropLook {
   readonly tileMetres: number | null;
   readonly wet: number;
   readonly ground: number;
+  readonly lift?: boolean;
 }
 
 export interface PropUniforms {
   readonly uPropTile: IUniform<number>;
   readonly uPropWet: IUniform<number>;
   readonly uPropGround: IUniform<number>;
+  readonly uPropLift: IUniform<number>;
   readonly [name: string]: IUniform<number>;
 }
 
@@ -59,6 +69,7 @@ export function propUniforms(look: PropLook): PropUniforms {
     uPropTile: { value: look.tileMetres === null || look.tileMetres <= 0 ? 1 : 1 / look.tileMetres },
     uPropWet: { value: clamp01(look.wet) },
     uPropGround: { value: look.ground },
+    uPropLift: { value: look.lift === true ? 1 : 0 },
   };
 }
 
@@ -82,6 +93,8 @@ const FRAGMENT_HEAD: string = [
   'uniform float uPropTile;',
   'uniform float uPropWet;',
   'uniform float uPropGround;',
+  'uniform float uPropLift;',
+  ...LIFT_SAMPLER,
   'float propHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }',
   'float propNoise( vec2 p ) {',
   '  vec2 i = floor( p ); vec2 f = fract( p ); vec2 u = f * f * ( 3.0 - 2.0 * f );',
@@ -107,7 +120,11 @@ const WET_TERMS: string = [
   `float propStreak = propNoise( vec2( ( vPropWorld.x + vPropWorld.z ) * ${glsl(PROP_SURFACE.streakScale)}, vPropWorld.y * ${glsl(PROP_SURFACE.streakStretch)} ) ) * ( 1.0 - propUp ) * uPropWet;`,
   `float propTop = smoothstep( ${glsl(PROP_SURFACE.topFrom)}, ${glsl(PROP_SURFACE.topTo)}, normalize( vPropNormal ).y );`,
   `float propEdge = smoothstep( ${glsl(PROP_SURFACE.edgeFrom)}, ${glsl(PROP_SURFACE.edgeTo)}, length( fwidth( vPropNormal ) ) );`,
-  `float propContact = mix( ${glsl(PROP_SURFACE.contactDarken)}, 1.0, smoothstep( 0.0, ${glsl(PROP_SURFACE.contactHeight)}, vPropWorld.y - uPropGround ) );`,
+  'float propFloor = uPropGround + ( uPropLift > 0.5 && uLiftOn > 0.5 ? liftOf( vPropWorld.xz ) : 0.0 );',
+  'float propAbove = max( 0.0, vPropWorld.y - propFloor );',
+  `float propSkirtNoise = ( propNoise( vPropWorld.xz * ${glsl(PROP_SURFACE.skirtNoiseScale)} ) - 0.5 ) * ${glsl(PROP_SURFACE.skirtNoiseAmp)};`,
+  `float propSkirt = ( 1.0 - smoothstep( 0.0, ${glsl(PROP_SURFACE.skirtHeight)}, propAbove + propSkirtNoise ) ) * ( 1.0 - propUp * ${glsl(PROP_SURFACE.skirtUpKeep)} );`,
+  `float propContact = mix( ${glsl(PROP_SURFACE.contactDarken)}, 1.0, smoothstep( 0.0, ${glsl(PROP_SURFACE.contactHeight)}, propAbove ) ) * mix( 1.0, ${glsl(PROP_SURFACE.skirtDarken)}, propSkirt );`,
 ].join('\n');
 
 function mapChunk(triplanar: boolean): string {
@@ -130,6 +147,7 @@ const ROUGHNESS_CHUNK: string = [
   '#include <roughnessmap_fragment>',
   `roughnessFactor = mix( roughnessFactor, max( roughnessFactor * mix( ${glsl(PROP_SURFACE.wetRoughnessLow)}, ${glsl(PROP_SURFACE.wetRoughnessHigh)}, propRough ), ${glsl(PROP_SURFACE.leastRoughness)} ), uPropWet );`,
   `roughnessFactor = mix( roughnessFactor, max( roughnessFactor * ${glsl(PROP_SURFACE.edgeGloss)}, ${glsl(PROP_SURFACE.leastRoughness)} ), propEdge * propTop * uPropWet );`,
+  `roughnessFactor = mix( roughnessFactor, ${glsl(PROP_SURFACE.skirtRoughness)}, propSkirt * ${glsl(PROP_SURFACE.skirtRoughMix)} );`,
   `roughnessFactor = mix( roughnessFactor, ${glsl(PROP_SURFACE.puddleRoughness)}, propPuddle );`,
 ].join('\n');
 
@@ -162,6 +180,7 @@ export interface ShaderSource {
 
 export function patchPropShader(shader: ShaderSource, look: PropLook, uniforms: PropUniforms = propUniforms(look)): void {
   const triplanar: boolean = look.tileMetres !== null;
+  Object.assign(shader.uniforms, LIFT_UNIFORMS);
   for (const [name, uniform] of Object.entries(uniforms)) shader.uniforms[name] = uniform;
   shader.vertexShader = shader.vertexShader.replace('void main() {', `${VERTEX_HEAD}\nvoid main() {`).replace('#include <project_vertex>', `#include <project_vertex>\n${VERTEX_BODY}`);
   let fragment: string = shader.fragmentShader

@@ -1,4 +1,5 @@
 import { Color } from 'three';
+import { markerKind } from '../../sim/content/markers.ts';
 import type { Content, PropDef, SurfaceGlow, ZoneDef } from '../../sim/content/types.ts';
 import { barrierPieces } from '../../sim/nav/barrier.ts';
 import { cliffRocks } from '../../sim/nav/cliff-rocks.ts';
@@ -14,6 +15,10 @@ export const ZONE_BOUNCE_SCENE = {
   propReachScale: 1.15,
   minPropReach: 6,
   maxPropReach: 30,
+  waypointPowerScale: 0.58,
+  waypointReachScale: 1.75,
+  waypointMinReach: 10,
+  waypointMaxReach: 18,
   glowMinProduct: 0.04,
   glowPowerScale: 11.0,
   glowReachBase: 18,
@@ -38,6 +43,8 @@ export const ZONE_BOUNCE_SCENE = {
   cliffMinRise: 1.0,
   cliffTopPad: 1.4,
   maxMemoryBytes: 4 * 1024 * 1024,
+  compactMaxArea: 10000,
+  compactPageMetres: 10,
   pageMetres: 20,
   innerCells: 10,
   dirInnerCells: 5,
@@ -159,6 +166,27 @@ function collectPropLights(content: Content, zone: ZoneDef, out: BounceLightSour
       reach,
     });
   }
+}
+
+function collectWaypointLight(content: Content, zone: ZoneDef, out: BounceLightSource[]): void {
+  const waypoint = zone.waypoint;
+  if (waypoint === null) return;
+  const kind = markerKind(content, 'waypoint', waypoint.marker);
+  if (kind === null || kind.light.intensity <= 0) return;
+  const power: number = Math.min(ZONE_BOUNCE_SCENE.maxPropPower, kind.light.intensity * ZONE_BOUNCE_SCENE.waypointPowerScale);
+  if (power <= 0) return;
+  const reach: number = Math.min(
+    ZONE_BOUNCE_SCENE.waypointMaxReach,
+    Math.max(ZONE_BOUNCE_SCENE.waypointMinReach, kind.light.distance * ZONE_BOUNCE_SCENE.waypointReachScale),
+  );
+  const y: number = zone.floorHeight + liftAt(zone, waypoint.x, waypoint.z) + kind.light.height;
+  out.push({
+    kind: 'point',
+    position: [waypoint.x, y, waypoint.z],
+    color: linearColor(kind.color),
+    power,
+    reach,
+  });
 }
 
 function collectGlowSurfaceLights(content: Content, zone: ZoneDef, out: BounceLightSource[]): void {
@@ -409,6 +437,7 @@ export function buildZoneBounceScene(content: Content, zone: ZoneDef): BounceSce
   if (zone.kind === 'void') return null;
   const lights: BounceLightSource[] = [];
   collectPropLights(content, zone, lights);
+  collectWaypointLight(content, zone, lights);
   collectGlowSurfaceLights(content, zone, lights);
   collectFallLights(content, zone, lights);
   if (lights.length === 0) return null;
@@ -417,6 +446,7 @@ export function buildZoneBounceScene(content: Content, zone: ZoneDef): BounceSce
   const ground: BounceGroundGrid | null = buildGroundGrid(zone);
   const width: number = zoneColumns(zone) * zone.cellSize;
   const depth: number = zoneRows(zone) * zone.cellSize;
+  const pageMetres: number = width * depth <= ZONE_BOUNCE_SCENE.compactMaxArea ? ZONE_BOUNCE_SCENE.compactPageMetres : ZONE_BOUNCE_SCENE.pageMetres;
   return {
     lights,
     blockers,
@@ -424,7 +454,7 @@ export function buildZoneBounceScene(content: Content, zone: ZoneDef): BounceSce
       bounds: { minX: 0, maxX: width, minZ: 0, maxZ: depth },
       ...(ground === null ? {} : { ground }),
       includeAutoBounce: true,
-      pageMetres: ZONE_BOUNCE_SCENE.pageMetres,
+      pageMetres,
       innerCells: ZONE_BOUNCE_SCENE.innerCells,
       dirInnerCells: ZONE_BOUNCE_SCENE.dirInnerCells,
       heights: ZONE_BOUNCE_SCENE.heights,
