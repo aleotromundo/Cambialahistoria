@@ -82,7 +82,7 @@ To work on the game without installing Node, open the repository in a dev contai
 
 [The local home page](http://localhost:5193/) is a static page with its own entry (`index.html`, `src/landing/`) that loads no Three.js. The game entry is `play/index.html`. With `VITE_SERVER_URL` set, the landing page shows online players and the top of the ladder from `GET /v1/leaderboard`.
 
-The build writes `sitemap.xml` and `robots.txt` from the page list in `tools/site/crawl.ts`. Each page's title, description, canonical address, share tags and JSON-LD come from `tools/site/head.ts` (the guide's from the same step that renders it). The changelog page (`/changelog/`) and the home page's latest update are built from the entries in `data/changelog/` (`tools/changelog/`). `privacy.html` and `terms.html` are `noindex`. A file put at the root of `public/`, such as a search engine's verification page, is served as is.
+The build writes `sitemap.xml` and `robots.txt` from the page list in `tools/site/crawl.ts`. Each page's title, description, canonical address, share tags and JSON-LD come from `tools/site/head.ts` (the guide's from the same step that renders it). The changelog page (`/changelog/`), the home page's latest update and the version on the game's title screen are built from the versioned entries in `data/changelog/` (`tools/changelog/`). `privacy.html` and `terms.html` are `noindex`. A file put at the root of `public/`, such as a search engine's verification page, is served as is.
 
 ## Controls
 
@@ -254,6 +254,7 @@ The overlay state machine (which panel, screen or card may be up, in what order,
 | `src/settings/` | Settings and the key bindings |
 | `src/mobile/` | The phone layout, touch controls and the lighter quality tier |
 | `src/launch/` | The landing page's links, the alpha's milestones and the feedback card |
+| `src/changelog/`, `src/whats-new/` | The checked changelog entry and its version label, shared with `tools/changelog/`, and the one-time "What's new" notice a returning player sees on the title screen after an update |
 | `sim/bot.ts` | A scripted player for tests: walks, travels between zones, talks, fights and steps out of telegraphed attacks. `sim/bot.test.ts` uses it to play the whole act from a fresh save and checks how long it takes |
 | `tools/simulate.ts` | The balance simulator: `npm run simulate -- <scenario>` runs many seeded bot players through `sim/` in worker threads and reports progression, deaths, loot and fight numbers. Bot skill and build policies are in `tools/simulate-policies.json`, the measurement stream it reads is `sim/measure.ts`. See [docs/simulate.md](docs/simulate.md) |
 | `src/audio/` | Web Audio: loads sounds from the asset server, plays them with variation, distance and panning, keeps volumes, plays one voice line at a time |

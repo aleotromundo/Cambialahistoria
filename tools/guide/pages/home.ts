@@ -32,7 +32,7 @@ export function homePage(data: GuideData): PageBody {
     body: [
       section('contents', 'In this guide', `<ul class="cards">${GUIDE_TOPICS.map(topicCard).join('')}</ul>`),
       section('builds', 'Builds', [para(`Not sure where to put your points? Pick the build that sounds like you and follow its route. ${link('/guide/builds/', 'Compare all five')}.`), buildCards(data, BUILD_NOTES)].join('\n')),
-      section('alpha', 'About this guide', para('The Lost Storm is in alpha, and it changes often. This guide only describes what is in the game today. Every number, name, cost and route in it is read from the game when the site is built, so when the game changes, the guide changes with it.')),
+      section('alpha', 'About this guide', para('The Lost Storm is in beta, and it changes often. This guide only describes what is in the game today. Every number, name, cost and route in it is read from the game when the site is built, so when the game changes, the guide changes with it.')),
     ].join('\n'),
   };
 }

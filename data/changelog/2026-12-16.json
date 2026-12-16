@@ -1,8 +1,20 @@
 {
   "date": "2026-12-16",
-  "title": "The Mage's wardrobe",
+  "version": "1.0",
+  "stage": "beta",
+  "title": "The beta begins",
   "lines": [
-    "The Mage now shows her equipped armour and charms in the lobby and in play.",
-    "Her default outfit has a fitted top and leggings, and her skin has warmer shading."
+    "The Lost Storm leaves alpha: this is Beta 1.0, and from now on every update comes with numbered patch notes.",
+    "The hero runs at 6.4 metres a second instead of 7.6 and fights are rebalanced to match, and the Reckoner at the Last Gate warns much longer before its slam and its leap.",
+    "The Mage wears her own fitted version of every armour piece in the lobby and in play, over a new fitted top and leggings, and keeps her outfit on while you change gear.",
+    "Unidentified items can be traded between players and arrive still unidentified, and a notice tells you the moment an auction listing sells.",
+    "Shift-click an item to link it in chat, pick gestures from the new Hideout emote bar, and watch other players move and cast their skills in the Hideout.",
+    "In co-op the party frame shows each teammate's life, when they are down and a quick teleport, and teammates show on the minimap through the fog.",
+    "Search the stash and filter it by rarity, sort your bag and stash with one button, and pick out every Common or Magic item to sell at a vendor.",
+    "The hero's aura now shows your Tailwind kill streak, growing with each tier, instead of glowing all the time.",
+    "Camera shake is gone: a heavy hit gives a short, light nudge and a level-up a gentle push-in, and both stay still with reduced motion.",
+    "The Warden Porter trails further back in a smooth line and stands well behind you in a fight instead of at your shoulder.",
+    "With the FPS counter on, a damage-per-second readout beside it shows the last 5 seconds, the last 30 and the whole map.",
+    "The website uses the full width of the window, and a new changelog page lists every update with its version."
   ]
 }

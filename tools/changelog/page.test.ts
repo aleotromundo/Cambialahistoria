@@ -3,11 +3,11 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { absolute } from '../site/head.ts';
 import { anchorOf, CHANGELOG_PATH, fillChangelog, formatDate, LATEST_MARK, PAGE_MARK } from './page.ts';
-import type { ChangelogEntry } from './read.ts';
+import type { ChangelogEntry } from '../../src/changelog/entry.ts';
 
 const ENTRIES: readonly ChangelogEntry[] = [
-  { date: '2026-12-15', title: 'Evenings at the Hideout', lines: ['A light rain falls & you hear it.', 'Every hero carries an aura.'] },
-  { date: '2026-11-15', title: 'The open alpha', lines: ['The game opens to everyone.'] },
+  { date: '2026-12-16', version: '1.0', stage: 'beta', title: 'Evenings at the Hideout', lines: ['A light rain falls & you hear it.', 'Every hero carries an aura.'] },
+  { date: '2026-11-15', version: '0.1', stage: 'alpha', title: 'The open alpha', lines: ['The game opens to everyone.'] },
 ];
 
 void test('a date reads as day, month and year, the same in every time zone', (): void => {
@@ -19,21 +19,23 @@ void test('a date reads as day, month and year, the same in every time zone', ()
 void test('the home page shows the newest entry, its lines escaped, and links to the full changelog', (): void => {
   const html: string = fillChangelog(`<main>${LATEST_MARK}</main>`, ENTRIES);
   assert.ok(!html.includes(LATEST_MARK));
-  assert.match(html, /<time datetime="2026-12-15">15 December 2026<\/time>/);
+  assert.match(html, /<span class="changelog-version">Beta 1\.0<\/span><time datetime="2026-12-16">16 December 2026<\/time>/);
   assert.ok(html.includes('Evenings at the Hideout'));
   assert.ok(html.includes('A light rain falls &amp; you hear it.'));
   assert.ok(!html.includes('The open alpha'));
   assert.ok(html.includes(`href="${CHANGELOG_PATH}"`));
-  assert.ok(html.includes(`href="${CHANGELOG_PATH}#${anchorOf(ENTRIES[0] ?? { date: '', title: '', lines: [] })}"`));
+  assert.ok(html.includes(`href="${CHANGELOG_PATH}#${anchorOf(ENTRIES[0] ?? { date: '', version: '', stage: 'beta', title: '', lines: [] })}"`));
 });
 
 void test('the changelog page lists every entry newest first, each with its own anchor', (): void => {
   const html: string = fillChangelog(`<html><head><title>x</title></head><body>${PAGE_MARK}</body></html>`, ENTRIES);
   assert.ok(!html.includes(PAGE_MARK));
-  const newest: number = html.indexOf('id="update-2026-12-15"');
+  const newest: number = html.indexOf('id="update-2026-12-16"');
   const oldest: number = html.indexOf('id="update-2026-11-15"');
   assert.ok(newest > 0 && oldest > newest);
   assert.equal((html.match(/class="update-latest"/g) ?? []).length, 1);
+  assert.ok(html.indexOf('<span class="update-version">Beta 1.0</span>') > newest);
+  assert.ok(html.indexOf('<span class="update-version">Alpha 0.1</span>') > oldest);
 });
 
 void test('the changelog page carries its own title, description, canonical address and structured data', (): void => {
@@ -42,12 +44,12 @@ void test('the changelog page carries its own title, description, canonical addr
   assert.match(html, /<meta name="description" content="[^"]+" \/>/);
   assert.ok(html.includes(`<link rel="canonical" href="${absolute(CHANGELOG_PATH)}" />`));
   assert.ok(html.includes(`<meta property="og:url" content="${absolute(CHANGELOG_PATH)}" />`));
-  assert.ok(html.includes('"dateModified":"2026-12-15"'));
+  assert.ok(html.includes('"dateModified":"2026-12-16"'));
   assert.ok(html.includes('"@type":"BreadcrumbList"'));
 });
 
 void test('a dollar sign in an entry is printed as written on both pages', (): void => {
-  const priced: readonly ChangelogEntry[] = [{ date: '2026-12-15', title: "A $' title", lines: ["Prices fell 10$$ off, $& and $' stay."] }];
+  const priced: readonly ChangelogEntry[] = [{ date: '2026-12-15', version: '0.6', stage: 'alpha', title: "A $' title", lines: ["Prices fell 10$$ off, $& and $' stay."] }];
   const html: string = fillChangelog(`<html><head><title>x</title></head><body>${LATEST_MARK}${PAGE_MARK}</body></html>`, priced);
   assert.equal((html.match(/Prices fell 10\$\$ off, \$&amp; and \$&#39; stay\./g) ?? []).length, 2);
   assert.ok(html.includes('A $&#39; title'));

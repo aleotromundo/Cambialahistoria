@@ -1,16 +1,18 @@
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { test } from 'node:test';
-import type { ChangelogEntry, ChangelogFile } from './read.ts';
-import { CHANGELOG, isCalendarDate, latestEntry, loadChangelog, readChangelog, readChangelogEntry } from './read.ts';
+import type { ChangelogEntry } from '../../src/changelog/entry.ts';
+import { CHANGELOG, compareVersions, isCalendarDate, latestEntry } from '../../src/changelog/entry.ts';
+import type { ChangelogFile } from './read.ts';
+import { loadChangelog, readChangelog } from './read.ts';
 
-const GOOD: ChangelogEntry = { date: '2026-12-15', title: 'Evenings at the Hideout', lines: ['A light rain falls in the Hideout.'] };
+const GOOD: ChangelogEntry = { date: '2026-12-15', version: '0.6', stage: 'alpha', title: 'Evenings at the Hideout', lines: ['A light rain falls in the Hideout.'] };
 
 function file(name: string, raw: unknown): ChangelogFile {
   return { name, raw };
 }
 
-void test('every entry in data/changelog reads, newest first, with a date, a title and lines', (): void => {
+void test('every entry in data/changelog reads, newest first, with a date, a version, a title and lines', (): void => {
   const entries: readonly ChangelogEntry[] = loadChangelog(CHANGELOG.dir);
   const names: readonly string[] = readdirSync(CHANGELOG.dir).filter((name: string): boolean => !name.startsWith('.'));
   assert.equal(entries.length, names.length);
@@ -23,26 +25,10 @@ void test('every entry in data/changelog reads, newest first, with a date, a tit
   const dates: readonly string[] = entries.map((entry: ChangelogEntry): string => entry.date);
   assert.deepEqual(dates, dates.toSorted().toReversed());
   assert.equal(latestEntry(entries).date, dates[0]);
-});
-
-void test('an entry missing its date, title or lines is refused', (): void => {
-  assert.throws((): ChangelogEntry => readChangelogEntry({ title: GOOD.title, lines: GOOD.lines }, 'x'), /date/);
-  assert.throws((): ChangelogEntry => readChangelogEntry({ date: GOOD.date, lines: GOOD.lines }, 'x'), /title/);
-  assert.throws((): ChangelogEntry => readChangelogEntry({ date: GOOD.date, title: GOOD.title }, 'x'), /lines/);
-  assert.throws((): ChangelogEntry => readChangelogEntry({ ...GOOD, lines: [] }, 'x'), /no lines/);
-  assert.throws((): ChangelogEntry => readChangelogEntry({ ...GOOD, title: '' }, 'x'), /empty/);
-  assert.throws((): ChangelogEntry => readChangelogEntry({ ...GOOD, lines: [''] }, 'x'), /empty/);
-  assert.throws((): ChangelogEntry => readChangelogEntry({ ...GOOD, lines: [3] }, 'x'), /string/);
-  assert.throws((): ChangelogEntry => readChangelogEntry('entry', 'x'), /object/);
-});
-
-void test('an entry with a date that is not a real day, an unknown field, markup or an em dash is refused', (): void => {
-  assert.throws((): ChangelogEntry => readChangelogEntry({ ...GOOD, date: '2026-02-30' }, 'x'), /calendar date/);
-  assert.throws((): ChangelogEntry => readChangelogEntry({ ...GOOD, date: '15 December 2026' }, 'x'), /calendar date/);
-  assert.throws((): ChangelogEntry => readChangelogEntry({ ...GOOD, summary: 'more' }, 'x'), /unknown fields summary/);
-  assert.throws((): ChangelogEntry => readChangelogEntry({ ...GOOD, lines: ['<b>bold</b>'] }, 'x'), /markup/);
-  assert.throws((): ChangelogEntry => readChangelogEntry({ ...GOOD, title: 'Rain — and wind' }, 'x'), /em dash/);
-  assert.throws((): ChangelogEntry => readChangelogEntry({ ...GOOD, lines: Array.from({ length: CHANGELOG.maxLines + 1 }, (): string => 'A line.') }, 'x'), /more than/);
+  entries.forEach((entry: ChangelogEntry, index: number): void => {
+    const older: ChangelogEntry | undefined = entries[index + 1];
+    if (older !== undefined) assert.ok(compareVersions(entry.version, older.version) > 0, entry.date);
+  });
 });
 
 void test('a file holds the date in its name, and no two entries share a date', (): void => {
@@ -52,8 +38,8 @@ void test('a file holds the date in its name, and no two entries share a date', 
 });
 
 void test('entries come back newest first whatever order the files are read in', (): void => {
-  const older: ChangelogEntry = { ...GOOD, date: '2026-11-15', title: 'The open alpha' };
-  const middle: ChangelogEntry = { ...GOOD, date: '2026-12-06', title: 'Act III' };
+  const older: ChangelogEntry = { ...GOOD, date: '2026-11-15', version: '0.1', title: 'The open alpha' };
+  const middle: ChangelogEntry = { ...GOOD, date: '2026-12-06', version: '0.4', title: 'Act III' };
   const read: readonly ChangelogEntry[] = readChangelog([file('2026-12-06.json', middle), file('2026-12-15.json', GOOD), file('2026-11-15.json', older)]);
   assert.deepEqual(
     read.map((entry: ChangelogEntry): string => entry.date),

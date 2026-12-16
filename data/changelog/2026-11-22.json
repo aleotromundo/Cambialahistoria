@@ -1,5 +1,7 @@
 {
   "date": "2026-11-22",
+  "version": "0.2",
+  "stage": "alpha",
   "title": "Into the caves",
   "lines": [
     "Below the Hall of Time lie three levels of the Hourfall Caves, three of the Lava Depths and three of the Columned Hall.",

@@ -20,12 +20,20 @@
 }
 
 .changelog-date {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
   margin: 0;
   color: var(--storm);
   font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
+}
+
+.changelog-version {
+  color: var(--ember);
 }
 
 .changelog-name {

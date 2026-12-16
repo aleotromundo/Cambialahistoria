@@ -1,5 +1,7 @@
 {
   "date": "2026-12-06",
+  "version": "0.4",
+  "stage": "alpha",
   "title": "Act III and live co-op",
   "lines": [
     "Act III opens past the Storm Rim, with its own gear and enemies.",

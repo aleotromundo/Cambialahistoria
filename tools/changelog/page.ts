@@ -1,8 +1,8 @@
 import { esc } from '../guide/html.ts';
 import type { Crumb } from '../site/head.ts';
 import { article, breadcrumbList, ldScript, shareTags, SITE } from '../site/head.ts';
-import type { ChangelogEntry } from './read.ts';
-import { latestEntry } from './read.ts';
+import type { ChangelogEntry } from '../../src/changelog/entry.ts';
+import { latestEntry, versionLabel } from '../../src/changelog/entry.ts';
 
 export const CHANGELOG_PATH: string = '/changelog/';
 export const LATEST_MARK: string = '<div class="changelog-latest" data-changelog></div>';
@@ -35,6 +35,10 @@ function stamp(entry: ChangelogEntry): string {
   return `<time datetime="${esc(entry.date)}">${esc(formatDate(entry.date))}</time>`;
 }
 
+function versionTag(entry: ChangelogEntry, className: string): string {
+  return `<span class="${className}">${esc(versionLabel(entry))}</span>`;
+}
+
 function lineList(entry: ChangelogEntry, className: string): string {
   return `<ul class="${className}">${entry.lines.map((line: string): string => `<li>${esc(line)}</li>`).join('')}</ul>`;
 }
@@ -43,7 +47,7 @@ export function latestHtml(entry: ChangelogEntry): string {
   const link: string = `${CHANGELOG_PATH}#${anchorOf(entry)}`;
   return `<div class="changelog-latest" data-changelog>
 <div class="changelog-head">
-<p class="changelog-date">${stamp(entry)}</p>
+<p class="changelog-date">${versionTag(entry, 'changelog-version')}${stamp(entry)}</p>
 <h3 class="changelog-name"><a href="${esc(link)}">${esc(entry.title)}</a></h3>
 <a class="changelog-more" href="${esc(CHANGELOG_PATH)}">${esc(CHANGELOG_COPY.more)}</a>
 </div>
@@ -58,7 +62,7 @@ export function fillLatest(html: string, entries: readonly ChangelogEntry[]): st
 function updateHtml(entry: ChangelogEntry, index: number): string {
   const latest: string = index === 0 ? '<span class="update-latest">Latest</span>' : '';
   return `<li class="update" id="${esc(anchorOf(entry))}">
-<p class="update-date">${stamp(entry)}${latest}</p>
+<p class="update-date">${versionTag(entry, 'update-version')}${stamp(entry)}${latest}</p>
 <div class="update-body">
 <h2><a href="#${esc(anchorOf(entry))}">${esc(entry.title)}</a></h2>
 ${lineList(entry, 'update-lines')}
