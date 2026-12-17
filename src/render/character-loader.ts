@@ -260,9 +260,13 @@ export function instantiateRig(rig: LoadedRig, library: CharacterLibrary, look: 
   quietBones(model);
   if (shadows === 'together') poseOncePerTick(model);
   model.scale.setScalar(def.scale);
-  model.rotation.y = def.yawOffsetDegrees * DEGREES;
+  model.rotation.set(0, 0, 0);
+  const orientation: Group = new Group();
+  orientation.name = def.id === 'priestess' ? 'PriestessOrientation' : `${def.id}Orientation`;
+  orientation.rotation.y = def.yawOffsetDegrees * DEGREES;
+  orientation.add(model);
   const root: Group = new RestingGroup();
-  root.add(model);
+  root.add(orientation);
   const glow: RigGlow = createRigGlow();
   let faded: number = 1;
   let shadeSees: boolean = false;
