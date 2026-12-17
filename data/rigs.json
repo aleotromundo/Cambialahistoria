@@ -7924,7 +7924,7 @@
     "clipFolder": "models/animations/universal",
     "frame": "",
     "scale": 1.2,
-    "yawOffsetDegrees": 90,
+    "yawOffsetDegrees": 0,
     "height": 1.85,
     "rootMotionBone": null,
     "gaits": [
