@@ -115,6 +115,7 @@ export function createMaljutRiggedActor(
   let phase: number = 0;
   let actLeft: number = 0;
   let held: boolean = false;
+  let returning: boolean = false;
   let heroX: number = origin.x;
   let heroZ: number = origin.z;
 
@@ -136,11 +137,15 @@ export function createMaljutRiggedActor(
       heroX = hero.x;
       heroZ = hero.z;
       const anchor: Vec2 = { x: hero.x + homeOffset.x, z: hero.z + homeOffset.z };
-      if (!held && Math.hypot(state.x - anchor.x, state.z - anchor.z) > MALJUT_RIGGED.visibilityLeash) {
+      const distanceFromAnchor: number = Math.hypot(state.x - anchor.x, state.z - anchor.z);
+      if (returning && distanceFromAnchor <= MALJUT_RIGGED.reach) returning = false;
+      if (!held && !returning && distanceFromAnchor > MALJUT_RIGGED.visibilityLeash) {
         center.x = anchor.x;
         center.z = anchor.z;
-        pickTarget(state, center, random, radius);
+        state.targetX = anchor.x;
+        state.targetZ = anchor.z;
         state.wait = 0;
+        returning = true;
       }
       const step: number = Math.min(MALJUT_RIGGED.maxStep, Math.max(0, dt));
       if (held) {
