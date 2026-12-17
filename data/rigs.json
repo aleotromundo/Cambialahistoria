@@ -7921,7 +7921,7 @@
   {
     "id": "satan",
     "url": "models/creatures/satan-full-rigged.glb",
-    "clipFolder": "models/animations/universal",
+    "clipFolder": "models/animations/satan",
     "frame": "",
     "scale": 3.8,
     "yawOffsetDegrees": 90,
@@ -7929,22 +7929,22 @@
     "rootMotionBone": null,
     "gaits": [
       {
-        "clip": "Walk_Loop",
-        "groundSpeed": 1.14
+        "clip": "Walk1",
+        "groundSpeed": 4.33
       }
     ],
     "clips": {
-      "idle": "Idle_Loop",
-      "run": "Walk_Loop",
+      "idle": "Idle1",
+      "run": "Walk1",
       "hit": [
-        "Hit_Head"
+        "Hit1"
       ],
       "death": [
-        "Death_Collapse"
+        "Death1"
       ],
       "actions": {
         "attack": {
-          "clip": "Sword_Attack",
+          "clip": "Attack1",
           "impactFraction": 0.3
         }
       }
