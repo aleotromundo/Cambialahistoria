@@ -7930,7 +7930,7 @@
     "gaits": [
       {
         "clip": "Walk_Loop",
-        "groundSpeed": 1.14
+        "groundSpeed": 0.8
       },
       {
         "clip": "Jog_Fwd_Loop",
