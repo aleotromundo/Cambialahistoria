@@ -11,7 +11,7 @@
     {"type":"around","props":["rubble_chip","rubble_shard"],"anchors":["hall_column","hall_column_dark","hall_statue_base","hall_plinth","hall_shelf"],"each":1,"spread":1.4,"size":{"least":0.6,"most":1.0}}
   ],
   "surge": null,
-  "ambience": {"background":"#272b34","abyss":"#0d0f13","fogNear":14,"fogFar":72,"skyColor":"#7a88a6","groundColor":"#2b2722","skyIntensity":3.9,"keyColor":"#9fb0cc","keyIntensity":1.5},
+  "ambience": {"background":"#272b34","abyss":"#0d0f13","fogNear":5,"fogFar":63,"skyColor":"#7a88a6","groundColor":"#2b2722","skyIntensity":3.9,"keyColor":"#9fb0cc","keyIntensity":1.5},
   "weather": {"lightning":null,"rain":0,"wet":0.3,"mistWall":null,"embers":0.1},
   "heroLight": {"strength":14,"radius":11,"height":2.4,"falloff":1.4,"rim":0.3},
   "id": "ledger_hall_3",

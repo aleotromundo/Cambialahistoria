@@ -66,8 +66,8 @@
   "ambience": {
     "background": "#2b2236",
     "abyss": "#120d18",
-    "fogNear": 12,
-    "fogFar": 58,
+    "fogNear": 3,
+    "fogFar": 49,
     "skyColor": "#8a74a8",
     "groundColor": "#3d2f2a",
     "skyIntensity": 3.0,

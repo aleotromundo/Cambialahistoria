@@ -76,7 +76,7 @@
   "waypoint": null,
   "markerSurfaces": {"stone": "hall_marble"},
   "npcs": [],
-  "ambience": {"background": "#33281f", "abyss": "#0e0a08", "fogNear": 12, "fogFar": 70, "skyColor": "#857a6c", "groundColor": "#3a2a22", "skyIntensity": 5.6, "keyColor": "#e6d2ae", "keyIntensity": 3.3},
+  "ambience": {"background": "#33281f", "abyss": "#0e0a08", "fogNear": 3, "fogFar": 61, "skyColor": "#857a6c", "groundColor": "#3a2a22", "skyIntensity": 5.6, "keyColor": "#e6d2ae", "keyIntensity": 3.3},
   "weather": {"lightning": null, "rain": 0, "wet": 0.4, "mistWall": null, "embers": 0.28},
   "heroLight": {"strength": 16, "radius": 12, "height": 2.6, "falloff": 1.4, "rim": 0.3}
 }

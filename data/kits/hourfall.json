@@ -400,7 +400,7 @@
       }
     ],
     "surge": null,
-    "ambience": {"background": "#2b3a38", "abyss": "#040607", "fogNear": 10, "fogFar": 60, "skyColor": "#5a7276", "groundColor": "#2c2a22", "skyIntensity": 6.3, "keyColor": "#aebfc0", "keyIntensity": 3.4},
+    "ambience": {"background": "#2b3a38", "abyss": "#040607", "fogNear": 1, "fogFar": 51, "skyColor": "#5a7276", "groundColor": "#2c2a22", "skyIntensity": 6.3, "keyColor": "#aebfc0", "keyIntensity": 3.4},
     "weather": {"lightning": null, "rain": 0, "wet": 0.65, "mistWall": null},
     "heroLight": {"strength": 19, "radius": 15, "height": 3.0, "falloff": 1.4, "rim": 0.35},
     "terrain": {

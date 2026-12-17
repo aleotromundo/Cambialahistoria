@@ -16,7 +16,7 @@
     {"type":"around","props":["lava_crust_patch","lava_cinder_bed"],"anchors":["lava_vent_glow","lava_chunk_vent"],"each":2,"spread":1.6,"size":{"least":0.7,"most":1.1}}
   ],
   "surge": null,
-  "ambience": {"background":"#3a2216","abyss":"#240f08","fogNear":14,"fogFar":74,"skyColor":"#6e5448","groundColor":"#9a4418","skyIntensity":5.8,"keyColor":"#e2a47c","keyIntensity":3.3,"grade":{"saturation":0.9,"warmSaturation":1.1,"shadowAmount":0.28,"highlightAmount":0.1}},
+  "ambience": {"background":"#3a2216","abyss":"#240f08","fogNear":5,"fogFar":65,"skyColor":"#6e5448","groundColor":"#9a4418","skyIntensity":5.8,"keyColor":"#e2a47c","keyIntensity":3.3,"grade":{"saturation":0.9,"warmSaturation":1.1,"shadowAmount":0.28,"highlightAmount":0.1}},
   "weather": {"lightning":null,"rain":0,"wet":0.12,"mistWall":null,"embers":0.95},
   "heroLight": {"strength":18,"radius":12,"height":2.5,"falloff":1.4,"rim":0.45},
   "falls": [{"x":261.0,"z":24,"facingDegrees":0,"width":3.6,"surface":"molten"},{"x":278,"z":221.0,"facingDegrees":90,"width":3.6,"surface":"molten"},{"x":58,"z":241.0,"facingDegrees":90,"width":3.6,"surface":"molten"},{"x":170,"z":267.0,"facingDegrees":90,"width":3.6,"surface":"molten"},{"x":28,"z":353.0,"facingDegrees":90,"width":3.6,"surface":"molten"}],

@@ -97,7 +97,7 @@
   "npcs": [],
   "restoresOnEntry": true,
   "markerSurfaces": {"stone":"cobble"},
-  "ambience": {"background":"#3a4d66","abyss":"#101929","fogNear":8,"fogFar":48,"skyColor":"#8eb0e4","groundColor":"#3e3e4e","skyIntensity":2.9,"keyColor":"#ffd8a4","keyIntensity":2.2},
+  "ambience": {"background":"#3a4d66","abyss":"#101929","fogNear":-1,"fogFar":39,"skyColor":"#8eb0e4","groundColor":"#3e3e4e","skyIntensity":2.9,"keyColor":"#ffd8a4","keyIntensity":2.2},
   "weather": {"rain":0,"wet":0.55,"lightning":null,"mistWall":null,"embers":0.1},
   "heroLight": {"strength":17,"radius":11.5,"height":2.4,"falloff":1.4,"rim":0.32}
 }

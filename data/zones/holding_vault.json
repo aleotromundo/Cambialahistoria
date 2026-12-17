@@ -150,7 +150,7 @@
   "waypoint": {"x":47,"z":92,"radius":1.8,"marker":"waypoint_columns"},
   "npcs": [],
   "markerSurfaces": {"stone":"hall_marble"},
-  "ambience": {"background":"#2f2634","abyss":"#110e16","fogNear":7,"fogFar":42,"skyColor":"#9a98c0","groundColor":"#4a3630","skyIntensity":2.6,"keyColor":"#f2bf92","keyIntensity":2.2},
+  "ambience": {"background":"#2f2634","abyss":"#110e16","fogNear":-2,"fogFar":33,"skyColor":"#9a98c0","groundColor":"#4a3630","skyIntensity":2.6,"keyColor":"#f2bf92","keyIntensity":2.2},
   "weather": {"rain":0,"wet":0.3,"lightning":null,"mistWall":null,"embers":0.05},
   "heroLight": {"strength":18,"radius":11,"height":2.4,"falloff":1.4,"rim":0.3}
 }

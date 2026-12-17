@@ -61,8 +61,8 @@ const PHASE_GRADE: ZoneGrade = { ...DEFAULT_GRADE, saturation: 0.95, warmSaturat
 const PHASE1_AMBIENCE: ZoneAmbience = {
   background: '#3d3222',
   abyss: '#130e08',
-  fogNear: 6,
-  fogFar: 44,
+  fogNear: -3,
+  fogFar: 35,
   skyColor: '#dfb468',
   groundColor: '#3a2c1c',
   skyIntensity: 5.2,
@@ -75,8 +75,8 @@ const PHASE1_AMBIENCE: ZoneAmbience = {
 const PHASE2_AMBIENCE: ZoneAmbience = {
   background: '#2e183a',
   abyss: '#0c0514',
-  fogNear: 5,
-  fogFar: 38,
+  fogNear: -4,
+  fogFar: 29,
   skyColor: '#bf72ec',
   groundColor: '#301427',
   skyIntensity: 5.4,
@@ -89,8 +89,8 @@ const PHASE2_AMBIENCE: ZoneAmbience = {
 const PHASE3_SCARLET: ZoneAmbience = {
   background: '#3d0f1a',
   abyss: '#120307',
-  fogNear: 4,
-  fogFar: 31,
+  fogNear: -5,
+  fogFar: 22,
   skyColor: '#ff5268',
   groundColor: '#2d0b14',
   skyIntensity: 5.9,
@@ -103,8 +103,8 @@ const PHASE3_SCARLET: ZoneAmbience = {
 const PHASE3_CYAN: ZoneAmbience = {
   background: '#11253d',
   abyss: '#040a14',
-  fogNear: 4,
-  fogFar: 33,
+  fogNear: -5,
+  fogFar: 24,
   skyColor: '#66e2ff',
   groundColor: '#131d36',
   skyIntensity: 6.2,

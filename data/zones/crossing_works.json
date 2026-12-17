@@ -128,7 +128,7 @@
   "waypoint": null,
   "npcs": [],
   "markerSurfaces": {"stone":"cracked_basalt"},
-  "ambience": {"background":"#4e3530","abyss":"#201516","fogNear":9,"fogFar":58,"skyColor":"#c89890","groundColor":"#47302e","skyIntensity":4.1,"keyColor":"#ffcf90","keyIntensity":2.8},
+  "ambience": {"background":"#4e3530","abyss":"#201516","fogNear":0,"fogFar":49,"skyColor":"#c89890","groundColor":"#47302e","skyIntensity":4.1,"keyColor":"#ffcf90","keyIntensity":2.8},
   "weather": {"rain":0,"wet":0.1,"lightning":null,"mistWall":null,"embers":0.35},
   "heroLight": {"strength":17,"radius":11.5,"height":2.4,"falloff":1.4,"rim":0.32}
 }
