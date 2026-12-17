@@ -36,10 +36,11 @@ const TALK = {
   seconds: 3.5,
   clickReach: 0.3,
   locoHeight: 2.7,
-  satanHeight: 4.4,
+  // Satán es más alto que los demás rigs; 4.4 dejaba el globo fuera del encuadre cercano.
+  satanHeight: 3.8,
   magoHeight: 2.7,
   locoAim: 1.6,
-  satanAim: 2.8,
+  satanAim: 2.3,
   magoAim: 1.6,
 } as const;
 

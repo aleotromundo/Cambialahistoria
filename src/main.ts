@@ -541,7 +541,8 @@ async function start(): Promise<void> {
         camera.zoomBy(722);
         talkShotOn = false;
       }
-      camera.update(dt, aim.x, aim.z, standLift(world.zone, world.content.props, aim.x, aim.z), aim !== world.player.pos ? 'framing' : cutAim ? 'step' : 'motion', horizons(world.zone).length > 0);
+      const talkLift: number = talkAim === null ? 0 : 0.8;
+      camera.update(dt, aim.x, aim.z, standLift(world.zone, world.content.props, aim.x, aim.z) + talkLift, aim !== world.player.pos ? 'framing' : cutAim ? 'step' : 'motion', horizons(world.zone).length > 0);
       duelWatch?.show();
       rivalPlay?.show(!transition.blocking);
       effects.update(worldDt, hideout?.fxWorld(world) ?? world);
