@@ -1,5 +1,6 @@
 import { key, t } from '../../sim/text/translate.ts';
 import type { Live, LiveEvent } from '../backend/live.ts';
+import type { ChatItemRef } from '../backend/live-protocol.ts';
 import { sayable } from '../backend/live-protocol.ts';
 import type { PartyInvite, PartyState, PartyStep } from './party-model.ts';
 import { answered, expireInvites, inParty, NO_PARTY, partyStep } from './party-model.ts';
@@ -26,7 +27,7 @@ export interface PartyFlow {
   leave(): boolean;
   kick(name: string): boolean;
   lead(name: string): boolean;
-  say(text: string): boolean;
+  say(text: string, item?: ChatItemRef | null): boolean;
   where(zone: string, level: number): void;
   expire(now: number): void;
   subscribe(listener: () => void): () => void;
@@ -102,9 +103,15 @@ export function createPartyFlow(options: PartyFlowOptions): PartyFlow {
       case 'look':
       case 'moves':
       case 'friends':
+      case 'auction_sold':
       case 'trade':
       case 'copy':
       case 'voice':
+      case 'teleport':
+      case 'drops':
+      case 'fx':
+      case 'release':
+      case 'update_notice':
       case 'away':
         return;
     }
@@ -138,9 +145,9 @@ export function createPartyFlow(options: PartyFlowOptions): PartyFlow {
     },
     kick: (name: string): boolean => send(partyKickFrame(name)),
     lead: (name: string): boolean => send(partyLeadFrame(name)),
-    say(text: string): boolean {
+    say(text: string, item: ChatItemRef | null = null): boolean {
       const line: string | null = sayable(text);
-      return line !== null && send(partySayFrame(line));
+      return line !== null && send(partySayFrame(line, item));
     },
     where(zone: string, level: number): void {
       if (wanted?.zone === zone && wanted.level === level) return;

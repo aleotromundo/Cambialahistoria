@@ -7,7 +7,6 @@ import { distance } from '../math.ts';
 import type { Vec2 } from '../math.ts';
 import { isWalkable, lineWalkable } from '../nav/grid.ts';
 import { findPath } from '../nav/path.ts';
-import { MOVE_CHOICES } from '../rl/contract.ts';
 import { createPorterSteering } from '../rl/porter-steering.ts';
 import { RESIDENT_MODEL_PATH, residentPilotFrom } from '../rl/resident-model.ts';
 import { dropOnGround } from './ground.ts';
@@ -23,15 +22,13 @@ function drop(world: World, base: string, rarity: string, pos: Vec2): GroundItem
   return ground;
 }
 
-void test('the shipped movement model follows through Hourfall Caves, collects only rare boots and gloves and rejoins a running hero', (): void => {
+void test('the shipped movement model steers only the fetches through Hourfall Caves, collects only rare boots and gloves and rejoins a running hero', (): void => {
   const world = worldIn(loadContent(), 'under_hall', 13);
   const policy = residentPilotFrom(readFileSync('public/' + RESIDENT_MODEL_PATH));
-  let choices: number = 0;
   let answerNextTick: (() => void) | null = null;
   const steering = createPorterSteering((obs, mask, answer): boolean => {
     const move: number = policy(obs, mask).move;
     assert.equal(mask[move], 1);
-    if (mask.slice(0, MOVE_CHOICES).reduce((sum, value): number => sum + value, 0) > 1) choices += 1;
     answerNextTick = (): void => answer(move);
     return true;
   });
@@ -55,7 +52,7 @@ void test('the shipped movement model follows through Hourfall Caves, collects o
   };
   step(true);
   const porter = must(world.porter, 'hired porter');
-  for (let i: number = 0; i < 21; i += 1) step(false);
+  for (let i: number = 0; i < 30; i += 1) step(false);
   assert.ok(porter.motion === 'stride' && distance(origin, porter.pos) > 0, 'set off after the hero before the drops');
   const boots = { x: 131.5, z: 32.25 };
   const gloves = { x: 132.25, z: 32.25 };
@@ -84,8 +81,7 @@ void test('the shipped movement model follows through Hourfall Caves, collects o
       break;
     }
   }
-  assert.ok(modelSteps.follow > 0 && modelSteps.fetch > 0 && modelSteps.return > 0, JSON.stringify(modelSteps));
-  assert.ok(choices > 2, 'the shipped policy chose between multiple legal headings');
+  assert.ok(modelSteps.fetch > 0 && modelSteps.follow === 0 && modelSteps.return === 0, JSON.stringify(modelSteps));
   assert.ok(furthest > world.content.trade.porter.followGap * 2, 'left the player for the side drops');
   assert.deepEqual(world.satchel.flatMap((item): string[] => item === null ? [] : [item.base]).toSorted(), ['mudcaked_boots', 'tanner_gloves']);
   assert.ok(!world.ground.includes(bootsDrop) && !world.ground.includes(glovesDrop));

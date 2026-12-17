@@ -18,7 +18,7 @@
 .player-menu-inner {
   display: flex;
   flex-direction: column;
-  width: 236px;
+  width: 244px;
   padding: 6px;
   border-radius: 5px;
   background: rgba(12, 16, 24, 0.9);
@@ -210,12 +210,20 @@
 
 .player-menu-note-text {
   font-size: 12px;
+  line-height: 1.35;
   color: var(--storm);
   padding: 0 8px;
 }
 
+.player-menu-note-text .pm-text {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .player-menu-note.shown .player-menu-note-text {
-  padding: 6px 8px 2px;
+  margin-top: 4px;
+  padding: 6px 8px 3px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 @media (pointer: coarse) {

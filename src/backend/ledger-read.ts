@@ -35,5 +35,6 @@ export function readLedgerItem(content: Content, value: unknown): LedgerItem | n
   const list: readonly unknown[] = affixes;
   const rolled: (RolledAffix | null)[] = list.map((entry: unknown): RolledAffix | null => readAffix(content, entry));
   if (!rolled.every((entry: RolledAffix | null): boolean => entry !== null)) return null;
-  return { id, base, rarity, level, affixes: rolled.filter((entry: RolledAffix | null): entry is RolledAffix => entry !== null) };
+  const read: LedgerItem = { id, base, rarity, level, affixes: rolled.filter((entry: RolledAffix | null): entry is RolledAffix => entry !== null) };
+  return value['unidentified'] === true ? { ...read, unidentified: true } : read;
 }

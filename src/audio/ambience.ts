@@ -1,3 +1,5 @@
+import type { AmbienceLoop } from '../../sim/content/audio.ts';
+
 export interface AmbienceBatch<L> {
   readonly generation: number;
   readonly loops: readonly L[];
@@ -10,6 +12,10 @@ export interface AmbienceTracker<L> {
   generation(): number;
   take(): AmbienceBatch<L> | null;
   settle(batch: AmbienceBatch<L>, retry: readonly L[]): void;
+}
+
+export function ambienceStartOffset(loop: AmbienceLoop, duration: number, random: () => number): number {
+  return loop.startAtBeginning ? 0 : random() * duration;
 }
 
 export function createAmbienceTracker<L>(): AmbienceTracker<L> {

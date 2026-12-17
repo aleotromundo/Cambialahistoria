@@ -10,9 +10,9 @@ import type { MonsterState, World, WorldEvent } from './types.ts';
 
 const STEP: number = 1 / 60;
 const fire: SkillDef = must(ARENA_CONTENT.skills.get('fire_burst'), 'fire_burst');
-const scorch: SkillDef = { ...fire, id: 'test_scorch', burn: { duration: 1, tick: 0.25, share: 0.1 } };
+const scorch: SkillDef = { ...fire, id: 'test_scorch', burn: { kind: 'fire', duration: 1, tick: 0.25, share: 0.1 } };
 const floor: SurfaceDef = must(ARENA_CONTENT.surfaces.get('cave_floor'), 'cave_floor');
-const vent: SurfaceDef = { ...floor, id: 'test_vent', heat: { skill: 'test_scorch', lifeShare: 0.4 } };
+const vent: SurfaceDef = { ...floor, id: 'test_vent', heat: { skill: 'test_scorch', lifeShare: 0.4, hurtsMonsters: true } };
 const shambler: MonsterDef = must(ARENA_CONTENT.monsters.get('test_shambler'), 'test_shambler');
 const HEAT_CONTENT: Content = {
   ...ARENA_CONTENT,

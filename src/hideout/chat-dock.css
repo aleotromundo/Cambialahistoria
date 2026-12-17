@@ -202,3 +202,13 @@ body.touch:has(> :where(#app) > :where(.tc) > .tc-stick.intro) .ph-chat-dock > .
 .chat-chip-number .swap.leaving {
   left: 0;
 }
+
+.ph-chat-dock > .hideout-chat > .chat-chip.has-whisper {
+  background: rgba(54, 30, 74, 0.78);
+  box-shadow: inset 0 0 0 1px rgba(207, 168, 242, 0.42);
+}
+
+.chat-chip.has-whisper .chat-chip-icon,
+.chat-chip.has-whisper .chat-chip-number {
+  color: var(--whisper);
+}

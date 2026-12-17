@@ -15,6 +15,8 @@ import { renderBlink } from './blink-fx.ts';
 import { glow, groundArcs, lightningLine, skyBolt } from './effect-shapes.ts';
 import type { GroundLight, GroundLightForm, GroundLightLook } from './ground-light.ts';
 import { AURA_LIGHT, auraForm, auraLook } from './aura-light.ts';
+import type { FireAuraSet } from './fire-aura.ts';
+import { createFireAuraSet } from './fire-aura.ts';
 import type { ShotTint } from './projectile-views.ts';
 import { createGroundLight, GROUND_LIGHT } from './ground-light.ts';
 import { lap, poolOf, splash, surge, swell, whirl, WATER_LOOK } from './water-look.ts';
@@ -180,6 +182,7 @@ function missed(impact: VfxImpact, hits: number): VfxImpact {
 export function createStormEffects(kit: StormKit): StormEffects {
   const areas: Map<number, AreaView> = new Map<number, AreaView>();
   const fading: GroundLight[] = [];
+  const fireAuras: FireAuraSet = createFireAuraSet(kit);
   const brands: Map<number, BrandView> = new Map<number, BrandView>();
   const stuns: StunMarks = createStunMarks(kit);
   const veiledShots: Map<number, ShotTint> = new Map<number, ShotTint>();
@@ -284,6 +287,7 @@ export function createStormEffects(kit: StormKit): StormEffects {
     const round: GroundLightForm = { kind: 'round', radius: delivery.radius, inner: 0, arc: Math.PI * 2 };
     const cover: VfxCover | null = area.skill.vfx.cover;
     const aura: boolean = delivery.aura !== null;
+    if (fireAuras.start(area, color)) return;
     const look: GroundLightLook = cover !== null
       ? { fill: STORM_EFFECTS.coverFill, band: 1, width: delivery.radius * STORM_EFFECTS.coverBandWidth, wobble: delivery.radius * cover.wobble }
       : aura
@@ -300,7 +304,7 @@ export function createStormEffects(kit: StormKit): StormEffects {
       pool.show(shadow?.strength ?? 0);
       kit.addObject(pool.mesh);
     }
-    areas.set(area.id, { light, pool, depth: shadow?.strength ?? 0, glow: shine, color, foam: area.skill.vfx.water === null ? null : kit.colorOf(area.skill.vfx.water.foam), fire: burnsAsFire(area.skill.vfx), cover, heat: 0, delivery, duration: delivery.duration, ownerId: area.offence.sourceId, skillId: area.skill.id, center: { x: area.pos.x, z: area.pos.z }, age: 0, moteTimer: 0, lashes: 0 });
+    areas.set(area.id, { light, pool, depth: shadow?.strength ?? 0, glow: shine, color, foam: area.skill.vfx.water === null ? null : kit.colorOf(area.skill.vfx.water.foam), fire: burnsAsFire(area.skill.vfx) && !aura, cover, heat: 0, delivery, duration: delivery.duration, ownerId: area.offence.sourceId, skillId: area.skill.id, center: { x: area.pos.x, z: area.pos.z }, age: 0, moteTimer: 0, lashes: 0 });
     if (gap && delivery.slow < 1 && cover === null) kit.flashLight(area.pos.x, 3, area.pos.z, color, STORM_EFFECTS.gapLight);
   };
 
@@ -379,6 +383,7 @@ export function createStormEffects(kit: StormKit): StormEffects {
   };
 
   const dropArea = (id: number): void => {
+    if (fireAuras.drop(id)) return;
     const view: AreaView | undefined = areas.get(id);
     if (view === undefined) return;
     view.light.show(0);
@@ -467,6 +472,7 @@ export function createStormEffects(kit: StormKit): StormEffects {
   };
 
   const updateAreas = (dt: number, world: World): void => {
+    fireAuras.update(dt, world);
     for (const area of world.areas) {
       const view: AreaView | undefined = areas.get(area.id);
       if (view === undefined) continue;
@@ -640,6 +646,7 @@ export function createStormEffects(kit: StormKit): StormEffects {
       return veiledShots.get(projectileId) ?? null;
     },
     clear(): void {
+      fireAuras.clear();
       for (const view of areas.values()) {
         view.light.dispose();
         view.pool?.dispose();

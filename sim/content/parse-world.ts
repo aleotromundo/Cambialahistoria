@@ -1,6 +1,9 @@
 import type { Fields } from './read.ts';
 import type { RecoveryDef } from './combat-types.ts';
+import type { PropWind } from './zone-types.ts';
+import type { WardDef } from './scene-types.ts';
 import { packMods } from './parse-combat.ts';
+import { zoneGrade, zoneHaze } from './parse-look.ts';
 import { byId, choice, colour, ContentError, each, fields, flag, nonNegative, nullableText, numeric, positive, text, textList } from './read.ts';
 import type {
   ActDef,
@@ -59,7 +62,7 @@ import { conditions } from './parse-conditions.ts';
 import { conditionProblems } from './road.ts';
 import { actEnd, drifts, retiredZones, triggers } from './parse-road.ts';
 import { momentField } from './parse-moments.ts';
-import { zoneScenes } from './parse-scene.ts';
+import { wardDef, zoneScenes } from './parse-scene.ts';
 import { zoneHeroLight, zoneWeather } from './parse-weather.ts';
 import { zoneTerrain } from './parse-terrain.ts';
 import { zoneTunnels } from './parse-tunnel.ts';
@@ -74,7 +77,22 @@ function point(value: unknown, where: string): ZonePoint {
 function zoneProp(value: unknown, where: string): ZoneProp {
   const source: Fields = fields(value, where);
   const placed: ZoneProp = { prop: text(source, 'prop', where), x: numeric(source, 'x', where), z: numeric(source, 'z', where), y: numeric(source, 'y', where), rotationDegrees: numeric(source, 'rotationDegrees', where), when: conditions(source, 'when', where) };
-  return source['animation'] === undefined ? placed : { ...placed, animation: choice(source, 'animation', ZONE_PROP_ANIMATIONS, where) };
+  const wind: PropWind | undefined = propWind(source['wind'], `${where}.wind`);
+  if (wind !== undefined && placed.when.length > 0) throw new ContentError(`${where}.wind`, 'wind effects require a permanently placed prop');
+  return {
+    ...placed,
+    ...(source['animation'] === undefined ? {} : { animation: choice(source, 'animation', ZONE_PROP_ANIMATIONS, where) }),
+    ...(wind === undefined ? {} : { wind }),
+  };
+}
+
+function propWind(value: unknown, where: string): PropWind | undefined {
+  if (value === undefined) return undefined;
+  const source: Fields = fields(value, where);
+  const form: PropWind['form'] = choice(source, 'form', ['smoke', 'awning'], where);
+  if (form === 'smoke') return { form };
+  return { form, material: text(source, 'material', where), edgeZ: numeric(source, 'edgeZ', where), pinY: numeric(source, 'pinY', where), hemDepth: positive(source, 'hemDepth', where) };
+
 }
 
 function packMember(value: unknown, where: string): PackMember {
@@ -167,9 +185,16 @@ function npcRoutine(value: unknown, home: ZoneNpc, where: string): NpcRoutine {
   return { pace: positive(source, 'pace', where), idle: nullableText(source, 'idle', where), stops };
 }
 
+function npcWard(value: unknown, where: string): WardDef | false | undefined {
+  if (value === undefined) return undefined;
+  if (value === false) return false;
+  return wardDef(value, where);
+}
+
 function zoneNpc(value: unknown, where: string): ZoneNpc {
   const source: Fields = fields(value, where);
-  const home: ZoneNpc = { npc: text(source, 'npc', where), ...point(value, where), facingDegrees: numeric(source, 'facingDegrees', where), when: conditions(source, 'when', where), leave: source['leave'] === undefined ? 0 : nonNegative(source, 'leave', where) };
+  const ward: WardDef | false | undefined = npcWard(source['ward'], `${where}.ward`);
+  const home: ZoneNpc = { npc: text(source, 'npc', where), ...point(value, where), facingDegrees: numeric(source, 'facingDegrees', where), when: conditions(source, 'when', where), leave: source['leave'] === undefined ? 0 : nonNegative(source, 'leave', where), ...(ward === undefined ? {} : { ward }) };
   return source['routine'] === undefined ? home : { ...home, routine: npcRoutine(source['routine'], home, `${where}.routine`) };
 }
 
@@ -239,6 +264,8 @@ function zoneAmbience(value: unknown, where: string): ZoneAmbience {
     skyIntensity: numeric(source, 'skyIntensity', where),
     keyColor: text(source, 'keyColor', where),
     keyIntensity: numeric(source, 'keyIntensity', where),
+    grade: zoneGrade(source['grade'], `${where}.grade`),
+    haze: zoneHaze(source['haze'], text(source, 'skyColor', where), `${where}.haze`),
   };
 }
 
@@ -574,7 +601,7 @@ function recoveryDef(value: unknown, where: string): RecoveryDef {
     if (scale > 1) throw new ContentError(`${where}.${key}`, 'expected a share from 0 to 1 of the hold a normal monster takes');
     return scale;
   };
-  return { window: positive(source, 'window', where), perHeld: nonNegative(source, 'perHeld', where), fade: positive(source, 'fade', where), interruptRest: nonNegative(source, 'interruptRest', where), elite: share('elite'), boss: share('boss'), stunRest: nonNegative(source, 'stunRest', where), stunElite: share('stunElite'), stunBoss: share('stunBoss'), leechElite: share('leechElite'), leechBoss: share('leechBoss'), leechCap: share('leechCap') };
+  return { window: positive(source, 'window', where), perHeld: nonNegative(source, 'perHeld', where), fade: positive(source, 'fade', where), interruptRest: nonNegative(source, 'interruptRest', where), elite: share('elite'), boss: share('boss'), stunRest: nonNegative(source, 'stunRest', where), stunElite: share('stunElite'), stunBoss: share('stunBoss'), leechElite: share('leechElite'), leechBoss: share('leechBoss'), leechCap: share('leechCap'), pullSpares: positive(source, 'pullSpares', where) };
 }
 
 function zoneSize(value: unknown, where: string, tiles: readonly string[]): ZoneSize {
@@ -600,6 +627,7 @@ export function worldDef(value: unknown, where: string): WorldDef {
     withheld: source['withheld'] === undefined ? [] : textList(source, 'withheld', where),
     restraint: source['restraint'] === undefined ? [] : each(source['restraint'], `${where}.restraint`, restraintMark),
     recovery: recoveryDef(source['recovery'], `${where}.recovery`),
+    storyWard: wardDef(source['storyWard'], `${where}.storyWard`),
     party: {
       range: positive(party, 'range', `${where}.party`),
       xpPerMember: nonNegative(party, 'xpPerMember', `${where}.party`),

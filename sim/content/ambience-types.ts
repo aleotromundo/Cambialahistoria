@@ -1,3 +1,26 @@
+export interface ZoneGrade {
+  readonly exposure: number;
+  readonly contrast: number;
+  readonly saturation: number;
+  readonly warmSaturation: number;
+  readonly shadowTint: string;
+  readonly shadowAmount: number;
+  readonly highlightTint: string;
+  readonly highlightAmount: number;
+  readonly balance: number;
+}
+
+export interface ZoneHaze {
+  readonly color: string;
+  readonly density: number;
+  readonly height: number;
+  readonly depth: number;
+  readonly glow: number;
+  readonly drift: number;
+  readonly scale: number;
+  readonly clear: number;
+}
+
 export interface ZoneAmbience {
   readonly background: string;
   readonly fogColor?: string;
@@ -9,4 +32,6 @@ export interface ZoneAmbience {
   readonly skyIntensity: number;
   readonly keyColor: string;
   readonly keyIntensity: number;
+  readonly grade: ZoneGrade;
+  readonly haze: ZoneHaze;
 }

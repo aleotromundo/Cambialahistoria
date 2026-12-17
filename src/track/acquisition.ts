@@ -1,4 +1,4 @@
-export const CAMPAIGN_SOURCES = ['stream', 'clip', 'discord', 'friend', 'portal', 'creator'] as const;
+export const CAMPAIGN_SOURCES = ['stream', 'clip', 'discord', 'friend', 'portal', 'creator', 'producthunt'] as const;
 
 export const AI_SOURCES = ['chatgpt', 'perplexity', 'gemini', 'copilot', 'claude'] as const;
 

@@ -22,7 +22,11 @@ function surfaceGlow(value: unknown, where: string): SurfaceGlow | null {
 function surfaceHeat(value: unknown, where: string): SurfaceHeat | null {
   if (value === null || value === undefined) return null;
   const source: Fields = fields(value, where);
-  return { skill: text(source, 'skill', where), lifeShare: positive(source, 'lifeShare', where) };
+  return {
+    skill: text(source, 'skill', where),
+    lifeShare: positive(source, 'lifeShare', where),
+    hurtsMonsters: source['hurtsMonsters'] === undefined ? true : flag(source, 'hurtsMonsters', where),
+  };
 }
 
 export function surface(value: unknown, where: string): SurfaceDef {

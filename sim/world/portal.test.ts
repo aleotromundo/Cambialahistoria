@@ -12,7 +12,7 @@ import type { SaveData } from '../save.ts';
 import { parseSaveText, readSave, toSave } from '../save.ts';
 import { createWorld } from './create.ts';
 import { respawnPlayer } from './death.ts';
-import { PORTAL, goThrough, homeSpot, portalEndHere, portalEnds, stepChannel, useItem } from './portal.ts';
+import { PORTAL, goThrough, homeSpot, portalEndHere, portalEnds, portalSpotAhead, stepChannel, useItem } from './portal.ts';
 import { PORTAL_KEEP } from './portal-keep.ts';
 import type { PortalEnd, PortalState } from './portal-types.ts';
 import { stepWorld } from './step.ts';
@@ -121,21 +121,24 @@ void test('threads bought one per click gather in one bag slot, and the twenty-f
   assert.equal(world.player.gold, 0);
 });
 
-void test('a full bag with a thread stack that has room still buys a thread, and refuses once the stack is full', (): void => {
+void test('a full bag stacks portal goods and grows for another stack', (): void => {
   const world: World = atTrader();
   const good = must(content.trade.goods[0], 'good');
   const size: number = portalBase().stack;
   world.player.inventory = world.player.inventory.map((_: ItemInstance | null, index: number): ItemInstance => must(generateItem(content, createRng(700 + index), 700 + index, 1, 'rusted_blade', 'common'), 'blade'));
   world.player.inventory[0] = withCount(must(goodItem(content, 0), 'thread'), size - 1);
   world.player.gold = good.price * 2;
+  const inventoryLength: number = world.player.inventory.length;
   handleTrade(world, { type: 'buy_good', index: 0 });
   assert.deepEqual(threadCounts(world), [size]);
   assert.equal(world.player.gold, good.price);
+  assert.equal(world.player.inventory.length, inventoryLength);
   world.events = [];
   handleTrade(world, { type: 'buy_good', index: 0 });
-  assert.deepEqual(threadCounts(world), [size]);
-  assert.equal(world.player.gold, good.price);
-  assert.ok(world.events.some((event: WorldEvent): boolean => event.type === 'notice' && event.reason === 'inventory_full'));
+  assert.deepEqual(threadCounts(world), [size, 1]);
+  assert.equal(world.player.gold, 0);
+  assert.equal(world.player.inventory.length, inventoryLength + 1);
+  assert.ok(!world.events.some((event: WorldEvent): boolean => event.type === 'notice' && event.reason === 'inventory_full'));
 });
 
 void test('a stack of threads is never bought back, and the trader sells them as before', (): void => {
@@ -186,9 +189,9 @@ void test('both portal ends stand on open ground: the Hideout end and where the 
   assert.ok(isWalkable(world.grid, spot.x, spot.z + PORTAL.arriveOffset));
 });
 
-void test('using the good channels, then opens a portal where the hero stands and spends the good', (): void => {
+void test('using the good channels, then opens a portal at the spot chosen ahead of the hero and spends the good', (): void => {
   const world: World = wild();
-  const at = { ...world.player.pos };
+  const at = portalSpotAhead(world);
   const portal: PortalState = openHere(world);
   assert.equal(portal.zone, WILD);
   assert.deepEqual(portal.pos, at);

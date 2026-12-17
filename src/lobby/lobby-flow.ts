@@ -79,6 +79,7 @@ export interface LobbyFlow {
   straight(): boolean;
   toTitle(): Promise<void>;
   warm(): Promise<void>;
+  steered(): boolean;
   restage(): void;
 }
 
@@ -340,6 +341,9 @@ export function createLobbyFlow(parts: LobbyFlowParts): LobbyFlow {
     toTitle,
     warm(): Promise<void> {
       return straight() || wentStraight ? Promise.resolve() : warmStage();
+    },
+    steered(): boolean {
+      return active && stage.steered();
     },
     restage(): void {
       stage.dress(parts.look());

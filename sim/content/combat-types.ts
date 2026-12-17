@@ -50,6 +50,7 @@ export interface RecoveryDef {
   readonly leechElite: number;
   readonly leechBoss: number;
   readonly leechCap: number;
+  readonly pullSpares: number;
 }
 
 export interface SkillEchoing {

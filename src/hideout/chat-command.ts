@@ -11,7 +11,10 @@ export const CHAT_COMMAND = {
   kick: ['kick'],
   lead: ['lead', 'promote'],
   leave: ['leave'],
+  teleport: ['tp', 'teleport'],
   help: ['help', '?'],
+  discord: ['discord'],
+  discordSaid: '!discord',
 } as const;
 
 export type ChatCommand =
@@ -25,6 +28,7 @@ export type ChatCommand =
   | { readonly kind: 'kick'; readonly name: string }
   | { readonly kind: 'lead'; readonly name: string }
   | { readonly kind: 'leave' }
+  | { readonly kind: 'teleport'; readonly name: string }
   | { readonly kind: 'help' }
   | { readonly kind: 'no_name'; readonly command: string }
   | { readonly kind: 'unknown'; readonly command: string };
@@ -97,9 +101,10 @@ export function parseChat(raw: string, names: readonly string[]): ChatCommand {
   if (among(word, CHAT_COMMAND.general)) return { kind: 'general', text: textOf(rest) };
   if (among(word, CHAT_COMMAND.reply)) return { kind: 'reply', text: textOf(rest) };
   if (among(word, CHAT_COMMAND.help)) return { kind: 'help' };
+  if (among(word, CHAT_COMMAND.discord)) return { kind: 'say', text: CHAT_COMMAND.discordSaid };
   if (among(word, CHAT_COMMAND.party)) return { kind: 'party', text: textOf(rest) };
   if (among(word, CHAT_COMMAND.leave)) return { kind: 'leave' };
-  const partyCommand: 'invite' | 'kick' | 'lead' | null = among(word, CHAT_COMMAND.invite) ? 'invite' : among(word, CHAT_COMMAND.kick) ? 'kick' : among(word, CHAT_COMMAND.lead) ? 'lead' : null;
+  const partyCommand: 'invite' | 'kick' | 'lead' | 'teleport' | null = among(word, CHAT_COMMAND.invite) ? 'invite' : among(word, CHAT_COMMAND.kick) ? 'kick' : among(word, CHAT_COMMAND.lead) ? 'lead' : among(word, CHAT_COMMAND.teleport) ? 'teleport' : null;
   if (partyCommand !== null) {
     const target: string | null = wholeName(rest, names);
     return target === null ? { kind: 'no_name', command: `${CHAT_COMMAND.prefix}${word}` } : { kind: partyCommand, name: target };

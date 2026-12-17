@@ -51,15 +51,15 @@ void test('the backlog a server sends on joining is not unread, lines after it a
     { kind: 'line', key: 'line-1', line: line(1, 'Ash', 'old'), own: false },
     { kind: 'line', key: 'line-2', line: line(2, 'Bo', 'older'), own: false },
   ];
-  assert.equal(freshLines(backlog, { backlog: true, docked: true }, nobodyMuted), 0);
-  assert.equal(freshLines(backlog, { backlog: false, docked: true }, nobodyMuted), 2);
-  assert.equal(freshLines(backlog, { backlog: false, docked: true }, mutes('Bo')), 1);
+  assert.equal(freshLines(backlog, { backlog: true, counted: true }, nobodyMuted), 0);
+  assert.equal(freshLines(backlog, { backlog: false, counted: true }, nobodyMuted), 2);
+  assert.equal(freshLines(backlog, { backlog: false, counted: true }, mutes('Bo')), 1);
 });
 
 void test('lines the full panel shows are never unread, so docking later starts from none', (): void => {
   const said: readonly ChatEntry[] = [{ kind: 'line', key: 'line-3', line: line(3, 'Ash', 'new'), own: false }];
-  assert.equal(freshLines(said, { backlog: false, docked: false }, nobodyMuted), 0);
-  assert.equal(freshLines(said, { backlog: false, docked: true }, nobodyMuted), 1);
+  assert.equal(freshLines(said, { backlog: false, counted: false }, nobodyMuted), 0);
+  assert.equal(freshLines(said, { backlog: false, counted: true }, nobodyMuted), 1);
 });
 
 void test('every join and rejoin brings backlog, a line said afterwards does not', (): void => {

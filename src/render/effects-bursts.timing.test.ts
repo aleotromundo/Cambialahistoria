@@ -1,0 +1,136 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Color } from 'three';
+import { dummy, offset, shapeArena } from '../../test/shape-support.ts';
+import { must } from '../../test/support.ts';
+import type { MonsterState, World } from '../../sim/world/types.ts';
+import type { EffectBurstKit } from './effects-bursts.ts';
+import { EFFECT_BURSTS, handleEchoBurst, handleHazardBurst, handleReviveBurst } from './effects-bursts.ts';
+import type { BurstOptions } from './particles.ts';
+import type { Telegraphs } from './telegraphs.ts';
+
+interface Recorded {
+  readonly rings: { readonly radius: number; readonly duration: number }[];
+  readonly sprays: number[];
+  readonly bursts: number[];
+  readonly flashes: number[];
+  readonly traumas: number[];
+  readonly cancelled: number[];
+}
+
+function makeKit(): { readonly kit: EffectBurstKit; readonly recorded: Recorded } {
+  const recorded: Recorded = { rings: [], sprays: [], bursts: [], flashes: [], traumas: [], cancelled: [] };
+  const telegraphs: Telegraphs = {
+    start(): void {
+      return;
+    },
+    field(): void {
+      return;
+    },
+    cancel(): void {
+      return;
+    },
+    update(): void {
+      return;
+    },
+    clear(): void {
+      return;
+    },
+    active: 0,
+  };
+  const kit: EffectBurstKit = {
+    ring(_x: number, _z: number, radius: number, _color: Color, duration: number): void {
+      recorded.rings.push({ radius, duration });
+    },
+    spray(_x: number, _y: number, _z: number, _color: Color, count: number, _overrides: Partial<BurstOptions>): void {
+      recorded.sprays.push(count);
+    },
+    burst(_x: number, _z: number, radius: number): void {
+      recorded.bursts.push(radius);
+    },
+    flashLight(_x: number, _y: number, _z: number, _color: Color, intensity: number): void {
+      recorded.flashes.push(intensity);
+    },
+    colorOf: (hex: string): Color => new Color(hex),
+    cancelOwned(owner: number): void {
+      recorded.cancelled.push(owner);
+    },
+    trauma(amount: number): void {
+      recorded.traumas.push(amount);
+    },
+    markMomentous(): void {
+      return;
+    },
+    telegraphs,
+  };
+  return { kit, recorded };
+}
+
+void test('handleEchoBurst draws an after-image ring, sparks, and light flash for replayed blows', (): void => {
+  const world: World = shapeArena([]);
+  const replay = must(world.content.skills.get('keeper_replay'), 'keeper_replay');
+  const { kit, recorded } = makeKit();
+  handleEchoBurst(kit, {
+    type: 'skill_impact',
+    actorId: 10,
+    team: 'monster',
+    skill: replay,
+    origin: { x: 4, z: 2 },
+    direction: { x: 0, z: 1 },
+    hits: 0,
+    echo: true,
+  });
+  assert.equal(recorded.rings.length, 1);
+  assert.equal(recorded.rings[0]?.duration, EFFECT_BURSTS.echoRingTime);
+  assert.deepEqual(recorded.sprays, [EFFECT_BURSTS.echoSparks]);
+  assert.deepEqual(recorded.flashes, [EFFECT_BURSTS.echoLight]);
+});
+
+void test('handleReviveBurst draws a visible stitch burst on the raised monster and a thread from the mender', (): void => {
+  const world: World = shapeArena([]);
+  const mender: MonsterState = dummy(world, offset(2, 0));
+  const raised: MonsterState = { ...dummy(world, offset(6, 0)), id: mender.id + 50 };
+  world.monsters = [mender, raised];
+  const { kit, recorded } = makeKit();
+  handleReviveBurst(kit, { type: 'revive', monsterId: raised.id, corpseId: 99, by: mender.id }, world);
+  assert.equal(recorded.rings.length, 1);
+  assert.equal(recorded.rings[0]?.radius, EFFECT_BURSTS.reviveRing);
+  assert.equal(recorded.flashes.length, 1);
+  assert.equal(recorded.sprays.length, 1 + EFFECT_BURSTS.reviveThreadSteps);
+  assert.equal(recorded.sprays[0], EFFECT_BURSTS.reviveSparks);
+});
+
+void test('ending a slowing field emits a soft dissipation cue instead of a damaging shockwave', (): void => {
+  const world: World = shapeArena([]);
+  const fieldSkill = [...world.content.skills.values()].find((skill): boolean => skill.delivery.type === 'field');
+  assert.ok(fieldSkill !== undefined);
+  const { kit, recorded } = makeKit();
+  handleHazardBurst(kit, {
+    type: 'hazard',
+    burst: true,
+    hits: 0,
+    hazard: {
+      id: 77,
+      ownerId: 10,
+      from: { x: 3, z: 5 },
+      team: 'monster',
+      faction: 'still',
+      pos: { x: 3, z: 5 },
+      radius: 3.5,
+      skill: fieldSkill,
+      delay: 4,
+      damageMin: 1,
+      damageMax: 1,
+      damagePercent: 1,
+      critChance: 0,
+      critMultiplier: 1.5,
+      timeLeft: 0,
+    },
+  });
+  assert.deepEqual(recorded.cancelled, [77]);
+  assert.equal(recorded.bursts.length, 0);
+  assert.equal(recorded.traumas.length, 0);
+  assert.equal(recorded.rings.length, 1);
+  assert.equal(recorded.rings[0]?.duration, EFFECT_BURSTS.fieldEndRingTime);
+  assert.deepEqual(recorded.sprays, [EFFECT_BURSTS.fieldEndSparks]);
+});

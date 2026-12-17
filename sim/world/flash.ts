@@ -7,7 +7,7 @@ import { setFlags } from './story.ts';
 import type { Command, World } from './types.ts';
 import { enterZone } from './zones.ts';
 
-const HELD: ReadonlySet<Command['type']> = new Set<Command['type']>(['skill', 'strike', 'flask', 'travel', 'teleport', 'use', 'hold']);
+const HELD: ReadonlySet<Command['type']> = new Set<Command['type']>(['skill', 'strike', 'flask', 'travel', 'teleport', 'teleport_spot', 'use', 'hold']);
 
 export function flashHolds(world: World, command: Command): boolean {
   return world.zone.flash !== null && HELD.has(command.type);

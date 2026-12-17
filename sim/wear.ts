@@ -1,4 +1,4 @@
-import type { Content, ItemBaseDef, ItemSlot, MonsterDef, NpcDef, WearableDef, WearRegion, ZoneDef } from './content/types.ts';
+import type { Content, HeroDef, ItemBaseDef, ItemSlot, MonsterDef, NpcDef, WearableDef, WearRegion, ZoneDef } from './content/types.ts';
 import { ITEM_SLOTS } from './content/types.ts';
 import { heroRig } from './hero.ts';
 import { MAGE_RIG } from './mage-looks.ts';
@@ -31,12 +31,26 @@ export function frameOf(content: Content, rig: string): string {
   return content.rigs.get(rig)?.frame ?? '';
 }
 
+export function gearFrame(content: Content, rig: string): string {
+  const own: string = content.rigs.get(rig)?.pictureFrame ?? frameOf(content, rig);
+  if (own !== '') return own;
+  const heroes: readonly HeroDef[] = content.player.heroes;
+  const wearer: HeroDef | undefined = heroes.find((hero: HeroDef): boolean => hero.rig === rig);
+  const framed: HeroDef[] = heroes.filter((hero: HeroDef): boolean => frameOf(content, hero.rig) !== '');
+  const like: HeroDef | undefined = framed.find((hero: HeroDef): boolean => wearer !== undefined && hero.names === wearer.names) ?? framed[0];
+  return like === undefined ? '' : frameOf(content, like.rig);
+}
+
 export function wearKey(frame: string, id: string): string {
   return `${frame}/${id}`;
 }
 
 export function wearModel(def: WearableDef, frame: string): string {
   return def.model.replaceAll(WEAR_FRAME, frame);
+}
+
+export function wearsOnFrame(def: WearableDef, frame: string): boolean {
+  return def.frames?.includes(frame) ?? true;
 }
 
 export function wearFrames(content: Content): string[] {
@@ -55,12 +69,12 @@ function fittedOver(content: Content, id: string, under: ReadonlySet<string>): s
 }
 
 export function wornWearables(content: Content, rig: string, clothes: readonly string[], equipped: WornBases | null): string[] {
-  if (rig === MAGE_RIG) return [];
+  const frame: string = frameOf(content, rig);
   const worn: Map<WearRegion, string> = new Map<WearRegion, string>();
   const put = (id: string): void => {
     const closed: boolean = id === 'traveller_coat' && (rig === 'hero_wight_man' || rig === 'hero_wight_woman');
     const def: WearableDef | undefined = (closed ? content.wearables.get('traveller_coat_closed') : undefined) ?? content.wearables.get(id);
-    if (def !== undefined) worn.set(def.region, def.id);
+    if (def !== undefined && wearsOnFrame(def, frame)) worn.set(def.region, def.id);
   };
   for (const id of baseLayerOf(content, rig)) put(id);
   for (const id of clothes) put(id);
@@ -68,7 +82,7 @@ export function wornWearables(content: Content, rig: string, clothes: readonly s
     for (const slot of ITEM_SLOTS) {
       const item = equipped[slot];
       const base: ItemBaseDef | undefined = item === null ? undefined : content.itemBases.get(item.base);
-      if (base !== undefined) for (const id of base.wearByRig?.get(rig) ?? base.wear) put(id);
+      if (base !== undefined) for (const id of base.wearByRig?.get(rig) ?? (rig === MAGE_RIG ? [] : base.wear)) put(id);
     }
   }
   const covered: Set<WearRegion> = new Set<WearRegion>([...worn.values()].flatMap((id: string): readonly WearRegion[] => content.wearables.get(id)?.covers ?? []));
@@ -122,9 +136,11 @@ export function heldGear(content: Content, equipped: WornBases | null): string[]
 export function zoneCharacterNeeds(content: Content, zone: ZoneDef, equipped: WornBases | null, hero: string | null = null, follower: string | null = null, appearance?: HeroAppearance): CharacterNeeds {
   const rig: string = heroRig(content, hero);
   const rigs: Set<string> = new Set<string>([rig]);
-  const look: Look = lookOf(content, rig, heroBase(content, rig, appearance), equipped);
+  const base: readonly string[] = heroBase(content, rig, appearance);
+  const look: Look = lookOf(content, rig, base, equipped);
   const heroFrame: string = frameOf(content, rig);
   const wearables: Set<string> = new Set<string>(look.wearables.map((id: string): string => wearKey(heroFrame, id)));
+  if (equipped !== null) for (const id of wornWearables(content, rig, base, null)) wearables.add(wearKey(heroFrame, id));
   const attachments: Set<string> = new Set<string>(look.held);
   const add = (other: string, wear: readonly string[], gear: readonly string[]): void => {
     rigs.add(other);

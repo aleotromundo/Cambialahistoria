@@ -67,7 +67,7 @@ interface KeepsakeEntry {
 type LootEntry = GoldEntry | ModelEntry | KeepsakeEntry;
 
 export interface LootView {
-  sync(world: World): void;
+  sync(world: World, extra?: readonly GroundItem[]): void;
   standIns(world: World): Object3D[];
   dropStandIns(world: World, pacer: FramePacer): Promise<Object3D[]>;
 }
@@ -103,7 +103,7 @@ export function zoneFinds(world: World): ItemBaseDef[] {
 }
 
 function seededYaw(id: number, jitterDegrees: number): number {
-  const unit: number = (id * LOOT.yawSeedStep) % 1;
+  const unit: number = (Math.abs(id) * LOOT.yawSeedStep) % 1;
   return (unit * 2 - 1) * jitterDegrees * DEGREES;
 }
 
@@ -135,7 +135,7 @@ export async function createLootView(loader: GLTFLoader, scene: Scene, library: 
 
   const lightFor = (world: World, ground: GroundItem): LootLight | null => {
     const marker: MarkerChoice = markerFor(world.content, world.zone, ground);
-    const seed: number = (ground.id * LOOT.lightSeedStep) % 1;
+    const seed: number = (Math.abs(ground.id) * LOOT.lightSeedStep) % 1;
     if (marker.kind === 'none') return null;
     return marker.kind === 'shaft' ? lights.add('shaft', marker.color, marker.step, seed) : lights.add('bolt', '', 0, seed);
   };
@@ -208,7 +208,7 @@ export async function createLootView(loader: GLTFLoader, scene: Scene, library: 
       dropLooks.remember(fresh);
       return fresh.map((model: Object3D): Object3D => model.clone(true));
     },
-    sync(world: World): void {
+    sync(world: World, extra: readonly GroundItem[] = []): void {
       const dt: number = lastTime === null ? 0 : Math.min(LOOT.longestFrame, Math.max(0, world.time - lastTime));
       lastTime = world.time;
       if (lastZone !== world.zone.id) {
@@ -216,7 +216,7 @@ export async function createLootView(loader: GLTFLoader, scene: Scene, library: 
         lastZone = world.zone.id;
       }
       const seen: Set<number> = new Set<number>();
-      for (const ground of world.ground) {
+      for (const ground of extra.length === 0 ? world.ground : [...world.ground, ...extra]) {
         seen.add(ground.id);
         let entry: LootEntry | undefined = entries.get(ground.id);
         if (entry?.kind === 'model' && entry.waiting) {

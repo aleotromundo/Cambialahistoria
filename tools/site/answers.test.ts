@@ -29,7 +29,7 @@ void test('the visible answers and the FAQPage carry the same text', (): void =>
   const main: unknown = page['mainEntity'];
   assert.ok(Array.isArray(main));
   assert.equal(main.length, entries.length);
-  assert.equal((html.match(/<div class="faq-item">/g) ?? []).length, entries.length);
+  assert.equal((html.match(/<details class="faq-item">/g) ?? []).length, entries.length);
   assert.ok(!html.includes('data-faq'));
 });
 

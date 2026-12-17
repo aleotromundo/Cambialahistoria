@@ -7,7 +7,7 @@ import { launchPoint } from './wards.ts';
 import { gridFor } from './movement.ts';
 import { applyHit, canReceiveHit, findActor, targetsWhere } from './combat.ts';
 import { isDashing, rollsSteady } from './dash.ts';
-import { steadiness } from './poise.ts';
+import { sparedPull, steadiness } from './poise.ts';
 import { sameFloor } from './floors.ts';
 import { beamEnd } from './shapes.ts';
 import { dropAura, raiseAura, replacedAuras } from './aura.ts';
@@ -129,7 +129,7 @@ export function timeScaleOf(world: World, actor: Actor): number {
 function pull(world: World, area: AreaState, delivery: AreaDelivery, dt: number): void {
   if (delivery.pull <= 0) return;
   for (const target of targetsWhere(world, { sourceId: area.offence.sourceId, faction: area.offence.faction, from: area.from }, (actor: Actor): boolean => covers(world, area, delivery, actor.pos, actor.radius))) {
-    if (!covers(world, area, delivery, target.pos, target.radius) || (target.action !== null && !isDashing(target)) || rollsSteady(target)) continue;
+    if (!covers(world, area, delivery, target.pos, target.radius) || (target.action !== null && !isDashing(target)) || rollsSteady(target) || sparedPull(world.content.world.recovery, target)) continue;
     const offset: Vec2 = { x: area.pos.x - target.pos.x, z: area.pos.z - target.pos.z };
     const gap: number = Math.hypot(offset.x, offset.z);
     const step: number = Math.min(delivery.pull * steadiness(target) * dt, gap - AREAS.pullStop);

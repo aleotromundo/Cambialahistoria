@@ -1,4 +1,3 @@
-// Consejos prácticos de Satán en Maljut: uno por clic, en rotación.
 export const SATAN_LINES: readonly string[] = [
   'Examiná tu conducta antes de juzgar la del otro.',
   'Lo que negás de vos te maneja; nombralo y pesa menos.',

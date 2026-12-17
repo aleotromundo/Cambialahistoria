@@ -9,13 +9,14 @@ function locations(xml: string): readonly string[] {
   return [...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map((match: RegExpMatchArray): string => match[1] ?? '');
 }
 
-void test('the sitemap lists the home page, the game and every guide page once, at their canonical addresses', (): void => {
+void test('the sitemap lists the home page, the game and every original guide page once, at their canonical addresses', (): void => {
   const xml: string = sitemapXml();
   assert.match(xml, /^<\?xml version="1.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
   const urls: readonly string[] = locations(xml);
   const expected: readonly string[] = [absolute('/'), absolute('/play/'), ...GUIDE_PAGES.map((page: GuidePage): string => absolute(page.href))];
   assert.deepEqual(urls, expected);
   assert.equal(new Set(urls).size, urls.length);
+  for (const path of ['/heroes/', '/forums/', '/support/', '/changelog/']) assert.ok(!urls.includes(absolute(path)), path);
 });
 
 void test('a new guide page reaches the sitemap without being named', (): void => {

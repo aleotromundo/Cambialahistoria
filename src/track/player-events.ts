@@ -8,6 +8,8 @@ import { objectivePaths } from '../../sim/content/road.ts';
 import { allHold } from '../../sim/world/conditions.ts';
 import { activeQuests, currentObjective } from '../../sim/world/quests.ts';
 import type { ItemInstance, World, WorldEvent } from '../../sim/world/types.ts';
+import { runSetEvent } from './run-tracker.ts';
+import type { RunTracker } from './run-tracker.ts';
 
 export const PLAYER_EVENTS = {
   pulseMs: 60_000,
@@ -41,7 +43,7 @@ function momentEvent(event: Extract<WorldEvent, { readonly type: 'moment_strike'
   return quest === undefined ? null : playerEvent('quest', world, at, { quest: quest.id, stage: event.type === 'moment_strike' ? 'moment_struck' : 'moment_entered', moment: event.moment.def.id });
 }
 
-function fromWorldEvent(event: WorldEvent, world: World, at: number): PlayerEventBody | null {
+function fromWorldEvent(event: WorldEvent, world: World, at: number, trackRuns: boolean): PlayerEventBody | null {
   if (event.type === 'zone_changed') return playerEvent('zone', world, at, { from: event.from, to: event.to });
   if (event.type === 'level_up') return event.hero !== world.player.id ? null : playerEvent('level', world, at, { level: event.level });
   if (event.type === 'death') return event.team === 'player' && event.actorId === world.player.id ? playerEvent('died', world, at, { level: world.player.level }) : null;
@@ -52,17 +54,20 @@ function fromWorldEvent(event: WorldEvent, world: World, at: number): PlayerEven
   if (event.type === 'skill_unlocked') return event.hero !== world.player.id ? null : playerEvent('skill', world, at, { skill: event.skill });
   if (event.type === 'flask_upgraded') return playerEvent('flask', world, at, { flask: event.flask, tier: event.tier });
   if (event.type === 'waypoint_unlocked') return event.hero !== world.player.id ? null : playerEvent('waypoint', world, at, { unlocked: event.zone });
-  if (event.type === 'run_set') return playerEvent('run', world, at, { run: event.zone, stage: 'set' });
-  if (event.type === 'run_ended') return playerEvent('run', world, at, { run: event.zone, stage: event.end });
+  if (!trackRuns) return null;
+  if (event.type === 'run_set') return runSetEvent(event, world, at);
+  if (event.type === 'run_ended') return playerEvent('run', world, at, { run: event.zone, stage: event.end, depth: event.depth });
   return null;
 }
 
-export function worldEvents(events: readonly WorldEvent[], world: World, at: number): PlayerEventBody[] {
+export function worldEvents(events: readonly WorldEvent[], world: World, at: number, runs?: RunTracker): PlayerEventBody[] {
   const found: PlayerEventBody[] = [];
+  const trackRuns: boolean = runs === undefined;
   for (const event of events) {
-    const tracked: PlayerEventBody | null = fromWorldEvent(event, world, at);
+    const tracked: PlayerEventBody | null = fromWorldEvent(event, world, at, trackRuns);
     if (tracked !== null) found.push(tracked);
   }
+  if (runs !== undefined) found.push(...runs.onWorld(events, world, at));
   return found;
 }
 

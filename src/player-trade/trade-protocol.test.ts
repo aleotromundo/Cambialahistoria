@@ -51,8 +51,8 @@ void test('malformed trade frames are dropped whole', (): void => {
 void test('the frames the client sends name what the server reads', (): void => {
   assert.deepEqual(JSON.parse(askFrame('h1')), { type: 'trade_ask', to: 'h1' });
   assert.deepEqual(JSON.parse(answerFrame(false)), { type: 'trade_answer', accept: false });
-  assert.deepEqual(JSON.parse(offerFrame(['itm_a'], 12.7)), { type: 'trade_offer', items: ['itm_a'], gold: 12 });
-  assert.deepEqual(JSON.parse(offerFrame([], -5)), { type: 'trade_offer', items: [], gold: 0 });
+  assert.deepEqual(JSON.parse(offerFrame(['itm_a'], 12.7, [])), { type: 'trade_offer', items: ['itm_a'], gold: 12 });
+  assert.deepEqual(JSON.parse(offerFrame([], -5, ['itm_a'])), { type: 'trade_offer', items: [], gold: 0 });
   assert.deepEqual(JSON.parse(confirmFrame(3)), { type: 'trade_confirm', revision: 3 });
   assert.deepEqual(JSON.parse(cancelFrame()), { type: 'trade_cancel' });
 });

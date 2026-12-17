@@ -38,6 +38,7 @@ export interface GlitchViewDeps {
 }
 
 export interface GlitchView {
+  readonly tearing: boolean;
   handle(events: readonly WorldEvent[]): void;
   update(now: number, dt: number, simDt: number): void;
   refresh(): void;
@@ -168,6 +169,9 @@ export function createGlitchView(deps: GlitchViewDeps): GlitchView {
   };
 
   return {
+    get tearing(): boolean {
+      return rising || fade !== null;
+    },
     handle(events: readonly WorldEvent[]): void {
       for (const event of events) {
         if (event.type === 'glitch_start' && event.kind === 'stutter') startStutter(event.duration);

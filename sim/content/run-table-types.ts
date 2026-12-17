@@ -1,5 +1,10 @@
+import type { StatMod } from './types.ts';
+
 export const RUN_PICKS = ['none', 'monster', 'family'] as const;
 export type RunPick = (typeof RUN_PICKS)[number];
+
+export const TEMPER_PILLARS = ['edge', 'ward', 'pace', 'fortune'] as const;
+export type TemperPillar = (typeof TEMPER_PILLARS)[number];
 
 export interface RunRise {
   readonly monster: string;
@@ -49,9 +54,45 @@ export interface RunPricing {
   readonly least: number;
 }
 
+export interface RunDepthsDef {
+  readonly baseLevel: number;
+  readonly levelStep: number;
+  readonly max: number;
+  readonly lifePerDepth: number;
+  readonly damagePerDepth: number;
+  readonly rankChancePerDepth: number;
+  readonly goldPerDepth: number;
+  readonly itemsPerDepth: number;
+  readonly xpPerDepth: number;
+  readonly baseRarity: number;
+  readonly rarityPerDepth: number;
+  readonly clearShare: number;
+  readonly wardenLife: number;
+  readonly wardenSize: number;
+  readonly clearGoldBase: number;
+  readonly clearGoldPerDepth: number;
+}
+
+export interface TemperPillarDef {
+  readonly id: TemperPillar;
+  readonly name: string;
+  readonly mods: readonly StatMod[];
+}
+
+export interface RunTemperDef {
+  readonly maxMarks: number;
+  readonly marksPerDepth: number;
+  readonly marksPerClear: number;
+  readonly pillarMax: number;
+  readonly pillars: readonly TemperPillarDef[];
+}
+
 export interface RunTableDef {
+  readonly minLevel: number;
   readonly levels: readonly string[];
   readonly pins: number;
+  readonly depths: RunDepthsDef;
+  readonly temper: RunTemperDef;
   readonly pricing: RunPricing;
   readonly conditions: readonly RunCondition[];
   readonly families: readonly RunFamily[];

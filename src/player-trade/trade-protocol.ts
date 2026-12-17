@@ -4,6 +4,8 @@ import type { RolledAffix } from '../../sim/world/types.ts';
 
 export const LIVE_TRADE_VERSION: number = 1;
 
+export const TRADE_UNIDENTIFIED_VERSION: number = 1;
+
 export const TRADE_LIMITS: {
   readonly items: number;
   readonly gold: number;
@@ -30,6 +32,7 @@ export interface TradeItem {
   readonly rarity: string;
   readonly level: number;
   readonly affixes: readonly RolledAffix[];
+  readonly unidentified?: true;
 }
 
 export interface TradeSide {
@@ -112,7 +115,8 @@ export function readTradeItem(value: unknown): TradeItem | null {
     if (affix === null) return null;
     rolled.push(affix);
   }
-  return { id, base, rarity, level, affixes: rolled };
+  const item: TradeItem = { id, base, rarity, level, affixes: rolled };
+  return value['unidentified'] === true ? { ...item, unidentified: true } : item;
 }
 
 function readItems(value: unknown): readonly TradeItem[] | null {
@@ -194,8 +198,11 @@ export function answerFrame(accept: boolean): string {
   return JSON.stringify({ type: 'trade_answer', accept });
 }
 
-export function offerFrame(items: readonly string[], gold: number): string {
-  return JSON.stringify({ type: 'trade_offer', items: items.slice(0, TRADE_LIMITS.items), gold: Math.min(TRADE_LIMITS.gold, Math.max(0, Math.floor(gold))) });
+export function offerFrame(items: readonly string[], gold: number, unidentified: readonly string[]): string {
+  const offered: readonly string[] = items.slice(0, TRADE_LIMITS.items);
+  const marked: readonly string[] = unidentified.filter((id: string): boolean => offered.includes(id));
+  const body = { type: 'trade_offer', items: offered, gold: Math.min(TRADE_LIMITS.gold, Math.max(0, Math.floor(gold))) };
+  return JSON.stringify(marked.length === 0 ? body : { ...body, unidentified: marked });
 }
 
 export function confirmFrame(revision: number): string {

@@ -16,7 +16,19 @@ export const MONSTER_FX = {
   eliteRate: 5,
   eliteHeight: 1.15,
   eliteSpread: 0.45,
+  shedHeight: 1.3,
+  shedSpread: 0.48,
 } as const;
+
+const SHED_MOTE: Partial<BurstOptions> = {
+  speed: { min: 1.1, max: 3.4 },
+  lift: { min: 0.5, max: 2.6 },
+  life: { min: 0.18, max: 0.46 },
+  size: { min: 0.14, max: 0.34 },
+  gravity: -0.4,
+  drag: 2.2,
+  jitter: 0.5,
+};
 
 export type EliteMood = 'fire' | 'storm' | 'frost' | 'mend' | 'swift' | 'aura';
 
@@ -70,7 +82,18 @@ function moteOptions(mood: EliteMood): Partial<BurstOptions> {
 
 export function createMonsterFx(deps: MonsterFxDeps, random: () => number = Math.random): MonsterFx {
   const owed: Map<number, number> = new Map<number, number>();
+  const shedOwed: Map<number, number> = new Map<number, number>();
   const rangeSq: number = MONSTER_FX.eliteRange * MONSTER_FX.eliteRange;
+
+  const emitMotes = (monster: MonsterState, count: number, color: Color, baseSpread: number, baseHeight: number, options: Partial<BurstOptions>): void => {
+    const radius: number = Math.max(baseSpread, monster.radius);
+    for (let index: number = 0; index < count; index += 1) {
+      const angle: number = random() * Math.PI * 2;
+      const reach: number = radius * (0.4 + random() * 0.6);
+      const height: number = 0.35 + random() * baseHeight * monster.def.scale;
+      deps.spray(monster.pos.x + Math.sin(angle) * reach, height, monster.pos.z + Math.cos(angle) * reach, color, 1, options);
+    }
+  };
 
   return {
     onAggro(monster: MonsterState, world: World): void {
@@ -88,36 +111,45 @@ export function createMonsterFx(deps: MonsterFxDeps, random: () => number = Math
     },
     update(dt: number, world: World): void {
       const active: Set<number> = new Set<number>();
+      const activeShed: Set<number> = new Set<number>();
       const px: number = world.player.pos.x;
       const pz: number = world.player.pos.z;
       for (const monster of world.monsters) {
-        if (!monster.alive || monster.def.mods.length === 0) continue;
+        if (!monster.alive) continue;
+        const hasMods: boolean = monster.def.mods.length > 0;
+        const sheds: boolean = monster.def.shed > 0;
+        if (!hasMods && !sheds) continue;
         const dx: number = monster.pos.x - px;
         const dz: number = monster.pos.z - pz;
         if (dx * dx + dz * dz > rangeSq) continue;
-        const mod: MonsterModDef | null = primaryMod(monster, world);
-        if (mod === null) continue;
-        active.add(monster.id);
-        const next: number = (owed.get(monster.id) ?? 0) + MONSTER_FX.eliteRate * dt;
-        const due: number = Math.floor(next);
-        owed.set(monster.id, next - due);
-        if (due <= 0) continue;
-        const color: Color = deps.colorOf(mod.color);
-        const mood: EliteMood = moodOf(mod);
-        const radius: number = Math.max(MONSTER_FX.eliteSpread, monster.radius);
-        for (let index: number = 0; index < due; index += 1) {
-          const angle: number = random() * Math.PI * 2;
-          const reach: number = radius * (0.4 + random() * 0.6);
-          const height: number = 0.35 + random() * MONSTER_FX.eliteHeight * monster.def.scale;
-          deps.spray(monster.pos.x + Math.sin(angle) * reach, height, monster.pos.z + Math.cos(angle) * reach, color, 1, moteOptions(mood));
+        if (hasMods) {
+          const mod: MonsterModDef | null = primaryMod(monster, world);
+          if (mod !== null) {
+            active.add(monster.id);
+            const next: number = (owed.get(monster.id) ?? 0) + MONSTER_FX.eliteRate * dt;
+            const due: number = Math.floor(next);
+            owed.set(monster.id, next - due);
+            if (due > 0) emitMotes(monster, due, deps.colorOf(mod.color), MONSTER_FX.eliteSpread, MONSTER_FX.eliteHeight, moteOptions(moodOf(mod)));
+          }
+        }
+        if (sheds) {
+          activeShed.add(monster.id);
+          const next: number = (shedOwed.get(monster.id) ?? 0) + monster.def.shed * dt;
+          const due: number = Math.floor(next);
+          shedOwed.set(monster.id, next - due);
+          if (due > 0) emitMotes(monster, due, deps.colorOf(monster.def.color), MONSTER_FX.shedSpread, MONSTER_FX.shedHeight, SHED_MOTE);
         }
       }
       for (const id of owed.keys()) {
         if (!active.has(id)) owed.delete(id);
       }
+      for (const id of shedOwed.keys()) {
+        if (!activeShed.has(id)) shedOwed.delete(id);
+      }
     },
     clear(): void {
       owed.clear();
+      shedOwed.clear();
     },
   };
 }

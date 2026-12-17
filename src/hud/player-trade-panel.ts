@@ -64,7 +64,8 @@ export function createPlayerTradePanel(parent: HTMLElement, context: HudContext,
       uid = PLAYER_TRADE_PANEL.firstUid - uids.size;
       uids.set(item.id, uid);
     }
-    return { uid, base: item.base, rarity: item.rarity, level: item.level, affixes: item.affixes, ledger: item.id };
+    const made: ItemInstance = { uid, base: item.base, rarity: item.rarity, level: item.level, affixes: item.affixes, ledger: item.id };
+    return item.unidentified === true ? { ...made, unidentified: true } : made;
   };
   const shown = (items: readonly TradeItem[]): readonly ItemInstance[] => items.filter((item: TradeItem): boolean => context.api.world.content.itemBases.has(item.base)).map(instanceOf);
 

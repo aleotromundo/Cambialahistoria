@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ZoneAmbience } from '../../sim/content/types.ts';
 import { blendAmbience, shoreEase } from './shore-look.ts';
+import { DEFAULT_GRADE, DEFAULT_HAZE } from '../../sim/content/parse-look.ts';
 
-const white: ZoneAmbience = { background: '#d9dcdf', abyss: '#d9dcdf', fogNear: 46, fogFar: 120, skyColor: '#eef1f4', groundColor: '#b9bec4', skyIntensity: 2.2, keyColor: '#f3f5f8', keyIntensity: 0.9 };
-const night: ZoneAmbience = { background: '#06080d', abyss: '#040508', fogNear: 20, fogFar: 70, skyColor: '#4a5c7c', groundColor: '#100d0b', skyIntensity: 1.1, keyColor: '#9fb3d6', keyIntensity: 0.7 };
+const white: ZoneAmbience = { background: '#d9dcdf', abyss: '#d9dcdf', fogNear: 46, fogFar: 120, skyColor: '#eef1f4', groundColor: '#b9bec4', skyIntensity: 2.2, keyColor: '#f3f5f8', keyIntensity: 0.9, grade: { ...DEFAULT_GRADE, contrast: 1, saturation: 1 }, haze: { ...DEFAULT_HAZE, color: '#d9dcdf', density: 0.2 } };
+const night: ZoneAmbience = { background: '#06080d', abyss: '#040508', fogNear: 20, fogFar: 70, skyColor: '#4a5c7c', groundColor: '#100d0b', skyIntensity: 1.1, keyColor: '#9fb3d6', keyIntensity: 0.7, grade: DEFAULT_GRADE, haze: { ...DEFAULT_HAZE, color: '#06080d' } };
 
 void test('the light is the mist at the shore line and the night storm out on the rock', (): void => {
   assert.deepEqual(blendAmbience(white, night, 0), white);
@@ -17,6 +18,8 @@ void test('halfway onto the rock the light sits between the two', (): void => {
   assert.ok(half.skyIntensity > night.skyIntensity && half.skyIntensity < white.skyIntensity);
   assert.notEqual(half.background, white.background);
   assert.notEqual(half.background, night.background);
+  assert.ok(half.grade.contrast > white.grade.contrast && half.grade.contrast < night.grade.contrast);
+  assert.ok(half.haze.density > white.haze.density && half.haze.density < night.haze.density);
 });
 
 void test('walking onto the shore eases in and out rather than starting at full speed', (): void => {

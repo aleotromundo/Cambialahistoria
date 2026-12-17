@@ -14,6 +14,8 @@ import { xpToNextLevel } from '../progression.ts';
 import { createRng } from '../rng.ts';
 import { toSave } from '../save.ts';
 import { createWorld } from './create.ts';
+import { heroRig } from '../hero.ts';
+import { stepStride } from './player.ts';
 import { stepWorld } from './step.ts';
 import type { Command, GroundItem, ItemInstance, MonsterState, World, WorldEvent } from './types.ts';
 
@@ -133,7 +135,8 @@ void test('a walking player emits a hero_step for each stride travelled and none
   const steps: readonly EventOf<'hero_step'>[] = ofType(events, 'hero_step');
   assert.ok(travelled > 6);
   assert.ok(steps.length >= 2);
-  assert.ok(Math.abs(steps.length - (1.5 + travelled) / 2.5) < 1, `${steps.length} steps over ${travelled}`);
+  const stride: number = must(stepStride(world.content.rigs.get(heroRig(world.content, world.player.hero)), world.player.stats.moveSpeed, -1).metres, 'hero stride');
+  assert.ok(Math.abs(steps.length - travelled / stride) < 1, `${steps.length} steps over ${travelled} with a ${stride} stride`);
   for (const step of steps) assert.ok(Math.hypot(step.pos.x - world.player.pos.x, step.pos.z - world.player.pos.z) <= travelled + 0.1);
   advance(world, 0.5, [{ type: 'stop' }]);
   assert.equal(ofType(advance(world, 1), 'hero_step').length, 0);

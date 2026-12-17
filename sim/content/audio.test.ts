@@ -238,14 +238,18 @@ void test('every sound id in data/audio.json is in the committed list of sound i
   assert.deepEqual([...used].filter((id: string): boolean => !listed.has(id)), []);
 });
 
-void test('the hideout is sheltered: no rain falls there, while the storm still flashes overhead and its wind is heard', (): void => {
+void test('a lighter rain falls in the hideout than in the Hall, and it is heard quieter, while the storm flashes overhead and its wind is heard', (): void => {
   const hideout = must(content.zones.get('hideout'), 'the hideout');
-  assert.equal(hideout.weather.rain, 0);
+  const hall = must(content.zones.get(AMBIENT_ZONE), 'the Hall');
+  assert.ok(hideout.weather.rain > 0 && hideout.weather.rain < hall.weather.rain);
   assert.notEqual(hideout.weather.lightning, null);
-  const heard = must(loadAudio(content).ambience.get('hideout'), 'the hideout ambience');
+  const audio = loadAudio(content);
+  const heard = must(audio.ambience.get('hideout'), 'the hideout ambience');
+  const hallRain = must(must(audio.ambience.get(AMBIENT_ZONE), 'the Hall ambience').loops.find((loop): boolean => loop.sound === 'ambience_hall_storm'), 'the Hall\'s rain');
   const loops: string[] = heard.loops.map((loop): string => loop.sound);
   assert.ok(loops.some((sound: string): boolean => sound.includes('wind')), 'no wind is heard in the hideout');
-  assert.ok(!loops.includes('ambience_hall_storm'), 'the Hall\'s rain is heard in the hideout');
+  const rain = must(heard.loops.find((loop): boolean => loop.sound === 'ambience_hall_storm'), 'the hideout rain');
+  assert.ok(rain.volume < hallRain.volume, 'the hideout rain is as loud as the Hall\'s');
   assert.ok(heard.stingers.some((stinger): boolean => stinger.sound.startsWith('thunder')), 'no thunder is heard in the hideout');
 });
 

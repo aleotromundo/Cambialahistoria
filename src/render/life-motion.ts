@@ -1,4 +1,6 @@
 import type { BirdKind, CrawlerKind, FlockHabit, LifeGroup, LifeKind, MothKind } from './life-kinds.ts';
+import type { BirdFlyby } from './bird-flyby.ts';
+import { createBirdFlyby, stepBirdFlyby } from './bird-flyby.ts';
 
 export const LIFE_MOTION = {
   offBelow: 0.5,
@@ -33,6 +35,7 @@ export interface Creature {
   readonly pos: Point3;
   readonly velocity: Point3;
   readonly target: Point3;
+  readonly flyby: BirdFlyby | null;
   yaw: number;
   phase: number;
   flap: number;
@@ -68,7 +71,8 @@ export function spawnGroup(kind: LifeKind, group: LifeGroup, density: number, sa
     const turn: number = chance(seed, 1) * Math.PI * 2;
     const reach: number = Math.sqrt(chance(seed, 2)) * group.spread;
     const home: Point3 = { x: group.x + Math.cos(turn) * reach, y: group.y, z: group.z + Math.sin(turn) * reach };
-    const circling: boolean = kind.form === 'bird' && group.habit === 'circle';
+    const flyby: BirdFlyby | null = kind.form === 'bird' && group.flyby !== undefined ? createBirdFlyby(kind, group.flyby, home.x, home.z, index, chance(seed, 7)) : null;
+    const circling: boolean = kind.form === 'bird' && flyby === null && group.habit === 'circle';
     const angle: number = chance(seed, 3) * Math.PI * 2;
     const start: Point3 = circling && kind.form === 'bird' ? { x: group.x + Math.cos(angle) * kind.circleRadius, y: group.y + kind.circleHeight, z: group.z + Math.sin(angle) * kind.circleRadius } : { ...home };
     made.push({
@@ -79,6 +83,7 @@ export function spawnGroup(kind: LifeKind, group: LifeGroup, density: number, sa
       pos: { ...start },
       velocity: { x: 0, y: 0, z: 0 },
       target: { ...start },
+      flyby,
       yaw: chance(seed, 4) * Math.PI * 2,
       phase: chance(seed, 5) * Math.PI * 2,
       flap: 0,
@@ -277,7 +282,8 @@ export function stepCreature(creature: Creature, hero: Hero, time: number, dt: n
   const kind: LifeKind = creature.kind;
   switch (kind.form) {
     case 'bird':
-      stepBird(creature, kind, hero, time, dt);
+      if (creature.flyby === null) stepBird(creature, kind, hero, time, dt);
+      else stepBirdFlyby(creature, creature.flyby, kind, dt);
       break;
     case 'crawler':
       stepCrawler(creature, kind, hero, dt);

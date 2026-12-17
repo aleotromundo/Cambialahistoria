@@ -37,15 +37,27 @@ export interface DeviceStash {
   gatheredGold(): number;
   keep(items: readonly (ItemInstance | null)[], gold: number | null): boolean;
   adopt(record: StashRecord): void;
-  agree(owner: StashOwner, revision: number, sent: readonly (ItemInstance | null)[]): void;
-  sending(owner: StashOwner, items: readonly (ItemInstance | null)[]): void;
+  agree(owner: StashOwner, revision: number, base: number | null, mine: readonly (ItemInstance | null)[]): void;
+  sending(owner: StashOwner, items: readonly (ItemInstance | null)[], gold: number | null): void;
   answered(): void;
   rebase(owner: StashOwner, cloud: CloudStash, sending: readonly (ItemInstance | null)[] | null, sendingGold?: number | null): boolean;
 }
 
+interface SentStash {
+  readonly items: string;
+  readonly gold: number | null;
+}
+
 interface Unanswered {
   readonly account: string;
-  readonly stashes: readonly string[];
+  readonly stashes: readonly SentStash[];
+}
+
+function readSentStash(value: unknown): SentStash[] {
+  if (typeof value === 'string') return [{ items: value, gold: null }];
+  if (!isFields(value) || typeof value['items'] !== 'string') return [];
+  const gold: number | null | undefined = wholeOrNull(value['gold'] ?? null);
+  return gold === undefined ? [] : [{ items: value['items'], gold }];
 }
 
 function readUnanswered(text: string | null): Unanswered | null {
@@ -58,7 +70,15 @@ function readUnanswered(text: string | null): Unanswered | null {
   }
   if (!isFields(parsed) || typeof parsed['account'] !== 'string' || !Array.isArray(parsed['stashes'])) return null;
   const stashes: readonly unknown[] = parsed['stashes'];
-  return { account: parsed['account'], stashes: stashes.filter((each: unknown): each is string => typeof each === 'string') };
+  return { account: parsed['account'], stashes: stashes.flatMap(readSentStash) };
+}
+
+function goldFrom(sent: number | null, landed: number | null): boolean {
+  return sent === null || landed === null || landed === sent;
+}
+
+function sameSent(sent: SentStash, items: string, gold: number | null): boolean {
+  return sent.items === items && goldFrom(sent.gold, gold);
 }
 
 function wholeOrNull(value: unknown): number | null | undefined {
@@ -146,18 +166,18 @@ export function createDeviceStash(content: Content, store: KeyValueStore, epochs
     adopt(record: StashRecord): void {
       write(record);
     },
-    agree(owner: StashOwner, revision: number, sent: readonly (ItemInstance | null)[]): void {
+    agree(owner: StashOwner, revision: number, base: number | null, mine: readonly (ItemInstance | null)[]): void {
       const held: StashRecord | null = read();
       if (held === null || held.account !== owner.account) return;
-      if (JSON.stringify(held.items) !== JSON.stringify(readItemList(content, sent))) return;
-      const raised: boolean = held.epoch !== owner.epoch || held.revision === null || revision > held.revision;
+      const ours: boolean = JSON.stringify(held.items) === JSON.stringify(readItemList(content, mine));
+      const raised: boolean = ours && (held.epoch !== owner.epoch || held.revision === null || (held.revision === base && revision > held.revision));
       if (raised) write({ ...held, epoch: owner.epoch, revision });
     },
-    sending(owner: StashOwner, items: readonly (ItemInstance | null)[]): void {
+    sending(owner: StashOwner, items: readonly (ItemInstance | null)[], gold: number | null): void {
       const held: Unanswered | null = readUnanswered(store.read(UNANSWERED_KEY));
-      const earlier: readonly string[] = held === null || held.account !== owner.account ? [] : held.stashes;
-      const next: string = JSON.stringify(readItemList(content, items));
-      const stashes: readonly string[] = [...earlier.filter((each: string): boolean => each !== next), next].slice(-UNANSWERED.kept);
+      const earlier: readonly SentStash[] = held === null || held.account !== owner.account ? [] : held.stashes;
+      const next: SentStash = { items: JSON.stringify(readItemList(content, items)), gold };
+      const stashes: readonly SentStash[] = [...earlier.filter((each: SentStash): boolean => each.items !== next.items || each.gold !== next.gold), next].slice(-UNANSWERED.kept);
       store.write(UNANSWERED_KEY, JSON.stringify({ account: owner.account, stashes }));
     },
     answered(): void {
@@ -166,10 +186,11 @@ export function createDeviceStash(content: Content, store: KeyValueStore, epochs
     rebase(owner: StashOwner, cloud: CloudStash, sending: readonly (ItemInstance | null)[] | null, sendingGold: number | null = null): boolean {
       const held: StashRecord | null = read();
       if (held === null || held.account !== owner.account) return false;
-      if (sendingGold !== null && cloud.gold !== null && cloud.gold !== sendingGold) return false;
       const unanswered: Unanswered | null = readUnanswered(store.read(UNANSWERED_KEY));
       const landed: string = JSON.stringify(cloud.items);
-      const own: boolean = (sending !== null && JSON.stringify(readItemList(content, sending)) === landed) || (unanswered !== null && unanswered.account === owner.account && unanswered.stashes.includes(landed));
+      const sentNow: boolean = sending !== null && JSON.stringify(readItemList(content, sending)) === landed && goldFrom(sendingGold, cloud.gold);
+      const sentEarlier: boolean = unanswered !== null && unanswered.account === owner.account && unanswered.stashes.some((sent: SentStash): boolean => sameSent(sent, landed, cloud.gold));
+      const own: boolean = sentNow || sentEarlier;
       if (!own) return false;
       const written: boolean = write({ ...held, gold: cloud.gold ?? held.gold, epoch: owner.epoch, revision: cloud.revision });
       if (written) store.remove(UNANSWERED_KEY);

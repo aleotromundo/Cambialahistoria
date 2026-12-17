@@ -8,7 +8,8 @@ import type { SkillDef } from '../content/types.ts';
 import type { RecoveryDef } from '../content/combat-types.ts';
 import { rollDrop } from './loot.ts';
 import type { RunReward } from '../content/run-table-types.ts';
-import { runReward, settleCleared } from './run-state.ts';
+import { runReward } from './run-state.ts';
+import { advanceRunTrial } from './run-trial.ts';
 import { liftsNext, makeItem } from './ledger.ts';
 import type { ItemSource } from './ledger.ts';
 import type { MonsterRank } from '../content/rank-types.ts';
@@ -20,13 +21,13 @@ import { affinityTaken, elementOf, heroTaken, monsterTaken } from './element.ts'
 import { grantXp, killReduction, killXp, refreshHero } from './character.ts';
 import { firePowers } from '../powers.ts';
 import { isDashing, isInvulnerable, rollsSteady } from './dash.ts';
-import { knockTime, readablePush } from './movement.ts';
+import { MOVEMENT, knockTime, readablePush } from './movement.ts';
 import { closeDialogue } from './dialogue.ts';
 import type { Side } from './factions.ts';
 import { mayStrike, provoke, regardOf } from './factions.ts';
 import { gainFlaskCharges } from './flask-charges.ts';
 import { dropOnGround } from './ground.ts';
-import { afterHold, afterInterrupt, holdScale, recovering, steadiness, unbroken } from './poise.ts';
+import { afterHold, afterInterrupt, holdScale, recovering, sparedPull, steadiness, unbroken } from './poise.ts';
 import { settleTurn, steadied } from './momentum.ts';
 import { flinchTogether } from './unison.ts';
 import { dealtScale } from './weaken.ts';
@@ -147,7 +148,7 @@ function rollLoot(world: World, monster: MonsterState, reward: RunReward, loot: 
     gold = Math.max(1, Math.round(world.rng.int(drops.goldMin, drops.goldMax) * scale));
     dropOnGround(world, monster.pos, { kind: 'gold', amount: gold }, owner);
   }
-  const level: number = Math.max(monster.level, hero.level);
+  const level: number = Math.min(world.content.player.xp.maxLevel, Math.max(monster.level, hero.level));
   if (world.rng.chance(Math.min(1, drops.itemChance * (1 + reward.items) * (1 + loot)))) {
     const floor: string | null = liftedFloor(world, reward);
     const source: ItemSource = floor === null ? { kind: 'monster', monster: monster.def.id, zone: world.zone.id } : { kind: 'lifted', monster: monster.def.id, zone: world.zone.id, floor };
@@ -197,11 +198,15 @@ export function kill(world: World, target: Actor, direction: ReadonlyVec2, sourc
   sharing.forEach((hero: PlayerState, index: number): void => feedTailwind(world, target, gained[index] ?? 0, golds[index] ?? 0, hero));
   sharing.forEach((hero: PlayerState, index: number): void => grantXp(world, gained[index] ?? 0, killReduction(world, target.level, hero), hero));
   riseFrom(world, target);
-  settleCleared(world);
+  advanceRunTrial(world, target, killer);
+}
+
+export function guardRaised(target: MonsterState): boolean {
+  return target.def.guard !== null && target.stagger <= 0 && !stunned(target) && target.action?.phase !== 'recovery';
 }
 
 export function guardOutcome(target: Actor, skill: SkillDef, direction: ReadonlyVec2): GuardOutcome {
-  if (target.kind !== 'monster' || target.def.guard === null || target.stagger > 0 || stunned(target) || target.action?.phase === 'recovery') return 'open';
+  if (target.kind !== 'monster' || target.def.guard === null || !guardRaised(target)) return 'open';
   const front: number = dot(directionOf(target.facing), { x: -direction.x, z: -direction.z });
   if (front < Math.cos((target.def.guard.arcDegrees / 2) * DEGREES_TO_RADIANS)) return 'open';
   return skill.stagger >= target.def.guard.breakStagger ? 'broken' : 'blocked';
@@ -226,6 +231,16 @@ export function holdsFirm(target: MonsterState, skill: SkillDef, guard: GuardOut
   if (skill.stagger >= action.skill.commit.breakStagger) return false;
   const resolved: boolean = target.def.poise.resolve > 0 && target.interrupts >= target.def.poise.resolve;
   return resolved || action.elapsed >= action.windup * action.skill.commit.at;
+}
+
+export function pullOn(world: World, striker: Actor | null, target: Actor, direction: ReadonlyVec2, strength: number): ReadonlyVec2 {
+  const full: ReadonlyVec2 = { x: direction.x * strength, z: direction.z * strength };
+  if (sparedPull(world.content.world.recovery, target)) return { x: 0, z: 0 };
+  if (striker === null || target.kind !== 'monster') return full;
+  const room: number = Math.max(0, Math.hypot(target.pos.x - striker.pos.x, target.pos.z - striker.pos.z) - striker.radius - target.radius);
+  const inward: number = Math.max(0, -(target.knock.x * direction.x + target.knock.z * direction.z));
+  const speed: number = Math.max(0, Math.min(-strength, room * MOVEMENT.knockFriction - inward));
+  return { x: -direction.x * speed, z: -direction.z * speed };
 }
 
 function knockBack(target: Actor, push: ReadonlyVec2): boolean {
@@ -297,7 +312,7 @@ export function applyHit(world: World, offence: Offence, target: Actor, skill: S
   const dealt: number = Math.max(0, Math.min(amount, target.life));
   target.life -= amount;
   const poise: number = steadiness(target) * (guard === 'blocked' ? COMBAT.guardedKnockback : 1);
-  const push: ReadonlyVec2 = { x: direction.x * skill.knockback * poise, z: direction.z * skill.knockback * poise };
+  const push: ReadonlyVec2 = skill.knockback < 0 ? pullOn(world, striker, target, direction, skill.knockback * poise) : { x: direction.x * skill.knockback * poise, z: direction.z * skill.knockback * poise };
   const steady: boolean = steadied(target) || rollsSteady(target);
   if (skill.root > 0 && target.kind === 'player' && target.rootGrace <= 0 && !steady) {
     target.root = Math.max(target.root, skill.root);
@@ -328,6 +343,7 @@ export function applyHit(world: World, offence: Offence, target: Actor, skill: S
     sourceId: offence.sourceId,
     targetTeam: teamOf(target),
     amount,
+    dealt,
     crit,
     killed,
     pos: { x: target.pos.x, z: target.pos.z },

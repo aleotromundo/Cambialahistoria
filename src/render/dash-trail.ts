@@ -1,8 +1,9 @@
 import type { Color, Scene } from 'three';
 import { BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, Mesh, ShaderMaterial } from 'three';
 import type { Vec2 } from '../../sim/math.ts';
+import { findActor } from '../../sim/world/combat.ts';
 import { isDashing } from '../../sim/world/dash.ts';
-import type { Actor, MonsterState, World } from '../../sim/world/types.ts';
+import type { Actor, World } from '../../sim/world/types.ts';
 import type { BurstOptions, ParticleSystem } from './particles.ts';
 import { floorUp } from './terrain-lift.ts';
 
@@ -92,8 +93,7 @@ void main() {
 `;
 
 function actorOf(world: World, id: number): Actor | null {
-  if (world.player.id === id) return world.player;
-  return world.monsters.find((monster: MonsterState): boolean => monster.id === id) ?? null;
+  return findActor(world, id);
 }
 
 function trailMesh(color: Color): Trail {

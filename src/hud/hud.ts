@@ -11,6 +11,8 @@ import { onWaypoint } from '../../sim/world/waypoints.ts';
 import atlasCss from './atlas.css?inline';
 import atlasActsCss from './atlas-acts.css?inline';
 import { createBanners } from './banners.ts';
+import { createProgressRise } from './progress-rise.ts';
+import type { ProgressRise } from './progress-rise.ts';
 import { armedLine } from './armed-line.ts';
 import type { ArmedLine } from './armed-line.ts';
 import { createBarkStrip } from './bark-strip.ts';
@@ -33,6 +35,8 @@ import bagHoldCss from './bag-hold.css?inline';
 import { createBagFull } from './bag-full.ts';
 import type { BagFull } from './bag-full.ts';
 import stallCss from './stall-notice.css?inline';
+import saveNoticeCss from './save-notice.css?inline';
+import updateNoticeCss from './update-notice.css?inline';
 import elsewhereCss from './elsewhere-card.css?inline';
 import { createCharacterPanel } from './character-panel.ts';
 import type { CharacterPanel } from './character-panel.ts';
@@ -84,6 +88,9 @@ import { createSkillBar } from './skill-bar.ts';
 import type { SkillBar } from './skill-bar.ts';
 import { createNotices, createSurgeStatus, createXpBar } from './status.ts';
 import type { Notices, WorldStatus, XpBar } from './status.ts';
+import { createDescentStatus, descentClearSubtitle, descentWardenSubtitle } from './descent-status.ts';
+import descentStatusCss from './descent-status.css?inline';
+import { shapedLine } from './run-table-model.ts';
 import { createSaleOffer } from './sale-offer.ts';
 import { createTooltip } from './tooltip.ts';
 import type { Tooltip } from './tooltip.ts';
@@ -107,7 +114,9 @@ import type { OverlayManager } from './overlays.ts';
 import { promptText, use } from './prompts.ts';
 import { key, t } from '../../sim/text/translate.ts';
 import tradeCss from './trade.css?inline';
+import stashToolsCss from './stash-tools.css?inline';
 import runTableCss from './run-table.css?inline';
+import runTemperCss from './run-temper.css?inline';
 import auctionCss from './auction.css?inline';
 import playerTradeCss from './player-trade.css?inline';
 import partyCss from './party.css?inline';
@@ -118,6 +127,7 @@ import type { PartyMount } from './party-panel.ts';
 import { mountParty } from './party-panel.ts';
 import type { PartyCopy } from '../copy/copy-flow.ts';
 import type { PartyFlow } from '../party/party-flow.ts';
+import type { TeleportFlow } from '../party/teleport-flow.ts';
 import type { PlayerTrade } from '../player-trade/trade-flow.ts';
 import dropdownCss from './dropdown.css?inline';
 import weaponHudCss from './weapon-hud.css?inline';
@@ -129,6 +139,7 @@ import { createFeedbackButton } from './feedback-button.ts';
 import { createVolumeButton } from './volume-panel.ts';
 
 const GROUND_HINT: string = key('pick up');
+const LINKED_HINT: string = key('Linked in chat');
 
 const HUD_WARM = {
   retryFrames: 45,
@@ -153,7 +164,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
   root.classList.add('hud');
   const style: HTMLStyleElement = el('style', '', root);
   watchFit(root);
-  style.textContent = `${hudCss}\n${globesCss}\n${fpsCss}\n${bannersCss}\n${panelsCss}\n${itemPlateCss}\n${volumeCss}\n${dialogueCss}\n${questsCss}\n${bossCss}\n${bossPiecesCss}\n${treeCss}\n${chartPlacesCss}\n${chartStormCss}\n${chartOverviewCss}\n${treeSpecialtyCss}\n${treeCardCss}\n${atlasCss}\n${atlasActsCss}\n${characterCss}\n${deathCss}\n${flasksCss}\n${tradeCss}\n${runTableCss}\n${auctionCss}\n${playerTradeCss}\n${partyCss}\n${partyCopyCss}\n${dropdownCss}\n${contextCss}\n${bagFullCss}\n${bagDragCss}\n${bagHoldCss}\n${stallCss}\n${elsewhereCss}\n${pickerCss}\n${skillArtCss}\n${auraSignCss}\n${menuCss}\n${weaponHudCss}`;
+  style.textContent = `${hudCss}\n${globesCss}\n${fpsCss}\n${bannersCss}\n${panelsCss}\n${itemPlateCss}\n${volumeCss}\n${dialogueCss}\n${questsCss}\n${bossCss}\n${bossPiecesCss}\n${treeCss}\n${chartPlacesCss}\n${chartStormCss}\n${chartOverviewCss}\n${treeSpecialtyCss}\n${treeCardCss}\n${atlasCss}\n${atlasActsCss}\n${characterCss}\n${deathCss}\n${flasksCss}\n${tradeCss}\n${stashToolsCss}\n${runTableCss}\n${runTemperCss}\n${descentStatusCss}\n${auctionCss}\n${playerTradeCss}\n${partyCss}\n${partyCopyCss}\n${dropdownCss}\n${contextCss}\n${bagFullCss}\n${bagDragCss}\n${bagHoldCss}\n${stallCss}\n${saveNoticeCss}\n${updateNoticeCss}\n${elsewhereCss}\n${pickerCss}\n${skillArtCss}\n${auraSignCss}\n${menuCss}\n${weaponHudCss}`;
   const hovered: Set<HTMLElement> = new Set<HTMLElement>();
   const track = (element: HTMLElement): void => {
     element.addEventListener('pointerenter', (): void => {
@@ -175,6 +186,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
   const flasks: FlaskBelt = createFlaskBelt(globes, api.world.content, api.world.player.flasks, flaskKey, (resource: FlaskResource, on: boolean): void => globes.setRestoring(resource, on));
   const fps: FpsReadout = createFpsReadout(root, (): string => api.qualityTier());
   const surge: WorldStatus = createSurgeStatus(root);
+  const descentStatus: WorldStatus = createDescentStatus(root);
   const banners: Banners = createBanners(root);
   const death: WorldStatus = createDeathPanel(root, api);
   const targets: FrameTargets = createFrameTargets();
@@ -199,6 +211,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
     }, PICKUP_NOTE.bagMs);
   };
   const xp: XpBar = createXpBar(bottom);
+  const progress: ProgressRise = createProgressRise(xp.element);
   const row: HTMLDivElement = el('div', 'hud-row', bottom);
 
   const overlays: OverlayManager = api.overlays;
@@ -327,6 +340,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
     },
     rereadCharacter(): void {
       alive = api.world.player.alive;
+      fps.resetDps();
       hints.reread();
       refreshOpen('inventory');
       refreshOpen('character');
@@ -358,6 +372,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
       auraSign.update(world, world.player, dt);
       xp.update(world.player, world.content);
       surge.update(world);
+      descentStatus.update(world);
       death.update(world);
       quests.update(world);
       hints.update(world, pending.splice(0, pending.length));
@@ -388,6 +403,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
         switch (event.type) {
           case 'damage':
             if (event.targetId === api.world.player.id) globes.flashLife();
+            if (event.sourceId === api.world.player.id && event.targetTeam === 'monster') fps.recordDamage(performance.now(), event.dealt ?? event.amount);
             break;
           case 'mend':
             if (event.actorId === api.world.player.id) globes.mendLife();
@@ -405,10 +421,11 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
             banners.show(`SURGE ${event.surge}`, null, 'surge');
             break;
           case 'zone_changed':
-            banners.show(api.world.zone.name, null, 'zone');
+            banners.show(api.world.zone.name, shapedLine(api.world, api.world.zone.id), 'zone');
             overlays.send({ type: 'interrupt', cause: 'zone' });
             mapWanted = false;
             barks.clear();
+            fps.resetDps();
             break;
           case 'checkpoint':
             if (event.hero === api.world.player.id) banners.show(t('Checkpoint'), null, 'checkpoint');
@@ -465,7 +482,7 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
             break;
           case 'level_up':
             if (event.hero !== api.world.player.id) break;
-            banners.show(t('LEVEL {level}', { level: event.level }), t('Skill point gained'), 'level');
+            progress.level(event.level);
             refreshOpen('character');
             break;
           case 'chart_point':
@@ -480,7 +497,9 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
             if (event.reason === 'flask_empty') flasks.refused(api.world.player);
             break;
           case 'xp':
-            if (event.hero === api.world.player.id) xp.gained(event.reduced);
+            if (event.hero !== api.world.player.id) break;
+            xp.gained(event.reduced);
+            progress.xp(event.amount);
             break;
           case 'character_changed':
             characterChanged = true;
@@ -511,8 +530,14 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
           case 'moment_chest':
           case 'chest_opened':
           case 'cache_opened':
-          case 'run_set':
+            break;
+          case 'descent_warden':
+            banners.show(t('DEPTH WARDEN'), descentWardenSubtitle(api.world, event.depth, event.name), 'surge');
+            break;
           case 'run_ended':
+            if (event.end === 'cleared') banners.show(t('DESCENT CLEARED'), descentClearSubtitle(api.world, event.depth, event.unlockedDepth, event.marksGained), 'level');
+            break;
+          case 'run_set':
           case 'path_marked':
           case 'skill_impact':
           case 'hazard':
@@ -575,12 +600,24 @@ export function createHud(root: HTMLElement, api: HudApi): Hud {
     hideGroundItem(): void {
       tooltip.hide();
     },
+    showLinkedItem(item: ItemInstance, x: number, y: number): void {
+      const slot: ItemSlot | null = slotOf(api.world.content, item);
+      const equipped: ItemInstance | null = slot === null ? null : api.world.player.equipped[slot];
+      tooltip.show(itemTooltip(api, item, equipped, t(LINKED_HINT)), x, y, null);
+    },
+    moveLinkedItem(x: number, y: number): void {
+      tooltip.move(x, y);
+    },
+    hideLinkedItem(): void {
+      tooltip.hide();
+    },
     attachPlayerTrade(flow: PlayerTrade): void {
       playerTrade ??= mountPlayerTrade(root, context, flow, track);
     },
-    attachParty(flow: PartyFlow, copy: PartyCopy | null): void {
-      party ??= mountParty(root, context, flow, copy, track);
+    attachParty(flow: PartyFlow, copy: PartyCopy | null, teleport: Pick<TeleportFlow, 'available' | 'ask'> | null = null): void {
+      party ??= mountParty(root, context, flow, copy, track, teleport);
     },
+    track,
     isPointerOverUi(): boolean {
       return hovered.size > 0;
     },

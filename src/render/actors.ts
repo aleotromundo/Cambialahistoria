@@ -1,82 +1,56 @@
 import { standHeight } from '../../sim/nav/climb.ts';
 import { drawnBy, SEES_ALL, type Sight } from './sight.ts';
-import type { Box3, Object3D, Scene } from 'three';
-import { Color } from 'three';
+import { Color, type Box3, type Object3D, type Scene } from 'three';
 import type { Content, EmpowerLook, MonsterDef, ZoneDef } from '../../sim/content/types.ts';
 import { browserPacer, PACED_WORK, workPaced, type CostLimit, type FramePacer } from './paced-work.ts';
-import type { Look } from '../../sim/wear.ts';
 import { HERO, heroOf, heroRig } from '../../sim/hero.ts';
 import { plainHero } from '../../sim/appearance.ts';
-import { heroBase, lookOf, wearKey, wornWearables } from '../../sim/wear.ts';
+import { heroBase, wearKey, wornWearables } from '../../sim/wear.ts';
 import { wakeStage } from '../../sim/world/wake.ts';
 import { wakePose } from './wake-pose.ts';
-import type { ActorState, Equipment, MomentState, MonsterState, NpcState, PlayerState, World, WorldEvent } from '../../sim/world/types.ts';
+import type { ActorState, MomentState, MonsterState, NpcState, PlayerState, World, WorldEvent } from '../../sim/world/types.ts';
 import type { Vec2 } from '../../sim/math.ts';
 import { ACTOR, createActorView, poseOf, type ActorPose, type ActorView, type SyncOptions } from './actor-view.ts';
 import { createHeroViews, type HeroViews } from './hero-views.ts';
-import { hasWear, instantiateRig, type CharacterLibrary, type LoadedRig, type RigInstance } from './character-loader.ts';
-import { loadedHeroRig } from './character-library.ts';
-import { holdEquipped } from './hero-gear.ts';
+import { hasWear, instantiateRig, type CharacterLibrary, type LoadedRig } from './character-loader.ts';
+import { loadedHeroRig, wornOn } from './character-library.ts';
+import { dressRig, heroClothesReady, holdEquipped } from './hero-gear.ts';
 import { createGhostUniforms, type GhostUniforms } from './ghost-material.ts';
 import { echoFade, momentOfEcho } from '../../sim/world/moments.ts';
 import { unisonOf } from '../../sim/world/unison.ts';
-import type { HeroPush } from '../../sim/world/hero-push.ts';
-import { HERO_PUSH, pushOnHero, reelAnimation } from '../../sim/world/hero-push.ts';
+import { HERO_PUSH, pushOnHero, reelAnimation, type HeroPush } from '../../sim/world/hero-push.ts';
 import type { ParticleSystem } from './particles.ts';
 import type { SpinPose, SpinView } from './spin-view.ts';
 import { createSpinView } from './spin-view.ts';
 import { spinStyleFrom } from './spin-style.ts';
 import { watchMotion, type MotionWatch } from './effect-kit.ts';
-import type { ActorGuard } from './actor-guard.ts';
-import { createActorGuard, readyToInspect, setOffView } from './actor-guard.ts';
+import { createActorGuard, readyToInspect, setOffView, type ActorGuard } from './actor-guard.ts';
 import { warnInConsole } from '../backend/console-log.ts';
-import type { BodyChoice } from './body-choice.ts';
-import { bodyArrived, chooseBody } from './body-choice.ts';
+import { bodyArrived, chooseBody, type BodyChoice } from './body-choice.ts';
 import type { ShadeMotion } from './shadow-shade.ts';
 import { shadowOf, stepShade, veilOf } from './shadow-shade.ts';
 import { SOAK_COLOR, SOAK_LOOK, soakDried, soakedFor, stepSoak, type Soaking } from './soak-look.ts';
 import { stepWade, waded, wadeDepth, type Wading } from './wade-look.ts';
 import { wadeOf } from '../../sim/world/wade.ts';
 import { countShadeOf, createCountLook, type CountLook, type CountShade } from './count-look.ts';
-import { createPresenceLook } from './presence-look.ts';
-import type { PresenceLook } from './presence-look.ts';
-import type { RankRim, RankLookView } from './rank-look.ts';
-import { createRankLook } from './rank-look.ts';
+import { createPresenceLook, type PresenceLook } from './presence-look.ts';
+import { createRankLook, type RankLookView } from './rank-look.ts';
 import type { VfxShadow } from '../../sim/content/vfx-types.ts';
-import type { BodySwap, SwapMix } from './body-swap.ts';
-import { startSwap, stepSwap } from './body-swap.ts';
+import { startSwap, stepSwap, type BodySwap, type SwapMix } from './body-swap.ts';
 import { crustBody } from './body-crust.ts';
+import { createMonsterAccents, restAccent } from './monster-accent.ts';
 import { sharesLook } from './rest-looks.ts';
-import type { ZoneBody } from './zone-bodies.ts';
-import { monsterKey, zoneBodies } from './zone-bodies.ts';
-import type { StrikeHolds } from './strike-holds.ts';
-import { strikeHolds } from './strike-holds.ts';
+import { monsterKey, zoneBodies, type ZoneBody } from './zone-bodies.ts';
+import { strikeHolds, type StrikeHolds } from './strike-holds.ts';
 import { raiseBodies } from './body-raise.ts';
-import type { MaljutCompanions, MaljutInteraction } from './maljut-companions.ts';
-import { createMaljutCompanions } from './maljut-companions.ts';
+import { createMaljutCompanions, type MaljutInteraction } from './maljut-companions.ts';
 import type { MistCompanion } from './mist-field.ts';
 import { easedFade } from './eased-fade.ts';
-import type { NpcEntry } from './npc-view.ts';
-import { createNpcEntry, refreshNpcPose } from './npc-view.ts';
+import { createBodyRemains, type BodyRemains } from './body-remains.ts';
+import { createNpcEntry, refreshNpcPose, type NpcEntry } from './npc-view.ts';
 import { createMinionViews, type MinionViews } from './minion-views.ts';
-
-export const ACTORS = {
-  monsterFlash: 1,
-  burnFlash: 0.35,
-  playerFlash: 0.4,
-  defaultHeight: 2.2,
-  npcAppearRate: 3.4,
-  npcSettledWithin: 0.01,
-  blockTime: 0.35,
-  reelTime: 0.85,
-  echoMix: 0.85,
-  echoOpacity: 0.78,
-  turnRim: 4,
-  leaveTime: 1.2,
-  pooledPerKind: 8,
-  sparesPerFrame: 1,
-  warnWearAfter: 4,
-} as const;
+import { ACTORS } from './actors-tuning.ts';
+export { ACTORS } from './actors-tuning.ts';
 
 interface EchoLook {
   readonly ghost: GhostUniforms;
@@ -129,11 +103,6 @@ function stillPose(actor: ActorState): ActorPose {
   return { pos: actor.pos, facing: actor.facing, motion: 'still', gait: 0, knockTime: 0, busy: false, held: false, beat: null, deadTime: 0 };
 }
 
-function dress(content: Content, rigId: string, rig: RigInstance, clothes: readonly string[], equipped: Equipment | null): void {
-  const look: Look = lookOf(content, rigId, clothes, equipped);
-  rig.setWear(look.wearables, look.hidden);
-}
-
 function showBody(view: ActorView, echo: EchoLook | null, amount: number): void {
   view.rig.setFade(amount);
   view.rig.setOpacity(ACTORS.echoOpacity * amount);
@@ -162,7 +131,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
     const plain: boolean = plainHero(heroOf(content, hero.hero).id);
     const view: ActorView = createActorView(instantiateRig(loaded, library, { tint: content.player.tint, glow: content.player.color, ghost: null, feather, secondaryMotion: plain, ...(hero.appearance === undefined ? {} : { appearance: hero.appearance }) }, 'together'), HERO.size, hero.facing, undefined, undefined, plain);
     holdEquipped(content, view.rig, hero.equipped);
-    dress(content, loaded.def.id, view.rig, heroBase(content, loaded.def.id, hero.appearance), hero.equipped);
+    dressRig(content, view.rig, heroBase(content, loaded.def.id, hero.appearance), hero.equipped);
     scene.add(view.rig.root);
     return view;
   };
@@ -172,7 +141,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
   let playerAppearance: PlayerState['appearance'] = world.player.appearance;
   const rivals: HeroViews<ActorView> = createHeroViews((hero: PlayerState): ActorView | null => {
     const loaded: LoadedRig | undefined = loadedHeroRig(content, library, hero);
-    return loaded === undefined ? null : heroView(loaded, hero);
+    return loaded === undefined || !heroClothesReady(content, library, loaded, hero) ? null : heroView(loaded, hero);
   });
   rivals.each(world, (): void => undefined);
   const shade: ShadeMotion = { value: 0, speed: 0 };
@@ -196,6 +165,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
   const standChosen = (current: World): void => {
     const loaded: LoadedRig | undefined = loadedHeroRig(content, library, current.player);
     if (loaded === undefined || (playerView.rig.def.id === loaded.def.id && playerAppearance === current.player.appearance)) return;
+    if (!heroClothesReady(content, library, loaded, current.player)) return;
     playerView.dispose();
     playerView = heroView(loaded, current.player);
     playerAppearance = current.player.appearance;
@@ -203,15 +173,16 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
   const dressHero = (current: World): void => {
     standChosen(current);
     holdEquipped(content, playerView.rig, current.player.equipped);
-    dress(content, playerView.rig.def.id, playerView.rig, heroBase(content, playerView.rig.def.id, current.player.appearance), current.player.equipped);
+    dressRig(content, playerView.rig, heroBase(content, playerView.rig.def.id, current.player.appearance), current.player.equipped);
     rivals.each(current, (hero: PlayerState, view: ActorView): void => {
       holdEquipped(content, view.rig, hero.equipped);
-      dress(content, view.rig.def.id, view.rig, heroBase(content, view.rig.def.id, hero.appearance), hero.equipped);
+      dressRig(content, view.rig, heroBase(content, view.rig.def.id, hero.appearance), hero.equipped);
     });
   };
   const librarySize = (): number => library.rigs.size + library.wearables.size + library.attachments.size;
   let dressedWith: number = librarySize();
   const monsters: Map<number, MonsterEntry> = new Map<number, MonsterEntry>();
+  const accents = createMonsterAccents();
   const npcs: Map<number, NpcEntry> = new Map<number, NpcEntry>();
   const maljut = createMaljutCompanions(scene, library, content, feather, interaction);
   let npcZone: World['zone'] | null = null;
@@ -223,7 +194,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
     if (rig === undefined || !hasWear(library, rig.def.frame, wornWearables(content, npc.def.rig, npc.def.wear, null), npc.def.gear)) return null;
     const view: ActorView = createActorView(instantiateRig(rig, library, { tint: npc.def.tint, glow: npc.def.color, ghost: null, feather }, 'together', true), npc.def.scale, npc.facing, ACTOR.friendlyHover);
     view.rig.setGear(npc.def.gear);
-    dress(content, npc.def.rig, view.rig, npc.def.wear, null);
+    dressRig(content, view.rig, npc.def.wear, null);
     scene.add(view.rig.root);
     const entry: NpcEntry = createNpcEntry(npc, view, arriving);
     npcs.set(npc.id, entry);
@@ -249,11 +220,11 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
   };
 
   const makeMonsterView = (def: MonsterDef, facing: number, echo: EchoLook | null, partial: boolean = false, rig: LoadedRig | undefined = library.rigs.get(def.rig)): ActorView | null => {
-    if (rig === undefined || (!partial && !hasWear(library, rig.def.frame, wornWearables(content, def.rig, def.wear, null), def.gear))) return null;
+    if (rig === undefined || (!partial && !hasWear(library, rig.def.frame, wornOn(rig, wornWearables(content, def.rig, def.wear, null)), def.gear))) return null;
     const view: ActorView = createActorView(instantiateRig(rig, library, { tint: echo === null ? def.tint : '#ffffff', glow: echo === null ? def.color : '#ffffff', ghost: echo?.ghost ?? null, feather }, 'together', sharesLook(def, echo !== null)), def.scale, facing);
     if (echo === null && def.crust !== null) crustBody(view.rig.root, def.crust, def.color);
     view.rig.setGear(partial ? def.gear.filter((id: string): boolean => library.attachments.has(id)) : def.gear);
-    dress(content, def.rig, view.rig, partial ? def.wear.filter((id: string): boolean => library.wearables.has(wearKey(rig.def.frame, id))) : def.wear, null);
+    dressRig(content, view.rig, wornOn(rig, def.wear), null, partial ? library : undefined);
     view.rig.setOpacity(ACTORS.echoOpacity);
     if (echo !== null) view.setShadowOpacity(ACTORS.echoOpacity);
     view.prime();
@@ -271,7 +242,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
 
   const keep = (def: MonsterDef, view: ActorView): void => {
     view.detach();
-    view.rig.setRankRim(HIT_WHITE, 0);
+    restAccent(view.rig, HIT_WHITE);
     const kept: ActorView[] = pool.get(monsterKey(def)) ?? [];
     if (kept.length >= Math.max(ACTORS.pooledPerKind, bodies.get(monsterKey(def))?.spares ?? 0)) {
       view.dispose();
@@ -291,8 +262,9 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
     else entry.view.dispose();
   };
 
-  const unloaded = (def: MonsterDef, frame: string): string[] => [
-    ...wornWearables(content, def.rig, def.wear, null).filter((id: string): boolean => !library.wearables.has(wearKey(frame, id))),
+  const remains: BodyRemains<MonsterEntry> = createBodyRemains<MonsterEntry>(retire);
+  const unloaded = (def: MonsterDef, rig: LoadedRig): string[] => [
+    ...wornOn(rig, wornWearables(content, def.rig, def.wear, null)).filter((id: string): boolean => !library.wearables.has(wearKey(rig.def.frame, id))),
     ...def.gear.filter((id: string): boolean => !library.attachments.has(id)),
   ];
 
@@ -302,7 +274,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
     const choice: BodyChoice<LoadedRig> = chooseBody(library.rigs, monster.def.rig, content.rigs.get(monster.def.rig)?.frame ?? null, playerView.rig.def.id);
     if (choice.kind === 'none') return null;
     const standIn: boolean = choice.kind === 'stand_in';
-    const missing: string[] = unloaded(monster.def, choice.rig.def.frame);
+    const missing: string[] = unloaded(monster.def, choice.rig);
     const partial: boolean = standIn || missing.length > 0;
     if (standIn) warnLate(monster.def.rig, `${monster.def.id} (#${monster.id})`);
     const echo: EchoLook | null = echoLook(current, monster);
@@ -320,7 +292,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
     if ((!entry.standIn && !entry.partial) || entry.swap !== null) return entry;
     const own: LoadedRig | undefined = library.rigs.get(monster.def.rig);
     if (own === undefined || !monster.alive) return entry;
-    const missing: string[] = unloaded(monster.def, own.def.frame);
+    const missing: string[] = unloaded(monster.def, own);
     if (!bodyArrived(entry, true, missing)) {
       if (entry.warnWearAt !== null && time >= entry.warnWearAt) {
         guard.missing(monster.id, monster.def.id, missing.join(', '));
@@ -461,6 +433,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
         const found: MonsterEntry | null = entryFor(current, monster);
         if (found === null) continue;
         const entry: MonsterEntry = rebuilt(monster, found, current.time);
+        remains.see(monster);
         const turning: number = 1 - monster.spawnTime / entry.spawnTime;
         if (entry.echo !== null) {
           entry.echo.ghost.tint.value.copy(entry.echo.from).lerp(entry.echo.to, turning);
@@ -483,8 +456,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
           if (wanted === null && counted.motion.value === 0) countShades.delete(monster.id);
           else countShades.set(monster.id, counted);
         }
-        const ranked: RankRim | null = entry.echo === null ? rankLook.rimOf(monster.id) : null;
-        if (ranked !== null) entry.view.rig.setRankRim(ranked.color, ranked.amount);
+        if (entry.echo === null) accents.show(monster, entry.view.rig, rankLook.rimOf(monster.id), dt);
         entry.view.setHover(monster.id === hoveredId);
         const floor: number = floorAt(monster.pos.x, monster.pos.z);
         draw(entry.view, monster.pos.x, floor, monster.pos.z);
@@ -522,6 +494,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
         retire(echo.entry);
         leaving.splice(index, 1);
       }
+      remains.step(dt, { turnRate: ACTOR.turnRate, floorAt, draw, seen });
       const sameZone: boolean = npcZone === current.zone;
       npcZone = current.zone;
       const ease: number = 1 - Math.exp(-ACTORS.npcAppearRate * dt);
@@ -616,7 +589,8 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
             guard.forget(event.monsterId);
             strikes.forget(event.monsterId);
             if (entry !== undefined) {
-              if (entry.echo === null) retire(entry);
+              if (remains.lay(entry, entry.view, event.monsterId, entry.echo === null && entry.swap === null, events)) monsters.delete(event.monsterId);
+              else if (entry.echo === null) retire(entry);
               else leaving.push({ entry, ghost: entry.echo.ghost, age: entry.echo.ghost.dissolve.value * ACTORS.leaveTime });
               monsters.delete(event.monsterId);
             }
@@ -631,6 +605,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
             for (const entry of monsters.values()) retire(entry);
             monsters.clear();
             for (const echo of leaving.splice(0, leaving.length)) retire(echo.entry);
+            remains.clear();
             break;
           case 'skill_impact':
           case 'channel_end':
@@ -702,6 +677,7 @@ export function createActors(scene: Scene, library: CharacterLibrary, world: Wor
           case 'chest_opened':
           case 'cache_opened':
           case 'run_set':
+          case 'descent_warden':
           case 'run_ended':
           case 'path_marked':
             break;

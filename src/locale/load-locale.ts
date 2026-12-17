@@ -46,7 +46,7 @@ export interface LanguageSwitch {
 }
 
 export async function startLocale(store: KeyValueStore, languages: readonly string[], root: { lang: string }): Promise<LocalePack> {
-  const pack: LocalePack = await loadLocale('es');
+  const pack: LocalePack = await loadLocale(chosenLocale(store, languages));
   setUiText(pack.ui, pack.id);
   root.lang = pack.id;
   return pack;

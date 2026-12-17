@@ -1,5 +1,5 @@
 import type { PurseEntry } from '../../sim/world/ledger.ts';
-import type { AuctionAnswer, AuctionApi, AuctionFilters, Listed, ListingPage, MyAuction, PriceSuggestion, PublicSale, Sale } from './auction-api.ts';
+import type { AuctionAnswer, AuctionApi, AuctionFilters, Listed, ListingPage, MyAuction, Offer, PriceSuggestion, PublicSale, Sale } from './auction-api.ts';
 import type { KeyValueStore } from './backend.ts';
 import { parseSyncRecord, SYNC_KEY } from './sync-record.ts';
 import type { SyncRecord } from './sync-record.ts';
@@ -11,7 +11,7 @@ export const AUCTION_HOUSE: { readonly requestMs: number } = {
 export interface AuctionHouse {
   browse(filters: AuctionFilters): Promise<AuctionAnswer<ListingPage>>;
   mine(purse: number): Promise<AuctionAnswer<MyAuction>>;
-  list(ledger: string, price: number, purse: number): Promise<AuctionAnswer<Listed>>;
+  list(sale: Offer, purse: number): Promise<AuctionAnswer<Listed>>;
   buy(listing: string, price: number, purse: number): Promise<AuctionAnswer<readonly PurseEntry[]>>;
   cancel(listing: string, purse: number): Promise<AuctionAnswer<readonly PurseEntry[]>>;
   collect(purse: number): Promise<AuctionAnswer<readonly PurseEntry[]>>;
@@ -45,7 +45,7 @@ export function createAuctionHouse(options: AuctionHouseOptions): AuctionHouse {
   return {
     browse: (filters: AuctionFilters): Promise<AuctionAnswer<ListingPage>> => held((current: string): Promise<AuctionAnswer<ListingPage>> => api.browse(current, filters, signal())),
     mine: (purse: number): Promise<AuctionAnswer<MyAuction>> => held((current: string): Promise<AuctionAnswer<MyAuction>> => api.mine(current, purse, signal())),
-    list: (ledger: string, price: number, purse: number): Promise<AuctionAnswer<Listed>> => held((current: string): Promise<AuctionAnswer<Listed>> => api.list(current, ledger, price, purse, signal())),
+    list: (sale: Offer, purse: number): Promise<AuctionAnswer<Listed>> => held((current: string): Promise<AuctionAnswer<Listed>> => api.list(current, sale, purse, signal())),
     buy: (listing: string, price: number, purse: number): Promise<AuctionAnswer<readonly PurseEntry[]>> => held((current: string): Promise<AuctionAnswer<readonly PurseEntry[]>> => api.buy(current, listing, price, purse, signal())),
     cancel: (listing: string, purse: number): Promise<AuctionAnswer<readonly PurseEntry[]>> => held((current: string): Promise<AuctionAnswer<readonly PurseEntry[]>> => api.cancel(current, listing, purse, signal())),
     collect: (purse: number): Promise<AuctionAnswer<readonly PurseEntry[]>> => held((current: string): Promise<AuctionAnswer<readonly PurseEntry[]>> => api.collect(current, purse, signal())),

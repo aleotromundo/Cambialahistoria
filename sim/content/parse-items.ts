@@ -22,6 +22,7 @@ export function rarity(value: unknown, where: string): RarityDef {
     affixMin: numeric(source, 'affixMin', where),
     affixMax: numeric(source, 'affixMax', where),
     powers: source['powers'] === undefined ? false : flag(source, 'powers', where),
+    implicitFloor: source['implicitFloor'] === undefined ? false : flag(source, 'implicitFloor', where),
     wornLimit: source['wornLimit'] === undefined ? null : positive(source, 'wornLimit', where),
   };
 }

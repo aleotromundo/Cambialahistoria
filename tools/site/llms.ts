@@ -1,4 +1,5 @@
 import links from '../../data/links.json' with { type: 'json' };
+import skillTree from '../../data/skill-tree.json' with { type: 'json' };
 import type { Links } from '../../src/launch/links.ts';
 import { readLinks } from '../../src/launch/links.ts';
 import type { GuidePage } from '../guide/site.ts';
@@ -10,15 +11,16 @@ import { absolute, SITE } from './head.ts';
 export const LLMS_PATH: string = '/llms.txt';
 
 const LLMS_LINKS: Links = readLinks(links);
+const SKILL_TREE_PLACES: string = skillTree.length.toLocaleString('es-419');
 
 function facts(hasServer: boolean): readonly string[] {
   return [
-    'Free to play in the browser: no download, no account required.',
-    'Plays on desktop (click to move and attack) and on phones (touch).',
-    hasServer ? 'Solo or live co-op: invite a friend with one link; other players meet in the Hideout.' : 'Single player.',
-    'Three voiced acts, heroes up to level 60, a passive Skill Tree with five paths, gear with random affixes.',
-    'Progress saves automatically in the browser.',
-    'Open source under the MIT licence.',
+    'Gratis en el navegador: sin descargas ni una cuenta obligatoria.',
+    'Se juega en computadora (haz clic para moverte y atacar) y en teléfonos (controles táctiles).',
+    hasServer ? 'Modo individual o cooperativo: invita a amigos y encuéntralos en el Refugio.' : 'Modo individual.',
+    `Cinco caminos, ${SKILL_TREE_PLACES} lugares en el árbol de habilidades y equipo con afijos aleatorios.`,
+    hasServer ? 'El progreso se guarda en el navegador y puede sincronizarse con una cuenta.' : 'El progreso se guarda automáticamente en el navegador.',
+    'Código abierto bajo la licencia MIT.',
   ];
 }
 
@@ -32,21 +34,21 @@ export function llmsTxt(hasServer: boolean): string {
     '',
     ...facts(hasServer).map((line: string): string => `- ${line}`),
     '',
-    '## Play',
+    '## Jugar',
     '',
-    `- [Play ${SITE.name}](${absolute(SITE.playPath)}): the game itself, in the browser`,
-    `- [Home page](${absolute('/')}): what the game is, with clips and screenshots`,
+    `- [Jugar ${SITE.name}](${absolute(SITE.playPath)}): el juego en el navegador`,
+    `- [Portada](${absolute('/')}): información y videos del juego`,
     '',
-    "## Player's guide",
+    '## Guía del jugador',
     '',
     ...guide,
     '',
-    '## Source',
+    '## Código y recursos',
     '',
-    `- [Code on GitHub](${LLMS_LINKS.github}): MIT licence`,
-    `- [Asset credits](${LLMS_LINKS.github}/blob/main/ASSETS.md): where every model, animation and texture comes from`,
+    `- [Código en GitHub](${LLMS_LINKS.github}): licencia MIT`,
+    `- [Créditos de recursos](${LLMS_LINKS.github}/blob/main/ASSETS.md): origen de los modelos, animaciones y texturas`,
     '',
-    '## Questions',
+    '## Preguntas',
     '',
     ...answers,
   ].join('\n');

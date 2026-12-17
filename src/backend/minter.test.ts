@@ -6,6 +6,7 @@ import { FAKE_TICKETS } from '../../test/fake-ledger.ts';
 import { must, worldIn } from '../../test/support.ts';
 import { makeItem } from '../../sim/world/ledger.ts';
 import type { ItemSource } from '../../sim/world/ledger.ts';
+import { rollDrop } from '../../sim/world/loot.ts';
 import type { ItemInstance, World } from '../../sim/world/types.ts';
 import { createWorld } from '../../sim/world/create.ts';
 import type { KeyValueStore } from './backend.ts';
@@ -60,7 +61,7 @@ void test('the first pump asks for tickets, and the next drop is rolled from one
   assert.equal(held.ledger.tickets.length, FAKE_TICKETS.outstanding);
   const item: ItemInstance = must(makeItem(held, 1, STARTING_BASE, 'common', START), 'item');
   held.player.inventory[0] = item;
-  assert.equal(minter.unverified(held, item), true);
+  assert.equal(minter.unverified(held, item), false);
   minter.pump(held);
   assert.equal(minter.unverified(held, item), false);
   await settle();
@@ -72,6 +73,32 @@ void test('the first pump asks for tickets, and the next drop is rolled from one
   assert.equal(confirmed.ledger, minted.id);
   assert.deepEqual({ ...confirmed, ledger: null }, item);
   assert.equal(minter.unverified(held, confirmed), false);
+});
+
+void test('the first drop is minted from a ticket as a first claim, and a second first claim is refused by the fake ledger', async (): Promise<void> => {
+  const { fake, minter } = await rig();
+  const held: World = world();
+  delete held.player.flags[content.player.firstDrop.flag];
+  await pumpTwice(minter, held);
+  const first: ItemInstance = must(rollDrop(held, 1, null, MONSTER), 'first');
+  held.player.inventory[0] = first;
+  minter.pump(held);
+  await settle();
+  await settle();
+  assert.equal(minter.pump(held), true);
+  const confirmed = must(held.player.inventory[0], 'confirmed first');
+  assert.ok(confirmed.ledger !== null);
+  assert.equal(minter.unverified(held, confirmed), false);
+
+  delete held.player.flags[content.player.firstDrop.flag];
+  const duplicate: ItemInstance = must(rollDrop(held, 1, null, MONSTER), 'second first');
+  held.player.inventory[1] = duplicate;
+  minter.pump(held);
+  await settle();
+  await settle();
+  minter.pump(held);
+  assert.equal(minter.unverified(held, duplicate), true);
+  assert.equal(fake.ledger.items.length, 1);
 });
 
 void test('starting gear made before any ticket is claimed once the tickets arrive, and says nothing while it waits', async (): Promise<void> => {
@@ -94,14 +121,28 @@ void test('starting gear made before any ticket is claimed once the tickets arri
   assert.equal(fake.ledger.items.length, starting.length);
 });
 
-void test('without a sign-in record nothing is asked and drops stay unverified', async (): Promise<void> => {
-  const { fake, minter } = await rig(false);
+void test('without a sign-in record nothing is asked and drops never show Unverified', async (): Promise<void> => {
+  const { fake, clock, minter } = await rig(false);
   const held: World = world();
   await pumpTwice(minter, held);
   const item: ItemInstance = must(makeItem(held, 1, null, null, START), 'item');
   minter.pump(held);
+  clock.now += MINTER.graceMs * 2;
   assert.equal(fake.requests.length, 0);
-  assert.equal(minter.unverified(held, item), true);
+  assert.equal(minter.unverified(held, item), false);
+});
+
+void test('while the server has never answered this session nothing shows Unverified', async (): Promise<void> => {
+  const { fake, clock, minter } = await rig();
+  fake.goDown();
+  const held: World = world();
+  await pumpTwice(minter, held);
+  const item: ItemInstance = must(makeItem(held, 1, null, 'magic', MONSTER), 'item');
+  held.player.inventory[0] = item;
+  minter.pump(held);
+  clock.now += MINTER.graceMs * 2;
+  minter.pump(held);
+  assert.equal(minter.unverified(held, item), false);
 });
 
 void test('a refused mint leaves the item unverified and is never sent again', async (): Promise<void> => {
@@ -117,8 +158,8 @@ void test('a refused mint leaves the item unverified and is never sent again', a
   assert.equal(fake.count('POST', '/v1/items/mint'), 1);
 });
 
-void test('a mint lost on the network is retried with the same ticket, then given up as unverified', async (): Promise<void> => {
-  const { fake, timers, minter } = await rig();
+void test('a mint lost on the network is retried with the same ticket, then shows Unverified after the grace period', async (): Promise<void> => {
+  const { fake, clock, timers, minter } = await rig();
   const held: World = world();
   await pumpTwice(minter, held);
   fake.loseNextAnswer('POST', '/v1/items/mint');
@@ -133,12 +174,18 @@ void test('a mint lost on the network is retried with the same ticket, then give
   assert.equal(must(held.player.inventory[0], 'kept').ledger, fake.ledger.items[0]?.id);
   fake.goDown();
   const lost: ItemInstance = must(makeItem(held, 1, STARTING_BASE, 'common', START), 'lost');
+  held.player.inventory[1] = lost;
   minter.pump(held);
   await settle();
   await timers.advance(MINTER.retryMs);
   await timers.advance(MINTER.retryMs * 2);
-  assert.equal(minter.unverified(held, lost), true);
+  clock.now += MINTER.graceMs;
+  assert.equal(minter.unverified(held, lost), false);
   assert.equal(timers.pending(), 0);
+  fake.comeUp();
+  clock.now += MINTER.refillGapMs;
+  await pumpTwice(minter, held);
+  assert.equal(minter.unverified(held, lost), true);
 });
 
 void test('the hand is refreshed when it runs low or half its life has passed, never faster than the refill gap', async (): Promise<void> => {
@@ -166,10 +213,18 @@ void test('a hand that has outlived its life is dropped, so a drop is not rolled
   fake.goDown();
   clock.now += FAKE_TICKETS.lifeMs;
   minter.pump(held);
+  await settle();
+  await settle();
   assert.deepEqual(held.ledger.tickets, []);
   const mints: number = fake.count('POST', '/v1/items/mint');
   const item: ItemInstance = must(makeItem(held, 1, null, 'magic', MONSTER), 'item');
+  held.player.inventory[0] = item;
   minter.pump(held);
+  clock.now += MINTER.graceMs;
+  assert.equal(minter.unverified(held, item), false);
+  fake.comeUp();
+  clock.now += MINTER.refillGapMs;
+  await pumpTwice(minter, held);
   assert.equal(minter.unverified(held, item), true);
   assert.equal(fake.count('POST', '/v1/items/mint'), mints);
 });
@@ -209,10 +264,60 @@ void test('a ticket the server has stopped listing is dropped when its life ends
   assert.ok(held.ledger.tickets.every((ticket): boolean => !first.has(ticket.id)));
 });
 
-void test('starting gear waiting for a ticket says Unverified when no sign-in can bring one', async (): Promise<void> => {
-  const { minter } = await rig(false);
+void test('starting gear waiting for a ticket never shows Unverified when signed out, and shows Unverified after the grace period if the server answered without tickets', async (): Promise<void> => {
+  const { minter: signedOut, clock: outClock } = await rig(false);
   const fresh: World = createWorld(content, { seed: 9, save: null });
   const waiting: ItemInstance[] = Object.values(fresh.player.equipped).filter((item: ItemInstance | null): item is ItemInstance => item !== null && fresh.ledger.waiting.some((late): boolean => late.uid === item.uid));
   assert.ok(waiting.length > 0);
-  assert.ok(waiting.every((item: ItemInstance): boolean => minter.unverified(fresh, item)));
+  outClock.now += MINTER.graceMs * 2;
+  assert.ok(waiting.every((item: ItemInstance): boolean => !signedOut.unverified(fresh, item)));
+
+  const { fake, clock, minter } = await rig();
+  fake.plan(429);
+  const online: World = createWorld(content, { seed: 9, save: null });
+  const onlineWaiting: ItemInstance[] = Object.values(online.player.equipped).filter((item: ItemInstance | null): item is ItemInstance => item !== null && online.ledger.waiting.some((late): boolean => late.uid === item.uid));
+  assert.ok(onlineWaiting.length > 0);
+  await pumpTwice(minter, online);
+  assert.ok(onlineWaiting.every((item: ItemInstance): boolean => !minter.unverified(online, item)));
+  clock.now += MINTER.graceMs;
+  assert.ok(onlineWaiting.every((item: ItemInstance): boolean => minter.unverified(online, item)));
+});
+
+void test('a mismatched roll from the server marks the item Unverified immediately', async (): Promise<void> => {
+  const { fake, minter } = await rig();
+  const held: World = world();
+  await pumpTwice(minter, held);
+  const item: ItemInstance = must(makeItem(held, 1, STARTING_BASE, 'common', START), 'item');
+  held.player.inventory[0] = { ...item, level: 99 };
+  minter.pump(held);
+  await settle();
+  await settle();
+  assert.equal(minter.pump(held), false);
+  assert.equal(minter.unverified(held, must(held.player.inventory[0], 'tampered')), true);
+  assert.equal(fake.ledger.items.length, 1);
+});
+
+void test('an auth failure on mint is not treated as a refusal and retries once the player signs back in', async (): Promise<void> => {
+  const { fake, clock, store, minter } = await rig();
+  const held: World = world();
+  await pumpTwice(minter, held);
+  store.write(SYNC_KEY, serializeSyncRecord({ serverUrl: SERVER, accountId: 'account-1', token: 'expired-token', revision: 0, updatedAt: null, savedAt: null, pending: false, overwriteCloud: false }));
+  const item: ItemInstance = must(makeItem(held, 1, STARTING_BASE, 'common', START), 'item');
+  held.player.inventory[0] = item;
+  minter.pump(held);
+  await settle();
+  await settle();
+  minter.pump(held);
+  clock.now += MINTER.graceMs * 2;
+  assert.equal(minter.unverified(held, item), false);
+  assert.equal(fake.ledger.items.length, 0);
+
+  store.write(SYNC_KEY, serializeSyncRecord({ serverUrl: SERVER, accountId: 'account-1', token: 'token-1', revision: 0, updatedAt: null, savedAt: null, pending: false, overwriteCloud: false }));
+  minter.pump(held);
+  await settle();
+  await settle();
+  assert.equal(minter.pump(held), true);
+  const confirmed = must(held.player.inventory[0], 'confirmed after sign-in');
+  assert.ok(confirmed.ledger !== null);
+  assert.equal(minter.unverified(held, confirmed), false);
 });

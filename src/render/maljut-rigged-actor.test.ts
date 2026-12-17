@@ -24,10 +24,46 @@ interface GltfDoc {
   readonly skins?: readonly GltfSkin[];
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isNode(value: unknown): value is GltfNode {
+  return isRecord(value)
+    && (value['name'] === undefined || typeof value['name'] === 'string')
+    && (value['mesh'] === undefined || typeof value['mesh'] === 'number')
+    && (value['skin'] === undefined || typeof value['skin'] === 'number');
+}
+
+function isSkin(value: unknown): value is GltfSkin {
+  return isRecord(value)
+    && (value['joints'] === undefined || (Array.isArray(value['joints']) && value['joints'].every((joint: unknown): boolean => typeof joint === 'number')));
+}
+
+function isPrimitive(value: unknown): value is GltfPrimitive {
+  if (!isRecord(value) || value['attributes'] === undefined) return isRecord(value);
+  const attributes: unknown = value['attributes'];
+  return isRecord(attributes) && Object.values(attributes).every((attribute: unknown): boolean => typeof attribute === 'number');
+}
+
+function isMesh(value: unknown): value is GltfMesh {
+  return isRecord(value)
+    && (value['primitives'] === undefined || (Array.isArray(value['primitives']) && value['primitives'].every(isPrimitive)));
+}
+
+function isGltfDoc(value: unknown): value is GltfDoc {
+  return isRecord(value)
+    && (value['nodes'] === undefined || (Array.isArray(value['nodes']) && value['nodes'].every(isNode)))
+    && (value['meshes'] === undefined || (Array.isArray(value['meshes']) && value['meshes'].every(isMesh)))
+    && (value['skins'] === undefined || (Array.isArray(value['skins']) && value['skins'].every(isSkin)));
+}
+
 function readGlbJson(path: string): GltfDoc {
   const buf = readFileSync(path);
   const jsonLength = buf.readUInt32LE(12);
-  return JSON.parse(buf.subarray(20, 20 + jsonLength).toString('utf8')) as GltfDoc;
+  const parsed: unknown = JSON.parse(buf.subarray(20, 20 + jsonLength).toString('utf8'));
+  if (!isGltfDoc(parsed)) throw new Error(`invalid GLB JSON in ${path}`);
+  return parsed;
 }
 
 function content(): Content {

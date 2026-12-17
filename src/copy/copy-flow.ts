@@ -175,8 +175,14 @@ export function createCopyFlow(options: CopyFlowOptions): CopyFlow {
       case 'moves':
       case 'friends':
       case 'trade':
+      case 'auction_sold':
       case 'party':
       case 'voice':
+      case 'teleport':
+      case 'drops':
+      case 'fx':
+      case 'release':
+      case 'update_notice':
       case 'away':
         return;
     }

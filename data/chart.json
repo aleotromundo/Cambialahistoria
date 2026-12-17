@@ -154,7 +154,9 @@
         "bellows",
         "flashover",
         "flashover_burst",
-        "banked_fire"
+        "banked_fire",
+        "ember_swift",
+        "ember_swift_landing"
       ]
     },
     {

@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "The Lost Storm",
-  "short_name": "Lost Storm",
-  "description": "A free 3D hack-and-slash action RPG that runs in your browser: three voiced acts, a deep skill tree, and loot.",
+  "name": "Tormenta Perdida",
+  "short_name": "Tormenta",
+  "description": "RPG de acción gratuito en tu navegador: pelea bajo una tormenta nocturna, encuentra botín y sube de nivel.",
   "lang": "en",
   "start_url": "/play/",
   "scope": "/",

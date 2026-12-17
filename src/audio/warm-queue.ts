@@ -75,14 +75,16 @@ export interface AssetWarmerOptions<T> {
 export interface AssetWarmer {
   warm(ids: readonly string[], voices: readonly string[]): void;
   first(ids: readonly string[]): void;
+  voicesFirst(ids: readonly string[]): void;
   start(): void;
 }
 
 export function createAssetWarmer<T>(options: AssetWarmerOptions<T>): AssetWarmer {
   let ids: readonly string[] = [];
   let voices: readonly string[] = [];
-  let voicePaths: ReadonlySet<string> = new Set<string>();
+  const voicePaths: Set<string> = new Set<string>();
   let firstIds: readonly string[] = [];
+  let firstVoiceIds: readonly string[] = [];
   let started: boolean = false;
   const queue: WarmQueue = createWarmQueue({
     lanes: options.lanes,
@@ -97,6 +99,12 @@ export function createAssetWarmer<T>(options: AssetWarmerOptions<T>): AssetWarme
   const start = (): void => {
     const manifest: AssetManifest | null = options.manifest();
     if (manifest === null) return;
+    if (firstVoiceIds.length > 0) {
+      const urgentVoices: readonly string[] = warmVoicePaths(firstVoiceIds, manifest);
+      for (const path of urgentVoices) voicePaths.add(path);
+      if (urgentVoices.length > 0) queue.first(urgentVoices);
+      firstVoiceIds = [];
+    }
     if (firstIds.length > 0) {
       queue.first(warmPathsInterleaved(firstIds, manifest));
       firstIds = [];
@@ -106,7 +114,7 @@ export function createAssetWarmer<T>(options: AssetWarmerOptions<T>): AssetWarme
     const rest: readonly string[] = [...voiceList, ...warmPaths(ids, manifest)];
     if (rest.length === 0) return;
     started = true;
-    voicePaths = new Set<string>(voiceList);
+    for (const path of voiceList) voicePaths.add(path);
     queue.main(rest);
   };
   return {
@@ -117,6 +125,10 @@ export function createAssetWarmer<T>(options: AssetWarmerOptions<T>): AssetWarme
     },
     first(more: readonly string[]): void {
       firstIds = [...new Set<string>([...firstIds, ...more])];
+      start();
+    },
+    voicesFirst(more: readonly string[]): void {
+      firstVoiceIds = [...new Set<string>([...firstVoiceIds, ...more])];
       start();
     },
     start,

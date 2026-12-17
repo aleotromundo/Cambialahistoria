@@ -16,6 +16,7 @@ export interface ActorPose {
   readonly knockTime: number;
   readonly busy: boolean;
   readonly held: boolean;
+  readonly tempo?: number;
   readonly beat: number | null;
   readonly deadTime: number;
 }
@@ -32,6 +33,7 @@ export function poseOf(actor: Actor, beat: number | null): ActorPose {
     knockTime: knockTime(actor),
     busy: actor.action !== null && stride === null,
     held: isTimeHeld(actor),
+    tempo: actor.tempo,
     beat,
     deadTime: actor.deadTime,
   };

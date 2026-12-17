@@ -15,6 +15,7 @@ export const LOBBY_ORBIT = {
   restBelowRadians: 0.002,
   zoomSpring: { freq: 1.6, damping: 1 },
   zoomPerWheelPixel: 0.0016,
+  zoomRestBelow: 0.002,
   far: { distance: 10.2, lookHeight: 0.98 },
   near: { distance: 3.4, lookHeight: 1.85 },
   height: 1.4,
@@ -90,6 +91,24 @@ export function orbitBy(orbit: LobbyOrbit, dxPixels: number, dyPixels: number, s
   orbit.pitch.x = Math.min(LOBBY_ORBIT.pitchUpRadians, orbit.pitch.x + dyPixels * LOBBY_ORBIT.radiansPerPixel);
   orbit.pitch.v = 0;
   orbit.movedAt = orbit.seconds;
+}
+
+export type LobbyWheel = 'zoom' | 'zoomAndScroll' | 'block' | 'pass';
+
+export interface LobbyWheelInput {
+  readonly overStage: boolean;
+  readonly pageZoom: boolean;
+  readonly pageScrolls: boolean;
+}
+
+export function lobbyWheel(input: LobbyWheelInput): LobbyWheel {
+  if (!input.overStage) return input.pageZoom ? 'block' : 'pass';
+  return input.pageScrolls && !input.pageZoom ? 'zoomAndScroll' : 'zoom';
+}
+
+export function steered(orbit: LobbyOrbit): boolean {
+  const zoomMoving: boolean = Math.abs(orbit.zoom.x - orbit.zoomTarget) > LOBBY_ORBIT.zoomRestBelow || Math.abs(orbit.zoom.v) > LOBBY_ORBIT.zoomRestBelow;
+  return orbit.held || orbit.yaw.v !== 0 || zoomMoving;
 }
 
 export function zoomBy(orbit: LobbyOrbit, amount: number): void {

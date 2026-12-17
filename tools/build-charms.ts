@@ -17,22 +17,33 @@ const BUILD = {
   out: 'public/models/wear/{frame}/charms.glb',
   body: 'public/models/characters/{frame}.glb',
   headMesh: 'Head',
+  bodyMesh: 'body',
   neckJoint: 'neck_01',
+  mageNeckJoint: 'DEF-spine.004',
   chestRegion: 'chest',
   hairRegion: 'hair',
   near: 0.32,
   side: 0.2,
+  mageSide: 0.092,
   forward: 0.012,
+  mageForward: 0.004,
   frontBelow: 0.07,
   frontBelowMan: 0.045,
+  frontBelowMage: 0.062,
+  magePendantScale: 0.56,
+  mageCordRadius: 0.0012,
+  mageBailClearance: 0.009,
   ceiling: 0.12,
   collarReach: 0.15,
+  mageCollarReach: 0.082,
   collarWindow: 10,
   collarBand: 0.01,
   skinMargin: 0.012,
+  mageSkinMargin: 0.006,
   headCeiling: 0.05,
   neckTo: 0.03,
   outside: 0.006,
+  mageOutside: 0.003,
   frontFrom: 80,
   samples: 120,
   smoothing: 7,
@@ -80,6 +91,7 @@ interface Garment {
 
 interface FrameData {
   readonly frame: string;
+  readonly body: string;
   readonly garments: readonly Garment[];
   readonly hair: readonly string[];
 }
@@ -100,6 +112,11 @@ function readList(path: string): Fields[] {
   return each(JSON.parse(readFileSync(path, 'utf8')), path, (entry: unknown, at: string): Fields => fields(entry, at));
 }
 
+function wearsOn(worn: Fields, frame: string, where: string): boolean {
+  if (frame === 'mage') return worn['frames'] !== undefined && textList(worn, 'frames', where).includes(frame);
+  return worn['frames'] === undefined || textList(worn, 'frames', where).includes(frame);
+}
+
 function frames(): FrameData[] {
   const where: string = 'charms';
   const player: Fields = fields(JSON.parse(readFileSync('data/player.json', 'utf8')), 'player');
@@ -107,15 +124,19 @@ function frames(): FrameData[] {
   const never: string[] = textList(player, 'neverWears', where);
   const wearables: Fields[] = readList('data/wearables.json');
   const found: FrameData[] = [];
+  const seen: Set<string> = new Set<string>();
   for (const rig of readList('data/rigs.json')) {
     if (!heroRigs.includes(text(rig, 'id', where))) continue;
     const frame: string = text(rig, 'frame', where);
+    if (frame === '' || seen.has(frame)) continue;
+    seen.add(frame);
+    const body: string = frame === 'mage' ? `public/${text(rig, 'url', where)}` : framed(BUILD.body, frame);
     const base: string[] = rig['base'] === undefined ? [] : textList(rig, 'base', where);
     const garments: Garment[] = wearables
-      .filter((worn: Fields): boolean => text(worn, 'region', where) === BUILD.chestRegion && !never.includes(text(worn, 'id', where)))
+      .filter((worn: Fields): boolean => text(worn, 'region', where) === BUILD.chestRegion && !never.includes(text(worn, 'id', where)) && wearsOn(worn, frame, where))
       .map((worn: Fields): Garment => ({ model: framed(`public/${text(worn, 'model', where)}`, frame), pieces: textList(worn, 'pieces', where), fit: worn['fit'] === undefined ? null : text(worn, 'fit', where) }));
     const hair: string[] = wearables.filter((worn: Fields): boolean => base.includes(text(worn, 'id', where)) && text(worn, 'region', where) === BUILD.hairRegion).flatMap((worn: Fields): string[] => textList(worn, 'pieces', where));
-    found.push({ frame, garments, hair });
+    found.push({ frame, body, garments, hair });
   }
   return found;
 }
@@ -181,9 +202,19 @@ function suffixOf(fit: string | null): string {
   return fit === null ? '' : `_${fit.charAt(0).toUpperCase()}${fit.slice(1)}`;
 }
 
-async function fittings(io: NodeIO, data: FrameData, neck: Vector3, headNode: Node): Promise<Fitted[]> {
+const MAGE_CHARM_BLOCKED_BONES: readonly string[] = ['DEF-upper_arm', 'DEF-forearm', 'DEF-hand', 'DEF-breast'];
+
+function keepMageCharmWeight(point: Weighted): Weighted | null {
+  const kept: Influence[] = point.influences.filter((inf: Influence): boolean => !MAGE_CHARM_BLOCKED_BONES.some((prefix: string): boolean => inf.joint.startsWith(prefix)));
+  const total: number = kept.reduce((sum: number, inf: Influence): number => sum + inf.weight, 0);
+  if (total <= 0) return null;
+  return { at: point.at, influences: kept.map((inf: Influence): Influence => ({ joint: inf.joint, weight: inf.weight / total })) };
+}
+
+async function fittings(io: NodeIO, data: FrameData, neck: Vector3, headNode: Node, neckJoint: string): Promise<Fitted[]> {
   const skin: Weighted[] = weightedOf(headNode);
-  const near = (point: Vector3): boolean => point.y > neck.y - BUILD.near && Math.abs(point.x - neck.x) < BUILD.side;
+  const side: number = data.frame === 'mage' ? BUILD.mageSide : BUILD.side;
+  const near = (point: Vector3): boolean => point.y > neck.y - BUILD.near && Math.abs(point.x - neck.x) < side;
   const models: string[] = [...new Set<string>(data.garments.map((garment: Garment): string => garment.model))];
   const read: Document[] = await Promise.all(models.map((model: string): Promise<Document> => io.read(model)));
   const documents: Map<string, Document> = new Map<string, Document>(models.flatMap((model: string, index: number): [string, Document][] => {
@@ -192,12 +223,17 @@ async function fittings(io: NodeIO, data: FrameData, neck: Vector3, headNode: No
     }));
   const groups: Map<string | null, Weighted[]> = new Map<string | null, Weighted[]>();
   const surfaces: Map<string | null, Vector3[]> = new Map<string | null, Vector3[]>();
+  const seenPieces: Map<string | null, Set<string>> = new Map<string | null, Set<string>>();
   for (const garment of data.garments) {
     const document: Document | undefined = documents.get(garment.model);
     if (document === undefined) continue;
     const points: Weighted[] = groups.get(garment.fit) ?? [];
     const surface: Vector3[] = surfaces.get(garment.fit) ?? [];
+    const seen: Set<string> = seenPieces.get(garment.fit) ?? new Set<string>();
     for (const piece of garment.pieces) {
+      const key: string = `${garment.model}#${piece}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
       for (const node of meshNodes(document, piece)) {
         points.push(...weightedOf(node).filter((point: Weighted): boolean => near(point.at)));
         for (const point of surfaceOf(node, near)) surface.push(point);
@@ -205,11 +241,18 @@ async function fittings(io: NodeIO, data: FrameData, neck: Vector3, headNode: No
     }
     groups.set(garment.fit, points);
     surfaces.set(garment.fit, surface);
+    seenPieces.set(garment.fit, seen);
   }
   const head: Weighted[] = skin.filter((point: Weighted): boolean => near(point.at));
   const headSurface: Vector3[] = surfaceOf(headNode, (point: Vector3): boolean => near(point) && point.y < neck.y + BUILD.headCeiling);
-  const neckSkin: Vector3[] = head.filter((point: Weighted): boolean => point.influences.toSorted((a: Influence, b: Influence): number => b.weight - a.weight)[0]?.joint === BUILD.neckJoint && point.at.y < neck.y + BUILD.neckTo).map((point: Weighted): Vector3 => point.at);
-  return [...groups].map(([fit, points]: [string | null, Weighted[]]): Fitted => ({ suffix: suffixOf(fit), obstacles: [...(surfaces.get(fit) ?? []), ...headSurface], collar: points.map((point: Weighted): Vector3 => point.at), neck: neckSkin, weighted: [...points, ...head] }));
+  const neckSkin: Vector3[] = head.filter((point: Weighted): boolean => point.influences.toSorted((a: Influence, b: Influence): number => b.weight - a.weight)[0]?.joint === neckJoint && point.at.y < neck.y + BUILD.neckTo).map((point: Weighted): Vector3 => point.at);
+  return [...groups].map(([fit, points]: [string | null, Weighted[]]): Fitted => {
+    const rawWeighted: Weighted[] = [...points, ...head];
+    const weighted: Weighted[] = data.frame === 'mage'
+      ? rawWeighted.map(keepMageCharmWeight).filter((point: Weighted | null): point is Weighted => point !== null)
+      : rawWeighted;
+    return { suffix: suffixOf(fit), obstacles: [...(surfaces.get(fit) ?? []), ...headSurface], collar: points.map((point: Weighted): Vector3 => point.at), neck: neckSkin, weighted };
+  });
 }
 
 function materialFor(document: Document, made: Map<string, Material>, name: string): Material {
@@ -260,36 +303,42 @@ function cornersOf(soup: readonly Triangle[]): Vector3[] {
 }
 
 async function buildFrame(io: NodeIO, data: FrameData): Promise<string[]> {
-  const document: Document = await io.read(framed(BUILD.body, data.frame));
-  const head: Node | undefined = meshNodes(document, BUILD.headMesh)[0];
+  const document: Document = await io.read(data.body);
+  const headNode: Node | undefined = meshNodes(document, BUILD.headMesh)[0];
+  const head: Node | undefined = headNode ?? meshNodes(document, BUILD.bodyMesh)[0];
   const skin: Skin | null = head?.getSkin() ?? null;
   if (head === undefined || skin === null) throw new Error(`${data.frame} head is not skinned`);
-  const neck: Vector3 = jointAt(skin, BUILD.neckJoint);
+  const neckJoint: string = headNode === undefined ? BUILD.mageNeckJoint : BUILD.neckJoint;
+  const neck: Vector3 = jointAt(skin, neckJoint);
   const names: string[] = skin.listJoints().map((joint: Node): string => joint.getName());
   const jointIndex = (name: string): number => {
     const index: number = names.indexOf(name);
     if (index < 0) throw new Error(`${data.frame} has no joint ${name}`);
     return index;
   };
-  const fitted: Fitted[] = await fittings(io, data, neck, head);
+  const fitted: Fitted[] = await fittings(io, data, neck, head, neckJoint);
   const parent: Node | null = head.getParentNode();
   for (const node of document.getRoot().listNodes()) if (node.getMesh() !== null) node.dispose();
+  for (const animation of document.getRoot().listAnimations()) animation.dispose();
   for (const extension of document.getRoot().listExtensionsUsed()) extension.dispose();
   const made: Map<string, Material> = new Map<string, Material>();
   const report: string[] = [];
+  const isMage: boolean = data.frame === 'mage';
+  const cordRadius: number = isMage ? BUILD.mageCordRadius : BUILD.cordRadius;
+  const frontBelow: number = data.frame === 'man' ? BUILD.frontBelowMan : isMage ? BUILD.frontBelowMage : BUILD.frontBelow;
   const plan: CordPlan = {
-    centre: new Vector3(neck.x, neck.y, neck.z + BUILD.forward),
-    frontY: neck.y - (data.frame === 'man' ? BUILD.frontBelowMan : BUILD.frontBelow),
-    ceiling: neck.y + BUILD.ceiling,
+    centre: new Vector3(neck.x, neck.y, neck.z + (isMage ? BUILD.mageForward : BUILD.forward)),
+    frontY: neck.y - frontBelow,
+    ceiling: neck.y + (isMage ? BUILD.headCeiling : BUILD.ceiling),
     samples: BUILD.samples,
-    gap: BUILD.cordRadius + BUILD.clearance,
-    frontGap: BUILD.bailClearance,
+    gap: cordRadius + BUILD.clearance,
+    frontGap: isMage ? BUILD.mageBailClearance : BUILD.bailClearance,
     smoothing: BUILD.smoothing,
-    collarReach: BUILD.collarReach,
+    collarReach: isMage ? BUILD.mageCollarReach : BUILD.collarReach,
     collarWindow: BUILD.collarWindow,
     collarBand: BUILD.collarBand,
-    skinMargin: BUILD.skinMargin,
-    outside: BUILD.outside,
+    skinMargin: isMage ? BUILD.mageSkinMargin : BUILD.skinMargin,
+    outside: isMage ? BUILD.mageOutside : BUILD.outside,
     frontFrom: BUILD.frontFrom,
   };
   for (const fit of fitted) {
@@ -297,14 +346,16 @@ async function buildFrame(io: NodeIO, data: FrameData): Promise<string[]> {
     const grid: PointGrid = new PointGrid(fit.obstacles, BUILD.gridSize);
     const ringWeights: Influence[][] = smoothAlong(path.map((point: Vector3): Influence[] => blendNearest(fit.weighted, point, BUILD.nearest, BUILD.influences)), BUILD.weightPasses, BUILD.influences);
     const cordSoup: Triangle[] = [];
-    buildLoop(cordSoup, path, BUILD.cordRadius, BUILD.cordSides, 'cord');
+    buildLoop(cordSoup, path, cordRadius, BUILD.cordSides, 'cord');
     const cordParts: MeshPart[] = smoothParts(cordSoup, BUILD.cordSmooth, plan.centre);
     const hang: Vector3 = path[0] ?? plan.centre;
     const hangWeights: readonly Influence[] = ringWeights[0] ?? [];
-    report.push(`${data.frame}${fit.suffix}: cord ${(leastDistance(path, fit.obstacles) * 1000 - BUILD.cordRadius * 1000).toFixed(1)} mm clear, ${fit.obstacles.length} surface points`);
+    report.push(`${data.frame}${fit.suffix}: cord ${(leastDistance(path, fit.obstacles) * 1000 - cordRadius * 1000).toFixed(1)} mm clear, ${fit.obstacles.length} surface points`);
+    const scale: number = isMage ? BUILD.magePendantScale : 1;
     for (const design of CHARM_DESIGNS) {
-      const local: Triangle[] = [];
-      design.build(local);
+      const raw: Triangle[] = [];
+      design.build(raw);
+      const local: Triangle[] = scale === 1 ? raw : movedSoup(raw, (point: Vector3): Vector3 => point.multiplyScalar(scale));
       const resting: Resting = restingTilt(cornersOf(local), hang, grid, BUILD.pendantClearance);
       const placed: Triangle[] = movedSoup(local, (point: Vector3): Vector3 => point.applyMatrix4(resting.placed));
       const pendant: MeshPart[] = smoothParts(placed, design.smoothDegrees, hang);
@@ -324,9 +375,20 @@ async function buildFrame(io: NodeIO, data: FrameData): Promise<string[]> {
 }
 
 async function main(): Promise<void> {
+  const args: string[] = process.argv.slice(2);
+  const frameFlag: number = args.indexOf('--frame');
+  const onlyFrame: string | undefined = frameFlag >= 0 ? args[frameFlag + 1] : undefined;
+  if (frameFlag >= 0 && (onlyFrame === undefined || onlyFrame === '' || onlyFrame.startsWith('-'))) {
+    throw new Error('Expected a frame name after --frame');
+  }
   await MeshoptDecoder.ready;
   const io: NodeIO = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
-  const reports: string[][] = await Promise.all(frames().map(async (data: FrameData): Promise<string[]> => buildFrame(io, data)));
+  const allFrames: FrameData[] = frames();
+  const targets: FrameData[] = allFrames.filter((data: FrameData): boolean => onlyFrame === undefined || data.frame === onlyFrame);
+  if (onlyFrame !== undefined && targets.length === 0) {
+    throw new Error(`Unknown --frame "${onlyFrame}" (available: ${allFrames.map((data: FrameData): string => data.frame).join(', ')})`);
+  }
+  const reports: string[][] = await Promise.all(targets.map(async (data: FrameData): Promise<string[]> => buildFrame(io, data)));
   console.log(reports.flat().join('\n'));
 }
 

@@ -1,0 +1,105 @@
+import progressCss from './progress-rise.css?inline';
+import { el, label, setText } from './dom.ts';
+import { t } from '../../sim/text/translate.ts';
+import { gainXp, overflow, shownXp, tallyDue } from './xp-tally.ts';
+import type { TallyGain, XpTally } from './xp-tally.ts';
+
+export const PROGRESS_RISE = {
+  checkMs: 120,
+  removeMs: 900,
+  levelHoldMs: 2600,
+} as const;
+
+export interface ProgressRise {
+  xp(amount: number): void;
+  level(level: number): void;
+}
+
+interface ShownTally {
+  readonly element: HTMLDivElement;
+  readonly text: HTMLDivElement;
+}
+
+function enter(element: HTMLElement): void {
+  element.getBoundingClientRect();
+  element.classList.add('in');
+}
+
+function leave(element: HTMLElement): void {
+  element.classList.remove('in');
+  element.classList.add('out');
+  window.setTimeout((): void => element.remove(), PROGRESS_RISE.removeMs);
+}
+
+export function createProgressRise(anchor: HTMLElement): ProgressRise {
+  const style: HTMLStyleElement = el('style', '', document.head);
+  style.textContent = progressCss;
+  const layer: HTMLDivElement = el('div', 'progress-rise', anchor);
+  let live: XpTally | null = null;
+  let shown: ShownTally | null = null;
+  let floating: HTMLDivElement[] = [];
+  let nextId: number = 1;
+  let watch: number | null = null;
+  let banner: HTMLDivElement | null = null;
+  let bannerTimer: number | null = null;
+
+  const release = (): void => {
+    if (shown !== null) {
+      const element: HTMLDivElement = shown.element;
+      leave(element);
+      floating = floating.filter((node: HTMLDivElement): boolean => node !== element);
+    }
+    live = null;
+    shown = null;
+  };
+
+  const check = (): void => {
+    watch = null;
+    if (live === null) return;
+    if (tallyDue(live, performance.now())) {
+      release();
+      return;
+    }
+    watch = window.setTimeout(check, PROGRESS_RISE.checkMs);
+  };
+
+  return {
+    xp(amount: number): void {
+      if (amount <= 0) return;
+      const gain: TallyGain = gainXp(live, amount, performance.now(), nextId);
+      if (!gain.merged) release();
+      live = gain.tally;
+      const words: string = t('+{xp} XP', { xp: shownXp(gain.tally.amount) });
+      if (gain.merged && shown !== null) {
+        setText(shown.text, words, true);
+      } else {
+        nextId += 1;
+        const element: HTMLDivElement = el('div', 'xp-rise', layer);
+        const text: HTMLDivElement = label('xp-rise-text', words, element);
+        shown = { element, text };
+        floating.push(element);
+        const dropped: readonly HTMLDivElement[] = overflow(floating);
+        for (const old of dropped) leave(old);
+        floating = floating.filter((node: HTMLDivElement): boolean => !dropped.includes(node));
+        enter(element);
+      }
+      watch ??= window.setTimeout(check, PROGRESS_RISE.checkMs);
+    },
+    level(level: number): void {
+      if (banner !== null) leave(banner);
+      if (bannerTimer !== null) window.clearTimeout(bannerTimer);
+      const element: HTMLDivElement = el('div', 'level-rise', layer);
+      const title: HTMLDivElement = el('div', 'level-rise-title', element);
+      label('level-rise-word', t('LEVEL {level}', { level }), title);
+      label('level-rise-sub', t('Skill point gained'), element);
+      banner = element;
+      enter(element);
+      bannerTimer = window.setTimeout((): void => {
+        bannerTimer = null;
+        if (banner !== element) return;
+        banner = null;
+        leave(element);
+      }, PROGRESS_RISE.levelHoldMs);
+    },
+  };
+}

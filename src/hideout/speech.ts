@@ -60,6 +60,7 @@ function ownLine(state: SpeechState, line: ChatLine): boolean {
 }
 
 function speakerOf(state: SpeechState, line: ChatLine): Speaker | null {
+  if (line.system === true) return null;
   if (line.resident === true) return line.own === true ? null : { kind: 'resident', id: line.from, name: line.name };
   if (ownLine(state, line)) return { kind: 'self' };
   return line.from === null ? null : { kind: 'other', id: line.from };
@@ -91,9 +92,15 @@ export function heard(state: SpeechState, event: LiveEvent): SpeechState {
     case 'moves':
     case 'friends':
     case 'trade':
+    case 'auction_sold':
     case 'party':
     case 'copy':
     case 'voice':
+    case 'teleport':
+    case 'drops':
+    case 'fx':
+    case 'release':
+    case 'update_notice':
       return state;
   }
   return state;
@@ -115,9 +122,15 @@ export function spokenOf(state: SpeechState, event: LiveEvent): SpokenLine | nul
     case 'moves':
     case 'friends':
     case 'trade':
+    case 'auction_sold':
     case 'party':
     case 'copy':
     case 'voice':
+    case 'teleport':
+    case 'drops':
+    case 'fx':
+    case 'release':
+    case 'update_notice':
     case 'away':
     case 'gone':
       return null;

@@ -14,10 +14,15 @@ import { MAGO_LINES } from './maljut-mago-lines.ts';
 import type { ReadonlyVec2, Vec2 } from '../../sim/math.ts';
 
 export interface MaljutCompanions {
-  sync(current: World, dt: number): void;
+  sync(current: MaljutCompanionWorld, dt: number): void;
   list(): readonly MistCompanion[];
   talkFocus(): Vec2 | null;
   dispose(): void;
+}
+
+export interface MaljutCompanionWorld {
+  readonly zone: Pick<World['zone'], 'id'>;
+  readonly player: Pick<World['player'], 'hero' | 'pos'>;
 }
 
 export interface MaljutInteraction {
@@ -111,6 +116,11 @@ function makeSpeech(scene: Scene): Speech {
   };
 }
 
+function placeSpeech(speech: Speech | null, at: Vec2 | null, height: number): void {
+  if (speech === null || !speech.sprite.visible || at === null) return;
+  speech.sprite.position.set(at.x, height, at.z);
+}
+
 export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, content: Content, feather: boolean, interaction: MaljutInteraction | null = null): MaljutCompanions {
   let heraldo: MaljutHeraldo | null = null;
   let heraldHero: string | null = null;
@@ -120,6 +130,11 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
   let mago: MaljutRiggedActor | null = null;
   const trailAges: Float32Array = new Float32Array(240).fill(99);
   let trailPoints: Points | null = null;
+  let trailPosition: BufferAttribute | null = null;
+  let trailColor: BufferAttribute | null = null;
+  let trailPositions: Float32Array | null = null;
+  let trailColors: Float32Array | null = null;
+  let trailMaterial: PointsMaterial | null = null;
   let trailHead: number = 0;
   let trailAcc: number = 0;
   let trailLast: Vec2 | null = null;
@@ -184,10 +199,14 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
   const ensureTrail = (): Points => {
     if (trailPoints !== null) return trailPoints;
     const geometry: BufferGeometry = new BufferGeometry();
-    geometry.setAttribute('position', new BufferAttribute(new Float32Array(trailAges.length * 3), 3));
-    geometry.setAttribute('color', new BufferAttribute(new Float32Array(trailAges.length * 3), 3));
-    const material: PointsMaterial = new PointsMaterial({ size: 0.15, vertexColors: true, transparent: true, depthWrite: false, blending: AdditiveBlending, sizeAttenuation: true });
-    trailPoints = new Points(geometry, material);
+    trailPositions = new Float32Array(trailAges.length * 3);
+    trailColors = new Float32Array(trailAges.length * 3);
+    trailPosition = new BufferAttribute(trailPositions, 3);
+    trailColor = new BufferAttribute(trailColors, 3);
+    geometry.setAttribute('position', trailPosition);
+    geometry.setAttribute('color', trailColor);
+    trailMaterial = new PointsMaterial({ size: 0.15, vertexColors: true, transparent: true, depthWrite: false, blending: AdditiveBlending, sizeAttenuation: true });
+    trailPoints = new Points(geometry, trailMaterial);
     trailPoints.frustumCulled = false;
     trailPoints.renderOrder = 25;
     scene.add(trailPoints);
@@ -195,10 +214,9 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
   };
 
   const updateTrail = (dt: number, at: Vec2 | null): void => {
-    if (trailPoints === null || at === null) return;
-    const geometry: BufferGeometry = trailPoints.geometry;
-    const positions: Float32Array = (geometry.getAttribute('position') as BufferAttribute).array as Float32Array;
-    const colors: Float32Array = (geometry.getAttribute('color') as BufferAttribute).array as Float32Array;
+    if (trailPoints === null || trailPosition === null || trailColor === null || trailPositions === null || trailColors === null || at === null) return;
+    const positions: Float32Array = trailPositions;
+    const colors: Float32Array = trailColors;
     const movedDist: number = trailLast === null ? 0 : Math.hypot(at.x - trailLast.x, at.z - trailLast.z);
     trailLast = { x: at.x, z: at.z };
     if (movedDist > 0.02) {
@@ -220,17 +238,22 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
       colors[index * 3 + 1] = fade * 1.0;
       colors[index * 3 + 2] = fade * 0.35;
     }
-    (geometry.getAttribute('position') as BufferAttribute).needsUpdate = true;
-    (geometry.getAttribute('color') as BufferAttribute).needsUpdate = true;
+    trailPosition.needsUpdate = true;
+    trailColor.needsUpdate = true;
   };
 
   const disposeTrail = (): void => {
     if (trailPoints !== null) {
       trailPoints.removeFromParent();
       trailPoints.geometry.dispose();
-      (trailPoints.material as PointsMaterial).dispose();
       trailPoints = null;
     }
+    trailPosition = null;
+    trailColor = null;
+    trailPositions = null;
+    trailColors = null;
+    trailMaterial?.dispose();
+    trailMaterial = null;
     trailAges.fill(99);
     trailHead = 0;
     trailAcc = 0;
@@ -297,7 +320,7 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
   };
 
   return {
-    sync(current: World, dt: number): void {
+    sync(current: MaljutCompanionWorld, dt: number): void {
       if (current.zone.id !== MALJUT_HERALDO.zone) {
         dispose();
         return;
@@ -310,22 +333,18 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
         heraldHero = current.player.hero;
       }
       heraldo?.update(dt, hero);
-      if (loco === null) {
-        loco = createMaljutRiggedActor(
+      loco ??= createMaljutRiggedActor(
           scene,
           library,
           { rig: 'loco', mode: 'loco', tint: '#ffffff', glow: '#f0c070', homeOffset: { x: 9, z: -7 }, radius: MALJUT_RIGGED.radius },
           hero,
         );
-      }
-      if (satan === null) {
-        satan = createMaljutRiggedActor(
+      satan ??= createMaljutRiggedActor(
           scene,
           library,
           { rig: 'satan', mode: 'satan', tint: '#ffffff', glow: '#c870f0', homeOffset: { x: -11, z: 10 }, radius: MALJUT_RIGGED.radius, speed: 2.4 },
           hero,
         );
-      }
       if (wolf === null) {
         wolf = createMaljutRiggedActor(
           scene,
@@ -335,14 +354,12 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
         );
         if (wolf !== null) ensureTrail();
       }
-      if (mago === null) {
-        mago = createMaljutRiggedActor(
+      mago ??= createMaljutRiggedActor(
           scene,
           library,
           { rig: 'mago', mode: 'loco', tint: '#ffffff', glow: '#ffb347', homeOffset: { x: -5, z: -10 }, radius: MALJUT_RIGGED.radius, speed: 4.6 },
           hero,
         );
-      }
       const locoAt: Vec2 | null = absolute(loco);
       const satanAt: Vec2 | null = absolute(satan);
       const magoAt: Vec2 | null = absolute(mago);
@@ -415,13 +432,9 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
         }
       }
       updateTrail(dt, absolute(wolf));
-      const place = (speech: Speech | null, at: Vec2 | null, height: number): void => {
-        if (speech === null || !speech.sprite.visible || at === null) return;
-        speech.sprite.position.set(at.x, height, at.z);
-      };
-      place(locoSpeech, locoAt, TALK.locoHeight);
-      place(satanSpeech, satanAt, TALK.satanHeight);
-      place(magoSpeech, magoAt, TALK.magoHeight);
+      placeSpeech(locoSpeech, locoAt, TALK.locoHeight);
+      placeSpeech(satanSpeech, satanAt, TALK.satanHeight);
+      placeSpeech(magoSpeech, magoAt, TALK.magoHeight);
     },
     list(): readonly MistCompanion[] {
       const companions: MistCompanion[] = [];

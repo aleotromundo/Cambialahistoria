@@ -11,7 +11,7 @@ import type { PlayerState, World, WorldEvent } from '../../sim/world/types.ts';
 import type { ActorPose, ActorView } from './actor-view.ts';
 import { ACTOR, createActorView } from './actor-view.ts';
 import type { CharacterLibrary, LoadedRig } from './character-loader.ts';
-import { instantiateRig } from './character-loader.ts';
+import { hasWear, instantiateRig } from './character-loader.ts';
 import type { GhostUniforms } from './ghost-material.ts';
 import { createGhostUniforms } from './ghost-material.ts';
 
@@ -65,9 +65,10 @@ export function createMinionViews(scene: Scene, library: CharacterLibrary, conte
   const make = (world: World, minion: MinionState): MinionEntry | null => {
     const rig: LoadedRig | undefined = library.rigs.get(minionRig(content, world, minion));
     if (rig === undefined) return null;
+    const look: Look = lookOf(content, rig.def.id, heroBase(content, rig.def.id), null);
+    if (!hasWear(library, rig.def.frame, look.wearables, [])) return null;
     const ghost: GhostUniforms = createGhostUniforms(new Color(minion.def.look.color), minion.def.look.mix);
     const view: ActorView = createActorView(instantiateRig(rig, library, { tint: '#ffffff', glow: minion.def.look.color, ghost, feather }, 'together'), minion.def.look.scale, minion.facing, ACTOR.friendlyHover);
-    const look: Look = lookOf(content, rig.def.id, heroBase(content, rig.def.id), null);
     view.rig.setGear([]);
     view.rig.setWear(look.wearables, look.hidden);
     view.prime();

@@ -156,6 +156,7 @@ export function createAuctionPanel(parent: HTMLElement, context: HudContext): Pa
   const flow: AuctionFlow | null = context.api.auction;
   const items: ShownItems = createShownItems();
   const element: HTMLDivElement = el('div', 'hud-panel right beside trade-panel auction-panel', parent);
+  element.dataset['bagReceiver'] = 'auction';
   element.dataset['tab'] = 'Auction';
   element.addEventListener('contextmenu', (event: MouseEvent): void => {
     event.preventDefault();

@@ -1,8 +1,12 @@
-import type { RunCondition, RunFamily } from '../content/run-table-types.ts';
+import type { RunCondition, RunFamily, TemperPillar } from '../content/run-table-types.ts';
+import { TEMPER_PILLARS } from '../content/run-table-types.ts';
 import type { Content } from '../content/types.ts';
 import { isFields } from '../content/read.ts';
-import { clashIn } from './run-state.ts';
-import type { RunPin, RunSetup, RunState } from './run-types.ts';
+import { clampDepth, clashIn, emptyRun } from './run-state.ts';
+import { clampTemper, earnedMarks, emptyTemper } from './run-temper.ts';
+import type { RunPin, RunSetup, RunState, TemperRanks } from './run-types.ts';
+
+const MAX_CLEARS: number = 1_000_000;
 
 function readPin(content: Content, value: unknown): RunPin | null {
   if (!isFields(value)) return null;
@@ -25,21 +29,53 @@ function readPin(content: Content, value: unknown): RunPin | null {
   return read;
 }
 
-function readSetup(content: Content, value: unknown): RunSetup | null {
+function readSetup(content: Content, value: unknown, maxDepth: number): RunSetup | null {
   if (!isFields(value)) return null;
   const zone: unknown = value['zone'];
   const pins: unknown = value['pins'];
   if (typeof zone !== 'string' || !content.runTable.levels.includes(zone) || !Array.isArray(pins)) return null;
+  const rawDepth: unknown = value['depth'];
+  const depth: number = typeof rawDepth === 'number' ? Math.min(maxDepth, clampDepth(content.runTable.depths, rawDepth)) : 1;
   const list: readonly unknown[] = pins;
   const read: RunPin[] = [];
   for (const entry of list) {
     const pin: RunPin | null = readPin(content, entry);
     if (pin !== null && read.length < content.runTable.pins && !read.some((held: RunPin): boolean => held.condition === pin.condition) && clashIn(content, read, pin.condition) === null) read.push(pin);
   }
-  return { zone, pins: read };
+  return { zone, depth, pins: read };
+}
+
+function readWhole(value: unknown, least: number, most: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return least;
+  return Math.max(least, Math.min(most, Math.floor(value)));
+}
+
+function readTemper(value: unknown): TemperRanks {
+  const out: TemperRanks = emptyTemper();
+  if (!isFields(value)) return out;
+  for (const pillar of TEMPER_PILLARS) {
+    const raw: unknown = value[pillar];
+    out[pillar] = typeof raw === 'number' && Number.isFinite(raw) ? Math.max(0, Math.floor(raw)) : 0;
+  }
+  return out;
 }
 
 export function readRun(content: Content, value: unknown): RunState {
-  if (!isFields(value)) return { active: null, last: null };
-  return { active: readSetup(content, value['active']), last: readSetup(content, value['last']) };
+  if (!isFields(value)) return emptyRun();
+  const bestDepth: number = readWhole(value['bestDepth'], 0, content.runTable.depths.max);
+  const unlockedDepth: number = Math.min(content.runTable.depths.max, bestDepth + 1);
+  const clears: number = Math.max(bestDepth, readWhole(value['clears'], 0, MAX_CLEARS));
+  const budget: number = earnedMarks(content.runTable.temper, bestDepth, clears);
+  const temper: TemperRanks = clampTemper(content.runTable.temper, readTemper(value['temper']), budget);
+  return {
+    active: readSetup(content, value['active'], unlockedDepth),
+    last: readSetup(content, value['last'], unlockedDepth),
+    bestDepth,
+    clears,
+    temper,
+  };
+}
+
+export function temperPillarValue(ranks: TemperRanks, pillar: TemperPillar): number {
+  return ranks[pillar];
 }

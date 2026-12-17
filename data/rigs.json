@@ -702,7 +702,10 @@
     "base": [],
     "url": "models/characters/dawn-mage.glb",
     "clipFolder": "",
-    "frame": "",
+    "frame": "mage",
+    "pictureFrame": "woman",
+    "preloadWear": false,
+    "skin": "#edd0ba",
     "scale": 1.32,
     "yawOffsetDegrees": 0,
     "height": 1.8,
@@ -2910,7 +2913,417 @@
         "ball_r"
       ]
     },
-    "idleRate": 0.7
+    "idleRate": 0.7,
+    "private": {
+      "model": "unfinished_heavy",
+      "scale": 1.223,
+      "height": 1.86,
+      "gaits": [
+        {
+          "clip": "mixamo_monster_brute_walk",
+          "groundSpeed": 1.6
+        },
+        {
+          "clip": "mixamo_monster_brute_run",
+          "groundSpeed": 3.27
+        }
+      ],
+      "clips": {
+        "idle": "mixamo_monster_brute_idle",
+        "hit": [
+          "mixamo_monster_brute_hit"
+        ],
+        "death": [
+          "mixamo_monster_brute_death"
+        ],
+        "actions": {
+          "slam_charged": {
+            "clip": "mixamo_monster_brute_slam",
+            "impactFraction": 0.45
+          },
+          "slam": {
+            "clip": "mixamo_monster_brute_slam_2",
+            "impactFraction": 0.43
+          },
+          "chop": {
+            "clip": "mixamo_monster_brute_swipe",
+            "impactFraction": 0.51
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "echo_colossus",
+    "url": "models/characters/man.glb",
+    "clipFolder": "models/animations/universal",
+    "frame": "man",
+    "scale": 1.2,
+    "yawOffsetDegrees": 0,
+    "height": 1.85,
+    "rootMotionBone": null,
+    "gaits": [
+      {
+        "clip": "Walk_Loop",
+        "groundSpeed": 1.14
+      },
+      {
+        "clip": "Jog_Fwd_Loop",
+        "groundSpeed": 7.08
+      }
+    ],
+    "clips": {
+      "idle": "Zombie_Idle_Loop",
+      "run": "Walk_Loop",
+      "hit": [
+        "Hit_Head",
+        "Hit_Chest"
+      ],
+      "death": [
+        "Death_Knockback",
+        "Death_Collapse"
+      ],
+      "actions": {
+        "slam_charged": {
+          "clip": "Sword_Slam_Charged",
+          "impactFraction": 0.38
+        },
+        "chop": {
+          "clip": "Chop",
+          "impactFraction": 0.8
+        },
+        "slam": {
+          "clip": "Sword_Slam",
+          "impactFraction": 0.245
+        },
+        "throw": {
+          "clip": "Throw",
+          "impactFraction": 0.28
+        }
+      }
+    },
+    "sockets": {
+      "hand_r": {
+        "bone": "hand_r",
+        "position": [
+          -0.031,
+          0.104,
+          -0.004
+        ],
+        "rotationDegrees": [
+          80.5,
+          90,
+          0
+        ],
+        "scale": 1
+      },
+      "hand_l": {
+        "bone": "hand_l",
+        "position": [
+          0.031,
+          0.104,
+          -0.004
+        ],
+        "rotationDegrees": [
+          80.5,
+          -90,
+          0
+        ],
+        "scale": 1
+      }
+    },
+    "hiddenNodes": [],
+    "bodyParts": {
+      "head": [
+        "Head",
+        "neck_01"
+      ],
+      "torso": [
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "clavicle_l",
+        "clavicle_r"
+      ],
+      "arms": [
+        "upperarm_l",
+        "lowerarm_l",
+        "upperarm_r",
+        "lowerarm_r"
+      ],
+      "hands": [
+        "hand_l",
+        "index_01_l",
+        "index_02_l",
+        "index_03_l",
+        "middle_01_l",
+        "middle_02_l",
+        "middle_03_l",
+        "ring_01_l",
+        "ring_02_l",
+        "ring_03_l",
+        "pinky_01_l",
+        "pinky_02_l",
+        "pinky_03_l",
+        "thumb_01_l",
+        "thumb_02_l",
+        "thumb_03_l",
+        "hand_r",
+        "index_01_r",
+        "index_02_r",
+        "index_03_r",
+        "middle_01_r",
+        "middle_02_r",
+        "middle_03_r",
+        "ring_01_r",
+        "ring_02_r",
+        "ring_03_r",
+        "pinky_01_r",
+        "pinky_02_r",
+        "pinky_03_r",
+        "thumb_01_r",
+        "thumb_02_r",
+        "thumb_03_r"
+      ],
+      "legs": [
+        "pelvis",
+        "thigh_l",
+        "calf_l",
+        "thigh_r",
+        "calf_r"
+      ],
+      "feet": [
+        "foot_l",
+        "ball_l",
+        "foot_r",
+        "ball_r"
+      ]
+    },
+    "idleRate": 0.7,
+    "private": {
+      "model": "echo_colossus",
+      "scale": 1.175,
+      "height": 2.38,
+      "gaits": [
+        {
+          "clip": "mixamo_monster_brute_walk",
+          "groundSpeed": 1.6
+        },
+        {
+          "clip": "mixamo_monster_brute_run",
+          "groundSpeed": 3.27
+        }
+      ],
+      "clips": {
+        "idle": "mixamo_monster_brute_idle",
+        "hit": [
+          "mixamo_monster_boss_hit"
+        ],
+        "death": [
+          "mixamo_monster_boss_death"
+        ],
+        "actions": {
+          "slam_charged": {
+            "clip": "mixamo_monster_boss_slam",
+            "impactFraction": 0.48
+          },
+          "slam": {
+            "clip": "mixamo_monster_brute_slam",
+            "impactFraction": 0.45
+          },
+          "chop": {
+            "clip": "mixamo_monster_brute_swipe",
+            "impactFraction": 0.51
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "stitched_heavy",
+    "url": "models/characters/man.glb",
+    "clipFolder": "models/animations/universal",
+    "frame": "man",
+    "scale": 1.2,
+    "yawOffsetDegrees": 0,
+    "height": 1.85,
+    "rootMotionBone": null,
+    "gaits": [
+      {
+        "clip": "Walk_Loop",
+        "groundSpeed": 1.14
+      },
+      {
+        "clip": "Jog_Fwd_Loop",
+        "groundSpeed": 7.08
+      }
+    ],
+    "clips": {
+      "idle": "Zombie_Idle_Loop",
+      "run": "Walk_Loop",
+      "hit": [
+        "Hit_Head",
+        "Hit_Chest"
+      ],
+      "death": [
+        "Death_Knockback",
+        "Death_Collapse"
+      ],
+      "actions": {
+        "slam_charged": {
+          "clip": "Sword_Slam_Charged",
+          "impactFraction": 0.38
+        },
+        "chop": {
+          "clip": "Chop",
+          "impactFraction": 0.8
+        },
+        "slam": {
+          "clip": "Sword_Slam",
+          "impactFraction": 0.245
+        },
+        "throw": {
+          "clip": "Throw",
+          "impactFraction": 0.28
+        }
+      }
+    },
+    "sockets": {
+      "hand_r": {
+        "bone": "hand_r",
+        "position": [
+          -0.031,
+          0.104,
+          -0.004
+        ],
+        "rotationDegrees": [
+          80.5,
+          90,
+          0
+        ],
+        "scale": 1
+      },
+      "hand_l": {
+        "bone": "hand_l",
+        "position": [
+          0.031,
+          0.104,
+          -0.004
+        ],
+        "rotationDegrees": [
+          80.5,
+          -90,
+          0
+        ],
+        "scale": 1
+      }
+    },
+    "hiddenNodes": [],
+    "bodyParts": {
+      "head": [
+        "Head",
+        "neck_01"
+      ],
+      "torso": [
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "clavicle_l",
+        "clavicle_r"
+      ],
+      "arms": [
+        "upperarm_l",
+        "lowerarm_l",
+        "upperarm_r",
+        "lowerarm_r"
+      ],
+      "hands": [
+        "hand_l",
+        "index_01_l",
+        "index_02_l",
+        "index_03_l",
+        "middle_01_l",
+        "middle_02_l",
+        "middle_03_l",
+        "ring_01_l",
+        "ring_02_l",
+        "ring_03_l",
+        "pinky_01_l",
+        "pinky_02_l",
+        "pinky_03_l",
+        "thumb_01_l",
+        "thumb_02_l",
+        "thumb_03_l",
+        "hand_r",
+        "index_01_r",
+        "index_02_r",
+        "index_03_r",
+        "middle_01_r",
+        "middle_02_r",
+        "middle_03_r",
+        "ring_01_r",
+        "ring_02_r",
+        "ring_03_r",
+        "pinky_01_r",
+        "pinky_02_r",
+        "pinky_03_r",
+        "thumb_01_r",
+        "thumb_02_r",
+        "thumb_03_r"
+      ],
+      "legs": [
+        "pelvis",
+        "thigh_l",
+        "calf_l",
+        "thigh_r",
+        "calf_r"
+      ],
+      "feet": [
+        "foot_l",
+        "ball_l",
+        "foot_r",
+        "ball_r"
+      ]
+    },
+    "idleRate": 0.7,
+    "private": {
+      "model": "stitched_heavy",
+      "scale": 1.08,
+      "height": 1.77,
+      "gaits": [
+        {
+          "clip": "mixamo_monster_brute_walk",
+          "groundSpeed": 1.6
+        },
+        {
+          "clip": "mixamo_monster_brute_run",
+          "groundSpeed": 3.27
+        }
+      ],
+      "clips": {
+        "idle": "mixamo_monster_brute_idle",
+        "hit": [
+          "mixamo_monster_brute_hit"
+        ],
+        "death": [
+          "mixamo_monster_brute_death"
+        ],
+        "actions": {
+          "slam_charged": {
+            "clip": "mixamo_monster_brute_slam",
+            "impactFraction": 0.45
+          },
+          "slam": {
+            "clip": "mixamo_monster_brute_slam_2",
+            "impactFraction": 0.43
+          },
+          "chop": {
+            "clip": "mixamo_monster_brute_swipe",
+            "impactFraction": 0.51
+          }
+        }
+      }
+    }
   },
   {
     "id": "unfinished_taker",
@@ -3054,7 +3467,42 @@
         "ball_r"
       ]
     },
-    "idleRate": 1.3
+    "idleRate": 1.3,
+    "private": {
+      "model": "unfinished_taker",
+      "scale": 0.962,
+      "height": 2.06,
+      "gaits": [
+        {
+          "clip": "mixamo_monster_stalker_walk_2",
+          "groundSpeed": 0.8
+        },
+        {
+          "clip": "mixamo_monster_stalker_run",
+          "groundSpeed": 4.56
+        }
+      ],
+      "clips": {
+        "idle": "mixamo_monster_stalker_idle",
+        "hit": [
+          "mixamo_monster_stalker_hit"
+        ],
+        "death": [
+          "mixamo_monster_stalker_death",
+          "mixamo_monster_stalker_death_2"
+        ],
+        "actions": {
+          "lunge": {
+            "clip": "mixamo_monster_stalker_lunge_2",
+            "impactFraction": 0.33
+          },
+          "grab": {
+            "clip": "mixamo_monster_stalker_punch",
+            "impactFraction": 0.6
+          }
+        }
+      }
+    }
   },
   {
     "id": "unfinished_thrower",
@@ -3194,7 +3642,42 @@
         "ball_r"
       ]
     },
-    "idleRate": 0.8
+    "idleRate": 0.8,
+    "private": {
+      "model": "unfinished_thrower",
+      "scale": 0.901,
+      "height": 2.35,
+      "gaits": [
+        {
+          "clip": "mixamo_monster_caster_walk",
+          "groundSpeed": 2.23
+        },
+        {
+          "clip": "mixamo_monster_caster_run",
+          "groundSpeed": 5.38
+        }
+      ],
+      "clips": {
+        "idle": "mixamo_monster_caster_idle",
+        "hit": [
+          "mixamo_monster_caster_hit_small"
+        ],
+        "death": [
+          "mixamo_monster_caster_death",
+          "mixamo_monster_caster_death_2"
+        ],
+        "actions": {
+          "throw": {
+            "clip": "mixamo_monster_caster_throw",
+            "impactFraction": 0.35
+          },
+          "cast": {
+            "clip": "mixamo_monster_caster_cast",
+            "impactFraction": 0.35
+          }
+        }
+      }
+    }
   },
   {
     "id": "still_figure",
@@ -3326,7 +3809,33 @@
         "ball_r"
       ]
     },
-    "idleRate": 0
+    "idleRate": 0,
+    "private": {
+      "model": "still_figure",
+      "scale": 1.039,
+      "height": 2.03,
+      "gaits": [
+        {
+          "clip": "mixamo_monster_still_walk",
+          "groundSpeed": 1.69
+        }
+      ],
+      "clips": {
+        "idle": "mixamo_monster_still_idle_2",
+        "hit": [
+          "mixamo_monster_stalker_hit"
+        ],
+        "death": [
+          "mixamo_monster_stalker_death_2"
+        ],
+        "actions": {
+          "slam": {
+            "clip": "mixamo_monster_brute_swipe",
+            "impactFraction": 0.51
+          }
+        }
+      }
+    }
   },
   {
     "id": "lamplighter",
@@ -3769,6 +4278,278 @@
     "idleRate": 0
   },
   {
+    "id": "still_wight",
+    "url": "models/characters/wight_man.glb",
+    "clipFolder": "models/animations/universal",
+    "frame": "man",
+    "scale": 1.2,
+    "yawOffsetDegrees": 0,
+    "height": 1.85,
+    "rootMotionBone": null,
+    "gaits": [
+      {
+        "clip": "Zombie_Walk_Loop",
+        "groundSpeed": 1.18
+      }
+    ],
+    "clips": {
+      "idle": "Idle_Loop",
+      "run": "Zombie_Walk_Loop",
+      "hit": [
+        "Hit_Head",
+        "Hit_Chest"
+      ],
+      "death": [
+        "Death_Knockback",
+        "Death_Collapse"
+      ],
+      "actions": {
+        "slam": {
+          "clip": "Sword_Slam",
+          "impactFraction": 0.245
+        }
+      }
+    },
+    "sockets": {
+      "hand_r": {
+        "bone": "hand_r",
+        "position": [
+          -0.031,
+          0.104,
+          -0.004
+        ],
+        "rotationDegrees": [
+          80.5,
+          90,
+          0
+        ],
+        "scale": 1
+      },
+      "hand_l": {
+        "bone": "hand_l",
+        "position": [
+          0.031,
+          0.104,
+          -0.004
+        ],
+        "rotationDegrees": [
+          80.5,
+          -90,
+          0
+        ],
+        "scale": 1
+      }
+    },
+    "hiddenNodes": [],
+    "bodyParts": {
+      "head": [
+        "Head",
+        "neck_01"
+      ],
+      "torso": [
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "clavicle_l",
+        "clavicle_r"
+      ],
+      "arms": [
+        "upperarm_l",
+        "lowerarm_l",
+        "upperarm_r",
+        "lowerarm_r"
+      ],
+      "hands": [
+        "hand_l",
+        "index_01_l",
+        "index_02_l",
+        "index_03_l",
+        "middle_01_l",
+        "middle_02_l",
+        "middle_03_l",
+        "ring_01_l",
+        "ring_02_l",
+        "ring_03_l",
+        "pinky_01_l",
+        "pinky_02_l",
+        "pinky_03_l",
+        "thumb_01_l",
+        "thumb_02_l",
+        "thumb_03_l",
+        "hand_r",
+        "index_01_r",
+        "index_02_r",
+        "index_03_r",
+        "middle_01_r",
+        "middle_02_r",
+        "middle_03_r",
+        "ring_01_r",
+        "ring_02_r",
+        "ring_03_r",
+        "pinky_01_r",
+        "pinky_02_r",
+        "pinky_03_r",
+        "thumb_01_r",
+        "thumb_02_r",
+        "thumb_03_r"
+      ],
+      "legs": [
+        "pelvis",
+        "thigh_l",
+        "calf_l",
+        "thigh_r",
+        "calf_r"
+      ],
+      "feet": [
+        "foot_l",
+        "ball_l",
+        "foot_r",
+        "ball_r"
+      ]
+    },
+    "idleRate": 0
+  },
+  {
+    "id": "still_wight_woman",
+    "url": "models/characters/wight_woman.glb",
+    "clipFolder": "models/animations/universal",
+    "frame": "woman",
+    "scale": 1.2,
+    "yawOffsetDegrees": 0,
+    "height": 1.85,
+    "rootMotionBone": null,
+    "gaits": [
+      {
+        "clip": "Zombie_Walk_Loop",
+        "groundSpeed": 1.18
+      }
+    ],
+    "clips": {
+      "idle": "Idle_Loop",
+      "run": "Zombie_Walk_Loop",
+      "hit": [
+        "Hit_Head",
+        "Hit_Chest"
+      ],
+      "death": [
+        "Death_Knockback",
+        "Death_Collapse"
+      ],
+      "actions": {
+        "cast": {
+          "clip": "Spell_Simple_Shoot",
+          "impactFraction": 0.35
+        },
+        "throw": {
+          "clip": "Throw",
+          "impactFraction": 0.28
+        },
+        "slam": {
+          "clip": "Sword_Slam",
+          "impactFraction": 0.245
+        }
+      }
+    },
+    "sockets": {
+      "hand_r": {
+        "bone": "hand_r",
+        "position": [
+          -0.025,
+          0.077,
+          0.0005
+        ],
+        "rotationDegrees": [
+          80.5,
+          90,
+          0
+        ],
+        "scale": 1
+      },
+      "hand_l": {
+        "bone": "hand_l",
+        "position": [
+          0.025,
+          0.077,
+          0.0005
+        ],
+        "rotationDegrees": [
+          80.5,
+          -90,
+          0
+        ],
+        "scale": 1
+      }
+    },
+    "hiddenNodes": [],
+    "bodyParts": {
+      "head": [
+        "Head",
+        "neck_01"
+      ],
+      "torso": [
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "clavicle_l",
+        "clavicle_r"
+      ],
+      "arms": [
+        "upperarm_l",
+        "lowerarm_l",
+        "upperarm_r",
+        "lowerarm_r"
+      ],
+      "hands": [
+        "hand_l",
+        "index_01_l",
+        "index_02_l",
+        "index_03_l",
+        "middle_01_l",
+        "middle_02_l",
+        "middle_03_l",
+        "ring_01_l",
+        "ring_02_l",
+        "ring_03_l",
+        "pinky_01_l",
+        "pinky_02_l",
+        "pinky_03_l",
+        "thumb_01_l",
+        "thumb_02_l",
+        "thumb_03_l",
+        "hand_r",
+        "index_01_r",
+        "index_02_r",
+        "index_03_r",
+        "middle_01_r",
+        "middle_02_r",
+        "middle_03_r",
+        "ring_01_r",
+        "ring_02_r",
+        "ring_03_r",
+        "pinky_01_r",
+        "pinky_02_r",
+        "pinky_03_r",
+        "thumb_01_r",
+        "thumb_02_r",
+        "thumb_03_r"
+      ],
+      "legs": [
+        "pelvis",
+        "thigh_l",
+        "calf_l",
+        "thigh_r",
+        "calf_r"
+      ],
+      "feet": [
+        "foot_l",
+        "ball_l",
+        "foot_r",
+        "ball_r"
+      ]
+    },
+    "idleRate": 0
+  },
+  {
     "id": "still_heavy",
     "url": "models/characters/man.glb",
     "clipFolder": "models/animations/universal",
@@ -3906,7 +4687,215 @@
         "ball_r"
       ]
     },
-    "idleRate": 0
+    "idleRate": 0,
+    "private": {
+      "model": "still_heavy",
+      "scale": 1.02,
+      "height": 2.09,
+      "gaits": [
+        {
+          "clip": "mixamo_monster_still_walk",
+          "groundSpeed": 1.69
+        }
+      ],
+      "clips": {
+        "idle": "mixamo_monster_still_idle",
+        "hit": [
+          "mixamo_monster_brute_hit"
+        ],
+        "death": [
+          "mixamo_monster_stalker_death"
+        ],
+        "actions": {
+          "slam": {
+            "clip": "mixamo_monster_brute_slam_2",
+            "impactFraction": 0.43
+          },
+          "slam_charged": {
+            "clip": "mixamo_monster_brute_slam",
+            "impactFraction": 0.45
+          },
+          "cast": {
+            "clip": "mixamo_monster_caster_cast",
+            "impactFraction": 0.35
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "first_to_stop",
+    "url": "models/characters/man.glb",
+    "clipFolder": "models/animations/universal",
+    "frame": "man",
+    "scale": 1.2,
+    "yawOffsetDegrees": 0,
+    "height": 1.85,
+    "rootMotionBone": null,
+    "gaits": [
+      {
+        "clip": "Zombie_Walk_Loop",
+        "groundSpeed": 1.18
+      }
+    ],
+    "clips": {
+      "idle": "Idle_Loop",
+      "run": "Zombie_Walk_Loop",
+      "hit": [
+        "Hit_Head",
+        "Hit_Chest"
+      ],
+      "death": [
+        "Death_Knockback",
+        "Death_Collapse"
+      ],
+      "actions": {
+        "slam": {
+          "clip": "Sword_Slam",
+          "impactFraction": 0.245
+        },
+        "slam_charged": {
+          "clip": "Sword_Slam_Charged",
+          "impactFraction": 0.38
+        },
+        "cast": {
+          "clip": "Spell_Simple_Shoot",
+          "impactFraction": 0.35
+        }
+      }
+    },
+    "sockets": {
+      "hand_r": {
+        "bone": "hand_r",
+        "position": [
+          -0.031,
+          0.104,
+          -0.004
+        ],
+        "rotationDegrees": [
+          80.5,
+          90,
+          0
+        ],
+        "scale": 1
+      },
+      "hand_l": {
+        "bone": "hand_l",
+        "position": [
+          0.031,
+          0.104,
+          -0.004
+        ],
+        "rotationDegrees": [
+          80.5,
+          -90,
+          0
+        ],
+        "scale": 1
+      }
+    },
+    "hiddenNodes": [],
+    "bodyParts": {
+      "head": [
+        "Head",
+        "neck_01"
+      ],
+      "torso": [
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "clavicle_l",
+        "clavicle_r"
+      ],
+      "arms": [
+        "upperarm_l",
+        "lowerarm_l",
+        "upperarm_r",
+        "lowerarm_r"
+      ],
+      "hands": [
+        "hand_l",
+        "index_01_l",
+        "index_02_l",
+        "index_03_l",
+        "middle_01_l",
+        "middle_02_l",
+        "middle_03_l",
+        "ring_01_l",
+        "ring_02_l",
+        "ring_03_l",
+        "pinky_01_l",
+        "pinky_02_l",
+        "pinky_03_l",
+        "thumb_01_l",
+        "thumb_02_l",
+        "thumb_03_l",
+        "hand_r",
+        "index_01_r",
+        "index_02_r",
+        "index_03_r",
+        "middle_01_r",
+        "middle_02_r",
+        "middle_03_r",
+        "ring_01_r",
+        "ring_02_r",
+        "ring_03_r",
+        "pinky_01_r",
+        "pinky_02_r",
+        "pinky_03_r",
+        "thumb_01_r",
+        "thumb_02_r",
+        "thumb_03_r"
+      ],
+      "legs": [
+        "pelvis",
+        "thigh_l",
+        "calf_l",
+        "thigh_r",
+        "calf_r"
+      ],
+      "feet": [
+        "foot_l",
+        "ball_l",
+        "foot_r",
+        "ball_r"
+      ]
+    },
+    "idleRate": 0,
+    "private": {
+      "model": "first_to_stop",
+      "scale": 1.148,
+      "height": 2.38,
+      "gaits": [
+        {
+          "clip": "mixamo_monster_still_walk",
+          "groundSpeed": 1.69
+        }
+      ],
+      "clips": {
+        "idle": "mixamo_monster_brute_idle",
+        "hit": [
+          "mixamo_monster_boss_hit"
+        ],
+        "death": [
+          "mixamo_monster_boss_death"
+        ],
+        "actions": {
+          "slam": {
+            "clip": "mixamo_monster_boss_slam",
+            "impactFraction": 0.48
+          },
+          "slam_charged": {
+            "clip": "mixamo_monster_brute_slam",
+            "impactFraction": 0.45
+          },
+          "cast": {
+            "clip": "mixamo_monster_caster_nova",
+            "impactFraction": 0.43
+          }
+        }
+      }
+    }
   },
   {
     "id": "mender",
@@ -4178,7 +5167,37 @@
         "ball_r"
       ]
     },
-    "idleRate": 1
+    "idleRate": 1,
+    "private": {
+      "model": "mended",
+      "scale": 0.992,
+      "height": 2.03,
+      "gaits": [
+        {
+          "clip": "mixamo_monster_stalker_walk",
+          "groundSpeed": 0.44
+        },
+        {
+          "clip": "mixamo_monster_stalker_run_2",
+          "groundSpeed": 4.59
+        }
+      ],
+      "clips": {
+        "idle": "mixamo_monster_stalker_idle_2",
+        "hit": [
+          "mixamo_monster_stalker_hit"
+        ],
+        "death": [
+          "mixamo_monster_stalker_death_2"
+        ],
+        "actions": {
+          "attack": {
+            "clip": "mixamo_monster_stalker_punch",
+            "impactFraction": 0.6
+          }
+        }
+      }
+    }
   },
   {
     "id": "timekeeper",
@@ -4330,7 +5349,783 @@
         "ball_r"
       ]
     },
+    "idleRate": 0.5,
+    "private": {
+      "model": "timekeeper",
+      "scale": 0.923,
+      "height": 2.11,
+      "gaits": [
+        {
+          "clip": "mixamo_monster_caster_walk",
+          "groundSpeed": 2.23
+        },
+        {
+          "clip": "mixamo_monster_caster_run",
+          "groundSpeed": 5.38
+        }
+      ],
+      "clips": {
+        "idle": "mixamo_monster_caster_idle",
+        "hit": [
+          "mixamo_monster_caster_hit_small"
+        ],
+        "death": [
+          "mixamo_monster_caster_death_2"
+        ],
+        "actions": {
+          "cast": {
+            "clip": "mixamo_monster_caster_cast_2h",
+            "impactFraction": 0.45
+          },
+          "attack": {
+            "clip": "mixamo_monster_soldier_slash",
+            "impactFraction": 0.4
+          },
+          "sweep": {
+            "clip": "mixamo_monster_soldier_sweep",
+            "impactFraction": 0.42
+          },
+          "slam_charged": {
+            "clip": "mixamo_monster_soldier_cleave",
+            "impactFraction": 0.38
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "timekeeper_figure",
+    "url": "models/characters/man.glb",
+    "clipFolder": "models/animations/universal",
+    "frame": "man",
+    "scale": 1.2,
+    "yawOffsetDegrees": 0,
+    "height": 1.85,
+    "rootMotionBone": null,
+    "gaits": [
+      {
+        "clip": "Walk_Loop",
+        "groundSpeed": 1.14
+      },
+      {
+        "clip": "Jog_Fwd_Loop",
+        "groundSpeed": 7.08
+      }
+    ],
+    "clips": {
+      "idle": "Sword_Idle",
+      "run": "Walk_Loop",
+      "hit": [
+        "Hit_Head",
+        "Hit_Chest"
+      ],
+      "death": [
+        "Death_Knockback",
+        "Death_Collapse"
+      ],
+      "actions": {
+        "cast": {
+          "clip": "Spell_Simple_Shoot",
+          "impactFraction": 0.35
+        },
+        "attack": {
+          "clip": "Sword_Attack",
+          "impactFraction": 0.3
+        },
+        "sweep": {
+          "clip": "Sword_Sweep",
+          "impactFraction": 0.64
+        },
+        "slam_charged": {
+          "clip": "Sword_Slam_Charged",
+          "impactFraction": 0.38
+        }
+      },
+      "unarmed": {
+        "idle": "Idle_Loop",
+        "actions": {}
+      }
+    },
+    "sockets": {
+      "hand_r": {
+        "bone": "hand_r",
+        "position": [
+          -0.031,
+          0.104,
+          -0.004
+        ],
+        "rotationDegrees": [
+          80.5,
+          90,
+          0
+        ],
+        "scale": 1
+      },
+      "hand_l": {
+        "bone": "hand_l",
+        "position": [
+          0.031,
+          0.104,
+          -0.004
+        ],
+        "rotationDegrees": [
+          80.5,
+          -90,
+          0
+        ],
+        "scale": 1
+      }
+    },
+    "hiddenNodes": [],
+    "bodyParts": {
+      "head": [
+        "Head",
+        "neck_01"
+      ],
+      "torso": [
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "clavicle_l",
+        "clavicle_r"
+      ],
+      "arms": [
+        "upperarm_l",
+        "lowerarm_l",
+        "upperarm_r",
+        "lowerarm_r"
+      ],
+      "hands": [
+        "hand_l",
+        "index_01_l",
+        "index_02_l",
+        "index_03_l",
+        "middle_01_l",
+        "middle_02_l",
+        "middle_03_l",
+        "ring_01_l",
+        "ring_02_l",
+        "ring_03_l",
+        "pinky_01_l",
+        "pinky_02_l",
+        "pinky_03_l",
+        "thumb_01_l",
+        "thumb_02_l",
+        "thumb_03_l",
+        "hand_r",
+        "index_01_r",
+        "index_02_r",
+        "index_03_r",
+        "middle_01_r",
+        "middle_02_r",
+        "middle_03_r",
+        "ring_01_r",
+        "ring_02_r",
+        "ring_03_r",
+        "pinky_01_r",
+        "pinky_02_r",
+        "pinky_03_r",
+        "thumb_01_r",
+        "thumb_02_r",
+        "thumb_03_r"
+      ],
+      "legs": [
+        "pelvis",
+        "thigh_l",
+        "calf_l",
+        "thigh_r",
+        "calf_r"
+      ],
+      "feet": [
+        "foot_l",
+        "ball_l",
+        "foot_r",
+        "ball_r"
+      ]
+    },
     "idleRate": 0.5
+  },
+  {
+    "id": "reeve",
+    "url": "models/characters/man.glb",
+    "clipFolder": "models/animations/universal",
+    "frame": "man",
+    "scale": 1.2,
+    "yawOffsetDegrees": 0,
+    "height": 1.85,
+    "rootMotionBone": null,
+    "gaits": [
+      {
+        "clip": "Walk_Loop",
+        "groundSpeed": 1.14
+      },
+      {
+        "clip": "Jog_Fwd_Loop",
+        "groundSpeed": 7.08
+      }
+    ],
+    "clips": {
+      "idle": "Sword_Idle",
+      "run": "Walk_Loop",
+      "hit": [
+        "Hit_Head",
+        "Hit_Chest"
+      ],
+      "death": [
+        "Death_Knockback",
+        "Death_Collapse"
+      ],
+      "actions": {
+        "cast": {
+          "clip": "Spell_Simple_Shoot",
+          "impactFraction": 0.35
+        },
+        "attack": {
+          "clip": "Sword_Attack",
+          "impactFraction": 0.3
+        },
+        "sweep": {
+          "clip": "Sword_Sweep",
+          "impactFraction": 0.64
+        },
+        "slam_charged": {
+          "clip": "Sword_Slam_Charged",
+          "impactFraction": 0.38
+        }
+      },
+      "unarmed": {
+        "idle": "Idle_Loop",
+        "actions": {}
+      }
+    },
+    "sockets": {
+      "hand_r": {
+        "bone": "hand_r",
+        "position": [
+          -0.031,
+          0.104,
+          -0.004
+        ],
+        "rotationDegrees": [
+          80.5,
+          90,
+          0
+        ],
+        "scale": 1
+      },
+      "hand_l": {
+        "bone": "hand_l",
+        "position": [
+          0.031,
+          0.104,
+          -0.004
+        ],
+        "rotationDegrees": [
+          80.5,
+          -90,
+          0
+        ],
+        "scale": 1
+      }
+    },
+    "hiddenNodes": [],
+    "bodyParts": {
+      "head": [
+        "Head",
+        "neck_01"
+      ],
+      "torso": [
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "clavicle_l",
+        "clavicle_r"
+      ],
+      "arms": [
+        "upperarm_l",
+        "lowerarm_l",
+        "upperarm_r",
+        "lowerarm_r"
+      ],
+      "hands": [
+        "hand_l",
+        "index_01_l",
+        "index_02_l",
+        "index_03_l",
+        "middle_01_l",
+        "middle_02_l",
+        "middle_03_l",
+        "ring_01_l",
+        "ring_02_l",
+        "ring_03_l",
+        "pinky_01_l",
+        "pinky_02_l",
+        "pinky_03_l",
+        "thumb_01_l",
+        "thumb_02_l",
+        "thumb_03_l",
+        "hand_r",
+        "index_01_r",
+        "index_02_r",
+        "index_03_r",
+        "middle_01_r",
+        "middle_02_r",
+        "middle_03_r",
+        "ring_01_r",
+        "ring_02_r",
+        "ring_03_r",
+        "pinky_01_r",
+        "pinky_02_r",
+        "pinky_03_r",
+        "thumb_01_r",
+        "thumb_02_r",
+        "thumb_03_r"
+      ],
+      "legs": [
+        "pelvis",
+        "thigh_l",
+        "calf_l",
+        "thigh_r",
+        "calf_r"
+      ],
+      "feet": [
+        "foot_l",
+        "ball_l",
+        "foot_r",
+        "ball_r"
+      ]
+    },
+    "idleRate": 0.5,
+    "private": {
+      "model": "reeve",
+      "scale": 1.147,
+      "height": 1.88,
+      "gaits": [
+        {
+          "clip": "mixamo_monster_soldier_walk",
+          "groundSpeed": 1.87
+        },
+        {
+          "clip": "mixamo_monster_soldier_run",
+          "groundSpeed": 5.51
+        }
+      ],
+      "clips": {
+        "idle": "mixamo_monster_soldier_idle",
+        "hit": [
+          "mixamo_monster_boss_hit"
+        ],
+        "death": [
+          "mixamo_monster_boss_death"
+        ],
+        "actions": {
+          "cast": {
+            "clip": "mixamo_monster_caster_cast_2h",
+            "impactFraction": 0.45
+          },
+          "attack": {
+            "clip": "mixamo_monster_soldier_slash",
+            "impactFraction": 0.4
+          },
+          "sweep": {
+            "clip": "mixamo_monster_soldier_sweep",
+            "impactFraction": 0.42
+          },
+          "slam_charged": {
+            "clip": "mixamo_monster_boss_slam",
+            "impactFraction": 0.48
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "timekeeper_duelist",
+    "url": "models/characters/man.glb",
+    "clipFolder": "models/animations/universal",
+    "frame": "man",
+    "scale": 1.2,
+    "yawOffsetDegrees": 0,
+    "height": 1.85,
+    "rootMotionBone": null,
+    "gaits": [
+      {
+        "clip": "Walk_Loop",
+        "groundSpeed": 1.14
+      },
+      {
+        "clip": "Jog_Fwd_Loop",
+        "groundSpeed": 7.08
+      }
+    ],
+    "clips": {
+      "idle": "Sword_Idle",
+      "run": "Walk_Loop",
+      "hit": [
+        "Hit_Head",
+        "Hit_Chest"
+      ],
+      "death": [
+        "Death_Knockback",
+        "Death_Collapse"
+      ],
+      "actions": {
+        "cast": {
+          "clip": "Spell_Simple_Shoot",
+          "impactFraction": 0.35
+        },
+        "attack": {
+          "clip": "Sword_Attack",
+          "impactFraction": 0.3
+        },
+        "sweep": {
+          "clip": "Sword_Sweep",
+          "impactFraction": 0.64
+        },
+        "slam_charged": {
+          "clip": "Sword_Slam_Charged",
+          "impactFraction": 0.38
+        }
+      },
+      "unarmed": {
+        "idle": "Idle_Loop",
+        "actions": {}
+      }
+    },
+    "sockets": {
+      "hand_r": {
+        "bone": "hand_r",
+        "position": [
+          -0.031,
+          0.104,
+          -0.004
+        ],
+        "rotationDegrees": [
+          80.5,
+          90,
+          0
+        ],
+        "scale": 1
+      },
+      "hand_l": {
+        "bone": "hand_l",
+        "position": [
+          0.031,
+          0.104,
+          -0.004
+        ],
+        "rotationDegrees": [
+          80.5,
+          -90,
+          0
+        ],
+        "scale": 1
+      }
+    },
+    "hiddenNodes": [],
+    "bodyParts": {
+      "head": [
+        "Head",
+        "neck_01"
+      ],
+      "torso": [
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "clavicle_l",
+        "clavicle_r"
+      ],
+      "arms": [
+        "upperarm_l",
+        "lowerarm_l",
+        "upperarm_r",
+        "lowerarm_r"
+      ],
+      "hands": [
+        "hand_l",
+        "index_01_l",
+        "index_02_l",
+        "index_03_l",
+        "middle_01_l",
+        "middle_02_l",
+        "middle_03_l",
+        "ring_01_l",
+        "ring_02_l",
+        "ring_03_l",
+        "pinky_01_l",
+        "pinky_02_l",
+        "pinky_03_l",
+        "thumb_01_l",
+        "thumb_02_l",
+        "thumb_03_l",
+        "hand_r",
+        "index_01_r",
+        "index_02_r",
+        "index_03_r",
+        "middle_01_r",
+        "middle_02_r",
+        "middle_03_r",
+        "ring_01_r",
+        "ring_02_r",
+        "ring_03_r",
+        "pinky_01_r",
+        "pinky_02_r",
+        "pinky_03_r",
+        "thumb_01_r",
+        "thumb_02_r",
+        "thumb_03_r"
+      ],
+      "legs": [
+        "pelvis",
+        "thigh_l",
+        "calf_l",
+        "thigh_r",
+        "calf_r"
+      ],
+      "feet": [
+        "foot_l",
+        "ball_l",
+        "foot_r",
+        "ball_r"
+      ]
+    },
+    "idleRate": 0.5,
+    "private": {
+      "model": "timekeeper_duelist",
+      "scale": 1.191,
+      "height": 1.73,
+      "gaits": [
+        {
+          "clip": "mixamo_monster_soldier_walk",
+          "groundSpeed": 1.87
+        },
+        {
+          "clip": "mixamo_monster_soldier_run",
+          "groundSpeed": 5.51
+        }
+      ],
+      "clips": {
+        "idle": "mixamo_monster_soldier_idle",
+        "hit": [
+          "mixamo_monster_soldier_hit"
+        ],
+        "death": [
+          "mixamo_monster_soldier_death_2"
+        ],
+        "actions": {
+          "cast": {
+            "clip": "mixamo_monster_soldier_cast",
+            "impactFraction": 0.56
+          },
+          "attack": {
+            "clip": "mixamo_monster_soldier_slash",
+            "impactFraction": 0.4
+          },
+          "sweep": {
+            "clip": "mixamo_monster_soldier_spin",
+            "impactFraction": 0.34
+          },
+          "slam_charged": {
+            "clip": "mixamo_monster_soldier_cleave",
+            "impactFraction": 0.38
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "timekeeper_armoured",
+    "url": "models/characters/man.glb",
+    "clipFolder": "models/animations/universal",
+    "frame": "man",
+    "scale": 1.2,
+    "yawOffsetDegrees": 0,
+    "height": 1.85,
+    "rootMotionBone": null,
+    "gaits": [
+      {
+        "clip": "Walk_Loop",
+        "groundSpeed": 1.14
+      },
+      {
+        "clip": "Jog_Fwd_Loop",
+        "groundSpeed": 7.08
+      }
+    ],
+    "clips": {
+      "idle": "Sword_Idle",
+      "run": "Walk_Loop",
+      "hit": [
+        "Hit_Head",
+        "Hit_Chest"
+      ],
+      "death": [
+        "Death_Knockback",
+        "Death_Collapse"
+      ],
+      "actions": {
+        "cast": {
+          "clip": "Spell_Simple_Shoot",
+          "impactFraction": 0.35
+        },
+        "attack": {
+          "clip": "Sword_Attack",
+          "impactFraction": 0.3
+        },
+        "sweep": {
+          "clip": "Sword_Sweep",
+          "impactFraction": 0.64
+        },
+        "slam_charged": {
+          "clip": "Sword_Slam_Charged",
+          "impactFraction": 0.38
+        }
+      },
+      "unarmed": {
+        "idle": "Idle_Loop",
+        "actions": {}
+      }
+    },
+    "sockets": {
+      "hand_r": {
+        "bone": "hand_r",
+        "position": [
+          -0.031,
+          0.104,
+          -0.004
+        ],
+        "rotationDegrees": [
+          80.5,
+          90,
+          0
+        ],
+        "scale": 1
+      },
+      "hand_l": {
+        "bone": "hand_l",
+        "position": [
+          0.031,
+          0.104,
+          -0.004
+        ],
+        "rotationDegrees": [
+          80.5,
+          -90,
+          0
+        ],
+        "scale": 1
+      }
+    },
+    "hiddenNodes": [],
+    "bodyParts": {
+      "head": [
+        "Head",
+        "neck_01"
+      ],
+      "torso": [
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "clavicle_l",
+        "clavicle_r"
+      ],
+      "arms": [
+        "upperarm_l",
+        "lowerarm_l",
+        "upperarm_r",
+        "lowerarm_r"
+      ],
+      "hands": [
+        "hand_l",
+        "index_01_l",
+        "index_02_l",
+        "index_03_l",
+        "middle_01_l",
+        "middle_02_l",
+        "middle_03_l",
+        "ring_01_l",
+        "ring_02_l",
+        "ring_03_l",
+        "pinky_01_l",
+        "pinky_02_l",
+        "pinky_03_l",
+        "thumb_01_l",
+        "thumb_02_l",
+        "thumb_03_l",
+        "hand_r",
+        "index_01_r",
+        "index_02_r",
+        "index_03_r",
+        "middle_01_r",
+        "middle_02_r",
+        "middle_03_r",
+        "ring_01_r",
+        "ring_02_r",
+        "ring_03_r",
+        "pinky_01_r",
+        "pinky_02_r",
+        "pinky_03_r",
+        "thumb_01_r",
+        "thumb_02_r",
+        "thumb_03_r"
+      ],
+      "legs": [
+        "pelvis",
+        "thigh_l",
+        "calf_l",
+        "thigh_r",
+        "calf_r"
+      ],
+      "feet": [
+        "foot_l",
+        "ball_l",
+        "foot_r",
+        "ball_r"
+      ]
+    },
+    "idleRate": 0.5,
+    "private": {
+      "model": "timekeeper_armoured",
+      "scale": 1.118,
+      "height": 2.12,
+      "gaits": [
+        {
+          "clip": "mixamo_monster_soldier_walk",
+          "groundSpeed": 1.87
+        },
+        {
+          "clip": "mixamo_monster_soldier_run",
+          "groundSpeed": 5.51
+        }
+      ],
+      "clips": {
+        "idle": "mixamo_monster_soldier_idle",
+        "hit": [
+          "mixamo_monster_soldier_hit_2"
+        ],
+        "death": [
+          "mixamo_monster_soldier_death"
+        ],
+        "actions": {
+          "cast": {
+            "clip": "mixamo_monster_soldier_cast",
+            "impactFraction": 0.56
+          },
+          "attack": {
+            "clip": "mixamo_monster_soldier_attack_2",
+            "impactFraction": 0.38
+          },
+          "sweep": {
+            "clip": "mixamo_monster_soldier_sweep",
+            "impactFraction": 0.42
+          },
+          "slam_charged": {
+            "clip": "mixamo_monster_soldier_cleave",
+            "impactFraction": 0.38
+          }
+        }
+      }
+    }
   },
   {
     "id": "warden",
@@ -5405,6 +7200,293 @@
         "punch": {
           "clip": "Punch",
           "impactFraction": 0.43
+        }
+      }
+    },
+    "sockets": {},
+    "hiddenNodes": [],
+    "bodyParts": {}
+  },
+  {
+    "id": "rime_hart",
+    "url": "models/creatures/rime_hart.glb",
+    "clipFolder": "models/animations/rime_hart",
+    "scale": 0.44,
+    "yawOffsetDegrees": 0,
+    "height": 4.2,
+    "rootMotionBone": null,
+    "gaits": [
+      {
+        "clip": "Gallop",
+        "groundSpeed": 4.8
+      }
+    ],
+    "clips": {
+      "idle": "Idle",
+      "run": "Gallop",
+      "hit": [],
+      "death": [
+        "Death"
+      ],
+      "actions": {
+        "pounce": {
+          "clip": "Attack_Headbutt",
+          "impactFraction": 0.52
+        }
+      }
+    },
+    "sockets": {},
+    "hiddenNodes": [],
+    "bodyParts": {}
+  },
+  {
+    "id": "skull_wraith",
+    "url": "models/creatures/skull_wraith.glb",
+    "clipFolder": "models/animations/cave_shade",
+    "scale": 0.52,
+    "yawOffsetDegrees": 0,
+    "height": 2.9,
+    "rootMotionBone": null,
+    "lift": 0.75,
+    "gaits": [
+      {
+        "clip": "Flying_Idle",
+        "groundSpeed": 0.8
+      },
+      {
+        "clip": "Fast_Flying",
+        "groundSpeed": 2.6
+      }
+    ],
+    "clips": {
+      "idle": "Flying_Idle",
+      "run": "Fast_Flying",
+      "hit": [
+        "HitReact"
+      ],
+      "death": [
+        "Death"
+      ],
+      "actions": {
+        "cast": {
+          "clip": "Headbutt",
+          "impactFraction": 0.42
+        }
+      }
+    },
+    "sockets": {},
+    "hiddenNodes": [],
+    "bodyParts": {}
+  },
+  {
+    "id": "still_monolith",
+    "url": "models/creatures/still_monolith.glb",
+    "clipFolder": "models/animations/still_monolith",
+    "scale": 1.0,
+    "yawOffsetDegrees": 0,
+    "height": 2.45,
+    "rootMotionBone": null,
+    "gaits": [
+      {
+        "clip": "Monolith_Move",
+        "groundSpeed": 1.45
+      }
+    ],
+    "clips": {
+      "idle": "Monolith_Idle",
+      "run": "Monolith_Move",
+      "hit": [
+        "Monolith_Hit"
+      ],
+      "death": [
+        "Monolith_Death"
+      ],
+      "actions": {
+        "pulse": {
+          "clip": "Monolith_Pulse",
+          "impactFraction": 0.5
+        },
+        "cast": {
+          "clip": "Monolith_Pulse",
+          "impactFraction": 0.5
+        }
+      }
+    },
+    "sockets": {},
+    "hiddenNodes": [],
+    "bodyParts": {}
+  },
+  {
+    "id": "loom_frame",
+    "url": "models/creatures/loom_frame.glb",
+    "clipFolder": "models/animations/loom_frame",
+    "scale": 1.0,
+    "yawOffsetDegrees": 0,
+    "height": 2.35,
+    "rootMotionBone": null,
+    "gaits": [
+      {
+        "clip": "Loom_Walk",
+        "groundSpeed": 3.0
+      }
+    ],
+    "clips": {
+      "idle": "Loom_Idle",
+      "run": "Loom_Walk",
+      "hit": [
+        "Loom_Hit"
+      ],
+      "death": [
+        "Loom_Death"
+      ],
+      "actions": {
+        "shear": {
+          "clip": "Loom_Shear",
+          "impactFraction": 0.45
+        },
+        "cast": {
+          "clip": "Loom_Shear",
+          "impactFraction": 0.45
+        }
+      }
+    },
+    "sockets": {},
+    "hiddenNodes": [],
+    "bodyParts": {}
+  },
+  {
+    "id": "needle_wasp",
+    "url": "models/creatures/needle_wasp.glb",
+    "clipFolder": "models/animations/needle_wasp",
+    "scale": 0.36,
+    "yawOffsetDegrees": -90,
+    "height": 3.1,
+    "rootMotionBone": null,
+    "lift": 0.85,
+    "gaits": [
+      {
+        "clip": "Wasp_Flying",
+        "groundSpeed": 4.2
+      }
+    ],
+    "clips": {
+      "idle": "Wasp_Flying",
+      "run": "Wasp_Flying",
+      "hit": [],
+      "death": [
+        "Wasp_Death"
+      ],
+      "actions": {
+        "sting": {
+          "clip": "Wasp_Attack",
+          "impactFraction": 0.48
+        }
+      }
+    },
+    "sockets": {},
+    "hiddenNodes": [],
+    "bodyParts": {}
+  },
+  {
+    "id": "storm_drake",
+    "url": "models/creatures/storm_drake.glb",
+    "clipFolder": "models/animations/storm_drake",
+    "scale": 0.58,
+    "yawOffsetDegrees": 0,
+    "height": 3.4,
+    "rootMotionBone": null,
+    "lift": 0.95,
+    "gaits": [
+      {
+        "clip": "Dragon_Flying",
+        "groundSpeed": 3.5
+      }
+    ],
+    "clips": {
+      "idle": "Dragon_Flying",
+      "run": "Dragon_Flying",
+      "hit": [],
+      "death": [
+        "Dragon_Death"
+      ],
+      "actions": {
+        "breath": {
+          "clip": "Dragon_Attack",
+          "impactFraction": 0.48
+        },
+        "squall": {
+          "clip": "Dragon_Attack",
+          "impactFraction": 0.48
+        }
+      }
+    },
+    "sockets": {},
+    "hiddenNodes": [
+      "Eyes"
+    ],
+    "bodyParts": {}
+  },
+  {
+    "id": "gale_stalker",
+    "url": "models/creatures/gale_stalker.glb",
+    "clipFolder": "models/animations/gale_stalker",
+    "scale": 0.25,
+    "yawOffsetDegrees": 0,
+    "height": 5.5,
+    "rootMotionBone": null,
+    "gaits": [
+      {
+        "clip": "Velociraptor_Run",
+        "groundSpeed": 5.2
+      }
+    ],
+    "clips": {
+      "idle": "Velociraptor_Idle",
+      "run": "Velociraptor_Run",
+      "hit": [],
+      "death": [
+        "Velociraptor_Death"
+      ],
+      "actions": {
+        "pounce": {
+          "clip": "Velociraptor_Jump",
+          "impactFraction": 0.55
+        }
+      }
+    },
+    "sockets": {},
+    "hiddenNodes": [],
+    "bodyParts": {}
+  },
+  {
+    "id": "thunder_horn",
+    "url": "models/creatures/thunder_horn.glb",
+    "clipFolder": "models/animations/thunder_horn",
+    "scale": 0.17,
+    "yawOffsetDegrees": 0,
+    "height": 8.6,
+    "rootMotionBone": null,
+    "gaits": [
+      {
+        "clip": "Triceratops_Run",
+        "groundSpeed": 3.4
+      }
+    ],
+    "clips": {
+      "idle": "Triceratops_Idle",
+      "run": "Triceratops_Run",
+      "hit": [],
+      "death": [
+        "Triceratops_Death"
+      ],
+      "actions": {
+        "charge": {
+          "clip": "Triceratops_Attack",
+          "impactFraction": 0.5
+        },
+        "cast": {
+          "clip": "Triceratops_Attack",
+          "impactFraction": 0.5
         }
       }
     },

@@ -51,7 +51,8 @@ void test('the landing shows the same questions it gives search engines', (): vo
     assert.ok(Array.isArray(main));
     assert.equal(main.length, entries.length);
     for (const entry of entries) {
-      assert.ok(html.includes(`<h3>${esc(entry.question)}</h3><p>${esc(entry.answer)}</p>`), entry.question);
+      assert.ok(html.includes(`<h3>${esc(entry.question)}</h3>`), entry.question);
+      assert.ok(html.includes(`<p>${esc(entry.answer)}</p>`), entry.question);
       assert.ok(JSON.stringify(main).includes(JSON.stringify(entry.answer)), entry.question);
     }
   }

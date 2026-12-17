@@ -1,6 +1,9 @@
 import type { BoxGeometry, Color, IUniform, Material } from 'three';
 import { AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, CylinderGeometry, DoubleSide, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial, NormalBlending, ShaderMaterial, Vector3 } from 'three';
+import type { MarkDelivery } from '../../sim/content/combat-types.ts';
 import type { Delivery } from '../../sim/content/types.ts';
+import type { Vec2 } from '../../sim/math.ts';
+import { markRow } from '../../sim/world/hazards.ts';
 import { SKILLS } from '../../sim/world/skills.ts';
 import type { GroundLight, GroundLightLook } from './ground-light.ts';
 import { GROUND_DECAL_FRAGMENT, GROUND_DECAL_VERTEX, groundDecalBox, groundDecalUniforms, isSharedGeometry, layOnGround, liftOffGround, sharedGeometry } from './ground-decal.ts';
@@ -32,6 +35,7 @@ export const SHAPES = {
   spotSolid: 1.2,
   spotOpen: 3,
   laneStart: 0.7,
+  markJoin: 0.3,
 } as const;
 
 export const BLADE = {
@@ -209,6 +213,27 @@ function laneTelegraph(halfWidth: number, length: number, color: Color, start: n
   return ahead(createGroundLight(color, { kind: 'lane', halfWidth, start, length: length - start }, telegraphLook(halfWidth * 2)));
 }
 
+const ROW_ALONG: Vec2 = { x: 0, z: 1 };
+
+export function markSpots(delivery: MarkDelivery): Vec2[] {
+  return markRow({ x: 0, z: 0 }, ROW_ALONG, Math.max(1, Math.round(delivery.count)), delivery.spacing);
+}
+
+function markTelegraph(delivery: MarkDelivery, color: Color): GroundLight[] {
+  const spots: Vec2[] = markSpots(delivery);
+  const lights: GroundLight[] = spots.map((spot: Vec2): GroundLight => {
+    const round: GroundLight = roundTelegraph(Math.PI * 2, 0, delivery.radius, color);
+    round.mesh.position.x = spot.x;
+    round.mesh.position.z = spot.z;
+    return round;
+  });
+  if (spots.length < 2) return lights;
+  const span: number = delivery.spacing * (spots.length - 1);
+  const halfWidth: number = delivery.radius * SHAPES.markJoin;
+  lights.push(ahead(createGroundLight(color, { kind: 'lane', halfWidth, start: -span / 2, length: span }, telegraphLook(halfWidth * 2))));
+  return lights;
+}
+
 function footprintOf(delivery: Delivery): number {
   switch (delivery.type) {
     case 'arc':
@@ -248,8 +273,10 @@ export function telegraphFor(delivery: Delivery, color: Color, path: number): Te
     case 'area':
       lights.push(delivery.length > 0 ? laneTelegraph(delivery.radius, delivery.range + delivery.length, color, delivery.range) : roundTelegraph(Math.PI * 2, 0, delivery.radius, color));
       break;
-    case 'nova':
     case 'mark':
+      lights.push(...markTelegraph(delivery, color));
+      break;
+    case 'nova':
     case 'field':
     case 'blink':
       lights.push(roundTelegraph(Math.PI * 2, 0, delivery.radius, color));

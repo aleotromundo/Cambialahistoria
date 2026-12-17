@@ -3,7 +3,7 @@ import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { AssetManifest } from '../audio/manifest.ts';
 import { assetUrl, parseManifest } from '../audio/manifest.ts';
 import { within } from '../audio/timeout.ts';
-import type { RigActionClip, RigPrivateClip } from '../../sim/content/types.ts';
+import type { RigActionClip, RigDef, RigPrivateClip, RigStanceClips } from '../../sim/content/types.ts';
 import type { ActionClip } from './character-library.ts';
 
 export const PRIVATE_CLIPS = {
@@ -32,6 +32,23 @@ export type PrivateClips = ReadonlyMap<string, PrivateClipSource>;
 
 const NONE: PrivateClips = new Map<string, PrivateClipSource>();
 
+function everyClip(): boolean {
+  return true;
+}
+
+export interface PrivateAssets {
+  readonly base: string;
+  readonly manifest: AssetManifest;
+  readonly deps: PrivateClipDeps;
+}
+
+export async function readPrivateAssets(deps: PrivateClipDeps): Promise<PrivateAssets | null> {
+  const base: string | null = deps.base;
+  if (base === null) return null;
+  const manifest: AssetManifest | null = await readManifest(deps, base);
+  return manifest === null ? null : { base, manifest, deps };
+}
+
 async function readManifest(deps: PrivateClipDeps, base: string): Promise<AssetManifest | null> {
   const url: string | null = assetUrl(base, PRIVATE_CLIPS.manifest);
   if (url === null) return null;
@@ -54,15 +71,36 @@ async function loadOne(deps: PrivateClipDeps, base: string, path: string): Promi
   }
 }
 
-export async function loadPrivateClips(deps: PrivateClipDeps): Promise<PrivateClips> {
-  const base: string | null = deps.base;
-  if (base === null) return NONE;
-  const manifest: AssetManifest | null = await readManifest(deps, base);
-  if (manifest === null || manifest.clips.size === 0) return NONE;
-  const loaded: [string, PrivateClipSource | null][] = await Promise.all([...manifest.clips].map(async ([key, path]: [string, string]): Promise<[string, PrivateClipSource | null]> => [key, await loadOne(deps, base, path)]));
+export function loadPrivateFile(assets: PrivateAssets, path: string): Promise<LoadedClipFile | null> {
+  const url: string | null = assetUrl(assets.base, path);
+  if (url === null) return Promise.resolve(null);
+  return within(PRIVATE_CLIPS.clipTimeoutMs, (): Promise<LoadedClipFile> => assets.deps.loadFile(url)).catch((): null => null);
+}
+
+export async function loadPrivateClips(deps: PrivateClipDeps, wanted: (key: string) => boolean = everyClip, ready: Promise<PrivateAssets | null> = readPrivateAssets(deps)): Promise<PrivateClips> {
+  const assets: PrivateAssets | null = await ready;
+  if (assets === null) return NONE;
+  const { base, manifest } = assets;
+  const named: [string, string][] = [...manifest.clips].filter(([key]: [string, string]): boolean => wanted(key));
+  if (named.length === 0) return NONE;
+  const loaded: [string, PrivateClipSource | null][] = await Promise.all(named.map(async ([key, path]: [string, string]): Promise<[string, PrivateClipSource | null]> => [key, await loadOne(deps, base, path)]));
   const clips: Map<string, PrivateClipSource> = new Map<string, PrivateClipSource>();
   for (const [key, source] of loaded) if (source !== null) clips.set(key, source);
   return clips;
+}
+
+export function actionClipIds(rigs: Iterable<RigDef>): ReadonlySet<string> {
+  const ids: Set<string> = new Set<string>();
+  const collect = (actions: Readonly<Record<string, RigActionClip>>): void => {
+    for (const entry of Object.values(actions)) if (entry.private !== null) ids.add(entry.private.clip);
+  };
+  for (const rig of rigs) {
+    collect(rig.clips.actions);
+    for (const stance of Object.values(rig.clips.stances)) collect(stance.actions);
+    const bare: RigStanceClips | null = rig.clips.unarmed;
+    if (bare !== null) collect(bare.actions);
+  }
+  return ids;
 }
 
 export function usePrivateActions(actions: Map<string, ActionClip>, entries: Readonly<Record<string, RigActionClip>>, clips: PrivateClips, fit: (source: PrivateClipSource) => AnimationClip): void {

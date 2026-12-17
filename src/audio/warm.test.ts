@@ -15,6 +15,7 @@ const MANIFEST: AssetManifest = {
     ['page_twin', 'voice/book/page_one.mp3'],
   ]),
   clips: new Map<string, string>(),
+  models: new Map<string, string>(),
 };
 
 void test('every variation of each wanted id is listed once, in the order of the ids', (): void => {

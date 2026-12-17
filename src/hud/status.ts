@@ -29,6 +29,7 @@ const NOTICE_TEXT: Readonly<Record<NoticeReason, string>> = {
   portal_boss: key('The fight holds the way shut'),
   unidentified: key('It has to be identified before it can be worn'),
   run_refused: key('That descent cannot be set'),
+  run_level: key('Descent opens at Level 60'),
   duel_gear: key('Your gear is set aside for the duel'),
 };
 

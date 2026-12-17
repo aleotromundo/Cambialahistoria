@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { loadContent } from '../../sim/content/content.ts';
 import type { Content } from '../../sim/content/types.ts';
-import { BROWSER_NOTICES, RETRY } from '../browser-support.ts';
+import { RETRY } from '../browser-support.ts';
 import { sealPage } from '../../tools/portal.ts';
 import { ALPHA_RULES } from './data.ts';
 import { applyLinks } from './links.ts';
@@ -85,7 +85,7 @@ function classes(held: Set<string>): { add: (name: string) => void; remove: (nam
 
 function trapPage(now: () => number, storage: 'open' | 'refused'): TrapPage {
   const html: string = readFileSync('play/index.html', 'utf8');
-  const trap: RegExpMatchArray | null = html.match(/<script>((?:(?!<\/script>)[\s\S])*could not finish loading(?:(?!<\/script>)[\s\S])*)<\/script>/);
+  const trap: RegExpMatchArray | null = html.match(/<script>((?:(?!<\/script>)[\s\S])*La tormenta no terminó de cargar(?:(?!<\/script>)[\s\S])*)<\/script>/);
   assert.ok(trap !== null, 'the game page has no loading trap');
   const listeners: ((event: TrapEvent) => void)[] = [];
   const stored: Map<string, string> = new Map<string, string>();
@@ -152,10 +152,10 @@ void test("the game's own script failing to load reloads the page once, then say
   page.status.classList.add('quiet');
   page.error(({ script }) => ({ target: script(`${ORIGIN}/assets/play-abc.js`) }));
   assert.equal(page.reloads(), 1);
-  assert.equal(page.status.textContent, BROWSER_NOTICES.stopped);
+  assert.equal(page.status.textContent, 'La tormenta no terminó de cargar. Por lo general, recargar la página lo soluciona.');
   assert.ok(page.status.classList.has('failed'));
   assert.ok(!page.status.classList.has('quiet'));
-  assert.equal(page.enter.textContent, BROWSER_NOTICES.reload);
+  assert.equal(page.enter.textContent, 'Recargar');
   assert.equal(page.enter.disabled, false);
 });
 
@@ -163,7 +163,7 @@ void test("an error in the game's own code stops the title only until the game h
   const early: TrapPage = trapPage((): number => 5_000, 'refused');
   early.error(({ window }) => ({ target: window, filename: `${ORIGIN}/assets/play-abc.js` }));
   assert.equal(early.reloads(), 0);
-  assert.equal(early.status.textContent, BROWSER_NOTICES.stopped);
+  assert.equal(early.status.textContent, 'La tormenta no terminó de cargar. Por lo general, recargar la página lo soluciona.');
   const late: TrapPage = trapPage((): number => 5_000, 'open');
   late.boot.boot = RETRY.started;
   late.error(({ window }) => ({ target: window, filename: `${ORIGIN}/assets/play-abc.js` }));

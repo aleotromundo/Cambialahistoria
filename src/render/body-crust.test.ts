@@ -16,7 +16,7 @@ function physical(): { vertexShader: string; fragmentShader: string; uniforms: R
 void test('the crust is safe GLSL that glows in the seams between plates, pulses on the shared clock and lights the rim', (): void => {
   assert.deepEqual(unsafeGlsl(crustFragment()), []);
   assert.deepEqual(unsafeGlsl(CRUST_HELPERS), []);
-  assert.match(crustFragment(), /totalEmissiveRadiance \+= uCrustColor \* \( crustSeamGlow \* crustPulse \+ uCrustRim \* pow\( crustFacing, /);
+  assert.match(crustFragment(), /totalEmissiveRadiance \+= uCrustColor \* uCrustSurge \* \( crustSeamGlow \* crustPulse \+ uCrustRim \* pow\( crustFacing, /);
   assert.match(crustFragment(), /sin\( uCrustTime \* /);
 });
 

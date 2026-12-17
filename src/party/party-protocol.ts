@@ -1,6 +1,6 @@
 import type { Fields } from '../../sim/content/read.ts';
 import { isFields } from '../../sim/content/read.ts';
-import type { ChatLine, LivePlayer } from '../backend/live-protocol.ts';
+import type { ChatItemRef, ChatLine, LivePlayer } from '../backend/live-protocol.ts';
 
 export const PARTY_VERSION: number = 1;
 
@@ -31,6 +31,7 @@ export interface PartyMember {
   readonly you: boolean;
   readonly zone: string | null;
   readonly level: number | null;
+  readonly hero?: number | null;
 }
 
 export interface PartyListing {
@@ -105,6 +106,11 @@ function readZone(value: unknown): string | null | undefined {
   return text(value, PARTY_LIMITS.zoneChars) ?? undefined;
 }
 
+function readHero(value: unknown): number | null | undefined {
+  if (value === null || value === undefined) return null;
+  return whole(value, 1, PARTY_LIMITS.id) ?? undefined;
+}
+
 export function readPartyMember(value: unknown): PartyMember | null {
   if (!isFields(value)) return null;
   const name: string | null = text(value['name'], PARTY_LIMITS.nameChars);
@@ -113,8 +119,9 @@ export function readPartyMember(value: unknown): PartyMember | null {
   const you: unknown = value['you'];
   const zone: string | null | undefined = readZone(value['zone']);
   const level: number | null | undefined = readLevel(value['level']);
-  if (name === null || typeof leader !== 'boolean' || typeof online !== 'boolean' || typeof you !== 'boolean' || zone === undefined || level === undefined) return null;
-  return { name, leader, online, you, zone, level };
+  const hero: number | null | undefined = readHero(value['hero']);
+  if (name === null || typeof leader !== 'boolean' || typeof online !== 'boolean' || typeof you !== 'boolean' || zone === undefined || level === undefined || hero === undefined) return null;
+  return hero === null ? { name, leader, online, you, zone, level } : { name, leader, online, you, zone, level, hero };
 }
 
 function readMembers(value: unknown): readonly PartyMember[] | null {
@@ -217,8 +224,8 @@ export function partyLeadFrame(name: string): string {
   return JSON.stringify({ type: 'party_lead', name });
 }
 
-export function partySayFrame(said: string): string {
-  return JSON.stringify({ type: 'party_say', text: said });
+export function partySayFrame(said: string, item: ChatItemRef | null = null): string {
+  return JSON.stringify({ type: 'party_say', text: said, ...(item === null ? {} : { item }) });
 }
 
 export function partyWhereFrame(zone: string, level: number): string {

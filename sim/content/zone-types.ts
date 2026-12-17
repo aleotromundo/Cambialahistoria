@@ -8,7 +8,7 @@ import type { ZoneDrift, ZoneHeroLight, ZoneTrigger, ZoneWeather } from './road-
 import type { ZoneTunnel } from './tunnel-types.ts';
 import type { ZoneFall } from './fall-types.ts';
 import type { MomentField } from './moment-types.ts';
-import type { SceneDef } from './scene-types.ts';
+import type { SceneDef, WardDef } from './scene-types.ts';
 
 export interface ZonePoint {
   readonly x: number;
@@ -17,6 +17,15 @@ export interface ZonePoint {
 
 export const ZONE_PROP_ANIMATIONS = ['upper-body-in-place', 'dance'] as const;
 export type ZonePropAnimation = (typeof ZONE_PROP_ANIMATIONS)[number];
+export interface AwningWind {
+  readonly form: 'awning';
+  readonly material: string;
+  readonly edgeZ: number;
+  readonly pinY: number;
+  readonly hemDepth: number;
+}
+
+export type PropWind = { readonly form: 'smoke' } | AwningWind;
 
 export interface ZoneProp {
   readonly prop: string;
@@ -26,6 +35,7 @@ export interface ZoneProp {
   readonly rotationDegrees: number;
   readonly when: readonly Condition[];
   readonly animation?: ZonePropAnimation;
+  readonly wind?: PropWind;
 }
 
 export interface ZoneVoice {
@@ -158,6 +168,7 @@ export interface ZoneNpc {
   readonly when: readonly Condition[];
   readonly leave: number;
   readonly routine?: NpcRoutine;
+  readonly ward?: WardDef | false;
 }
 
 export interface ZoneSize {

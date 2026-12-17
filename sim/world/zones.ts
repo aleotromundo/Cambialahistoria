@@ -11,6 +11,7 @@ import { distance } from '../math.ts';
 import { nearestWalkable, navGridPrepared, navGridWork, prepareNavGrid } from '../nav/grid.ts';
 import { zoneGrid } from '../nav/marker-bodies.ts';
 import { closeDialogue, spawnNpcs } from './dialogue.ts';
+import { syncStoryWards } from './story-wards.ts';
 import { dropOnGround } from './ground.ts';
 import { spawnPacks } from './monsters.ts';
 import { clearAreas } from './areas.ts';
@@ -26,6 +27,7 @@ import { leavingWith } from './scene.ts';
 import { freshRun } from './packs.ts';
 import { parkZone, restoreKept } from './portal-keep.ts';
 import { settleRunZone } from './run-state.ts';
+import { startRunTrial, syncRunTrial } from './run-trial.ts';
 import { exitAllowed } from './exits.ts';
 import { writeFlags } from './flags.ts';
 import { startQuests } from './quests.ts';
@@ -95,9 +97,10 @@ export function respawnPosition(zone: ZoneDef, respawn: RespawnPoint): Vec2 {
   return { x: anchor.x, z: anchor.z };
 }
 
-export function placePlayer(world: World, player: PlayerState = world.player): void {
+export function placePlayer(world: World, player: PlayerState = world.player, spot?: Vec2): void {
   const anchor: Vec2 = respawnPosition(world.zone, player.respawn);
-  player.pos = nearestWalkable(world.grid, anchor, standingRoom(world.zone, player.respawn)) ?? anchor;
+  const fallback: Vec2 = nearestWalkable(world.grid, anchor, standingRoom(world.zone, player.respawn)) ?? anchor;
+  player.pos = spot === undefined ? fallback : (nearestWalkable(world.grid, spot, 6) ?? fallback);
   player.knock = { x: 0, z: 0 };
   player.knockGrace = 0;
   player.intent = { type: 'idle' };
@@ -112,7 +115,7 @@ function restoreOnEntry(player: PlayerState): void {
   player.mana = player.stats.maxMana;
 }
 
-export function enterZone(world: World, zone: ZoneDef, respawn: RespawnPoint, keepRun: boolean = false): void {
+export function enterZone(world: World, zone: ZoneDef, respawn: RespawnPoint, keepRun: boolean = false, spot?: Vec2): void {
   if (world.zone.duel !== null) world.heroes.splice(0, world.heroes.length, world.player);
   restoreDuelGear(world);
   for (const hero of partyMembers(world)) endTailwind(world, 'left', hero);
@@ -141,7 +144,7 @@ export function enterZone(world: World, zone: ZoneDef, respawn: RespawnPoint, ke
   world.shift = { x: 0, z: 0 };
   const arrival: VoidArrival = world.player.visited.includes(zone.id) ? 'return' : 'first';
   for (const hero of partyMembers(world)) if (!hero.visited.includes(zone.id)) hero.visited.push(zone.id);
-  for (const hero of partyMembers(world)) placePlayer(world, hero);
+  for (const hero of partyMembers(world)) placePlayer(world, hero, spot);
   if (zone.restoresOnEntry) for (const hero of partyMembers(world)) if (hero.alive) restoreOnEntry(hero);
   beginVoid(world, arrival);
   for (const item of carried) dropOnGround(world, world.player.pos, { kind: 'item', item }).kept = true;
@@ -149,7 +152,11 @@ export function enterZone(world: World, zone: ZoneDef, respawn: RespawnPoint, ke
   spawnNpcs(world);
   if (world.escort !== null) arriveWith(world, world.escort);
   world.escort = null;
-  if (!restoreKept(world)) spawnPacks(world);
+  const restored: boolean = restoreKept(world);
+  if (!restored) spawnPacks(world);
+  if (restored || keepRun) syncRunTrial(world);
+  else startRunTrial(world);
+  syncStoryWards(world, true);
   startMoments(world);
   if (zone.duel?.gear === 'standard') wearDuelKit(world);
 }
