@@ -84,11 +84,14 @@ void test('Loco y Satán tienen rigs registrados para Maljut con clips reales', 
   const source: Content = content();
   const loco: RigDef = rigNamed(source, 'loco');
   const satan: RigDef = rigNamed(source, 'satan');
+  const priestess: RigDef = rigNamed(source, 'priestess');
   assert.equal(loco.url, 'models/creatures/loco-rigged.glb');
   assert.equal(satan.url, 'models/creatures/satan-full-rigged.glb');
+  assert.equal(priestess.url, 'models/creatures/priestess-rigged.glb');
   assert.equal(loco.clipFolder, 'models/animations/universal');
   assert.equal(satan.clipFolder, 'models/animations/satan');
-  for (const rig of [loco, satan]) {
+  assert.equal(priestess.clipFolder, 'models/animations/universal');
+  for (const rig of [loco, satan, priestess]) {
     assert.ok(existsSync(modelPath(rig.url)), `${rig.url} exists`);
     assert.ok(rig.clips.idle.length > 0);
     assert.ok(rig.clips.run.length > 0);
@@ -99,6 +102,7 @@ void test('Loco y Satán tienen rigs registrados para Maljut con clips reales', 
 void test('los GLB riggeados traen esqueleto, pesos y los huesos extra del Loco', (): void => {
   const locoDoc = readGlbJson(modelPath(rigNamed(content(), 'loco').url));
   const satanDoc = readGlbJson(modelPath(rigNamed(content(), 'satan').url));
+  const priestessDoc = readGlbJson(modelPath(rigNamed(content(), 'priestess').url));
   const humanoid = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head', 'clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l', 'clavicle_r', 'upperarm_r', 'lowerarm_r', 'hand_r', 'thigh_l', 'calf_l', 'foot_l', 'ball_l', 'thigh_r', 'calf_r', 'foot_r', 'ball_r'];
 
   const check = (doc: GltfDoc, extra: readonly string[], label: string): void => {
@@ -114,15 +118,17 @@ void test('los GLB riggeados traen esqueleto, pesos y los huesos extra del Loco'
 
   check(locoDoc, ['root', 'feather_01', 'feather_02'], 'loco-rigged');
   check(satanDoc, [], 'satan-full-rigged');
+  check(priestessDoc, [], 'priestess-rigged');
 });
 
-void test('Maljut (portal_world) pide cargar los rigs Loco y Satán además del Heraldo', (): void => {
+void test('Maljut (portal_world) pide cargar los rigs de sus acompañantes', (): void => {
   const source: Content = content();
   const zone: ZoneDef | undefined = source.zones.get('portal_world');
   if (zone === undefined) throw new Error('portal_world missing');
   const needs = zoneCharacterNeeds(source, zone, null, null);
   assert.ok(needs.rigs.has('loco'));
   assert.ok(needs.rigs.has('satan'));
+  assert.ok(needs.rigs.has('priestess'));
 });
 
 void test('la animación procedural parte del rest pose y no acumula basura numérica', (): void => {

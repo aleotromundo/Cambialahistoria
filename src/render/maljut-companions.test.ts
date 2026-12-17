@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import type { Object3D, Scene } from 'three';
-import { AnimationClip, Bone, Scene as ThreeScene } from 'three';
+import { AnimationClip, Scene as ThreeScene } from 'three';
 import type { Quaternion } from 'three';
+import { PropertyBinding } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer';
-import { PropertyBinding } from 'three';
 import { loadContent } from '../../sim/content/content.ts';
 import type { Content, RigDef } from '../../sim/content/types.ts';
 import type { CharacterLibrary, LoadedRig } from './character-loader.ts';
@@ -105,7 +105,7 @@ function loadedRig(def: RigDef, template: Object3D): LoadedRig {
 
 function findBone(root: Object3D, name: string): Object3D {
   const found = root.getObjectByName(PropertyBinding.sanitizeNodeName(name)) ?? root.getObjectByName(name);
-  if (found === undefined || !(found instanceof Bone)) throw new Error(`bone ${name} missing`);
+  if (found === undefined || found.type !== 'Bone') throw new Error(`bone ${name} missing`);
   return found;
 }
 
@@ -122,16 +122,18 @@ void test('Maljut (portal_world): sus acompañantes recorren sus parches sin tra
   const source: Content = loadContent();
   const locoDef = source.rigs.get('loco');
   const satanDef = source.rigs.get('satan');
-  if (locoDef === undefined || satanDef === undefined) throw new Error('loco/satan rigs missing');
+  const priestessDef = source.rigs.get('priestess');
+  if (locoDef === undefined || satanDef === undefined || priestessDef === undefined) throw new Error('Maljut rigs missing');
 
   const [locoTemplate, satanTemplate] = await Promise.all([loadTemplate(locoDef.url), loadTemplate(satanDef.url)]);
 
   const library: CharacterLibrary = { rigs: new Map<string, LoadedRig>(), attachments: new Map(), wearables: new Map() };
   library.rigs.set('loco', loadedRig(locoDef, locoTemplate));
   library.rigs.set('satan', loadedRig(satanDef, satanTemplate));
+  library.rigs.set('priestess', loadedRig(priestessDef, locoTemplate));
 
   const scene: Scene = new ThreeScene();
-  const maljut = createMaljutCompanions(scene, library, source, false);
+  const companions = createMaljutCompanions(scene, library, source, false);
 
   const hero = { x: 0, z: 0 };
   const heroDef = source.player.heroes[0];
@@ -152,9 +154,14 @@ void test('Maljut (portal_world): sus acompañantes recorren sus parches sin tra
   let midSample: Record<string, Quaternion> = {};
 
   for (let frame = 0; frame < 180; frame += 1) {
-    maljut.sync(current, 1 / 60);
+    companions.sync(current, 1 / 60);
+    if (frame === 0) {
+      const priestess = companions.list()[2];
+      if (priestess === undefined) throw new Error('priestess companion missing');
+      assert.ok(Math.hypot(priestess.at.x, priestess.at.z) <= 6, 'priestess can be reached to talk');
+    }
     if (frame === 30) {
-      firstList = maljut.list().map((companion) => ({ at: { ...companion.at }, dir: { ...companion.dir } }));
+      firstList = companions.list().map((companion) => ({ at: { ...companion.at }, dir: { ...companion.dir } }));
       midSample = sample();
     }
   }
@@ -162,14 +169,14 @@ void test('Maljut (portal_world): sus acompañantes recorren sus parches sin tra
   hero.x = 9;
   hero.z = -7;
   for (let frame = 0; frame < 180; frame += 1) {
-    maljut.sync(current, 1 / 60);
+    companions.sync(current, 1 / 60);
   }
 
   assert.ok(finiteScene(scene));
 
-  const companions = maljut.list();
-  assert.ok(companions.length >= 2, 'loco + satan companions en Maljut');
-  for (const companion of companions) {
+  const companionsNow = companions.list();
+  assert.ok(companionsNow.length >= 3, 'loco + satan + priestess companions en Maljut');
+  for (const companion of companionsNow) {
     for (const value of [companion.at.x, companion.at.z, companion.dir.x, companion.dir.z, companion.momentum ?? 1]) assert.ok(Number.isFinite(value));
   }
 
@@ -180,7 +187,7 @@ void test('Maljut (portal_world): sus acompañantes recorren sus parches sin tra
     assert.ok(bone.quaternion.angleTo(before) > 1e-4, `${name} swayed`);
   }
 
-  const listNow = maljut.list();
+  const listNow = companionsNow;
   const moved: boolean[] = [false, false];
   for (let i = 0; i < moved.length; i += 1) {
     const a = firstList[i];
@@ -191,4 +198,5 @@ void test('Maljut (portal_world): sus acompañantes recorren sus parches sin tra
     moved[i] = atDistance > 0.01 || dirDistance > 0.01;
   }
   assert.deepEqual(moved, [true, true], 'each rigged actor moves on its own patch');
+  companions.dispose();
 });
