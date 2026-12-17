@@ -14,6 +14,7 @@ export const MALJUT_RIGGED = {
   zone: 'portal_world',
   speed: 4.6,
   radius: 12,
+  visibilityLeash: 20,
   reach: 0.75,
   maxStep: 0.1,
   restBeat: [0.4, 2.4] as const,
@@ -134,6 +135,13 @@ export function createMaljutRiggedActor(
     update(dt: number, hero: ReadonlyVec2): void {
       heroX = hero.x;
       heroZ = hero.z;
+      const anchor: Vec2 = { x: hero.x + homeOffset.x, z: hero.z + homeOffset.z };
+      if (!held && Math.hypot(state.x - anchor.x, state.z - anchor.z) > MALJUT_RIGGED.visibilityLeash) {
+        center.x = anchor.x;
+        center.z = anchor.z;
+        pickTarget(state, center, random, radius);
+        state.wait = 0;
+      }
       const step: number = Math.min(MALJUT_RIGGED.maxStep, Math.max(0, dt));
       if (held) {
         if (actLeft > 0) actLeft = Math.max(0, actLeft - step);
