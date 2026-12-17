@@ -156,7 +156,7 @@ void test('Maljut (portal_world): sus acompañantes recorren sus parches sin tra
   for (let frame = 0; frame < 180; frame += 1) {
     companions.sync(current, 1 / 60);
     if (frame === 0) {
-      const priestess = companions.list()[4];
+      const priestess = companions.list()[2];
       if (priestess === undefined) throw new Error('priestess companion missing');
       assert.ok(Math.hypot(priestess.at.x, priestess.at.z) <= 6, 'priestess can be reached to talk');
     }
