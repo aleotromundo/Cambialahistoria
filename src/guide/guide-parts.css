@@ -1,3 +1,186 @@
+.guide-showcase {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
+  gap: 28px clamp(28px, 4vw, 56px);
+  align-items: center;
+  padding: clamp(22px, 3vw, 36px);
+  margin-bottom: 12px;
+  border-radius: var(--r-lg);
+  border: 1px solid rgba(245, 158, 61, 0.24);
+  background:
+    radial-gradient(ellipse 72% 85% at 80% 35%, rgba(245, 158, 61, 0.24), rgba(26, 20, 16, 0) 70%),
+    linear-gradient(135deg, rgba(32, 24, 19, 0.94) 0%, rgba(20, 16, 14, 0.96) 100%);
+  overflow: hidden;
+}
+
+.guide-showcase-copy {
+  display: grid;
+  gap: 14px;
+  align-content: center;
+}
+
+.guide-showcase-copy h1 {
+  margin: 0;
+  font-size: clamp(34px, 4.4vw, 56px);
+}
+
+.guide-showcase-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.guide-stat {
+  display: grid;
+  gap: 2px;
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  border: 1px solid rgba(255, 224, 184, 0.14);
+  background: rgba(16, 13, 11, 0.62);
+}
+
+.guide-stat strong {
+  font-family: var(--ui-heading);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ember-bright);
+  line-height: 1.1;
+}
+
+.guide-stat span {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.guide-showcase-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.guide-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 20px;
+  border-radius: var(--r-md);
+  background: var(--ember);
+  color: #160f07;
+  font-family: var(--ui-heading);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    background-color var(--spring-ios-interactive-ms) var(--spring-ios-interactive),
+    transform var(--spring-ios-interactive-ms) var(--spring-ios-interactive);
+}
+
+.guide-cta:hover,
+.guide-cta:focus-visible {
+  background: var(--ember-bright);
+  color: #160f07;
+  transform: translateY(-1px);
+}
+
+.guide-cta.quiet {
+  background: rgba(255, 224, 184, 0.08);
+  border: 1px solid rgba(255, 224, 184, 0.18);
+  color: var(--text);
+}
+
+.guide-cta.quiet:hover,
+.guide-cta.quiet:focus-visible {
+  background: rgba(245, 158, 61, 0.16);
+  border-color: rgba(245, 158, 61, 0.5);
+  color: var(--ember-bright);
+}
+
+.guide-showcase-stage {
+  position: relative;
+  min-height: 360px;
+  aspect-ratio: 4 / 3.4;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: radial-gradient(ellipse 75% 75% at 50% 42%, rgba(245, 158, 61, 0.2), rgba(16, 13, 11, 0.92) 72%);
+}
+
+@keyframes guide-ember-pulse {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+.guide-showcase-glow {
+  position: absolute;
+  inset: -12%;
+  background: radial-gradient(circle at 50% 44%, rgba(255, 156, 58, 0.34), rgba(245, 158, 61, 0.06) 46%, transparent 72%);
+  animation: guide-ember-pulse 5.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.guide-stage-still img,
+.guide-stage-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 18%;
+  opacity: 0;
+  transition: opacity var(--spring-ios-smooth-ms) var(--spring-ios-smooth);
+}
+
+.guide-showcase-stage[data-hero="man"] [data-guide-still="man"] img,
+.guide-showcase-stage[data-hero="woman"] [data-guide-still="woman"] img,
+.guide-showcase-stage[data-hero="man"] [data-guide-video="man"].on,
+.guide-showcase-stage[data-hero="woman"] [data-guide-video="woman"].on {
+  opacity: 1;
+}
+
+.guide-stage-pick {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 4;
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--r-md);
+  border: 1px solid rgba(255, 224, 184, 0.16);
+  background: rgba(16, 13, 11, 0.78);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.guide-pick-btn {
+  padding: 5px 11px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--ui-heading);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--spring-ios-interactive-ms) var(--spring-ios-interactive), color var(--spring-ios-interactive-ms) var(--spring-ios-interactive);
+}
+
+.guide-pick-btn[aria-pressed="true"] {
+  background: rgba(245, 158, 61, 0.22);
+  color: var(--ember-bright);
+}
+
 .charts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
@@ -11,12 +194,14 @@
 
 .bars figcaption {
   margin: 0 0 6px;
-  font-size: 16px;
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .bars figcaption span {
   color: var(--faint);
-  font-size: 14px;
+  font-size: 13px;
+  font-weight: 400;
 }
 
 .bars ul {
@@ -31,7 +216,7 @@
   align-items: center;
   gap: 8px;
   margin: 0 0 4px;
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .bar-name {
@@ -47,15 +232,15 @@
 
 .bar-track {
   height: 8px;
-  border-radius: 3px;
-  background: rgba(239, 230, 214, 0.05);
+  border-radius: var(--r-xs);
+  background: rgba(255, 224, 184, 0.06);
 }
 
 .bar-fill {
   display: block;
   height: 100%;
-  border-radius: 3px;
-  background: rgba(201, 211, 223, 0.32);
+  border-radius: var(--r-xs);
+  background: rgba(246, 239, 228, 0.3);
 }
 
 .bar-value {
@@ -75,10 +260,11 @@
 }
 
 .skill {
-  margin: 0 0 18px;
-  padding: 16px 18px 6px;
-  border-radius: var(--radius);
-  background: var(--panel-soft);
+  margin: 0 0 16px;
+  padding: 18px 20px 8px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--panel);
 }
 
 .skill h3 {
@@ -94,7 +280,10 @@
 
 .skill .facts dt {
   color: var(--faint);
-  font-size: 14px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
 .skill .facts dd {
@@ -105,15 +294,38 @@
 .skill .label {
   margin: 0 0 6px;
   color: var(--faint);
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .skill .changes li {
   margin-bottom: 8px;
 }
 
+@media (max-width: 900px) {
+  .guide-showcase {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 20px;
+  }
+
+  .guide-showcase-stage {
+    min-height: 280px;
+    aspect-ratio: 4 / 3;
+  }
+}
+
 @media (max-width: 560px) {
   .bars li {
     grid-template-columns: 96px 1fr 56px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guide-showcase-glow {
+    animation: none;
+  }
+
+  .guide-stage-still img,
+  .guide-stage-video {
+    transition: none;
   }
 }

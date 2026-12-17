@@ -5,6 +5,7 @@ import { stepNpcRoutine } from './npc-routine.ts';
 import { nearestWalkable } from '../nav/grid.ts';
 import { findPath } from '../nav/path.ts';
 import { isLeaving } from './dialogue.ts';
+import { turnToward } from './movement.ts';
 import type { Escort } from './scene-state.ts';
 import type { NpcState, World } from './types.ts';
 
@@ -13,6 +14,7 @@ export const NPC_WALK = {
   beside: 1.4,
   behind: 0.6,
   reach: 3,
+  porterTurnRate: 9,
 } as const;
 
 const WICK_WALK = {
@@ -83,7 +85,7 @@ function stepWick(world: World, npc: NpcState, talking: boolean): void {
   }
 }
 
-export function walkNpc(npc: NpcState, dt: number): void {
+export function walkNpc(npc: NpcState, dt: number, turnRate?: number): void {
   const from: Vec2 = { x: npc.pos.x, z: npc.pos.z };
   let travel: number = npc.pace * dt;
   while (travel > 0) {
@@ -103,7 +105,10 @@ export function walkNpc(npc: NpcState, dt: number): void {
   }
   const moved: number = distance(from, npc.pos);
   const walking: boolean = moved > NPC_WALK.settle;
-  if (walking) npc.facing = facingOf({ x: npc.pos.x - from.x, z: npc.pos.z - from.z });
+  if (walking) {
+    const heading: number = facingOf({ x: npc.pos.x - from.x, z: npc.pos.z - from.z });
+    npc.facing = turnRate === undefined ? heading : turnToward(npc.facing, heading, turnRate * dt);
+  }
   npc.motion = walking ? 'stride' : 'still';
   npc.gait = walking && dt > 0 ? moved / dt : 0;
 }
@@ -123,7 +128,7 @@ export function stepNpcs(world: World, dt: number): void {
     }
     if (npc.def.id === WICK_WALK.id && npc.id !== staged) stepWick(world, npc, talking);
     const homing: boolean = npc !== world.porter && npc.id !== staged && npc.def.id !== WICK_WALK.id && npc.route.length > 0;
-    walkNpc(npc, talking ? 0 : dt);
+    walkNpc(npc, talking ? 0 : dt, npc === world.porter ? NPC_WALK.porterTurnRate : undefined);
     if (homing && npc.route.length === 0) {
       npc.facing = npc.homeFacing;
       npc.pace = 0;

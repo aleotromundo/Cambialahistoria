@@ -19,6 +19,8 @@ export interface PlayOverlaysDeps {
   readonly hud: Hud;
   readonly send: (command: Command) => void;
   readonly clickMarker: (x: number, z: number, hostile: boolean) => void;
+  readonly dropAt?: (groundId: number) => GroundItem | null;
+  readonly pickupDrop?: (groundId: number) => boolean;
 }
 
 export function createPlayOverlays(deps: PlayOverlaysDeps): Overlays {
@@ -31,6 +33,12 @@ export function createPlayOverlays(deps: PlayOverlaysDeps): Overlays {
     labelRiseOf: (id: number, dt: number): number => actors.headRiseOf(id, dt) + HEAD_TOP.gap,
     onPickup: (groundId: number): void => {
       hud.hideGroundItem();
+      if (groundId < 0) {
+        const shared: GroundItem | null = deps.dropAt?.(groundId) ?? null;
+        if (shared !== null) clickMarker(shared.pos.x, shared.pos.z, false);
+        deps.pickupDrop?.(groundId);
+        return;
+      }
       const ground: GroundItem | undefined = world.ground.find((entry: GroundItem): boolean => entry.id === groundId);
       if (ground !== undefined) clickMarker(ground.pos.x, ground.pos.z, false);
       send({ type: 'pickup', groundId });
@@ -50,9 +58,9 @@ export function createPlayOverlays(deps: PlayOverlaysDeps): Overlays {
   }, hud.targets);
   return {
     ...overlays,
-    update(dt: number, current: World, hoveredId: number | null, tags?: readonly WorldTag[]): void {
+    update(dt: number, current: World, hoveredId: number | null, tags?: readonly WorldTag[], extraGround?: readonly GroundItem[]): void {
       root.classList.toggle('hushed', current.zone.flash !== null);
-      overlays.update(dt, current, hoveredId, tags);
+      overlays.update(dt, current, hoveredId, tags, extraGround);
     },
   };
 }

@@ -11,6 +11,7 @@ const MANIFEST: AssetManifest = {
   ]),
   voice: new Map<string, string>(),
   clips: new Map<string, string>(),
+  models: new Map<string, string>(),
 };
 
 void test('interleaved warming lists the first take of every sound before later takes and skips duplicates', (): void => {

@@ -37,8 +37,18 @@ export const ANSWERS: readonly Answer[] = [
   },
   {
     question: 'Is The Lost Storm open source?',
-    answer: 'Yes. The code is open source under the MIT licence on GitHub, and its models, animations and textures come from free libraries listed in the asset credits.',
+    answer: 'Yes. The client is open source under the MIT licence on GitHub (marginsystems/the-lost-storm), listed on Open Web Arcade, and built by Mergestorm. Models, animations and textures come from free libraries listed in the asset credits.',
     needsServer: false,
+  },
+  {
+    question: 'Can I inspect my character and plan Skill Tree builds outside the game?',
+    answer: 'Yes. Open the Heroes & Skill Tree page on theloststorm.com/heroes/ to inspect your characters, equipped gear, and lifetime stats, look up any player on the live ladder, or plan and share routes across all 1,280 places on the Skill Tree.',
+    needsServer: true,
+  },
+  {
+    question: 'Where can I share builds, leave feedback, or report bugs?',
+    answer: 'Visit the Community Forums at theloststorm.com/forums/ to post in General, Builds & Guides, Feedback & Ideas, or Bug Reports using your game account, or join the Discord server.',
+    needsServer: true,
   },
 ];
 
@@ -47,7 +57,12 @@ export function answersFor(hasServer: boolean): readonly Answer[] {
 }
 
 export function answersHtml(entries: readonly Answer[]): string {
-  const items: string = entries.map((entry: Answer): string => `<div class="faq-item"><h3>${esc(entry.question)}</h3><p>${esc(entry.answer)}</p></div>`).join('');
+  const items: string = entries
+    .map(
+      (entry: Answer): string =>
+        `<details class="faq-item"><summary class="faq-trigger"><h3>${esc(entry.question)}</h3><span class="faq-icon" aria-hidden="true"></span></summary><div class="faq-body"><p>${esc(entry.answer)}</p></div></details>`,
+    )
+    .join('');
   return `<div class="faq-list">${items}</div>`;
 }
 

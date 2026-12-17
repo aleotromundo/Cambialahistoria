@@ -538,6 +538,7 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, rockSurface: 
     zone,
     group,
     torches: [],
+    flames: [],
     lightsVersion: 0,
     takeLifeEvents(): LifeEvent[] {
       return [];

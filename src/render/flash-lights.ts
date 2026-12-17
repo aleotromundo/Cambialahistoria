@@ -7,6 +7,7 @@ export const FLASH_LIGHTS = {
   range: 16,
   falloff: 1.6,
   decay: 9,
+  takeShare: 0.25,
 } as const;
 
 export interface FlashLights {
@@ -23,6 +24,16 @@ interface Flash {
   rise: number;
 }
 
+function flashShown(entry: Flash): number {
+  return entry.age < entry.rise ? Math.max(entry.light.intensity, entry.peak) : entry.light.intensity;
+}
+
+function quietest(flashes: readonly Flash[]): Flash | undefined {
+  let found: Flash | undefined;
+  for (const entry of flashes) if (found === undefined || flashShown(entry) < flashShown(found)) found = entry;
+  return found;
+}
+
 export function createFlashLights(parent: Object3D, count: number): FlashLights {
   const flashes: Flash[] = [];
   for (let index: number = 0; index < Math.max(1, Math.floor(count)); index += 1) {
@@ -30,13 +41,11 @@ export function createFlashLights(parent: Object3D, count: number): FlashLights 
     parent.add(light);
     flashes.push({ light, peak: 0, age: 0, rise: KIT.flashRise });
   }
-  let next: number = 0;
   return {
     lights: flashes.map((entry: Flash): PointLight => entry.light),
     flash(x: number, y: number, z: number, color: Color, intensity: number, rise: number): void {
-      const entry: Flash | undefined = flashes[next];
-      next = (next + 1) % flashes.length;
-      if (entry === undefined) return;
+      const entry: Flash | undefined = quietest(flashes);
+      if (entry === undefined || flashShown(entry) > intensity * FLASH_LIGHTS.takeShare) return;
       entry.light.color.copy(color);
       entry.light.position.set(x, y + liftHere(x, z), z);
       entry.peak = intensity;

@@ -2,7 +2,7 @@ import audio from '../../data/audio.json' with { type: 'json' };
 import type { TailwindTier } from './tailwind-types.ts';
 import type { NoticeReason } from '../world/types.ts';
 import type { Fields } from './read.ts';
-import { choiceList, ContentError, each, fields, isFields, numeric, text } from './read.ts';
+import { choiceList, ContentError, each, fields, flag, isFields, numeric, text } from './read.ts';
 import type { ZoneEncounter } from './story-types.ts';
 import type { Content, RarityDef, WeaponKind, ZoneDef } from './types.ts';
 import { BODY_MATERIALS, WEAPON_KINDS } from './types.ts';
@@ -10,13 +10,13 @@ import { BODY_MATERIALS, WEAPON_KINDS } from './types.ts';
 export const UI_ACTIONS = ['click', 'panel_open', 'panel_close', 'error', 'skill_point', 'equip', 'title_gone'] as const;
 export type UiAction = (typeof UI_ACTIONS)[number];
 
-export const WORLD_SOUND_EVENTS = ['hero_step', 'hero_burn', 'level_up', 'surge', 'surge_cleared', 'monster_spawn', 'player_respawn', 'flask_used', 'quest_started', 'quest_advanced', 'quest_completed', 'waypoint_unlocked', 'moment_calm', 'moment_hostile', 'moment_strike', 'moment_strike_soft', 'monster_stunned', 'wake_stir', 'wake_front', 'wake_standing', 'portal_opened', 'portal_entered', 'portal_arrived', 'portal_closed', 'portal_hum', 'item_identified', 'empowered', 'tailwind_faded'] as const;
+export const WORLD_SOUND_EVENTS = ['hero_step', 'hero_burn', 'hero_venom', 'level_up', 'surge', 'surge_cleared', 'monster_spawn', 'player_respawn', 'flask_used', 'quest_started', 'quest_advanced', 'quest_completed', 'waypoint_unlocked', 'moment_calm', 'moment_hostile', 'moment_strike', 'moment_strike_soft', 'monster_stunned', 'wake_stir', 'wake_front', 'wake_standing', 'portal_channel', 'portal_opened', 'portal_entered', 'portal_arrived', 'portal_closed', 'portal_hum', 'item_identified', 'empowered', 'tailwind_faded'] as const;
 export type WorldSoundEvent = (typeof WORLD_SOUND_EVENTS)[number];
 
 export const LIFE_SOUND_EVENTS = ['bats_disturbed', 'bat_flyby', 'lid_opened', 'lid_closed'] as const;
 export type LifeSoundEvent = (typeof LIFE_SOUND_EVENTS)[number];
 
-const NOTICE_KEYS: Readonly<Record<NoticeReason, true>> = { wrong_weapon: true, wall_full: true, no_mana: true, on_cooldown: true, inventory_full: true, flask_empty: true, life_full: true, mana_full: true, no_gold: true, stash_full: true, legendary_limit: true, portal_town: true, portal_boss: true, run_refused: true, unidentified: true, duel_gear: true };
+const NOTICE_KEYS: Readonly<Record<NoticeReason, true>> = { wrong_weapon: true, wall_full: true, no_mana: true, on_cooldown: true, inventory_full: true, flask_empty: true, life_full: true, mana_full: true, no_gold: true, stash_full: true, legendary_limit: true, portal_town: true, portal_boss: true, run_refused: true, run_level: true, unidentified: true, duel_gear: true };
 const NOTICE_REASONS: readonly string[] = Object.keys(NOTICE_KEYS);
 
 export const PLAYER_KEY: string = 'player';
@@ -78,6 +78,7 @@ export type CueTable = ReadonlyMap<string, readonly WeaponCue[]>;
 export interface AmbienceLoop {
   readonly sound: string;
   readonly volume: number;
+  readonly startAtBeginning: boolean;
 }
 
 export interface StingerNear {
@@ -286,7 +287,11 @@ function zone(value: unknown, surfaces: ReadonlySet<string>, where: string): Zon
   return {
     loops: each(source['loops'], `${where}.loops`, (entry: unknown, entryWhere: string): AmbienceLoop => {
       const loop: Fields = fields(entry, entryWhere);
-      return { sound: soundId(loop, 'sound', entryWhere), volume: ranged(loop, 'volume', 1, 0.01, LIMITS.volumeMax, entryWhere) };
+      return {
+        sound: soundId(loop, 'sound', entryWhere),
+        volume: ranged(loop, 'volume', 1, 0.01, LIMITS.volumeMax, entryWhere),
+        startAtBeginning: loop['startAtBeginning'] === undefined ? false : flag(loop, 'startAtBeginning', entryWhere),
+      };
     }),
     stingers: each(source['stingers'], `${where}.stingers`, (entry: unknown, entryWhere: string): AmbienceStinger => {
       const stinger: Fields = fields(entry, entryWhere);

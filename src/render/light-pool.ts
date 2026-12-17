@@ -160,14 +160,24 @@ function moteSeeds(count: number): BufferGeometry {
   return geometry;
 }
 
-export function createLightPool(color: Color, column: boolean): LightPool {
+function poolMesh(color: Color): { readonly mesh: Mesh<BoxGeometry, ShaderMaterial>; readonly uniforms: PoolUniforms; readonly extent: IUniform<number> } {
   const extent: IUniform<number> = { value: poolExtent(1) };
   const uniforms: PoolUniforms = { uColor: { value: color.clone() }, uStrength: { value: 0 }, uRadius: { value: 1 }, uExtent: extent, uTime: { value: 0 } };
+  const material: ShaderMaterial = new ShaderMaterial({ uniforms: { ...groundDecalUniforms(0.5), ...uniforms }, vertexShader: POOL_VERTEX, fragmentShader: POOL_FRAGMENT, transparent: true, depthWrite: false, depthTest: false, blending: AdditiveBlending, side: BackSide, forceSinglePass: true });
+  const mesh: Mesh<BoxGeometry, ShaderMaterial> = new Mesh(groundDecalBox(0.5), material);
+  mesh.rotation.x = -Math.PI / 2;
+  layOnGround(mesh);
+  return { mesh, uniforms, extent };
+}
+
+export function lightPoolKeeper(color: Color): Mesh<BoxGeometry, ShaderMaterial> {
+  return poolMesh(color).mesh;
+}
+
+export function createLightPool(color: Color, column: boolean): LightPool {
+  const { mesh: pool, uniforms, extent } = poolMesh(color);
+  const poolMaterial: ShaderMaterial = pool.material;
   const group: Group = new Group();
-  const poolMaterial: ShaderMaterial = new ShaderMaterial({ uniforms: { ...groundDecalUniforms(0.5), ...uniforms }, vertexShader: POOL_VERTEX, fragmentShader: POOL_FRAGMENT, transparent: true, depthWrite: false, depthTest: false, blending: AdditiveBlending, side: BackSide, forceSinglePass: true });
-  const pool: Mesh<BoxGeometry, ShaderMaterial> = new Mesh(groundDecalBox(0.5), poolMaterial);
-  pool.rotation.x = -Math.PI / 2;
-  layOnGround(pool);
   group.add(pool);
   const columnUniforms: PoolUniforms = { uColor: uniforms.uColor, uStrength: { value: 0 }, uRadius: { value: 1 }, uTime: uniforms.uTime };
   const moteUniforms: PoolUniforms = { uColor: uniforms.uColor, uStrength: { value: 0 }, uRadius: { value: 1 }, uTime: uniforms.uTime, uHeight: { value: LIGHT_POOL.columnHeight }, uSize: { value: LIGHT_POOL.moteSize } };

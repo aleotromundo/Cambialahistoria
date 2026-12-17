@@ -24,6 +24,9 @@ export const PROJECTILE_VIEWS = {
   hitLight: 55,
   hitLightHeight: 1.6,
   flightMotes: 2,
+  firebirdScale: 1.18,
+  firebirdWingSpan: 0.72,
+  firebirdPitch: 0.08,
   tintPeak: 0.6,
 } as const;
 
@@ -94,7 +97,12 @@ export function createProjectileViews(deps: ProjectileViewDeps): ProjectileViews
     const shape: BoltShape = boltShape(vfx.style, vfx.light);
     const rounded: boolean = vfx.style === 'orb' || vfx.style === 'fire';
     const mesh: Mesh = vfx.style === 'firebird' ? firebirdMesh() : projectileMesh(rounded ? 'orb' : 'bolt', tint === null ? glow(color, shape.glow) : tintCore(tint.core, shape.glow));
-    mesh.scale.set(mesh.scale.x * shape.girth, mesh.scale.y * shape.girth, mesh.scale.z * shape.length);
+    if (vfx.style === 'firebird') {
+      mesh.scale.setScalar(PROJECTILE_VIEWS.firebirdScale * shape.girth);
+      mesh.rotation.x = PROJECTILE_VIEWS.firebirdPitch;
+    } else {
+      mesh.scale.set(mesh.scale.x * shape.girth, mesh.scale.y * shape.girth, mesh.scale.z * shape.length);
+    }
     if (tint !== null && !rounded && vfx.style !== 'firebird') mesh.add(orbHalo(tint.glow));
     mesh.rotation.y = facingOf(projectile.direction);
     scene.add(mesh);
@@ -152,8 +160,15 @@ export function createProjectileViews(deps: ProjectileViewDeps): ProjectileViews
         const view: ProjectileView | null = viewOf(projectile);
         if (view === null) continue;
         view.mesh.position.set(projectile.pos.x, floorUp(projectile.pos.x, flying, projectile.pos.z), projectile.pos.z);
-        if (vfx.style === 'firebird') beatWings(view.mesh, world.time, projectile.id);
-        else view.mesh.rotation.z += dt * PROJECTILE_VIEWS.spin;
+        if (vfx.style === 'firebird') {
+          beatWings(view.mesh, world.time, projectile.id);
+          const side: number = projectile.id % 2 === 0 ? 1 : -1;
+          const rx: number = projectile.direction.z * side * PROJECTILE_VIEWS.firebirdWingSpan;
+          const rz: number = -projectile.direction.x * side * PROJECTILE_VIEWS.firebirdWingSpan;
+          spray(projectile.pos.x + rx, flying, projectile.pos.z + rz, view.color, 1, FLIGHT_SPRAY);
+        } else {
+          view.mesh.rotation.z += dt * PROJECTILE_VIEWS.spin;
+        }
         if (vfx.trail > 0) kit.carry(projectile.id, projectile.pos.x, flying, projectile.pos.z, projectile.direction.x, projectile.direction.z, view.color, null, vfx.trail, vfx.linger, dt);
         else spray(projectile.pos.x, flying, projectile.pos.z, view.color, PROJECTILE_VIEWS.flightMotes, FLIGHT_SPRAY);
       }

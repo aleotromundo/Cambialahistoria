@@ -1,13 +1,15 @@
 import type { PorterDef } from '../content/trade-types.ts';
 import { matchLoot } from '../loot-filter.ts';
-import { clamp, distance, lerp } from '../math.ts';
+import { clamp, directionOf, distance, facingOf, lerp } from '../math.ts';
 import type { Vec2 } from '../math.ts';
-import { lineWalkable } from '../nav/grid.ts';
+import { isWalkable, lineWalkable } from '../nav/grid.ts';
 import { findPath } from '../nav/path.ts';
 import { npcAt } from './dialogue.ts';
+import { turnToward } from './movement.ts';
+import { NPC_WALK } from './npc-walk.ts';
 import { removeGround } from './ground.ts';
 import { pathLength } from './stick.ts';
-import type { GroundItem, NpcState, World } from './types.ts';
+import type { GroundItem, MonsterState, NpcState, World } from './types.ts';
 
 export type PorterSteering = (world: World, porter: NpcState, interval: number) => void;
 
@@ -23,6 +25,12 @@ export const PORTER = {
   rushFrom: 5,
   rushAt: 14,
   acceleration: 10,
+  fightRadius: 9,
+  standoff: 5,
+  standoffNear: 3,
+  standoffTurns: [0, -0.7, 0.7, -1.3, 1.3],
+  settle: 0.75,
+  standSlack: 2,
 } as const;
 
 interface FetchRoute {
@@ -53,7 +61,7 @@ function fetchRoute(world: World, npc: NpcState, def: PorterDef): FetchRoute | n
   return null;
 }
 
-export function stepPorter(world: World, steer?: PorterSteering): void {
+export function stepPorter(world: World, dt: number, steer?: PorterSteering): void {
   const def: PorterDef = world.content.trade.porter;
   if (world.porterUntil <= world.now || world.zone.duel !== null) {
     if (world.porter !== null) {
@@ -79,12 +87,53 @@ export function stepPorter(world: World, steer?: PorterSteering): void {
     porter.pace = 0;
     return;
   }
-  if (world.time >= world.porterNextRoute || leftBehind(world, porter, def)) planRoute(world, porter, def);
-  if (closeToStill(world, porter, def)) {
+  const fight: PorterFight | null = porterFight(world, porter);
+  const fighting: boolean = fight !== null;
+  if (world.time >= world.porterNextRoute || (!fighting && leftBehind(world, porter, def))) planRoute(world, porter, def);
+  if (!fighting && closeToStill(world, porter, def)) {
     porter.route = [];
     porter.pace = 0;
   }
-  if (porter.route.length > 0) steer?.(world, porter, PORTER.routeInterval);
+  if (porter.route.length > 0 && world.porterTarget !== null) steer?.(world, porter, PORTER.routeInterval);
+  if (fight !== null && porter.route.length === 0) watchFight(porter, fight.centre, dt);
+}
+
+function watchFight(porter: NpcState, centre: Vec2, dt: number): void {
+  const dx: number = centre.x - porter.pos.x;
+  const dz: number = centre.z - porter.pos.z;
+  if (Math.hypot(dx, dz) <= PORTER.settle) return;
+  porter.facing = turnToward(porter.facing, facingOf({ x: dx, z: dz }), NPC_WALK.porterTurnRate * dt);
+}
+
+export interface PorterFight {
+  readonly spot: Vec2;
+  readonly centre: Vec2;
+}
+
+export function porterFight(world: World, porter: NpcState): PorterFight | null {
+  const hero: Vec2 = world.player.pos;
+  const near: MonsterState[] = world.monsters.filter((monster: MonsterState): boolean => monster.alive && monster.aggro && distance(monster.pos, hero) <= PORTER.fightRadius);
+  if (near.length === 0) return null;
+  const centre: Vec2 = {
+    x: near.reduce((sum: number, monster: MonsterState): number => sum + monster.pos.x, 0) / near.length,
+    z: near.reduce((sum: number, monster: MonsterState): number => sum + monster.pos.z, 0) / near.length,
+  };
+  const away: Vec2 = { x: hero.x - centre.x, z: hero.z - centre.z };
+  const fallback: Vec2 = { x: porter.pos.x - hero.x, z: porter.pos.z - hero.z };
+  const pick: Vec2 = Math.hypot(away.x, away.z) > PORTER.settle ? away : fallback;
+  if (Math.hypot(pick.x, pick.z) <= 0) return null;
+  const heading: number = facingOf(pick);
+  let best: Vec2 | null = null;
+  for (const reach of [PORTER.standoff, PORTER.standoffNear]) {
+    for (const turn of PORTER.standoffTurns) {
+      const toward: Vec2 = directionOf(heading + turn);
+      const spot: Vec2 = { x: hero.x + toward.x * reach, z: hero.z + toward.z * reach };
+      if (!isWalkable(world.grid, spot.x, spot.z) || !lineWalkable(world.grid, hero, spot)) continue;
+      if (best === null || distance(porter.pos, spot) < distance(porter.pos, best)) best = spot;
+    }
+    if (best !== null) return { spot: best, centre };
+  }
+  return null;
 }
 
 function leftBehind(world: World, porter: NpcState, def: PorterDef): boolean {
@@ -108,10 +157,10 @@ function planRoute(world: World, porter: NpcState, def: PorterDef): void {
       world.events.push({ type: 'character_changed' });
     }
     porter.route = fetch.path;
-  } else {
-    porter.route = followRoute(world, porter, hero, def.followGap);
   }
-  const target: number = fetch === null ? followPace(world, porter, def) : def.pace;
+  const spot: Vec2 | null = fetch === null ? porterFight(world, porter)?.spot ?? null : null;
+  if (fetch === null) porter.route = spot === null ? followRoute(world, porter, hero, def.followGap) : standRoute(world, porter, spot);
+  const target: number = fetch !== null || spot !== null ? def.pace : followPace(world, porter, def);
   const change: number = PORTER.acceleration * PORTER.routeInterval;
   porter.pace = porter.route.length === 0 ? 0 : clamp(target, porter.pace - change, porter.pace + change);
 }
@@ -126,7 +175,14 @@ export function followFactor(behind: number, gap: number): number {
 function followPace(world: World, porter: NpcState, def: PorterDef): number {
   const length: number = pathLength(porter.pos, porter.route);
   const behind: number = world.player.moving ? length - def.followGap : length;
-  return Math.max(def.pace, world.player.stats.moveSpeed) * followFactor(behind, def.followGap);
+  return world.player.stats.moveSpeed * followFactor(behind, def.followGap);
+}
+
+function standRoute(world: World, porter: NpcState, spot: Vec2): Vec2[] {
+  const standing: boolean = porter.pace === 0 && porter.route.length === 0;
+  const clear: boolean = distance(porter.pos, world.player.pos) >= PORTER.standoffNear - PORTER.settle;
+  if (distance(porter.pos, spot) <= (standing && clear ? PORTER.standSlack : PORTER.settle)) return [];
+  return findPath(world.grid, porter.pos, spot);
 }
 
 function followRoute(world: World, porter: NpcState, hero: Vec2, gap: number): Vec2[] {

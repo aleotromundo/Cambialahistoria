@@ -10,11 +10,13 @@ export const PLAYER_MENU = {
 
 export type FriendStanding = 'none' | 'requested' | 'incoming' | 'friends' | 'unknown';
 
-export type EntryId = 'profile' | 'message' | 'trade' | 'party' | 'friend' | 'mute' | 'block' | 'report';
+export type EntryId = 'profile' | 'message' | 'trade' | 'party' | 'teleport' | 'friend' | 'mute' | 'block' | 'report';
 
 export type MenuStep = 'entries' | 'confirm_block' | 'report';
 
 export type TradeStanding = 'ready' | 'unsupported' | 'trading' | 'elsewhere' | 'away' | 'far';
+
+export type TeleportStanding = 'ready' | 'not_friends' | 'unsupported';
 
 export interface TradeWatch {
   readonly supported: boolean;
@@ -35,6 +37,7 @@ export interface MenuFacts {
   readonly canProfile: boolean;
   readonly trade: TradeStanding;
   readonly party: PartyStanding;
+  readonly teleport?: TeleportStanding;
   readonly reported: boolean;
   readonly busy: ReadonlySet<EntryId>;
 }
@@ -52,6 +55,7 @@ export type MenuAction =
   | { readonly type: 'message' }
   | { readonly type: 'trade' }
   | { readonly type: 'invite' }
+  | { readonly type: 'teleport' }
   | { readonly type: 'befriend' }
   | { readonly type: 'accept' }
   | { readonly type: 'mute' }
@@ -152,6 +156,20 @@ function partyEntry(facts: MenuFacts): MenuEntry {
   return { id: 'party', label, detail: t(PLAYER_MENU.soon), enabled: false, soon: true };
 }
 
+function teleportEntry(facts: MenuFacts): MenuEntry {
+  const standing: TeleportStanding = facts.teleport ?? 'unsupported';
+  if (standing === 'unsupported') {
+    return { id: 'teleport', label: t('Teleport'), detail: t(PLAYER_MENU.soon), enabled: false, soon: true };
+  }
+  if (facts.blocked) {
+    return { id: 'teleport', label: t('Teleport'), detail: t('Unblock them first'), enabled: false, soon: false };
+  }
+  if (facts.friend !== 'friends' || standing === 'not_friends') {
+    return { id: 'teleport', label: t('Teleport'), detail: t('Add as friend first'), enabled: false, soon: false };
+  }
+  return { id: 'teleport', label: t('Request teleport'), detail: t('Ask to travel to them'), enabled: !facts.busy.has('teleport'), soon: false };
+}
+
 export function menuEntries(facts: MenuFacts): readonly MenuEntry[] {
   const busy = (id: EntryId): boolean => facts.busy.has(id);
   return [
@@ -159,6 +177,7 @@ export function menuEntries(facts: MenuFacts): readonly MenuEntry[] {
     { id: 'message', label: t('Message'), detail: facts.canMessage ? t('Write to them alone') : t(PLAYER_MENU.soon), enabled: facts.canMessage && !facts.blocked, soon: !facts.canMessage },
     tradeEntry(facts),
     partyEntry(facts),
+    teleportEntry(facts),
     friendEntry(facts),
     { id: 'mute', label: facts.muted ? t('Unmute') : t('Mute'), detail: facts.muted ? t('Show their chat again') : t('Hide their chat'), enabled: true, soon: false },
     { id: 'block', label: facts.blocked ? t('Unblock') : t('Block'), detail: facts.blocked ? t('Take their requests again') : t('Hide them and refuse their requests'), enabled: facts.blocksAvailable && !busy('block'), soon: false },
@@ -177,6 +196,8 @@ export function actionOf(entry: MenuEntry, facts: MenuFacts): MenuAction | null 
       return { type: 'trade' };
     case 'party':
       return { type: 'invite' };
+    case 'teleport':
+      return { type: 'teleport' };
     case 'friend':
       return facts.friend === 'incoming' ? { type: 'accept' } : facts.friend === 'none' ? { type: 'befriend' } : null;
     case 'mute':

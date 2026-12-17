@@ -60,10 +60,25 @@ function friendName(value: unknown): string | null {
   return typeof name === 'string' && name !== '' && name.length <= FRIEND_LIMITS.nameChars ? name : null;
 }
 
+function readZone(value: unknown): string | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null) return null;
+  return typeof value === 'string' && value !== '' && value.length <= 64 ? value : null;
+}
+
 function readFriend(value: unknown): FriendEntry | null {
   const name: string | null = friendName(value);
-  const here: unknown = isFields(value) ? value['here'] : null;
-  return name === null || typeof here !== 'boolean' ? null : { name, here };
+  if (name === null || !isFields(value)) return null;
+  const here: unknown = value['here'];
+  if (typeof here !== 'boolean') return null;
+  const online: unknown = value['online'];
+  const zone: string | null | undefined = readZone(value['zone']);
+  return {
+    name,
+    here,
+    ...(typeof online === 'boolean' ? { online } : {}),
+    ...(zone !== undefined ? { zone } : {}),
+  };
 }
 
 function readRows<T>(value: unknown, read: (entry: unknown) => T | null): readonly T[] | null {

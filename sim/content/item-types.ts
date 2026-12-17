@@ -13,6 +13,7 @@ export interface RarityDef {
   readonly affixMin: number;
   readonly affixMax: number;
   readonly powers: boolean;
+  readonly implicitFloor: boolean;
   readonly wornLimit: number | null;
 }
 

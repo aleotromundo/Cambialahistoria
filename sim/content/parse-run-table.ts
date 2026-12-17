@@ -1,13 +1,20 @@
 import type { MonsterModDef } from './combat-types.ts';
+import { statMod } from './parse-mods.ts';
 import type { Fields } from './read.ts';
 import { choice, ContentError, each, fields, nonNegative, positive, share, text, textList } from './read.ts';
-import type { RunCondition, RunFamily, RunPricing, RunReward, RunRise, RunShape, RunTableDef } from './run-table-types.ts';
-import { RUN_PICKS } from './run-table-types.ts';
+import type { RunCondition, RunDepthsDef, RunFamily, RunPricing, RunReward, RunRise, RunShape, RunTableDef, RunTemperDef, TemperPillarDef } from './run-table-types.ts';
+import { RUN_PICKS, TEMPER_PILLARS } from './run-table-types.ts';
 import { leanOf } from './lean-rules.ts';
 import type { Content, MonsterDef, ZoneDef } from './types.ts';
 
 function optional(source: Fields, key: string, where: string): number {
   return source[key] === undefined ? 0 : nonNegative(source, key, where);
+}
+
+function wholePositive(source: Fields, key: string, where: string): number {
+  const value: number = positive(source, key, where);
+  if (!Number.isInteger(value)) throw new ContentError(`${where}.${key}`, 'expected a whole number');
+  return value;
 }
 
 function rise(value: unknown, where: string): RunRise {
@@ -60,6 +67,54 @@ function pricing(value: unknown, where: string): RunPricing {
   return { share: positive(source, 'share', where), steps, round: positive(source, 'round', where), least: positive(source, 'least', where) };
 }
 
+function depths(value: unknown, where: string): RunDepthsDef {
+  const source: Fields = fields(value, where);
+  const clearShare: number = share(source, 'clearShare', where);
+  if (clearShare <= 0) throw new ContentError(`${where}.clearShare`, 'expected a number above zero');
+  return {
+    baseLevel: wholePositive(source, 'baseLevel', where),
+    levelStep: nonNegative(source, 'levelStep', where),
+    max: wholePositive(source, 'max', where),
+    lifePerDepth: nonNegative(source, 'lifePerDepth', where),
+    damagePerDepth: nonNegative(source, 'damagePerDepth', where),
+    rankChancePerDepth: nonNegative(source, 'rankChancePerDepth', where),
+    goldPerDepth: nonNegative(source, 'goldPerDepth', where),
+    itemsPerDepth: nonNegative(source, 'itemsPerDepth', where),
+    xpPerDepth: nonNegative(source, 'xpPerDepth', where),
+    baseRarity: share(source, 'baseRarity', where),
+    rarityPerDepth: share(source, 'rarityPerDepth', where),
+    clearShare,
+    wardenLife: positive(source, 'wardenLife', where),
+    wardenSize: positive(source, 'wardenSize', where),
+    clearGoldBase: nonNegative(source, 'clearGoldBase', where),
+    clearGoldPerDepth: nonNegative(source, 'clearGoldPerDepth', where),
+  };
+}
+
+function temperPillar(value: unknown, where: string): TemperPillarDef {
+  const source: Fields = fields(value, where);
+  const mods = each(source['mods'], `${where}.mods`, statMod);
+  if (mods.length === 0) throw new ContentError(`${where}.mods`, 'expected at least one stat modifier');
+  return {
+    id: choice(source, 'id', TEMPER_PILLARS, where),
+    name: text(source, 'name', where),
+    mods,
+  };
+}
+
+function temper(value: unknown, where: string): RunTemperDef {
+  const source: Fields = fields(value, where);
+  const maxMarks: number = wholePositive(source, 'maxMarks', where);
+  const marksPerDepth: number = nonNegative(source, 'marksPerDepth', where);
+  const marksPerClear: number = nonNegative(source, 'marksPerClear', where);
+  const pillarMax: number = wholePositive(source, 'pillarMax', where);
+  const pillars: TemperPillarDef[] = each(source['pillars'], `${where}.pillars`, temperPillar);
+  if (pillars.length !== TEMPER_PILLARS.length || new Set<string>(pillars.map((pillar: TemperPillarDef): string => pillar.id)).size !== TEMPER_PILLARS.length) {
+    throw new ContentError(`${where}.pillars`, 'expected each temper pillar once');
+  }
+  return { maxMarks, marksPerDepth, marksPerClear, pillarMax, pillars };
+}
+
 function family(value: unknown, where: string): RunFamily {
   const source: Fields = fields(value, where);
   return { id: text(source, 'id', where), name: text(source, 'name', where), monsters: textList(source, 'monsters', where) };
@@ -67,11 +122,12 @@ function family(value: unknown, where: string): RunFamily {
 
 export function runTable(value: unknown, where: string): RunTableDef {
   const source: Fields = fields(value, where);
-  const pins: number = positive(source, 'pins', where);
-  if (!Number.isInteger(pins)) throw new ContentError(`${where}.pins`, 'expected a whole number');
   return {
+    minLevel: wholePositive(source, 'minLevel', where),
     levels: textList(source, 'levels', where),
-    pins,
+    pins: wholePositive(source, 'pins', where),
+    depths: depths(source['depths'], `${where}.depths`),
+    temper: temper(source['temper'], `${where}.temper`),
     pricing: pricing(source['pricing'], `${where}.pricing`),
     conditions: each(source['conditions'], `${where}.conditions`, condition),
     families: source['families'] === undefined ? [] : each(source['families'], `${where}.families`, family),
@@ -99,6 +155,9 @@ export function runTableProblems(content: Content): string[] {
     if (!ok) problems.push(problem);
   };
   const table: RunTableDef = content.runTable;
+  need(table.minLevel <= content.player.xp.maxLevel, `run table minLevel ${table.minLevel} exceeds player maxLevel ${content.player.xp.maxLevel}`);
+  need(Number.isInteger(table.depths.levelStep), 'run table depths.levelStep must be a whole number');
+  need(table.temper.marksPerDepth + table.temper.marksPerClear > 0, 'run table temper awards no marks');
   for (const id of table.levels) levelProblems(content, id, need);
   need(new Set<string>(table.levels).size === table.levels.length, 'run table lists a level twice');
   need(table.pricing.steps.length >= table.pins, `run table allows ${table.pins} pins but prices only ${table.pricing.steps.length}`);

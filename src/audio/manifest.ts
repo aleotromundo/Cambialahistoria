@@ -2,6 +2,7 @@ export interface AssetManifest {
   readonly sfx: ReadonlyMap<string, readonly string[]>;
   readonly voice: ReadonlyMap<string, string>;
   readonly clips: ReadonlyMap<string, string>;
+  readonly models: ReadonlyMap<string, string>;
 }
 
 const RELATIVE_PATH: RegExp = /^[A-Za-z0-9_\-./]+$/;
@@ -77,5 +78,5 @@ export function parseManifest(value: unknown): AssetManifest | null {
     const paths: string[] | null = pathsOf(list);
     if (paths !== null) sfx.set(id, paths);
   }
-  return { sfx, voice: namedPaths(fieldOf(value, 'voice')), clips: namedPaths(fieldOf(value, 'clips')) };
+  return { sfx, voice: namedPaths(fieldOf(value, 'voice')), clips: namedPaths(fieldOf(value, 'clips')), models: namedPaths(fieldOf(value, 'models')) };
 }

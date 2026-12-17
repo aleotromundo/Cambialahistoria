@@ -55,6 +55,7 @@ interface Shown {
   readonly echo: EchoState | null;
   readonly shape: Telegraph;
   readonly windup: number;
+  readonly follows: boolean;
   age: number;
   progress: number;
   rate: number;
@@ -147,6 +148,19 @@ function place(shape: Telegraph, at: Vec2, direction: Vec2, parent: Object3D): v
   parent.add(shape.object);
 }
 
+export function followsAim(source: TelegraphSource, skill: SkillDef): boolean {
+  return source === 'actor' && skill.delivery.type === 'mark';
+}
+
+function followAim(entry: Shown, world: World): void {
+  if (!entry.follows || entry.settling >= 0) return;
+  const monster: MonsterState | undefined = world.monsters.find((candidate: MonsterState): boolean => candidate.id === entry.owner);
+  const action = monster?.action ?? null;
+  if (action === null || action.target === null || action.skill.id !== entry.skillId) return;
+  entry.shape.object.position.set(action.target.x, floorUp(action.target.x, TELEGRAPHS.height, action.target.z), action.target.z);
+  entry.shape.object.rotation.y = facingOf(action.direction);
+}
+
 function overOwnEffects(light: GroundLight): void {
   light.mesh.renderOrder = TELEGRAPHS.order;
 }
@@ -185,7 +199,7 @@ export function createTelegraphs(parent: Object3D, echoColor: Color | null = nul
       for (const entry of shown) if (entry.owner === owner && entry.source !== 'echo') settle(entry);
       const shape: Telegraph = castShape(skill, color, path);
       place(shape, at, direction, parent);
-      shown.push({ owner, source, skillId: skill.id, echo: null, shape, windup, age: 0, progress: 0, rate: windup > 0 ? 1 / windup : 1, settling: -1 });
+      shown.push({ owner, source, skillId: skill.id, echo: null, shape, windup, follows: followsAim(source, skill), age: 0, progress: 0, rate: windup > 0 ? 1 / windup : 1, settling: -1 });
     },
     field(owner: number, at: Vec2, radius: number, color: Color): void {
       const light: GroundLight = createGroundLight(color, { kind: 'round', radius, inner: 0, arc: Math.PI * 2 }, { fill: 1, band: 0, width: radius * TELEGRAPHS.fieldWidth, wobble: radius * TELEGRAPHS.fieldWobble, hollow: TELEGRAPHS.fieldHollow, grain: TELEGRAPHS.fieldGrain });
@@ -202,7 +216,7 @@ export function createTelegraphs(parent: Object3D, echoColor: Color | null = nul
         for (const echo of echoesToShow(world, seenEchoes)) {
           const shape: Telegraph = castShape(echo.skill, echoColor, 0);
           place(shape, echo.origin, echo.direction, parent);
-          shown.push({ owner: echo.ownerId, source: 'echo', skillId: echo.skill.id, echo, shape, windup: echo.timeLeft, age: 0, progress: echoProgress(echo), rate: echo.timeLeft > 0 ? 1 / echo.timeLeft : 1, settling: -1 });
+          shown.push({ owner: echo.ownerId, source: 'echo', skillId: echo.skill.id, echo, shape, windup: echo.timeLeft, follows: false, age: 0, progress: echoProgress(echo), rate: echo.timeLeft > 0 ? 1 / echo.timeLeft : 1, settling: -1 });
         }
       }
       for (let index: number = shown.length - 1; index >= 0; index -= 1) {
@@ -210,6 +224,7 @@ export function createTelegraphs(parent: Object3D, echoColor: Color | null = nul
         if (entry === undefined) continue;
         entry.age += dt;
         advance(entry, dt, world);
+        followAim(entry, world);
         if (entry.settling >= 0) entry.settling += dt;
         const remaining: number = (1 - entry.progress) / Math.max(1e-3, entry.rate);
         const level: number = telegraphEase(entry.age, entry.windup) * settleLevel(entry.settling);

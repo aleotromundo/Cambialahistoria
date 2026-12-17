@@ -1,0 +1,196 @@
+.social-toasts {
+  position: absolute;
+  top: calc(58px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  z-index: 34;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(320px, calc(100vw - 24px));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.social-toast {
+  --accent: var(--ember);
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+  animation: social-toast-in var(--spring-bouncy-ms) var(--spring-bouncy) backwards;
+  transition:
+    grid-template-rows var(--spring-smooth-ms) var(--spring-smooth),
+    opacity var(--spring-snappy-ms) var(--spring-snappy),
+    transform var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.social-toast.tone-friend {
+  --accent: #e8b866;
+}
+
+.social-toast.tone-teleport {
+  --accent: #7fd4ff;
+}
+
+.social-toast.tone-warn {
+  --accent: #e08d72;
+}
+
+.social-toast.tone-auction {
+  --accent: #f1c668;
+}
+
+.social-toast.leaving {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translateY(-8px) scale(0.96);
+  pointer-events: none;
+}
+
+@keyframes social-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.94);
+  }
+}
+
+.social-toast-card {
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 8px;
+  background: rgba(12, 16, 24, 0.92);
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, rgba(255, 255, 255, 0.08));
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(8px);
+}
+
+.social-toast-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--accent);
+}
+
+.social-toast-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.social-toast-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.social-toast-title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.32;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.social-toast-detail {
+  font-size: 11.5px;
+  line-height: 1.32;
+  color: var(--text-dim);
+  overflow-wrap: anywhere;
+}
+
+.social-toast-close {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color var(--spring-snappy-ms) var(--spring-snappy),
+    color var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.social-toast-close:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+}
+
+.social-toast-time {
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.social-toast-fill {
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left center;
+}
+
+.social-toast-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.social-toast-btn {
+  padding: 5px 11px;
+  border: 0;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color var(--spring-snappy-ms) var(--spring-snappy),
+    color var(--spring-snappy-ms) var(--spring-snappy),
+    transform var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.social-toast-btn:hover {
+  background: rgba(255, 255, 255, 0.13);
+  color: var(--text);
+}
+
+.social-toast-btn:active {
+  transform: scale(0.96);
+}
+
+.social-toast-btn.accept {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  color: var(--accent);
+}
+
+.social-toast-btn.accept:hover {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+  color: #ffffff;
+}
+
+.hud.fit-sheets .social-toasts {
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  width: min(320px, calc(100vw - 16px));
+}
+
+body.touch .social-toasts {
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  width: min(312px, calc(100vw - 24px));
+}
+
+body.touch .social-toast-btn {
+  min-height: 34px;
+  padding: 6px 12px;
+}

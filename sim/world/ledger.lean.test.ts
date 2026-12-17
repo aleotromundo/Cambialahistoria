@@ -27,11 +27,12 @@ function leaning(lean: number): Content {
 
 function leaningRun(content: Content, pinned: boolean): World {
   const world: World = worldIn(content, content.world.town, 9);
+  world.player.level = content.runTable.minLevel;
   world.player.waypoints.push(CAVE);
   world.player.visited.push(CAVE);
   world.player.gold = 1000000;
   world.service = { kind: 'descent', owner: 'descent_table', anchor: { x: 0, z: 0 } };
-  setOut(world, { zone: CAVE, pins: pinned ? [{ condition: LEANING, pick: null }] : [] });
+  setOut(world, { zone: CAVE, depth: 1, pins: pinned ? [{ condition: LEANING, pick: null }] : [] });
   assert.equal(world.zone.id, CAVE);
   world.ledger.waiting = [];
   world.player.flags[content.player.firstDrop.flag] = 'yes';
@@ -64,7 +65,9 @@ void test('a drop in a run that leans harder is claimed with the boost, and its 
   for (const claim of claims) {
     assert.equal(claim.boost, 1 + LEAN);
     if (claim.source.kind !== 'monster' && claim.source.kind !== 'leader') continue;
-    const again: ItemInstance | null = rollLeaned(content, createRng(FIRST_SEED + claim.ticket - 1), claim.uid, claim.level, { base: null, rarity: null, floor: null, zone: sourceZone(claim.source) }, claim.boost);
+    const rankId: string | null = claim.source.kind === 'leader' ? claim.source.rank : null;
+    const floor: string | null = rankId === null ? null : (content.packRanks.ranks.find((rank): boolean => rank.id === rankId)?.leader?.floor ?? null);
+    const again: ItemInstance | null = rollLeaned(content, createRng(FIRST_SEED + claim.ticket - 1), claim.uid, claim.level, { base: null, rarity: null, floor, zone: sourceZone(claim.source) }, claim.boost);
     const item: ItemInstance = groundItem(world, claim.uid);
     assert.deepEqual({ base: again?.base, rarity: again?.rarity, affixes: again?.affixes }, { base: item.base, rarity: item.rarity, affixes: item.affixes });
   }

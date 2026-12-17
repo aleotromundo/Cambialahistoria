@@ -10,7 +10,7 @@ const SERVER: string = 'http://localhost:8787';
 const SIGNAL: AbortSignal = new AbortController().signal;
 const ITEM = { id: 'itm_AAAAAAAAAAAAAAAAAAAAAA', base: 'rusted_blade', rarity: 'magic', level: 3, affixes: [] };
 const LISTING = { id: 'lst_BBBBBBBBBBBBBBBBBBBBBB', item: ITEM, price: 120, seller: 'Ash', listedAt: '2026-11-14T10:00:00.000Z', endsAt: '2026-11-16T10:00:00.000Z', yours: false };
-const RULES = { minPrice: 1, maxPrice: 1_000_000, maxListings: 10, cut: 0.1, lifeHours: 48, sellLevel: 3 };
+const RULES = { minPrice: 1, maxPrice: 1_000_000, maxListings: 10, cut: 0.1, lifeHours: 48, sellLevel: 3, unidentified: false };
 const FIRST_PAGE: AuctionFilters = { slot: null, rarity: null, minLevel: null, maxLevel: null, maxPrice: null, sort: 'price', page: 1 };
 const SALE = { id: 'lst_BBBBBBBBBBBBBBBBBBBBBB', item: ITEM, price: 120, cut: 12, proceeds: 108, outcome: 'sold', closedAt: '2026-11-15T10:00:00.000Z', collected: false };
 const ENTRY = { id: 7, kind: 'buy', gold: -120, item: ITEM, direction: 'in' };
@@ -103,7 +103,7 @@ void test('my page is asked for with the purse cursor', async (): Promise<void> 
 void test('listing posts the ledger id, the price and the cursor and returns the listing and its entries', async (): Promise<void> => {
   const out = { ...ENTRY, kind: 'list', gold: 0, direction: 'out' };
   const { api, seen } = client(201, { listing: { ...LISTING, yours: true }, entries: [out] });
-  assert.deepEqual(await api.list('tok', ITEM.id, 120, 6, SIGNAL), { kind: 'ok', value: { listing: { ...LISTING, yours: true }, entries: [out] } });
+  assert.deepEqual(await api.list('tok', { ledger: ITEM.id, price: 120, unidentified: false }, 6, SIGNAL), { kind: 'ok', value: { listing: { ...LISTING, yours: true }, entries: [out] } });
   assert.deepEqual(sentBody(seen), { item: ITEM.id, price: 120, purse: 6 });
   assert.equal(only(seen).init.method, 'POST');
 });

@@ -48,7 +48,7 @@ export function extraBonesPose(mode: ExtraBonesMode, phase: number, moving: bool
   pose['tail_01'] = [0, 0, tailAmp * Math.sin(tailPhase)];
   pose['tail_02'] = [0, 0, tailAmp * 0.75 * Math.sin(tailPhase - 0.4)];
   pose['tail_03'] = [0, 0, tailAmp * 0.55 * Math.sin(tailPhase - 0.8)];
-  for (const name of EXTRA_BONES.satan) if (pose[name] === undefined) pose[name] = zero();
+  for (const name of EXTRA_BONES.satan) pose[name] ??= zero();
   return pose;
 }
 

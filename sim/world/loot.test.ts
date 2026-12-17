@@ -16,9 +16,11 @@ function rank(content: Content, rarity: string): number {
   return content.rarities.findIndex((candidate): boolean => candidate.id === rarity);
 }
 
-function fresh(seed: number): World {
+function fresh(seed: number, withTicket: boolean = true): World {
   const world: World = arena(seed);
+  world.ledger.waiting = [];
   delete world.player.flags[world.content.player.firstDrop.flag];
+  if (withTicket) giveTickets(world, [{ id: 1, seed: seed * 7919 }]);
   return world;
 }
 
@@ -82,14 +84,17 @@ void test('with every slot filled the first drop falls back to an ordinary roll'
   assert.equal(world.player.flags[world.content.player.firstDrop.flag], 'yes');
 });
 
-void test('the first drop is chosen for the hero and spends no ticket, and a later drop is rolled from a ticket', (): void => {
-  const world: World = fresh(5);
-  world.ledger.waiting = [];
-  giveTickets(world, [{ id: 1, seed: 11 }]);
-  must(rollDrop(world, 2, null, MONSTER), 'first');
-  assert.deepEqual(world.ledger.tickets, [{ id: 1, seed: 11 }]);
+void test('the first drop needs a ticket: without one an ordinary drop rolls and leaves the flag unset until a ticket arrives', (): void => {
+  const world: World = fresh(5, false);
+  must(rollDrop(world, 2, null, MONSTER), 'ordinary before ticket');
+  assert.equal(world.player.flags[world.content.player.firstDrop.flag], undefined);
   assert.deepEqual(takeClaims(world), []);
+  giveTickets(world, [{ id: 1, seed: 11 }, { id: 2, seed: 22 }]);
+  const first: ItemInstance = must(rollDrop(world, 2, null, MONSTER), 'first');
+  assert.equal(world.player.flags[world.content.player.firstDrop.flag], 'yes');
+  assert.deepEqual(world.ledger.tickets, [{ id: 2, seed: 22 }]);
+  assert.deepEqual(takeClaims(world), [{ uid: first.uid, ticket: 1, source: { kind: 'first', base: first.base, from: MONSTER }, level: 2, boost: 1 }]);
   const later: ItemInstance = must(rollDrop(world, 2, null, MONSTER), 'later');
   assert.deepEqual(world.ledger.tickets, []);
-  assert.deepEqual(takeClaims(world), [{ uid: later.uid, ticket: 1, source: MONSTER, level: 2, boost: 1 }]);
+  assert.deepEqual(takeClaims(world), [{ uid: later.uid, ticket: 2, source: MONSTER, level: 2, boost: 1 }]);
 });

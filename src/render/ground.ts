@@ -17,6 +17,8 @@ import { buildCliffs } from './ground-cliffs.ts';
 import { buildTerrainGround } from './ground-terrain.ts';
 import { tileLift } from './terrain-lift.ts';
 import { wetGround } from './wet-ground.ts';
+import { patchZoneBounceMaterial } from './zone-bounce.ts';
+import { patchZoneLightMaterial } from './zone-light-bake.ts';
 import { fringeShare, spreadsOnto } from './ground-spill.ts';
 import type { SurfaceUse } from './surfaces.ts';
 import type { GroundLayer } from './ground-terrain.ts';
@@ -156,6 +158,8 @@ function driftGround(content: Content, drift: ZoneDrift, batches: ReadonlyMap<st
     if (mesh === null || !(mesh.material instanceof MeshStandardMaterial)) continue;
     const own: MeshStandardMaterial = mesh.material.clone();
     wetGround(own, wet);
+    patchZoneBounceMaterial(own);
+    patchZoneLightMaterial(own);
     own.transparent = true;
     mesh.material = own;
     meshes.push(mesh);

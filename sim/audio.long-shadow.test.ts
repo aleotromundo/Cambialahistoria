@@ -30,10 +30,11 @@ void test('Umbra is heard when it opens, while it stands, when it bites and when
   for (const table of [audio.skillStart, audio.areaStart, audio.areaPulse, audio.areaStrike, audio.areaEnd]) assert.ok(sounds(table, 'umbra').length > 0);
 });
 
-void test('the armoured monsters of the first caves ring like armour when hit and when struck hard, and every one makes a sound when it falls', (): void => {
-  for (const monster of ['stoneling', 'timekeeper_rank', 'timekeeper_marshal']) {
+void test('the armoured monsters of the first caves ring like armour when hit, crack like stone or ring harder when struck hard, and every one makes a sound when it falls', (): void => {
+  const crits: Readonly<Record<string, string>> = { stoneling: 'hit_stone_crit', timekeeper_rank: 'hit_shell_crit', timekeeper_marshal: 'hit_shell_crit' };
+  for (const [monster, crit] of Object.entries(crits)) {
     assert.deepEqual(sounds(audio.hit, monster), ['hit_shell'], monster);
-    assert.deepEqual(sounds(audio.critHit, monster), ['hit_shell_crit'], monster);
+    assert.deepEqual(sounds(audio.critHit, monster), [crit], monster);
     assert.ok(sounds(audio.death, monster).length > 0, monster);
   }
 });

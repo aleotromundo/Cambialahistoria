@@ -1,0 +1,213 @@
+.stash-head-right,
+.inv-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.inv-head {
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+body:not(.touch) .inv-head {
+  padding-right: 34px;
+}
+
+.inv-head .panel-title {
+  margin-bottom: 0;
+}
+
+.trade-sort {
+  padding: 3px 9px;
+  border: 0;
+  border-radius: 3px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-dim);
+  background: rgba(255, 255, 255, 0.06);
+  cursor: pointer;
+  transition:
+    background var(--spring-smooth-ms) var(--spring-smooth),
+    color var(--spring-smooth-ms) var(--spring-smooth),
+    transform var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.trade-sort:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text);
+}
+
+.trade-sort:active {
+  transform: scale(0.95);
+}
+
+.stash-tools {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.stash-search-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.stash-search {
+  box-sizing: border-box;
+  width: 100%;
+  height: 26px;
+  margin: 0;
+  padding: 0 26px 0 8px;
+  border: 0;
+  border-radius: 3px;
+  outline: none;
+  font: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.06);
+  transition: background var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.stash-search:focus,
+.stash-search:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.stash-search-clear {
+  position: absolute;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--text-dim);
+  background: transparent;
+  cursor: pointer;
+}
+
+.stash-search-clear:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.stash-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.stash-filter {
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 3px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-dim);
+  background: rgba(255, 255, 255, 0.05);
+  cursor: pointer;
+  transition:
+    background var(--spring-smooth-ms) var(--spring-smooth),
+    color var(--spring-smooth-ms) var(--spring-smooth),
+    transform var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.stash-filter:hover {
+  background: rgba(255, 255, 255, 0.11);
+  color: var(--text);
+}
+
+.stash-filter.active {
+  background: rgba(232, 184, 102, 0.18);
+  color: var(--ember);
+}
+
+.stash-filter.magic.active {
+  background: rgba(111, 168, 255, 0.18);
+  color: #8bbaff;
+}
+
+.stash-filter.rare.active {
+  background: rgba(241, 208, 107, 0.18);
+  color: #f1d06b;
+}
+
+.stash-filter.stormtouched.active {
+  background: rgba(255, 154, 74, 0.2);
+  color: #ff9a4a;
+}
+
+.stash-grid.filtering > .cell.dimmed {
+  opacity: 0.24;
+  filter: grayscale(0.65);
+}
+
+.stash-grid.filtering > .cell.matched {
+  box-shadow: inset 0 0 0 1px rgba(232, 184, 102, 0.7);
+}
+
+.trade-sell-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.trade-quick-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.trade-quick {
+  padding: 2px 7px;
+  border: 0;
+  border-radius: 3px;
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #c9ccd1;
+  background: rgba(255, 255, 255, 0.06);
+  cursor: pointer;
+  transition:
+    background var(--spring-smooth-ms) var(--spring-smooth),
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    transform var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.trade-quick.magic {
+  color: #8bbaff;
+  background: rgba(111, 168, 255, 0.12);
+}
+
+.trade-quick:hover {
+  background: rgba(255, 255, 255, 0.13);
+}
+
+.trade-quick.magic:hover {
+  background: rgba(111, 168, 255, 0.2);
+}
+
+.trade-quick.active {
+  box-shadow: inset 0 0 0 1px var(--ember);
+}
+
+.trade-quick.empty {
+  opacity: 0.42;
+}
+
+.trade-quick.deny {
+  animation: tree-deny var(--spring-snappy-ms) var(--spring-snappy);
+}

@@ -4,7 +4,7 @@ import { extraBonesPose, extraRate, EXTRA_BONES } from './maljut-extra-bones.ts'
 
 void test('el Loco anima los dos huesos de la pluma del sombrero', (): void => {
   const pose = extraBonesPose('loco', Math.PI / 2, true);
-  assert.deepEqual(Object.keys(pose).sort(), [...EXTRA_BONES.loco].sort());
+  assert.deepEqual(Object.keys(pose).toSorted(), [...EXTRA_BONES.loco].toSorted());
   const feather = pose['feather_01'];
   assert.ok(feather !== undefined);
   const anyMotion: boolean = feather.some((value: number): boolean => Math.abs(value) > 1e-4);

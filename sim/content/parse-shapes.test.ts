@@ -56,7 +56,7 @@ void test('a soak reads as the share of speed a struck target keeps and how long
 });
 
 void test('a burn reads as a duration, a tick no longer than it and a share of the hit', (): void => {
-  assert.deepEqual(skillPress({ burn: { duration: 1.25, tick: 0.25, share: 0.15 } }, 'x').burn, { duration: 1.25, tick: 0.25, share: 0.15 });
+  assert.deepEqual(skillPress({ burn: { duration: 1.25, tick: 0.25, share: 0.15 } }, 'x').burn, { kind: 'fire', duration: 1.25, tick: 0.25, share: 0.15 });
   assert.throws(() => skillPress({ burn: { duration: 1, tick: 2, share: 0.1 } }, 'x'), ContentError);
   assert.throws(() => skillPress({ burn: { duration: 1, tick: 0.001, share: 0.1 } }, 'x'), ContentError);
   assert.throws(() => skillPress({ burn: { duration: 1, tick: 0.25, share: 0 } }, 'x'), ContentError);

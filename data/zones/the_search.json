@@ -11,24 +11,24 @@
     "                         ",
     "                         ",
     "  kkkkkkkkkkkkkkkkkkkkk  ",
-    "  kaagrrrrrrrrgggggrrgk  ",
-    "  kagrrrrrrrrrggggrrrrk  ",
-    "  kgrrrrrrrrrrrggrrrrrk  ",
+    "  kaallllrrlllglglglrgk  ",
+    "  klgrrrrrrrrrggggrrrlk  ",
+    "  klrrrrrrrrrrrggrrrrlk  ",
     "  krrrrrrrrrrrgggrrrrrk  ",
-    "  krrrrrrrrrxrgggrrrrrk  ",
+    "  krrrrrrrrrxrgggrrrrlk  ",
     "  krrrrrrrxxxxxaggrrrrk  ",
-    "  krrrrrrxxcccxxagrrrrk  ",
-    "  kgrrrrxxcccccxxgrrrrk  ",
-    "  kgggrrxcccccccxgrrrrk  ",
-    "  kgggggxcccccccxgrrrrk  ",
+    "  klrrrrrxxcccxxagrrrlk  ",
+    "  klrrrrxxcccccxxgrrrlk  ",
+    "  kgggrrxcccccccxgrrrlk  ",
+    "  kgggggxcccccccxgrrrlk  ",
     "  kgggggxxcccccxxgrrrrk  ",
-    "  kgaggggxxcccxxgrrrrrk  ",
-    "  kgggggggxxxxxggrrrrrk  ",
-    "  kggggrrrrrxggrrrrrrrk  ",
+    "  klaggggxxcccxxgrrrrrk  ",
+    "  kgggggggxxxxxggrrrrlk  ",
+    "  klgggrrrrrxggrrrrrrlk  ",
     "  kggggrrrrrrrrrrrrrrrk  ",
-    "  kgggrrrrrrrrrrrrrrrrk  ",
-    "  kgggrrrrrrrrrrrrrrrrk  ",
-    "  kgggrrrrrrrrrrrrrrrrk  ",
+    "  klggrrrrrrrrrrrrrrrrk  ",
+    "  klggrrrrrrrrrrrrrrrlk  ",
+    "  klllrrlllrrrllllllllk  ",
     "  kkkkkkkkkwwwkkkkkkkkk  ",
     "          wwwww          ",
     "                         ",
@@ -41,7 +41,8 @@
     "c": "cracked_basalt",
     "x": "scorched_stone",
     "a": "ash",
-    "w": "worn_path"
+    "w": "worn_path",
+    "l": "lichen_stone"
   },
   "outside": {
     "surface": "black_rock",
@@ -49,12 +50,61 @@
     "barrier": null
   },
   "walls": null,
-  "scatter": [],
+  "scatter": [
+    {
+      "type": "open",
+      "props": [
+        "hideout_moss_a",
+        "hideout_moss_b"
+      ],
+      "count": 18,
+      "clump": 2,
+      "spread": 1.4,
+      "size": {
+        "least": 0.6,
+        "most": 0.95
+      },
+      "clear": 1.4
+    },
+    {
+      "type": "around",
+      "props": [
+        "hideout_moss_a",
+        "rubble_chip"
+      ],
+      "anchors": [
+        "hall_column_broken",
+        "hall_column_fallen",
+        "candles",
+        "wick_lantern_lit"
+      ],
+      "each": 2,
+      "spread": 1.4,
+      "size": {
+        "least": 0.6,
+        "most": 0.9
+      }
+    }
+  ],
   "playerStart": {
     "x": 25,
     "z": 42
   },
   "props": [
+    {
+      "prop": "candles",
+      "x": 19.5,
+      "z": 38,
+      "y": 0,
+      "rotationDegrees": 62
+    },
+    {
+      "prop": "candles",
+      "x": 32,
+      "z": 15,
+      "y": 0,
+      "rotationDegrees": 243
+    },
     {
       "prop": "hall_column_broken",
       "x": 40.19,
@@ -117,6 +167,90 @@
       "z": 38,
       "y": 0,
       "rotationDegrees": 30
+    },
+    {
+      "prop": "wick_lantern_lit",
+      "x": 43.44,
+      "z": 23.0,
+      "y": 0,
+      "rotationDegrees": 263
+    },
+    {
+      "prop": "wick_lantern_lit",
+      "x": 6.56,
+      "z": 11.0,
+      "y": 0,
+      "rotationDegrees": 76
+    },
+    {
+      "prop": "wick_lantern_lit",
+      "x": 41.0,
+      "z": 6.56,
+      "y": 0,
+      "rotationDegrees": 27
+    },
+    {
+      "prop": "wick_lantern_lit",
+      "x": 39.0,
+      "z": 41.44,
+      "y": 0,
+      "rotationDegrees": 152
+    },
+    {
+      "prop": "candles",
+      "x": 37.0,
+      "z": 6.56,
+      "y": 0,
+      "rotationDegrees": 23
+    },
+    {
+      "prop": "candles",
+      "x": 43.44,
+      "z": 31.0,
+      "y": 0,
+      "rotationDegrees": 251
+    },
+    {
+      "prop": "candles",
+      "x": 43.31,
+      "z": 41.31,
+      "y": 0,
+      "rotationDegrees": 246
+    },
+    {
+      "prop": "candles",
+      "x": 11.0,
+      "z": 41.44,
+      "y": 0,
+      "rotationDegrees": 169
+    },
+    {
+      "prop": "candles",
+      "x": 6.56,
+      "z": 23.0,
+      "y": 0,
+      "rotationDegrees": 75
+    },
+    {
+      "prop": "still_tree_tall",
+      "x": 6.56,
+      "z": 33.0,
+      "y": 0,
+      "rotationDegrees": 101
+    },
+    {
+      "prop": "still_tree",
+      "x": 6.56,
+      "z": 17.0,
+      "y": 0,
+      "rotationDegrees": 64
+    },
+    {
+      "prop": "still_tree",
+      "x": 13.0,
+      "z": 6.56,
+      "y": 0,
+      "rotationDegrees": 29
     }
   ],
   "packs": [
@@ -146,7 +280,11 @@
       "z": 18,
       "members": [
         {
-          "monster": "timekeeper_rank",
+          "monster": "timekeeper_marshal",
+          "count": 1
+        },
+        {
+          "monster": "timekeeper_duelist",
           "count": 2
         }
       ],
@@ -167,7 +305,11 @@
       "z": 18,
       "members": [
         {
-          "monster": "timekeeper_rank",
+          "monster": "timekeeper_marshal",
+          "count": 1
+        },
+        {
+          "monster": "timekeeper_duelist",
           "count": 2
         }
       ],
@@ -255,32 +397,37 @@
     }
   ],
   "ambience": {
-    "background": "#141a24",
-    "abyss": "#080b10",
-    "fogNear": 16,
-    "fogFar": 58,
-    "skyColor": "#8ca0c0",
-    "groundColor": "#262e38",
-    "skyIntensity": 5.2,
-    "keyColor": "#c4d8f4",
-    "keyIntensity": 3.2
+    "background": "#4a5262",
+    "abyss": "#10131a",
+    "fogNear": -2,
+    "fogFar": 41,
+    "skyColor": "#9aaac4",
+    "groundColor": "#2e343e",
+    "skyIntensity": 4.8,
+    "keyColor": "#dfe6f2",
+    "keyIntensity": 2.8
   },
   "weather": {
     "lightning": {
-      "first": 1.5,
-      "min": 3,
-      "max": 7
+      "first": 4,
+      "min": 9,
+      "max": 18,
+      "kinds": {
+        "sheet": 1,
+        "near": 0,
+        "fork": 0
+      }
     },
     "rain": 0,
-    "wet": 0.2,
+    "wet": 0.5,
     "mistWall": null
   },
   "heroLight": {
-    "strength": 14,
-    "radius": 21,
-    "height": 7,
-    "falloff": 1,
-    "rim": 0.45
+    "strength": 16,
+    "radius": 12,
+    "height": 2.5,
+    "falloff": 1.4,
+    "rim": 0.3
   },
   "terrain": {
     "rise": 1.84,

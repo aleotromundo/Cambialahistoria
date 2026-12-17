@@ -4,7 +4,7 @@ import { DEFAULT_APPEARANCE, type HeroAppearance } from './appearance.ts';
 import { loadContent } from './content/content.ts';
 import { heroRig } from './hero.ts';
 import { MAGE_RIG } from './mage-looks.ts';
-import { heroBase, lookOf, zoneCharacterNeeds } from './wear.ts';
+import { heroBase, lookOf, wornBasesOf, zoneCharacterNeeds } from './wear.ts';
 import { emptyEquipment } from './items.ts';
 import { must } from '../test/support.ts';
 
@@ -26,5 +26,64 @@ void test('the Woman is the Mage and needs no other body, with or without a chos
   const mageLook = lookOf(content, MAGE_RIG, heroBase(content, MAGE_RIG), gear);
   assert.ok(ordinaryLook.held.length > 0);
   assert.deepEqual(mageLook.held, ordinaryLook.held);
-  assert.deepEqual(mageLook.wearables, []);
+  assert.deepEqual(mageLook.wearables, ['mage_top', 'mage_sleeves', 'mage_gloves', 'mage_leggings', 'mage_boots']);
+  assert.deepEqual(lookOf(content, woman, [], wornBasesOf({ chest: 'traveller_coat', legs: 'traveller_trousers', feet: 'traveller_boots' })).wearables, mageLook.wearables);
+});
+
+void test('the Mage wears only her own armour in the lobby and loads those pieces in play', (): void => {
+  const content = loadContent();
+  const zone = must(content.zones.get('hideout'), 'hideout');
+  const weapon = 'rusted_blade';
+  const worn = { head: 'crown_of_the_struck_hour', chest: 'salvaged_hauberk', hands: 'iron_vambraces', legs: 'iron_greaves', feet: 'iron_sabatons', charm: 'gale_charm' };
+  const equipped = wornBasesOf({ weapon, ...worn });
+  const base: readonly string[] = heroBase(content, MAGE_RIG);
+  const look = lookOf(content, MAGE_RIG, base, equipped);
+  assert.deepEqual(
+    new Set(look.wearables),
+    new Set(['mage_crown_of_the_struck_hour', 'mage_salvaged_hauberk', 'mage_iron_vambraces', 'mage_iron_greaves', 'mage_iron_sabatons', 'mage_gale_charm_coat']),
+  );
+  assert.deepEqual(look.hidden, []);
+  const bareCharm = lookOf(content, MAGE_RIG, base, wornBasesOf({ charm: 'gale_charm' }));
+  assert.ok(bareCharm.wearables.includes('mage_gale_charm'));
+  assert.ok(look.held.includes(must(content.itemBases.get(weapon)?.visual, 'weapon visual')));
+  const needs = zoneCharacterNeeds(content, zone, equipped, 'woman');
+  const defaults: readonly string[] = lookOf(content, MAGE_RIG, base, null).wearables;
+  assert.deepEqual(new Set([...needs.wearables].filter((key: string): boolean => key.startsWith('mage/'))),
+    new Set([...look.wearables, ...defaults].map((id: string): string => `mage/${id}`)));
+});
+
+const OPEN_MAGE_HEADWEAR: ReadonlySet<string> = new Set<string>([
+  'mage_circlet',
+  'mage_seer_circlet',
+  'mage_lens_mask',
+  'mage_keeper_loupe',
+  'mage_penmakers_circlet',
+  'mage_slit_mask',
+  'mage_crown_of_the_struck_hour',
+]);
+
+void test('the Mage has her own wearable for every armour and charm base', (): void => {
+  const content = loadContent();
+  for (const item of content.itemBases.values()) {
+    if (item.material === null && item.slot !== 'charm') continue;
+    const ids: readonly string[] = must(item.wearByRig?.get(MAGE_RIG), item.id);
+    assert.equal(ids.length, 1, item.id);
+    const id: string = must(ids[0], item.id);
+    const wearable = must(content.wearables.get(id), id);
+    assert.deepEqual(wearable.frames, ['mage'], item.id);
+    assert.ok(wearable.model.startsWith('models/wear/mage/'), `${item.id}: ${wearable.model}`);
+    if (item.id.startsWith('traveller_')) {
+      assert.equal(wearable.model, 'models/wear/mage/default.glb', item.id);
+    } else if (item.slot === 'charm') {
+      assert.equal(wearable.model, 'models/wear/mage/charms.glb', item.id);
+      const coatId: string = must(wearable.fits['coat'], `${id}.fits.coat`);
+      const coatWearable = must(content.wearables.get(coatId), coatId);
+      assert.equal(coatWearable.model, 'models/wear/mage/charms.glb', coatId);
+    } else if (item.slot === 'head') {
+      assert.equal(wearable.covers.includes('hair'), !OPEN_MAGE_HEADWEAR.has(id), item.id);
+    } else {
+      assert.equal(wearable.model, 'models/wear/mage/wardrobe.glb', item.id);
+      assert.equal(wearable.covers.includes('hair'), false, item.id);
+    }
+  }
 });

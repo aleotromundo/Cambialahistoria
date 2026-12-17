@@ -9,33 +9,40 @@ import { MeshoptDecoder } from 'meshoptimizer';
 import { PropertyBinding } from 'three';
 import { loadContent } from '../../sim/content/content.ts';
 import type { Content, RigDef } from '../../sim/content/types.ts';
-import type { World } from '../../sim/world/types.ts';
 import type { CharacterLibrary, LoadedRig } from './character-loader.ts';
-import { createMaljutCompanions } from './maljut-companions.ts';
+import { createMaljutCompanions, type MaljutCompanionWorld } from './maljut-companions.ts';
+
+type JsonRecord = Record<string, unknown>;
+
+function isRecord(value: unknown): value is JsonRecord {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
 
 function stripTextures(buf: Buffer): Buffer {
   const jsonLength = buf.readUInt32LE(12);
-  const json = JSON.parse(buf.subarray(20, 20 + jsonLength).toString('utf8')) as {
-    images?: unknown[];
-    textures?: unknown[];
-    samplers?: unknown[];
-    materials?: { pbrMetallicRoughness?: Record<string, unknown>; extensions?: unknown; baseColorTexture?: unknown; normalTexture?: unknown; occlusionTexture?: unknown; emissiveTexture?: unknown }[];
-    [key: string]: unknown;
-  };
+  const parsed: unknown = JSON.parse(buf.subarray(20, 20 + jsonLength).toString('utf8'));
+  if (!isRecord(parsed)) throw new Error('GLB JSON chunk is not an object');
+  const json: JsonRecord = parsed;
+  const materials: JsonRecord[] = [];
+  if (json['materials'] !== undefined) {
+    if (!Array.isArray(json['materials']) || !json['materials'].every(isRecord)) throw new Error('GLB materials are invalid');
+    materials.push(...json['materials']);
+  }
   const binOffset = 20 + jsonLength + 8;
   const bin = buf.subarray(binOffset);
   json.images = [];
   json.textures = [];
   json.samplers = [];
-  for (const material of json.materials ?? []) {
-    delete material.baseColorTexture;
-    delete material.normalTexture;
-    delete material.occlusionTexture;
-    delete material.emissiveTexture;
-    delete material.extensions;
-    if (material.pbrMetallicRoughness !== undefined) {
-      delete material.pbrMetallicRoughness['baseColorTexture'];
-      delete material.pbrMetallicRoughness['metallicRoughnessTexture'];
+  for (const material of materials) {
+    delete material['baseColorTexture'];
+    delete material['normalTexture'];
+    delete material['occlusionTexture'];
+    delete material['emissiveTexture'];
+    delete material['extensions'];
+    const metallic = material['pbrMetallicRoughness'];
+    if (isRecord(metallic)) {
+      delete metallic['baseColorTexture'];
+      delete metallic['metallicRoughnessTexture'];
     }
   }
   const jsonStr = JSON.stringify(json);
@@ -96,7 +103,7 @@ function loadedRig(def: RigDef, template: Object3D): LoadedRig {
   };
 }
 
-function findBone(root: Object3D, name: string): Bone {
+function findBone(root: Object3D, name: string): Object3D {
   const found = root.getObjectByName(PropertyBinding.sanitizeNodeName(name)) ?? root.getObjectByName(name);
   if (found === undefined || !(found instanceof Bone)) throw new Error(`bone ${name} missing`);
   return found;
@@ -127,7 +134,9 @@ void test('Maljut (portal_world): sus acompañantes recorren sus parches sin tra
   const maljut = createMaljutCompanions(scene, library, source, false);
 
   const hero = { x: 0, z: 0 };
-  const current = { zone: { id: 'portal_world' }, player: { pos: hero } } as unknown as World;
+  const heroDef = source.player.heroes[0];
+  if (heroDef === undefined) throw new Error('default hero missing');
+  const current: MaljutCompanionWorld = { zone: { id: 'portal_world' }, player: { pos: hero, hero: heroDef.id } };
 
   const sample = (): Record<string, Quaternion> => {
     const out: Record<string, Quaternion> = {};

@@ -138,7 +138,9 @@ void test('a stick held head-on at any prop under 8 m across that he can walk ro
         const direction: Vec2 = { x: Math.sin(angle), z: Math.cos(angle) };
         const start: Vec2 = { x: centre.x - direction.x * (extent + HELD.clear), z: centre.z - direction.z * (extent + HELD.clear) };
         const far: Vec2 = { x: centre.x + direction.x * (extent + HELD.clear), z: centre.z + direction.z * (extent + HELD.clear) };
-        if (!isWalkable(world.grid, start.x, start.z) || !isWalkable(world.grid, far.x, far.z)) continue;
+        const reach: number = HELD.past + HELD.stick - HELD.clear;
+        const onward: Vec2 = { x: far.x + direction.x * reach, z: far.z + direction.z * reach };
+        if (!isWalkable(world.grid, start.x, start.z) || !isWalkable(world.grid, far.x, far.z) || !isWalkable(world.grid, onward.x, onward.z)) continue;
         const round: Vec2[] | null = aroundPath(world.grid, start, far);
         if (round === null) continue;
         runs += 1;

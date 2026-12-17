@@ -1,34 +1,169 @@
 .faq {
-  padding: 48px 0 56px;
-  border-top: 1px solid var(--line);
+  padding-block: clamp(56px, 6vw, 96px);
+}
+
+.faq-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 28px clamp(32px, 5vw, 84px);
+  align-items: start;
+}
+
+.faq-aside {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.faq-aside .section-title {
+  margin: 0;
+}
+
+.faq-aside h2 {
+  margin: 0;
+  font-size: clamp(26px, 2.8vw, 38px);
+  line-height: 1.12;
+}
+
+.faq-aside p {
+  margin: 0;
+  max-width: 34ch;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.faq-aside-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
 }
 
 .faq-list {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 28px 48px;
+  gap: 8px;
 }
 
-.faq-item h3 {
-  margin: 0 0 8px;
-  font-size: 18px;
-  line-height: 1.35;
+.faq-item {
+  border-radius: var(--r-md, 4px);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  transition:
+    border-color var(--spring-ios-interactive-ms, 260ms) var(--spring-ios-interactive, ease),
+    background-color var(--spring-ios-interactive-ms, 260ms) var(--spring-ios-interactive, ease);
 }
 
-.faq-item p {
+.faq-item:hover {
+  border-color: rgba(245, 158, 61, 0.34);
+  background: var(--site-surface-hi, #211c18);
+}
+
+.faq-item[open] {
+  border-color: rgba(245, 158, 61, 0.44);
+  background: var(--site-surface-hi, #211c18);
+}
+
+.faq-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 16px 20px;
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+}
+
+.faq-trigger::-webkit-details-marker {
+  display: none;
+}
+
+.faq-trigger:focus-visible {
+  outline: 2px solid var(--ember);
+  outline-offset: -2px;
+  border-radius: var(--r-md, 4px);
+}
+
+.faq-trigger h3 {
   margin: 0;
-  color: var(--muted);
+  font-family: var(--ui-heading, "Plus Jakarta Sans", sans-serif);
   font-size: 16px;
-  line-height: 1.5;
+  font-weight: 600;
+  line-height: 1.38;
+  color: var(--text);
+}
+
+.faq-icon {
+  position: relative;
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  color: var(--ember-bright, #ffb85c);
+  transition: transform var(--spring-ios-interactive-ms, 260ms) var(--spring-ios-interactive, ease);
+}
+
+.faq-icon::before,
+.faq-icon::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 12px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: currentColor;
+  transform: translate(-50%, -50%);
+  transition: transform var(--spring-ios-interactive-ms, 260ms) var(--spring-ios-interactive, ease), opacity var(--spring-ios-interactive-ms, 260ms) var(--spring-ios-interactive, ease);
+}
+
+.faq-icon::after {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+.faq-item[open]:not(.is-closing) .faq-icon::after {
+  transform: translate(-50%, -50%) rotate(0deg);
+  opacity: 0;
+}
+
+.faq-body {
+  padding: 0 20px 18px;
+}
+
+.faq-body p {
+  margin: 0;
+  max-width: 62ch;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+@media (max-width: 960px) {
+  .faq-shell {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
 }
 
 @media (max-width: 760px) {
   .faq {
-    padding: 36px 0 40px;
+    padding-block: 40px 48px;
   }
 
-  .faq-list {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 22px;
+  .faq-trigger {
+    padding: 14px 16px;
+  }
+
+  .faq-body {
+    padding: 0 16px 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .faq-item,
+  .faq-icon,
+  .faq-icon::before,
+  .faq-icon::after {
+    transition: none;
   }
 }

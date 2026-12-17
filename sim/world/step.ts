@@ -25,6 +25,7 @@ import type { Vec2 } from '../math.ts';
 import { bindEchoes, heldIn, holdHero } from './bubble.ts';
 import { keepOut } from './leash.ts';
 import { keepOutOfWards, stepWards } from './wards.ts';
+import { syncStoryWards } from './story-wards.ts';
 import { holdBehindWalls } from './walls.ts';
 import { stepVoid } from './void.ts';
 import { stepMoments } from './moments.ts';
@@ -114,12 +115,13 @@ export function stepWorld(world: World, commands: readonly Command[], dt: number
   easeLeaving(world, dt);
   stepWards(world, dt);
   stepMoments(world, dt);
-  stepPorter(world, context?.steerPorter);
+  stepPorter(world, dt, context?.steerPorter);
   stepNpcs(world, dt);
   stepBosses(world);
   stepVoices(world);
   stepTriggers(world);
   stepQuests(world);
+  syncStoryWards(world);
   stepFlash(world, dt);
   for (const hero of partyMembers(world)) {
     learnSkills(world, hero);

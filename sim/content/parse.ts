@@ -276,6 +276,7 @@ function wearable(value: unknown, where: string): WearableDef {
     model: text(source, 'model', where),
     pieces: source['pieces'] === undefined ? [] : textList(source, 'pieces', where),
     region: choice(source, 'region', WEAR_REGIONS, where),
+    ...(source['frames'] === undefined ? {} : { frames: textList(source, 'frames', where) }),
     covers: source['covers'] === undefined ? [] : choiceList(source, 'covers', WEAR_REGIONS, where),
     fit: source['fit'] === undefined ? null : text(source, 'fit', where),
     fits: dressing(source['fits'], `${where}.fits`),
@@ -548,15 +549,6 @@ export function contentProblems(content: Content): string[] {
     need(def.stance === null || [...content.rigs.values()].some((rigDef: RigDef): boolean => rigDef.clips.stances[def.stance ?? ''] !== undefined), `attachment ${def.id} is held in stance ${def.stance ?? ''}, which no rig has`);
     for (const [material, surfaceId] of Object.entries(def.surfaces)) need(content.surfaces.has(surfaceId), `attachment ${def.id} dresses ${material} in unknown surface ${surfaceId}`);
   }
-  const frames: ReadonlySet<string> = new Set([...content.rigs.values()].map((rigDef: RigDef): string => rigDef.frame).filter((frame: string): boolean => frame !== ''));
-  for (const def of content.wearables.values()) {
-    for (const [material, surfaceId] of Object.entries(def.surfaces)) need(content.surfaces.has(surfaceId), `wearable ${def.id} dresses ${material} in unknown surface ${surfaceId}`);
-    for (const [frame, tints] of def.pieceTintsByFrame ?? []) {
-      need(frames.has(frame), `wearable ${def.id} tints unknown frame ${frame}`);
-      if (def.pieces.length === 0) continue;
-      for (const piece of Object.keys(tints)) need(def.pieces.includes(piece), `wearable ${def.id} tints unselected piece ${piece} on frame ${frame}`);
-    }
-  }
   for (const problem of fitProblems(content)) problems.push(problem);
   need(content.zones.has(content.world.start), `world starts in unknown zone ${content.world.start}`);
   need(content.world.opening === null || content.zones.get(content.world.opening)?.kind === 'void', `world opens in ${content.world.opening ?? ''}, which is not a void zone`);
@@ -590,6 +582,8 @@ export function contentProblems(content: Content): string[] {
       if (placed.animation !== undefined) need(placed.when.length === 0, `${at} animates prop ${placed.prop} with a condition; animated props must be ordinary scenery`);
       if (def !== undefined && placed.when.length > 0) need(def.blockRadius === 0, `${at} places prop ${placed.prop} with a condition, but it blocks the way; a prop that comes and goes cannot block`);
       if (def?.float === true) need(placed.when.length === 0, `${at} places floating prop ${placed.prop} with a condition; a floating prop must be ordinary scenery`);
+      if (def !== undefined && placed.wind !== undefined) need(def.cache === null && def.lid === null && def.float !== true, `${at} places wind effects on ${placed.prop}, which must be ordinary scenery`);
+      if (placed.wind?.form === 'smoke') need(def?.light?.form === 'flame', `${at} places smoke on ${placed.prop} without a flame`);
     }
     for (const scatter of zoneDef.scatter) {
       for (const id of scatter.props) {

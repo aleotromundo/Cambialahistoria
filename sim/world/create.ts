@@ -19,6 +19,7 @@ import { addToInventory } from './character.ts';
 import { createFlasks } from './flasks.ts';
 import { decodeExplored, exploredSize, stepExploration } from './exploration.ts';
 import { spawnNpcs } from './dialogue.ts';
+import { syncStoryWards } from './story-wards.ts';
 import { dropOnGround } from './ground.ts';
 import { createGlitchState, storyProgress } from './glitch.ts';
 import { spawnPacks } from './monsters.ts';
@@ -34,6 +35,8 @@ import { placePlayer, respawnExists, startZone } from './zones.ts';
 import { restoreKept } from './portal-keep.ts';
 import { portalFromSave } from './portal-save.ts';
 import { copyRun, emptyRun } from './run-state.ts';
+import { temperMods } from './run-temper.ts';
+import { syncRunTrial } from './run-trial.ts';
 
 export interface WorldOptions {
   readonly seed: number;
@@ -55,7 +58,7 @@ export function freshPlayer(content: Content, save: SaveData | null, chosen: str
   const changes: Record<string, string> = save === null ? {} : { ...save.changes };
   const level: number = save?.level ?? 1;
   const bar: (string | null)[] = save === null ? defaultBar(content) : [...save.bar];
-  const stats = computeStats(content, level, equipped, allocated);
+  const stats = computeStats(content, level, equipped, allocated, save === null ? [] : temperMods(content.runTable.temper, save.run.temper));
   const inventorySize: number = Math.max(content.player.inventorySize, save?.inventory.length ?? 0);
   const inventory: (ItemInstance | null)[] = Array.from({ length: inventorySize }, (_: unknown, index: number): ItemInstance | null => save?.inventory[index] ?? null);
   return {
@@ -240,6 +243,7 @@ export function createWorld(content: Content, options: WorldOptions): World {
     escort: null,
     portal: portalFromSave(save?.portal ?? null),
     run: save === null ? emptyRun() : copyRun(save.run),
+    runTrial: null,
   };
   placePlayer(world);
   beginVoid(world, 'first');
@@ -251,6 +255,8 @@ export function createWorld(content: Content, options: WorldOptions): World {
   startQuests(world);
   spawnNpcs(world);
   if (!restoreKept(world)) spawnPacks(world);
+  syncRunTrial(world);
+  syncStoryWards(world, true);
   startMoments(world);
   stepExploration(world);
   world.glitch.progress = storyProgress(world);

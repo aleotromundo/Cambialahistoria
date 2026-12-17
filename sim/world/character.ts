@@ -1,6 +1,6 @@
 import type { Content, EmpowerLook, ItemSlot, SkillDef, SkillMod, XpReduction } from '../content/types.ts';
 import { isUnidentified } from '../identify.ts';
-import { isStoryItem, slotOf } from '../items.ts';
+import { isStoryItem, slotOf, sortItemSlots } from '../items.ts';
 import { applyXp, canAllocate, findNode, gapScale, heldChanges, offersChange, refundCost, refundState, respecCost, respecState, xpReduction } from '../progression.ts';
 import type { ChartChange } from '../progression.ts';
 import type { XpResult } from '../progression.ts';
@@ -10,11 +10,12 @@ import { computeStats, modTargets, resolveSkill, resolveSkillBar, variantChain }
 import { heldGroup } from '../weapons.ts';
 import { buffMods, heldPowers, wornVariants, wouldPassLimit } from '../powers.ts';
 import { heroStanceMods } from '../stances.ts';
-import { countOf, placeIn, stackSize, stacksWith, withCount } from '../stacks.ts';
+import { placeAt, placeIn } from '../stacks.ts';
 import { writeFlags } from './flags.ts';
 import { dropOnGround } from './ground.ts';
 import { forget, learn } from './learn.ts';
 import { monsterXpScale } from './monster-xp.ts';
+import { temperMods } from './run-temper.ts';
 import type { ArmedWhere, EmpowerState, ItemInstance, PlayerState, World } from './types.ts';
 
 export function refreshPlayer(world: World): void {
@@ -23,7 +24,8 @@ export function refreshPlayer(world: World): void {
 
 export function refreshHero(world: World, player: PlayerState): void {
   player.wielding = heldGroup(world.content, player.equipped);
-  player.stats = computeStats(world.content, player.level, player.equipped, player.allocated, [...buffMods(player.powers), ...heroStanceMods(world.content, player)], player.wielding);
+  const temper = player === world.player && world.setAside === null ? temperMods(world.content.runTable.temper, world.run.temper) : [];
+  player.stats = computeStats(world.content, player.level, player.equipped, player.allocated, [...buffMods(player.powers), ...heroStanceMods(world.content, player), ...temper], player.wielding);
   player.skills = resolveSkillBar(world.content, player.bar, player.allocated, heldPowers(world.content, player.equipped, player.powers), wornVariants(world.content, player.equipped), player.wielding, player.changes, player.level);
   player.maxLife = player.stats.maxLife;
   player.life = Math.min(player.life, player.maxLife);
@@ -127,18 +129,20 @@ export function dropFromInventory(world: World, inventoryIndex: number): void {
 }
 
 export function arrangeInventory(world: World, from: number, to: number): void {
-  const bag: (ItemInstance | null)[] = world.player.inventory;
-  const item: ItemInstance | null = bag[from] ?? null;
-  if (item === null || from === to || to < 0 || to >= bag.length) return;
-  const there: ItemInstance | null = bag[to] ?? null;
-  const taken: number = there === null || !stacksWith(world.content, there, item) ? 0 : Math.min(countOf(item), stackSize(world.content, there) - countOf(there));
-  if (there !== null && taken > 0) {
-    bag[to] = withCount(there, countOf(there) + taken);
-    bag[from] = taken === countOf(item) ? null : withCount(item, countOf(item) - taken);
-  } else {
-    bag[to] = item;
-    bag[from] = there;
+  if (placeAt(world.content, world.player.inventory, from, world.player.inventory, to)) world.events.push({ type: 'character_changed' });
+}
+
+export function sortInventory(world: World, player: PlayerState = world.player): void {
+  const sorted: (ItemInstance | null)[] = sortItemSlots(world.content, player.inventory);
+  let moved: boolean = false;
+  for (let index: number = 0; index < sorted.length; index += 1) {
+    if (sorted[index] !== (player.inventory[index] ?? null)) {
+      moved = true;
+      break;
+    }
   }
+  if (!moved) return;
+  player.inventory = sorted;
   world.events.push({ type: 'character_changed' });
 }
 

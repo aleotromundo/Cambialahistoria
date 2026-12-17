@@ -1,7 +1,8 @@
 import type { ItemBaseDef, ItemUse, ZoneDef, ZonePoint } from '../content/types.ts';
 import { baseOf } from '../items.ts';
 import type { Vec2 } from '../math.ts';
-import { distance } from '../math.ts';
+import { directionOf, distance, rotate } from '../math.ts';
+import { isWalkable, lineOfSight } from '../nav/grid.ts';
 import { takeOne } from '../stacks.ts';
 import type { PortalChannelIntent, PortalEnd, PortalStage, PortalState } from './portal-types.ts';
 import type { ItemInstance, MonsterState, PlayerState, RespawnPoint, World } from './types.ts';
@@ -9,6 +10,8 @@ import { enterZone, townZone } from './zones.ts';
 
 export const PORTAL = {
   arriveOffset: 1.4,
+  ahead: [2.2, 1.7, 1.2],
+  turns: [0, 25, -25, 50, -50, 80, -80],
 } as const;
 
 function mark(world: World, stage: PortalStage, zone: string, pos: Vec2): void {
@@ -52,9 +55,23 @@ export function closePortal(world: World): void {
   mark(world, 'closed', portal.zone, portal.pos);
 }
 
-export function openPortal(world: World, reach: number): void {
+export function portalSpotAhead(world: World): Vec2 {
+  const player: PlayerState = world.player;
+  const from: Vec2 = { x: player.pos.x, z: player.pos.z };
+  const facing: Vec2 = directionOf(player.facing);
+  for (const ahead of PORTAL.ahead) {
+    for (const turn of PORTAL.turns) {
+      const way: Vec2 = rotate(facing, (turn * Math.PI) / 180);
+      const spot: Vec2 = { x: from.x + way.x * ahead, z: from.z + way.z * ahead };
+      if (isWalkable(world.grid, spot.x, spot.z) && lineOfSight(world.grid, from, spot)) return spot;
+    }
+  }
+  return from;
+}
+
+export function openPortal(world: World, reach: number, at: Vec2 = portalSpotAhead(world)): void {
   closePortal(world);
-  const pos: Vec2 = { x: world.player.pos.x, z: world.player.pos.z };
+  const pos: Vec2 = { x: at.x, z: at.z };
   world.portal = { zone: world.zone.id, pos, respawn: world.player.respawn, reach, kept: null };
   mark(world, 'opened', world.zone.id, pos);
 }
@@ -69,10 +86,11 @@ function channel(world: World, item: ItemInstance, use: ItemUse): void {
     world.events.push({ type: 'notice', reason: 'portal_boss' });
     return;
   }
-  player.intent = { type: 'portal_channel', uid: item.uid, life: player.life, reach: use.reach, left: use.channel };
+  const at: Vec2 = portalSpotAhead(world);
+  player.intent = { type: 'portal_channel', uid: item.uid, life: player.life, reach: use.reach, left: use.channel, at };
   player.path = [];
   player.moving = false;
-  mark(world, 'channel', world.zone.id, player.pos);
+  mark(world, 'channel', world.zone.id, at);
 }
 
 export function useItem(world: World, inventoryIndex: number): void {
@@ -87,7 +105,7 @@ export function stepChannel(world: World, intent: PortalChannelIntent, dt: numbe
   const player: PlayerState = world.player;
   if (!player.alive || player.life < intent.life || bossRoused(world)) {
     player.intent = { type: 'idle' };
-    mark(world, 'broken', world.zone.id, player.pos);
+    mark(world, 'broken', world.zone.id, intent.at);
     return;
   }
   intent.left -= dt;
@@ -97,7 +115,7 @@ export function stepChannel(world: World, intent: PortalChannelIntent, dt: numbe
   if (index < 0) return;
   takeOne(world.content, player.inventory, index);
   world.events.push({ type: 'character_changed' });
-  openPortal(world, intent.reach);
+  openPortal(world, intent.reach, intent.at);
 }
 
 function arrive(world: World, pos: Vec2): void {

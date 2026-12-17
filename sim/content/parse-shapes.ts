@@ -1,8 +1,8 @@
 import { conditions } from './parse-conditions.ts';
 import type { Fields } from './read.ts';
 import { choice, ContentError, each, fields, flag, fraction, nonNegative, positive, share, text, textList } from './read.ts';
-import type { BeamDelivery, BlinkDelivery, BrandDef, BurnDef, ChainDelivery, AreaAnchor, AreaAura, AreaDelivery, AreaExposure, AreaStoke, AreaWade, MomentumDef, MomentumSpend, MomentumTier, PressDef, SkillUnlock, SoakDef } from './shape-types.ts';
-import { AREA_ANCHORS } from './shape-types.ts';
+import type { BeamDelivery, BlinkDelivery, BrandDef, BurnDef, BurnKind, ChainDelivery, AreaAnchor, AreaAura, AreaDelivery, AreaExposure, AreaStoke, AreaWade, MomentumDef, MomentumSpend, MomentumTier, PressDef, SkillUnlock, SoakDef } from './shape-types.ts';
+import { AREA_ANCHORS, BURN_KINDS } from './shape-types.ts';
 import { skillMod, skillTarget, statMod } from './parse-mods.ts';
 import type { Content, LevelCooldown, SkillBinding, SkillDef, SkillTreeNodeDef } from './types.ts';
 
@@ -171,7 +171,8 @@ function burn(value: unknown, where: string): BurnDef | null {
   const tick: number = positive(source, 'tick', where);
   if (tick < SHAPE_LIMITS.shortestInterval) throw new ContentError(`${where}.tick`, `expected at least ${SHAPE_LIMITS.shortestInterval} seconds`);
   if (tick > duration) throw new ContentError(`${where}.tick`, `expected at most the duration ${duration}`);
-  return { duration, tick, share: fraction(source, 'share', where) };
+  const kind: BurnKind = source['kind'] === undefined ? 'fire' : choice(source, 'kind', BURN_KINDS, where);
+  return { kind, duration, tick, share: fraction(source, 'share', where) };
 }
 
 function soak(value: unknown, where: string): SoakDef | null {

@@ -17,7 +17,7 @@ import { cacheNear } from '../sim/world/caches.ts';
 import type { Cache } from '../sim/world/caches.ts';
 import type { Command, GroundItem, MomentState, MonsterState, NpcState, PlayerState, World } from '../sim/world/types.ts';
 import { waypointAt } from '../sim/world/waypoints.ts';
-import { portalNear } from '../sim/world/portal.ts';
+import { portalEndHere, portalNear } from '../sim/world/portal.ts';
 import type { PortalEnd } from '../sim/world/portal-types.ts';
 import type { ClickFacts, ClickResolution, InputReading, PersonPick, PressLatch } from './click-reading.ts';
 import { describeInput, latchOf, resolveClick } from './click-reading.ts';
@@ -55,6 +55,17 @@ export const INPUT = {
   halfTurnDegrees: 180,
 } as const;
 
+export const WHEEL_ZOOM = {
+  lineMode: 1,
+  pixelsPerLine: 16,
+  mostPerEvent: 240,
+} as const;
+
+export function wheelZoomDelta(deltaY: number, deltaMode: number): number {
+  const pixels: number = deltaMode === WHEEL_ZOOM.lineMode ? deltaY * WHEEL_ZOOM.pixelsPerLine : deltaY;
+  return Math.min(WHEEL_ZOOM.mostPerEvent, Math.max(-WHEEL_ZOOM.mostPerEvent, pixels));
+}
+
 export interface InputHooks {
   heightOf(actorId: number): number;
   boundsOf(actorId: number, out: Box3Type): boolean;
@@ -62,11 +73,14 @@ export interface InputHooks {
   clickMarker(x: number, z: number, hostile: boolean): void;
   aimPlace(place: PlaceRef | null): void;
   placeAt(pointer: Vector2): PlaceRef | null;
+  portalUnder?(pointer: Vector2): boolean;
   usePlace(place: PlaceRef): void;
   aimItem(groundId: number | null): void;
   playerAt(x: number, y: number): string | null;
   hoverPlayer(id: string | null): void;
   pressPlayer(id: string | null): boolean;
+  extraGround?(): readonly GroundItem[];
+  pickupDrop?(groundId: number): boolean;
   pause(): void;
 }
 
@@ -212,7 +226,7 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
     'wheel',
     (event: WheelEvent): void => {
       event.preventDefault();
-      camera.zoomBy(event.deltaY);
+      camera.zoomBy(wheelZoomDelta(event.deltaY, event.deltaMode));
     },
     { passive: false },
   );
@@ -321,7 +335,7 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
 
   const itemAt = (ground: Vec2 | null): GroundItem | null => {
     if (ground === null || !pointerInside || hud.isPointerOverUi()) return null;
-    return aimedItem(world, ground);
+    return aimedItem(world, ground, hooks.extraGround?.());
   };
 
   const onWaypointMark = (ground: Vec2 | null): boolean => {
@@ -336,8 +350,10 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
   };
 
   const portalAt = (ground: Vec2 | null): PortalEnd | null => {
-    if (ground === null || !pointerInside || hud.isPointerOverUi()) return null;
-    return portalNear(world, ground);
+    if (!pointerInside || hud.isPointerOverUi()) return null;
+    const near: PortalEnd | null = ground === null ? null : portalNear(world, ground);
+    if (near !== null) return near;
+    return hooks.portalUnder?.(pointer) === true ? portalEndHere(world) : null;
   };
 
   const stationAt = (ground: Vec2 | null): Station | Cache | null => {
@@ -523,7 +539,8 @@ export function createInput(canvas: InputSurface, windowEvents: KeySource, world
             break;
           case 'pickup':
             if (itemHit.pickup !== null && item !== null) {
-              commands.push({ type: 'pickup', groundId: itemHit.pickup });
+              if (itemHit.pickup < 0) hooks.pickupDrop?.(itemHit.pickup);
+              else commands.push({ type: 'pickup', groundId: itemHit.pickup });
               hooks.clickMarker(item.pos.x, item.pos.z, false);
             }
             break;

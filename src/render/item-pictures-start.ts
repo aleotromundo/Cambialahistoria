@@ -1,6 +1,6 @@
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Content } from '../../sim/content/types.ts';
-import { frameOf, wearKey } from '../../sim/wear.ts';
+import { frameOf, gearFrame, wearKey } from '../../sim/wear.ts';
 import type { CharacterNeeds, Look } from '../../sim/wear.ts';
 import { heroRig } from '../../sim/hero.ts';
 import { createBrowserTimers } from '../browser-timers.ts';
@@ -61,7 +61,7 @@ export function startItemPictures(start: ItemPicturesStart): Pictures {
     content,
     studio,
     load: (needs: CharacterNeeds): Promise<void> => loadNeeds(start.loader, content, start.dresser, library, needs),
-    frame: (): string => frameOf(content, heroRig(content, start.hero())),
+    frame: (): string => gearFrame(content, heroRig(content, start.hero())),
     schedule: (task: () => void): void => void window.setTimeout(task, PICTURES.startMs),
     busy: start.busy,
     painted: start.refresh,

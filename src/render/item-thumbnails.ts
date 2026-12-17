@@ -17,6 +17,7 @@ import { browserPacer } from './paced-work.ts';
 import { texturesOf, uploadPaced } from './warm-up.ts';
 import { readPixelsLater, straightRows } from './pixel-readback.ts';
 import { encodePng } from './png.ts';
+import { withZoneBounceSuspended } from './zone-bounce.ts';
 
 export const THUMBNAIL = {
   size: 128,
@@ -523,7 +524,7 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
         const { renderer } = studio;
         spin.rotation.y = PORTRAIT.facing + angle;
         const region: Region = framed(renderer, PORTRAIT.width, PORTRAIT.height);
-        renderer.render(stage, camera);
+        withZoneBounceSuspended((): void => renderer.render(stage, camera));
         return copyRegion(renderer.domElement, region, target);
       },
       dispose(): void {
@@ -567,7 +568,7 @@ export function createThumbnailStudio(library: CharacterLibrary, skinTint: strin
       camera.updateProjectionMatrix();
       framed(renderer, THUMBNAIL.size, THUMBNAIL.size);
       renderer.setRenderTarget(null);
-      renderer.render(scene, camera);
+      withZoneBounceSuspended((): void => renderer.render(scene, camera));
       const gl: WebGLRenderingContext | WebGL2RenderingContext = renderer.getContext();
       const read: Promise<Uint8Array | null> = gl instanceof WebGL2RenderingContext ? readPixelsLater(gl, { x: 0, y: 0, width: THUMBNAIL.size, height: THUMBNAIL.size }, pacer) : Promise.resolve(null);
       posed.removeFromParent();

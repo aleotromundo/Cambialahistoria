@@ -10,6 +10,8 @@ import { emptyEventOutbox, eventsAnswered, eventsDue, queuedEvents, takeEvents }
 import type { EventHeader, EventOutbox, TakenEvents } from './event-outbox.ts';
 import { acquisitionSource } from './acquisition.ts';
 import { commandEvent, enteredEvent, openedPanels, PLAYER_EVENTS, pulseEvent, worldEvents } from './player-events.ts';
+import { createRunTracker } from './run-tracker.ts';
+import type { RunTracker } from './run-tracker.ts';
 
 export interface TrackDeps {
   readonly serverUrl: string | undefined;
@@ -35,6 +37,7 @@ export function startTracking(deps: TrackDeps): Tracker {
   const client: EventsClient | null = createBrowserEventsClient(deps.serverUrl);
   if (client === null) return SILENT;
   let box: EventOutbox = emptyEventOutbox(performance.now());
+  const runs: RunTracker = createRunTracker();
   let open: readonly OverlayId[] = [];
   let lastCommand: number = performance.now();
   let lastPulse: number = performance.now();
@@ -57,16 +60,22 @@ export function startTracking(deps: TrackDeps): Tracker {
   document.addEventListener('visibilitychange', (): void => {
     if (document.hidden) pump(true);
   });
-  window.addEventListener('pagehide', (): void => pump(true));
+  window.addEventListener('pagehide', (): void => {
+    const abandoned: PlayerEventBody | null = runs.abandon(deps.world, Date.now());
+    if (abandoned !== null) add([abandoned]);
+    pump(true);
+  });
   return {
     entered(): void {
       lastPulse = performance.now();
       lastCommand = lastPulse;
-      add([enteredEvent(deps.world, Date.now(), acquisitionSource(window.location.search, document.referrer))]);
+      const at: number = Date.now();
+      runs.entered(deps.world, at);
+      add([enteredEvent(deps.world, at, acquisitionSource(window.location.search, document.referrer))]);
       pump(true);
     },
     world(events: readonly WorldEvent[]): void {
-      add(worldEvents(events, deps.world, Date.now()));
+      add(worldEvents(events, deps.world, Date.now(), runs));
     },
     command(command: Command): void {
       lastCommand = performance.now();

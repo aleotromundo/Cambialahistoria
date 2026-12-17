@@ -1,6 +1,6 @@
 import { AnimationClip, AnimationMixer, Box3, BoxGeometry, CanvasTexture, Group, LoopRepeat, Mesh, MeshBasicMaterial, MeshStandardMaterial, QuaternionKeyframeTrack, Raycaster, SRGBColorSpace, Sprite, SpriteMaterial, Vector2, Vector3 } from 'three';
 import type { Camera, Object3D } from 'three';
-import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import type { ZonePropAnimation } from '../../sim/content/types.ts';
@@ -124,6 +124,7 @@ export async function createZoneAnimatedProp(loader: GLTFLoader, placement: Zone
   }
   let label: ReturnType<typeof makeSatanLabel> | null = null;
   let hitbox: Mesh | null = null;
+  let hitboxMaterial: MeshBasicMaterial | null = null;
   let labelTimer: number | null = null;
   const hideLabel = (): void => {
     if (labelTimer !== null) {
@@ -149,7 +150,8 @@ export async function createZoneAnimatedProp(loader: GLTFLoader, placement: Zone
   };
   if (placement.model.toLowerCase().includes('satanbailando') && canvas !== null && camera !== null) {
     label = makeSatanLabel();
-    hitbox = new Mesh(new BoxGeometry(0.95, 1.15, 0.7), new MeshBasicMaterial({ visible: false }));
+    hitboxMaterial = new MeshBasicMaterial({ visible: false });
+    hitbox = new Mesh(new BoxGeometry(0.95, 1.15, 0.7), hitboxMaterial);
     hitbox.position.set(0, 0.55, 0);
     canvas.addEventListener('pointerdown', onPointerDown);
   }
@@ -177,10 +179,8 @@ export async function createZoneAnimatedProp(loader: GLTFLoader, placement: Zone
     dispose(): void {
       hideLabel();
       if (canvas !== null) canvas.removeEventListener('pointerdown', onPointerDown);
-      if (hitbox !== null) {
-        hitbox.geometry.dispose();
-        (hitbox.material as MeshBasicMaterial).dispose();
-      }
+      hitbox?.geometry.dispose();
+      hitboxMaterial?.dispose();
       if (label !== null) {
         label.texture.dispose();
         label.material.dispose();

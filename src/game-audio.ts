@@ -1,4 +1,4 @@
-import { channelSound, cuesForEvent, cuesForUi, skillSoundIds, warmSoundIds } from '../sim/audio.ts';
+import { channelSound, cuesForEvent, cuesForUi, skillSoundIds, talkVoiceIds, warmSoundIds, zoneVoiceIds } from '../sim/audio.ts';
 import type { SoundCue } from '../sim/audio.ts';
 import type { AudioDef, UiAction, ZoneAmbience } from '../sim/content/audio.ts';
 import { loadAudio } from '../sim/content/audio.ts';
@@ -69,6 +69,8 @@ export function createGameAudio(deps: GameAudioDeps): GameAudio {
     clock: (): number => performance.now() / GAME_AUDIO.millisecondsPerSecond,
   });
   audio.warm(warmSoundIds(audioDef), bookVoiceIds(content.books.values(), content.lines));
+  let warmedZone: string = world.zone.id;
+  audio.warmVoicesFirst(zoneVoiceIds(content, world.zone));
   const spot: (position: Vec2) => Spot = createSpotter(camera, canvas, (): Vec2 => world.player.pos);
   const listener: Listener = createListener(spot);
   const placed = (cue: SoundCue): Placement | null => (cue.position === null ? CENTRE : listener(cue.position, cue.reach));
@@ -86,12 +88,25 @@ export function createGameAudio(deps: GameAudioDeps): GameAudio {
     for (const cue of cues) cuePlayer.play(cue);
   };
   const held: HeldSounds = createHeldSounds();
-  const playEvent = (event: WorldEvent): void => playChannelled(held, channelSound(event), cuesForEvent(audioDef, world, event), cuePlayer);
+  const playEvent = (event: WorldEvent): void => {
+    if (event.type === 'zone_changed' && world.zone.id !== warmedZone) {
+      warmedZone = world.zone.id;
+      audio.warmVoicesFirst(zoneVoiceIds(content, world.zone));
+    } else if (event.type === 'dialogue_line') {
+      const upcoming: readonly string[] = talkVoiceIds(world);
+      if (upcoming.length > 0) audio.warmVoicesFirst(upcoming);
+    }
+    playChannelled(held, channelSound(event), cuesForEvent(audioDef, world, event), cuePlayer);
+  };
   let warmedBar: readonly (SkillDef | null)[] | null = null;
   const updateAudio = (dt: number): void => {
     const bar: readonly (SkillDef | null)[] = world.player.skills;
     if (bar !== warmedBar) audio.warmFirst(skillSoundIds(audioDef, content.skills, bar.filter((skill: SkillDef | null): skill is SkillDef => skill !== null)));
     warmedBar = bar;
+    if (world.zone.id !== warmedZone) {
+      warmedZone = world.zone.id;
+      audio.warmVoicesFirst(zoneVoiceIds(content, world.zone));
+    }
     audio.update(dt);
   };
   const releaseHeld = (): void => held.releaseAll();

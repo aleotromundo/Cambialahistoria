@@ -88,18 +88,18 @@ export const SITE: SiteFacts = {
   manifestPath: '/site.webmanifest',
   publisher: { name: 'Mergestorm', url: 'https://mergestorm.ai' },
   screenshots: [
-    { path: '/landing/tree-1200.webp', width: 1200, height: 675, caption: 'The Skill Tree: five paths spiral out from the centre, and a lightning build lights up the Gathering Storm.' },
-    { path: '/landing/hideout-1200.webp', width: 1200, height: 675, caption: 'The Hideout at night: a fire, lamps, and the Wardens who keep the trade, the auction and the waypoint.' },
+    { path: '/landing/tree-1200.webp', width: 1200, height: 675, caption: 'The 1,280-place Skill Tree: five weapon paths spiral outward with an allocated build glowing across the Gathering Storm.' },
+    { path: '/landing/hideout-1200.webp', width: 1200, height: 675, caption: 'The Hideout at night: roaring campfire flames, warm lanterns, wet reflective stone, the solid waypoint, and the Wardens.' },
   ],
   trailer: {
     path: '/landing/fight.mp4',
     poster: '/landing/fight-poster.webp',
     width: 1280,
     height: 720,
-    duration: 'PT6.6S',
-    uploaded: '2026-11-14T23:50:53Z',
-    name: 'The Lost Storm gameplay: a fight in the Hall of Time',
-    description: 'In the rain on the black shore of the Hall of Time, the hero cuts down a pack of pale echoes; damage numbers rise and gear drops where they fall.',
+    duration: 'PT5S',
+    uploaded: '2026-12-16T21:15:00Z',
+    name: 'The Lost Storm gameplay: combat in the Hall of Time',
+    description: 'In the rain-slicked Hall of Time, the Mage unleashes Standing Storm and Storm Bolt through a pack of echoes as crits rise.',
   },
 };
 
@@ -191,7 +191,33 @@ function video(entry: SiteVideo): JsonObject {
 }
 
 export function webSite(): JsonObject {
-  return { ...siteRef(), '@id': absolute('/#website'), alternateName: [...SITE.alternateNames], description: SITE.description, inLanguage: SITE.language, publisher: organization() };
+  return {
+    ...siteRef(),
+    '@id': absolute('/#website'),
+    alternateName: [...SITE.alternateNames],
+    description: SITE.description,
+    inLanguage: SITE.language,
+    publisher: organization(),
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: `${absolute('/heroes/')}?name={search_term_string}`,
+      'query-input': 'required name=search_term_string',
+    },
+  };
+}
+
+export function sourceCode(): JsonObject {
+  return {
+    '@type': 'SoftwareSourceCode',
+    '@id': absolute('/#source'),
+    name: SITE.name,
+    description: SITE.description,
+    codeRepository: SITE_LINKS.github,
+    license: SITE.license,
+    programmingLanguage: ['TypeScript', 'GLSL'],
+    runtimePlatform: SITE.platform,
+    author: organization(),
+  };
 }
 
 export function brand(): JsonObject {
@@ -268,5 +294,5 @@ export function ldScript(nodes: readonly JsonObject[]): string {
 
 export function fillHome(html: string, hasServer: boolean = false): string {
   const answers: readonly Answer[] = answersFor(hasServer);
-  return html.replace(HOME_LD_MARK, ldScript([webSite(), brand(), videoGame(hasServer), faqPage(answers, absolute('/'))])).replace(FAQ_MARK, answersHtml(answers));
+  return html.replace(HOME_LD_MARK, ldScript([webSite(), brand(), videoGame(hasServer), sourceCode(), faqPage(answers, absolute('/'))])).replace(FAQ_MARK, answersHtml(answers));
 }

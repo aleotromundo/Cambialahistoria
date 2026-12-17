@@ -3,7 +3,7 @@ import { byId, choiceList, ContentError, each, fields, flag, nonNegative, numeri
 import { conditions } from './parse-conditions.ts';
 import { storyFlags } from './parse-story.ts';
 import { conditionProblems } from './road.ts';
-import type { SceneDef, SceneLead, SceneWard, WardSide } from './scene-types.ts';
+import type { SceneDef, SceneLead, SceneWard, WardDef, WardSide } from './scene-types.ts';
 import type { Content, LineDef, NpcDef, TalkDef, ZoneDef } from './types.ts';
 
 const WARD_SIDES: readonly WardSide[] = ['player', 'monster'];
@@ -16,14 +16,21 @@ function lead(value: unknown, where: string): SceneLead {
   return { exit: text(source, 'exit', where), x: numeric(source, 'x', where), z: numeric(source, 'z', where), ahead: positive(source, 'ahead', where), walk, run, through: source['through'] === undefined ? null : positive(source, 'through', where), waits: source['waits'] === undefined ? true : flag(source, 'waits', where) };
 }
 
-export function wardOf(value: unknown, where: string): SceneWard {
+export function wardDef(value: unknown, where: string): WardDef {
   const source: Fields = fields(value, where);
   const radius: number = positive(source, 'radius', where);
   const rise: number = positive(source, 'rise', where);
   const fall: number = positive(source, 'fall', where);
-  const lifetime: number = positive(source, 'lifetime', where);
-  if (lifetime <= rise) throw new ContentError(`${where}.lifetime`, 'a ward must stand longer than it takes to rise');
-  return { radius, rise, fall, lifetime, admits: choiceList(source, 'admits', WARD_SIDES, where), stopsStrikes: flag(source, 'stopsStrikes', where), grace: nonNegative(source, 'grace', where), leave: positive(source, 'leave', where) };
+  const lifetime: number | null = source['lifetime'] === null ? null : positive(source, 'lifetime', where);
+  if (lifetime !== null && lifetime <= rise) throw new ContentError(`${where}.lifetime`, 'a ward must stand longer than it takes to rise');
+  return { radius, rise, fall, lifetime, admits: choiceList(source, 'admits', WARD_SIDES, where), stopsStrikes: flag(source, 'stopsStrikes', where), grace: nonNegative(source, 'grace', where) };
+}
+
+export function wardOf(value: unknown, where: string): SceneWard {
+  const source: Fields = fields(value, where);
+  const base: WardDef = wardDef(value, where);
+  if (base.lifetime === null) throw new ContentError(`${where}.lifetime`, 'expected a positive number');
+  return { ...base, lifetime: base.lifetime, leave: positive(source, 'leave', where) };
 }
 
 function scene(value: unknown, where: string): SceneDef {

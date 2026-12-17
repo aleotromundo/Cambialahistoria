@@ -18,11 +18,12 @@ const RAISED: string = must(RESTLESS.shape.rise, 'rise').monster;
 
 function setOutWith(pins: readonly RunPin[], seed: number): World {
   const world: World = worldIn(content, content.world.town, seed);
+  world.player.level = content.runTable.minLevel;
   world.player.waypoints.push(CAVE);
   world.player.visited.push(CAVE);
   world.player.gold = 100000;
   world.service = { kind: 'descent', owner: 'descent_table', anchor: { x: 0, z: 0 } };
-  setOut(world, { zone: CAVE, pins });
+  setOut(world, { zone: CAVE, depth: 1, pins });
   return world;
 }
 

@@ -29,6 +29,7 @@ export interface LensSettings {
 }
 
 export interface Rainfall {
+  readonly wind: Readonly<Vector2> | null;
   setWeather(weather: ZoneWeather): void;
   update(dt: number, focusX: number, focusZ: number, flash: number, lights: LightSources): void;
   standIns(): readonly Object3D[];
@@ -131,6 +132,9 @@ export function createRainfall(stage: Stage, quality: Quality, settings: LensSet
   };
 
   return {
+    get wind(): Readonly<Vector2> | null {
+      return density() > 0 ? shared.uWind.value : null;
+    },
     setWeather(next: ZoneWeather): void {
       weather = next;
       applyDensity();

@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Support &amp; Supporter Packs · The Lost Storm</title>
+    <meta name="description" content="Back open-source development of The Lost Storm with cosmetic Supporter Packs via Mergestorm and Stripe. Zero pay-to-win, hero and forum crests, and Supporter Wall." />
+    <meta name="theme-color" content="#100e0d" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" />
+    <link rel="canonical" href="https://theloststorm.com/support/" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="The Lost Storm" />
+    <meta property="og:url" content="https://theloststorm.com/support/" />
+    <meta property="og:title" content="Support &amp; Supporter Packs · The Lost Storm" />
+    <meta property="og:description" content="Back open-source development of The Lost Storm with cosmetic Supporter Packs via Mergestorm and Stripe. Zero pay-to-win, hero and forum crests, and Supporter Wall." />
+    <meta property="og:image" content="https://theloststorm.com/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The hero stands with a sword in a shaft of pale light in the mist, beside the words The Lost Storm." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Support &amp; Supporter Packs · The Lost Storm" />
+    <meta name="twitter:description" content="Back open-source development of The Lost Storm with cosmetic Supporter Packs via Mergestorm and Stripe. Zero pay-to-win, hero and forum crests, and Supporter Wall." />
+    <meta name="twitter:image" content="https://theloststorm.com/og.jpg" />
+    <meta name="twitter:image:alt" content="The hero stands with a sword in a shaft of pale light in the mist, beside the words The Lost Storm." />
+    <link rel="stylesheet" href="/src/support/support.css" />
+  </head>
+  <body>
+    <div class="site-header-mount" data-site-header></div>
+    <main class="support-main">
+      <section class="support-hero">
+        <div class="support-hero-copy">
+          <p class="support-kicker">Open-Source Funding · Zero Pay-to-Win</p>
+          <h1>Support The Lost Storm</h1>
+          <p class="support-lede">
+            The entire game is free to play in the browser and open source under the MIT licence. One-time Supporter Packs fund server hosting, bandwidth, and ongoing development without selling power, loot, or shortcuts.
+          </p>
+          <div class="support-trust">
+            <span class="support-trust-pill">Built by Mergestorm</span>
+            <span class="support-trust-pill">Payments processed securely by Mergestorm via Stripe</span>
+            <span class="support-trust-pill">One-time pack · No subscription</span>
+          </div>
+        </div>
+        <aside class="support-counter" aria-label="Community supporters">
+          <strong id="support-count">0</strong>
+          <span>Community Supporters</span>
+          <a href="https://mergestorm.ai" class="support-ms-link">Powered by Mergestorm &rarr;</a>
+        </aside>
+      </section>
+
+      <p id="support-banner" class="support-banner" role="status" hidden></p>
+
+      <section class="support-packs-section" aria-label="Supporter Packs">
+        <div class="support-section-head">
+          <h2>Choose a Supporter Pack</h2>
+          <p>Sign in with your game account so your crest shows on your hero profiles, Community Forums posts, and optionally on the Supporter Wall.</p>
+        </div>
+        <div id="support-packs-grid" class="support-packs-grid"></div>
+      </section>
+
+      <section id="support-account-card" class="support-panel" hidden>
+        <div class="support-account-top">
+          <div>
+            <p class="support-kicker">Your Supporter Status</p>
+            <h2 id="support-account-heading">Supporter Settings</h2>
+          </div>
+          <div id="support-account-badge"></div>
+        </div>
+        <form id="support-prefs-form" class="support-prefs-form">
+          <label class="support-check-row">
+            <input id="support-wall-toggle" type="checkbox" />
+            <span>Show my name on the public Supporter Wall</span>
+          </label>
+          <label class="support-field">
+            <span>Custom Supporter Wall display name (optional, defaults to your username)</span>
+            <input id="support-wall-name" type="text" class="support-input" maxlength="40" placeholder="Leave blank to use your account username" />
+          </label>
+          <div class="support-form-actions">
+            <button id="support-prefs-save" type="submit" class="support-btn">Save Preferences</button>
+            <span id="support-prefs-note" class="support-inline-note" role="status"></span>
+          </div>
+        </form>
+        <div id="support-orders-wrap" class="support-orders-wrap" hidden>
+          <h3>Your Supporter Receipts</h3>
+          <ul id="support-orders-list" class="support-orders-list"></ul>
+        </div>
+      </section>
+
+      <section class="support-pledge-grid" aria-label="Our pledge">
+        <article class="support-pledge-card">
+          <h3>Zero Pay-to-Win Guarantee</h3>
+          <p>Every act, boss, skill, legendary drop, and stash slot is earned in-game. Supporter Packs only unlock cosmetic community crests and optional Supporter Wall credit.</p>
+        </article>
+        <article class="support-pledge-card">
+          <h3>Built &amp; Processed by Mergestorm</h3>
+          <p>Checkout runs on Stripe's hosted page under Mergestorm's Stripe account. The Lost Storm never sees or stores your card number.</p>
+        </article>
+        <article class="support-pledge-card">
+          <h3>Open Source &amp; Open Web</h3>
+          <p>MIT-licenced client source on GitHub and playable on Open Web Arcade. Your support keeps servers fast and new content shipping.</p>
+        </article>
+      </section>
+
+      <section class="support-wall-section" aria-label="Supporter Wall">
+        <div class="support-section-head">
+          <h2>Supporter Wall</h2>
+          <p id="support-wall-subtitle">Players who opted in to be credited for backing The Lost Storm.</p>
+        </div>
+        <div id="support-wall-grid" class="support-wall-grid"></div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <nav aria-label="Footer">
+        <a href="/">Home</a>
+        <a href="/play/">Play</a>
+        <a href="/heroes/">Heroes &amp; Tree</a>
+        <a href="/forums/">Forums</a>
+        <a href="/guide/">Guide</a>
+        <a href="/changelog/">Updates</a>
+        <a href="/support/">Support</a>
+        <a href="/privacy.html">Privacy</a>
+        <a href="/terms.html">Terms</a>
+      </nav>
+      <nav aria-label="Links">
+        <a href="https://github.com/marginsystems/the-lost-storm">GitHub (MIT)</a>
+        <a href="https://openwebarcade.com/games/the-lost-storm">Open Web Arcade</a>
+        <a href="https://mergestorm.ai">Built by Mergestorm</a>
+      </nav>
+    </footer>
+    <script type="module" src="/src/support/main.ts"></script>
+  </body>
+</html>

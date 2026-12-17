@@ -11,7 +11,7 @@ import type { AudioSystem, StingerLocator, Trigger } from './system.ts';
 import { createAudioSystem } from './system.ts';
 
 const CUE: SoundCue = { sound: 'bone_hit', volume: 0.9, maxVoices: 2, cooldown: 0, reach: 30, holdForVoice: 0, pitch: null, volumeJitter: null, position: null };
-const ZONE: ZoneAmbience = { loops: [{ sound: 'ambience_wind_fort', volume: 0.8 }], stingers: [{ sound: 'thunder_distant', volume: 0.7, minDelay: 1, maxDelay: 2, pitch: null, near: null }], score: null };
+const ZONE: ZoneAmbience = { loops: [{ sound: 'ambience_wind_fort', volume: 0.8, startAtBeginning: false }], stingers: [{ sound: 'thunder_distant', volume: 0.7, minDelay: 1, maxDelay: 2, pitch: null, near: null }], score: null };
 const VENTS: ZoneAmbience = { loops: [], stingers: [{ sound: 'vent_hiss', volume: 0.5, minDelay: 1, maxDelay: 1, pitch: { min: 0.9, max: 1.1 }, near: { surfaces: ['vent_bed'], reach: 20 } }], score: null };
 const NOWHERE: StingerLocator = (): Placement | null => null;
 
@@ -48,6 +48,7 @@ void test('with no asset base nothing is requested, nothing throws and nothing i
     system.play(CUE, CENTRE);
     system.startAmbience(ZONE, NOWHERE, 1, 1);
     system.warm(['bone_hit'], []);
+    system.warmVoicesFirst(['anything']);
     system.update(10);
     system.stopAmbience(1);
     await system.playVoice('warden_guide', 'anything');
@@ -135,6 +136,7 @@ void test('a base with no Web Audio available stays silent and requests nothing'
     system.unlock();
     system.play(CUE, CENTRE);
     system.warm(['bone_hit'], []);
+    system.warmVoicesFirst(['greeting']);
     system.update(30);
     await system.playVoice('warden_guide', 'greeting');
     assert.deepEqual(requests, []);

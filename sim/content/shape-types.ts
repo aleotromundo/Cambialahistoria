@@ -134,7 +134,11 @@ export interface SoakDef {
   readonly duration: number;
 }
 
+export const BURN_KINDS = ['fire', 'venom'] as const;
+export type BurnKind = (typeof BURN_KINDS)[number];
+
 export interface BurnDef {
+  readonly kind: BurnKind;
   readonly duration: number;
   readonly tick: number;
   readonly share: number;

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { MyAuction, PublicSale, Sale } from '../backend/auction-api.ts';
 import { agoLine, AUCTION_WATCH, choiceFilter, collectedLine, createShownItems, listedLine, listingSub, parseLevel, parsePrice, peekDue, pickLine, proceeds, refusalLine, saleLine, suggestionLine, termsLine, timeLeft, tradeLine, waitingCue } from './auction-model.ts';
 
-const RULES = { minPrice: 5, maxPrice: 1000, maxListings: 10, cut: 0.1, lifeHours: 48, sellLevel: 3 };
+const RULES = { minPrice: 5, maxPrice: 1000, maxListings: 10, cut: 0.1, lifeHours: 48, sellLevel: 3, unidentified: false };
 
 void test('a price is whole gold inside the rules', (): void => {
   assert.equal(parsePrice(' 120 ', RULES), 120);

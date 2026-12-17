@@ -47,6 +47,9 @@ function crawledPages(): readonly CrawledPage[] {
   return [
     { path: '/', html: fillHome(readFileSync('index.html', 'utf8')) },
     { path: '/play/', html: readFileSync('play/index.html', 'utf8') },
+    { path: '/heroes/', html: readFileSync('heroes/index.html', 'utf8') },
+    { path: '/forums/', html: readFileSync('forums/index.html', 'utf8') },
+    { path: '/support/', html: readFileSync('support/index.html', 'utf8') },
     ...GUIDE_PAGES.map((page: GuidePage): CrawledPage => ({ path: page.href, html: fillShell(shellHtml(page.key)) })),
     ...HIDDEN_PAGES.map((path: string): CrawledPage => ({ path, html: readFileSync(`public${path}`, 'utf8') })),
   ];
@@ -154,6 +157,9 @@ void test('the home page describes the site and the game in JSON-LD', (): void =
   const site: Fields = node(nodes, 'WebSite');
   assert.equal(text(site, 'name'), SITE.name);
   assert.equal(text(site, 'url'), absolute('/'));
+  const sourceNode: Fields = node(nodes, 'SoftwareSourceCode');
+  assert.equal(text(sourceNode, 'name'), SITE.name);
+  assert.equal(text(sourceNode, 'license'), SITE.license);
   const game: Fields = node(nodes, 'VideoGame');
   assert.equal(text(game, 'name'), SITE.name);
   assert.equal(text(game, 'description'), description);

@@ -39,17 +39,19 @@ footer {
 
 footer nav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  max-width: 100%;
 }
 
 footer .legal {
-  gap: 7px;
+  gap: 6px 8px;
   font-size: 13px;
-  color: rgba(239, 230, 214, 0.28);
+  color: rgba(246, 239, 228, 0.34);
 }
 
 footer .legal a {
-  color: rgba(239, 230, 214, 0.48);
+  color: rgba(246, 239, 228, 0.56);
 }
 
 footer .socials {

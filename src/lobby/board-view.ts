@@ -1,5 +1,6 @@
 import type { BoardRow, Ranking } from '../backend/api.ts';
 import { arrange, el, setClass, setFlag, setText } from '../hud/dom.ts';
+import { key, t } from '../../sim/text/translate.ts';
 import { rankText, rankValueText } from './lobby-model.ts';
 
 export interface BoardView {
@@ -13,8 +14,11 @@ interface RowParts {
   readonly name: HTMLSpanElement;
   readonly place: HTMLSpanElement;
   readonly account: HTMLSpanElement;
+  readonly test: HTMLSpanElement;
   readonly level: HTMLSpanElement;
 }
+
+export const TEST_TAG: { readonly label: string; readonly shownClass: string } = { label: key('Test'), shownClass: 'on' };
 
 export const BOARD_MOTION: { readonly leaveMs: number } = { leaveMs: 520 };
 
@@ -46,9 +50,11 @@ function makeRow(list: HTMLOListElement): RowParts {
   const who: HTMLSpanElement = el('span', 'board-who', item);
   const name: HTMLSpanElement = el('span', 'board-name', who);
   const account: HTMLSpanElement = el('span', 'board-account', who);
+  const test: HTMLSpanElement = el('span', 'board-test', who);
+  test.textContent = t(TEST_TAG.label);
   const place: HTMLSpanElement = el('span', 'board-place', item);
   const level: HTMLSpanElement = el('span', 'board-level', item);
-  return { item, rank, dot, name, place, account, level };
+  return { item, rank, dot, name, place, account, test, level };
 }
 
 function fill(parts: RowParts, row: BoardRow, you: string | null, by: Ranking, animate: boolean, pickable: boolean): void {
@@ -58,6 +64,8 @@ function fill(parts: RowParts, row: BoardRow, you: string | null, by: Ranking, a
   setText(parts.level, rankValueText(row, by), animate);
   setText(parts.account, row.account ?? '', false);
   setFlag(parts.item, 'data-account', row.account !== null);
+  setClass(parts.test, TEST_TAG.shownClass, row.test);
+  if (parts.test.getAttribute('aria-hidden') !== String(!row.test)) parts.test.setAttribute('aria-hidden', String(!row.test));
   const tabIndex: number = row.account === null && !pickable ? -1 : 0;
   setClass(parts.item, PICK.className, pickable);
   if (parts.item.tabIndex !== tabIndex) parts.item.tabIndex = tabIndex;

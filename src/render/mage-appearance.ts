@@ -4,37 +4,36 @@ import type { HeroAppearance } from '../../sim/appearance.ts';
 import { mageLook, type MageLookId } from '../../sim/mage-looks.ts';
 
 type MageHair = 'MageHairSwept' | 'MageHairCollar';
-type MageMorph = MageHair | 'MageCoatShort';
 type MageDyes = readonly [hairShade: string, hairLight: string, clothShade: string, clothLight: string, trim: string];
 
 interface MageDesign {
   readonly dye: MageDyes;
   readonly hair: MageHair | null;
-  readonly shortCoat: boolean;
 }
 
 interface MorphControl {
-  readonly name: MageMorph;
+  readonly name: MageHair;
   readonly influences: number[];
   readonly index: number;
 }
 
 export interface MageAppearance {
+  dye(material: MeshStandardMaterial): void;
+  setHairCovered(covered: boolean): void;
   set(appearance?: HeroAppearance): void;
 }
 
 const DESIGNS: Readonly<Record<Exclude<MageLookId, 'ember'>, MageDesign>> = {
-  frostveil: { dye: ['#38455f', '#e6e7f5', '#221e39', '#5966ac', '#d3e7f1'], hair: 'MageHairCollar', shortCoat: false },
-  briarwatch: { dye: ['#102b32', '#74c7ab', '#172622', '#58794a', '#c59c58'], hair: 'MageHairSwept', shortCoat: false },
-  'crimson-vow': { dye: ['#421b29', '#df786b', '#310e24', '#8c3651', '#dcc278'], hair: null, shortCoat: true },
-  tideglass: { dye: ['#1c3444', '#85c9de', '#15303a', '#4f8c9c', '#c1dde5'], hair: 'MageHairSwept', shortCoat: true },
-  'ash-rose': { dye: ['#462833', '#e2b1c2', '#272331', '#756078', '#d7aaa0'], hair: 'MageHairCollar', shortCoat: true },
-  'gilded-dusk': { dye: ['#605038', '#f5d79b', '#21182e', '#66529b', '#e7c66f'], hair: null, shortCoat: false },
-  obsidian: { dye: ['#171725', '#71749b', '#222229', '#65524c', '#bc8668'], hair: 'MageHairSwept', shortCoat: false },
+  frostveil: { dye: ['#38455f', '#e6e7f5', '#221e39', '#5966ac', '#d3e7f1'], hair: 'MageHairCollar' },
+  briarwatch: { dye: ['#102b32', '#74c7ab', '#172622', '#58794a', '#c59c58'], hair: 'MageHairSwept' },
+  'crimson-vow': { dye: ['#421b29', '#df786b', '#310e24', '#8c3651', '#dcc278'], hair: null },
+  tideglass: { dye: ['#1c3444', '#85c9de', '#15303a', '#4f8c9c', '#c1dde5'], hair: 'MageHairSwept' },
+  'ash-rose': { dye: ['#462833', '#e2b1c2', '#272331', '#756078', '#d7aaa0'], hair: 'MageHairCollar' },
+  'gilded-dusk': { dye: ['#605038', '#f5d79b', '#21182e', '#66529b', '#e7c66f'], hair: null },
+  obsidian: { dye: ['#171725', '#71749b', '#222229', '#65524c', '#bc8668'], hair: 'MageHairSwept' },
 };
 
-const COAT_LENGTH = { riding: 0.78, short: 1 } as const;
-const MORPHS: readonly MageMorph[] = ['MageHairSwept', 'MageHairCollar', 'MageCoatShort'];
+const MORPHS: readonly MageHair[] = ['MageHairSwept', 'MageHairCollar'];
 const MAP: string = '#include <map_fragment>';
 const SHADER_HEADER: string = [
   'uniform float uMageDyed;',
@@ -88,7 +87,25 @@ export function createMageAppearance(model: Object3D, appearance?: HeroAppearanc
   const trim: IUniform<Color> = { value: new Color() };
   const uniforms = { uMageDyed: enabled, uMageHairShade: hairShade, uMageHairLight: hairLight, uMageClothShade: clothShade, uMageClothLight: clothLight, uMageTrim: trim };
   const morphs: MorphControl[] = [];
-  const dyed: Set<MeshStandardMaterial> = new Set();
+  const dyed: WeakSet<MeshStandardMaterial> = new WeakSet();
+  const dye = (entry: MeshStandardMaterial): void => {
+    if (dyed.has(entry)) return;
+    const recipe: string | undefined = DYE_BODY.get(entry.name);
+    if (recipe === undefined || entry.map === null) return;
+    dyed.add(entry);
+    const compile: MeshStandardMaterial['onBeforeCompile'] = entry.onBeforeCompile.bind(entry);
+    const key: string = entry.customProgramCacheKey();
+    const body: string = shadeBody(recipe);
+    entry.onBeforeCompile = (shader, renderer): void => {
+      compile(shader, renderer);
+      Object.assign(shader.uniforms, uniforms);
+      shader.fragmentShader = shader.fragmentShader
+        .replace('void main() {', `${SHADER_HEADER}\nvoid main() {`)
+        .replace(MAP, body);
+    };
+    entry.customProgramCacheKey = (): string => `${key}-mage-${entry.name}`;
+  };
+  const hair: Object3D | undefined = model.getObjectByName('hair');
   model.traverse((node: Object3D): void => {
     if (!(node instanceof Mesh)) return;
     const weights: number[] | undefined = node.morphTargetInfluences;
@@ -100,23 +117,7 @@ export function createMageAppearance(model: Object3D, appearance?: HeroAppearanc
       }
     }
     const materials: readonly unknown[] = Array.isArray(node.material) ? node.material : [node.material];
-    for (const entry of materials) {
-      if (!(entry instanceof MeshStandardMaterial) || dyed.has(entry)) continue;
-      const dye: string | undefined = DYE_BODY.get(entry.name);
-      if (dye === undefined || entry.map === null) continue;
-      dyed.add(entry);
-      const compile: MeshStandardMaterial['onBeforeCompile'] = entry.onBeforeCompile.bind(entry);
-      const key: string = entry.customProgramCacheKey();
-      const body: string = shadeBody(dye);
-      entry.onBeforeCompile = (shader, renderer): void => {
-        compile(shader, renderer);
-        Object.assign(shader.uniforms, uniforms);
-        shader.fragmentShader = shader.fragmentShader
-          .replace('void main() {', `${SHADER_HEADER}\nvoid main() {`)
-          .replace(MAP, body);
-      };
-      entry.customProgramCacheKey = (): string => `${key}-mage-${entry.name}`;
-    }
+    for (const entry of materials) if (entry instanceof MeshStandardMaterial) dye(entry);
   });
   const set = (next?: HeroAppearance): void => {
     const id: MageLookId = mageLook(next?.mageLook).id;
@@ -131,10 +132,15 @@ export function createMageAppearance(model: Object3D, appearance?: HeroAppearanc
       trim.value.set(trimColor);
     }
     for (const { name, influences, index } of morphs) {
-      if (name === 'MageCoatShort') influences[index] = design?.shortCoat === true ? COAT_LENGTH.short : COAT_LENGTH.riding;
-      else influences[index] = Number(design?.hair === name);
+      influences[index] = Number(design?.hair === name);
     }
   };
   set(appearance);
-  return { set };
+  return {
+    dye,
+    set,
+    setHairCovered(covered: boolean): void {
+      if (hair !== undefined) hair.visible = !covered;
+    },
+  };
 }

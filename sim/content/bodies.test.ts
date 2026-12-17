@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { must } from '../../test/support.ts';
-import { wearFrames, wearModel } from '../wear.ts';
+import { wearFrames, wearModel, wearsOnFrame } from '../wear.ts';
 import type { BodyHolder } from './bodies.ts';
 import { bodyHolders, bodyProblems } from './bodies.ts';
 import { loadContent } from './content.ts';
@@ -88,6 +88,7 @@ void test('every wearable finds each piece it names in the model of every body f
   const known: Map<string, Set<string>> = new Map<string, Set<string>>();
   for (const frame of frames) {
     for (const worn of content.wearables.values()) {
+      if (!wearsOnFrame(worn, frame)) continue;
       const path: string = `public/${wearModel(worn, frame)}`;
       assert.ok(existsSync(path), `${worn.id} on ${frame}: ${path} is missing`);
       const names: Set<string> = known.get(path) ?? meshNodeNames(path);

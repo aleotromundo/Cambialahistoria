@@ -9,7 +9,7 @@ import type { Cache } from './caches.ts';
 import type { Vec2 } from '../math.ts';
 import { distance } from '../math.ts';
 import { blockerInReach, chasePath, chaseStalled, freshChase } from './chase.ts';
-import { allocateNode, arrangeInventory, chooseChange, dropFromInventory, equipFromInventory, refundNode, respecChart, slotSkill, unequip } from './character.ts';
+import { allocateNode, arrangeInventory, chooseChange, dropFromInventory, equipFromInventory, refreshPlayer, refundNode, respecChart, slotSkill, sortInventory, unequip } from './character.ts';
 import { findActor } from './combat.ts';
 import { canDash, dashAim } from './dash.ts';
 import { dodgesAtOnce, givesWayToDodge, isDodge, recoveringFromDodge } from './dodge.ts';
@@ -28,13 +28,14 @@ import type { ActionState, Actor, Command, GroundItem, MomentState, NoticeReason
 import { handlePurse } from './purse.ts';
 import { handleTrade, meetNpc, openStation, stationAt, stationReach } from './trade.ts';
 import { setOut } from './run-table.ts';
+import { applyTemper, clearTemper } from './run-temper.ts';
 import type { Station } from './trade.ts';
 import { requestGlitch, setGlitchesEnabled } from './glitch.ts';
 import { readPage } from './story.ts';
 import { chooseGait } from '../gait.ts';
 import type { GaitChoice } from '../gait.ts';
 import { chooseHero, HERO, heroRig } from '../hero.ts';
-import { stepWaypoints, teleport } from './waypoints.ts';
+import { stepWaypoints, teleport, teleportSpot } from './waypoints.ts';
 import { findExit, stepCheckpoints, travelThrough } from './zones.ts';
 import { exitWaits } from './scene.ts';
 import type { PortalEnd } from './portal-types.ts';
@@ -51,7 +52,7 @@ const PLAYER = {
   spawnAhead: 7,
 } as const;
 
-const MEMBER_COMMANDS: ReadonlySet<Command['type']> = new Set<Command['type']>(['pickup', 'respawn']);
+const MEMBER_COMMANDS: ReadonlySet<Command['type']> = new Set<Command['type']>(['pickup', 'respawn', 'sort_inventory']);
 const HERO_COMMANDS: ReadonlySet<Command['type']> = new Set<Command['type']>(['flask', 'hold', 'steer', 'move', 'walk', 'stop', 'skill']);
 
 
@@ -165,6 +166,9 @@ function act(world: World, player: PlayerState, command: Command): void {
     case 'teleport':
       teleport(world, command.zone);
       return;
+    case 'teleport_spot':
+      teleportSpot(world, command.zone, command.x, command.z);
+      return;
     case 'enter_portal': {
       const end: PortalEnd | null = portalEndHere(world);
       if (end === null) return;
@@ -210,6 +214,7 @@ function act(world: World, player: PlayerState, command: Command): void {
     case 'unequip':
     case 'drop':
     case 'arrange':
+    case 'sort_inventory':
     case 'allocate':
     case 'refund':
     case 'respec':
@@ -218,6 +223,8 @@ function act(world: World, player: PlayerState, command: Command): void {
     case 'leave_duel':
     case 'use_item':
     case 'set_out':
+    case 'temper':
+    case 'temper_reset':
       return;
   }
 }
@@ -250,6 +257,9 @@ export function handleCommand(world: World, player: PlayerState, command: Comman
       return;
     case 'arrange':
       arrangeInventory(world, command.from, command.to);
+      return;
+    case 'sort_inventory':
+      sortInventory(world, player);
       return;
     case 'allocate':
       allocateNode(world, command.node);
@@ -285,7 +295,13 @@ export function handleCommand(world: World, player: PlayerState, command: Comman
       useItem(world, command.inventoryIndex);
       return;
     case 'set_out':
-      setOut(world, command.setup);
+      setOut(world, command.setup, command.again === true);
+      return;
+    case 'temper':
+      if (applyTemper(world, command.pillar, command.delta)) refreshPlayer(world);
+      return;
+    case 'temper_reset':
+      if (clearTemper(world)) refreshPlayer(world);
       return;
     case 'flask':
       useFlask(world, player, command.slot);
@@ -334,6 +350,7 @@ export function handleCommand(world: World, player: PlayerState, command: Comman
     case 'travel':
     case 'talk':
     case 'teleport':
+    case 'teleport_spot':
     case 'enter_portal':
       if (!player.alive) return;
       if (command.type !== 'skill' && isPrimary(world, player)) closeDialogue(world, false);

@@ -79,7 +79,8 @@ void test('a refused mint is refused, and a network or server failure is a failu
   const token: string = await guest(fake);
   const claim: MintClaim = { uid: 4, ticket: 999, source: { kind: 'start', base: 'x' }, level: 1, boost: 1 };
   assert.deepEqual(await createLedgerApi(SERVER, fake.fetch, content).mint(token, claim, signal()), { kind: 'refused' });
-  assert.deepEqual(await createLedgerApi(SERVER, fake.fetch, content).mint('wrong-token', claim, signal()), { kind: 'refused' });
+  assert.deepEqual(await createLedgerApi(SERVER, fake.fetch, content).mint('wrong-token', claim, signal()), { kind: 'auth' });
+  assert.deepEqual(await createLedgerApi(SERVER, fake.fetch, content).tickets('wrong-token', signal()), { kind: 'auth' });
   assert.deepEqual(await createLedgerApi(SERVER, offline, content).mint(token, claim, signal()), { kind: 'failed' });
   assert.deepEqual(await createLedgerApi(SERVER, failing, content).mint(token, claim, signal()), { kind: 'failed' });
   assert.deepEqual(await createLedgerApi(SERVER, failing, content).tickets(token, signal()), { kind: 'failed' });

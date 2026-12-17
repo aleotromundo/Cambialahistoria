@@ -58,7 +58,7 @@ export function lobbyStats(sheet: CharacterSheet, damage: number): LobbyStat[] {
 
 export function lobbyHero(content: Content, subject: LobbySubject, seen: string, playedSeconds: number): LobbyHero {
   if (subject.level <= 1 && subject.xp <= 0) return { kind: 'fresh' };
-  const sheet: CharacterSheet = characterSheet(content, subject);
+  const sheet: CharacterSheet = characterSheet(content, subject, subject.run?.temper);
   const progress: number = sheet.atMaxLevel || sheet.xpToNext <= 0 ? 1 : Math.min(1, Math.max(0, sheet.xp / sheet.xpToNext));
   return { kind: 'known', level: sheet.level, progress, stats: lobbyStats(sheet, ladderFigures(content, subject).damage), played: playedText(playedSeconds), seen };
 }

@@ -19,18 +19,19 @@ const TICKETS: number = 400;
 const FIRST_SEED: number = 1000;
 const HALF: number = 0.5;
 
-function lifting(rarity: number): Content {
+function lifting(rarity: number, baseRarity: number = 0): Content {
   const conditions: RunCondition[] = base.runTable.conditions.map((condition: RunCondition): RunCondition => (condition.id === LIFTING ? { ...condition, reward: { ...condition.reward, items: 50, rarity } } : condition));
-  return { ...base, runTable: { ...base.runTable, conditions } };
+  return { ...base, runTable: { ...base.runTable, depths: { ...base.runTable.depths, baseRarity }, conditions } };
 }
 
 function claimsAfterKills(content: Content, pinned: boolean): { readonly world: World; readonly claims: readonly MintClaim[] } {
   const world: World = worldIn(content, content.world.town, 9);
+  world.player.level = content.runTable.minLevel;
   world.player.waypoints.push(CAVE);
   world.player.visited.push(CAVE);
   world.player.gold = 1000000;
   world.service = { kind: 'descent', owner: 'descent_table', anchor: { x: 0, z: 0 } };
-  setOut(world, { zone: CAVE, pins: pinned ? [{ condition: LIFTING, pick: null }] : [] });
+  setOut(world, { zone: CAVE, depth: 1, pins: pinned ? [{ condition: LIFTING, pick: null }] : [] });
   assert.equal(world.zone.id, CAVE);
   world.ledger.waiting = [];
   world.player.flags[content.player.firstDrop.flag] = 'yes';

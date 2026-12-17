@@ -25,7 +25,7 @@ interface Rig {
   readonly time: FakeTimers;
   readonly world: World;
   readonly syncs: { count: number };
-  readonly live: { ready: boolean };
+  readonly live: { ready: boolean; unidentified: boolean };
   emit(event: LiveEvent): void;
   frame(frame: TradeFrame): void;
 }
@@ -35,7 +35,7 @@ function rig(): Rig {
   const time: FakeTimers = createFakeTimers(clock);
   const sent: unknown[] = [];
   const listeners: LiveListener[] = [];
-  const live = { ready: true };
+  const live = { ready: true, unidentified: false };
   const syncs = { count: 0 };
   const world: World = worldIn(content, content.world.town, 3);
   world.player.inventory[0] = { uid: 50, base: 'rusted_blade', rarity: 'magic', level: 3, affixes: [], ledger: LEDGER };
@@ -45,6 +45,7 @@ function rig(): Rig {
   const flow: PlayerTrade = createTradeFlow({
     live: {
       canTrade: (): boolean => live.ready,
+      canTradeUnidentified: (): boolean => live.unidentified,
       trade: (frame: string): boolean => {
         if (!live.ready) return false;
         sent.push(JSON.parse(frame));

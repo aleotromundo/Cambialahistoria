@@ -9,6 +9,25 @@ export interface RigActionClip {
   readonly private: RigPrivateClip | null;
 }
 
+export interface RigPrivateClips {
+  readonly idle?: string;
+  readonly run?: string;
+  readonly hit?: readonly string[];
+  readonly death?: readonly string[];
+  readonly rise?: string;
+  readonly actions: Readonly<Record<string, RigPrivateClip>>;
+}
+
+export interface RigPrivateBody {
+  readonly model: string;
+  readonly scale?: number;
+  readonly yawOffsetDegrees?: number;
+  readonly height?: number;
+  readonly lift?: number;
+  readonly gaits?: readonly RigGait[];
+  readonly clips: RigPrivateClips;
+}
+
 export interface RigStanceClips {
   readonly idle: string;
   readonly run?: string;
@@ -88,6 +107,8 @@ export interface RigDef {
   readonly url: string;
   readonly clipFolder: string;
   readonly frame: string;
+  readonly pictureFrame?: string;
+  readonly preloadWear?: boolean;
   readonly scale: number;
   readonly yawOffsetDegrees: number;
   readonly height: number;
@@ -103,4 +124,5 @@ export interface RigDef {
   readonly dynamics: RigDynamics;
   readonly lift: number;
   readonly skin: string;
+  readonly private?: RigPrivateBody;
 }

@@ -3,16 +3,20 @@ import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTMeshoptCompression, EXTTextureWebP } from '@gltf-transform/extensions';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { Color, Vector3 } from 'three';
 import { loadContent } from '../sim/content/content.ts';
-import type { Content, PropDef } from '../sim/content/types.ts';
+import type { Content, PropDef, ZoneDef } from '../sim/content/types.ts';
 import { WAKE_AMBIENCE, WAKE_ARCH } from '../src/opening/wake-reveal.ts';
 import { CAMERA } from '../src/render/iso-camera.ts';
 import { glimpseTurn } from '../src/render/void-glimpse.ts';
 import { WAKE_BAKE } from '../src/render/wake-light-bake.ts';
+import type { ZoneBakeScene } from '../src/render/zone-bake-scene.ts';
+import { bakeFingerprint, bakesZone, ZONE_BAKE, zoneBakePath, zoneBakeScene } from '../src/render/zone-bake-scene.ts';
+import type { LightBakeEntry, LightBakes } from '../src/render/zone-light-bakes.ts';
+import { LIGHT_BAKES_FILE, readLightBakes } from '../src/render/zone-light-bakes.ts';
 
 type RGB = readonly [number, number, number];
 
@@ -60,13 +64,16 @@ export function stageMaterials(materials: readonly Material[], modelIndex: numbe
   return staged;
 }
 
-async function stageModel(content: Content, prop: PropDef, folder: string, index: number): Promise<BakeProp> {
+export async function stageModel(content: Content, prop: PropDef, folder: string, index: number): Promise<BakeProp> {
   const io: NodeIO = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
   const model: Document = await io.read(resolve('public', prop.model));
   const overrides: Readonly<Record<string, RGB>> = Object.fromEntries(Object.entries(prop.surfaces).map(([slot, surface]: [string, string]): [string, RGB] => [slot, rgb(content.surfaces.get(surface)?.tint ?? '#ffffff')]));
   const surfaces: Readonly<Record<string, RGB>> = stageMaterials(model.getRoot().listMaterials(), index, overrides);
   for (const texture of model.getRoot().listTextures()) texture.dispose();
   for (const extension of model.getRoot().listExtensionsUsed()) if (extension instanceof EXTMeshoptCompression || extension instanceof EXTTextureWebP) extension.dispose();
+  const [kept, ...extra] = model.getRoot().listBuffers();
+  if (kept !== undefined) for (const accessor of model.getRoot().listAccessors()) accessor.setBuffer(kept);
+  for (const buffer of extra) buffer.dispose();
   const path: string = join(folder, `wake-${index}.glb`);
   await io.write(path, model);
   return { model: path, tint: rgb(prop.tint ?? '#ffffff'), surfaces };
@@ -91,9 +98,108 @@ async function exportWake(content: Content, folder: string): Promise<BakeScene> 
   return { span: WAKE_BAKE.size, pixels: WAKE_BAKE.pixels, placements, props, sky: rgb(WAKE_AMBIENCE.skyColor), key: rgb(WAKE_AMBIENCE.keyColor), keyIntensity: WAKE_AMBIENCE.keyIntensity };
 }
 
-async function main(): Promise<void> {
-  if (process.argv.length !== 3 || process.argv[2] !== '--wake') throw new Error('Usage: node tools/bake-zone-light.ts --wake');
-  await MeshoptDecoder.ready;
+export const BAKE_TOOL = {
+  webpQuality: 90,
+  alphaQuality: 100,
+  kilobyte: 1024,
+} as const;
+
+interface ZoneExport {
+  readonly mode: 'zone';
+  readonly x: number;
+  readonly z: number;
+  readonly width: number;
+  readonly depth: number;
+  readonly pixelsX: number;
+  readonly pixelsZ: number;
+  readonly poolKnee: number;
+  readonly placements: readonly ZonePlacementExport[];
+  readonly props: Readonly<Record<string, BakeProp>>;
+  readonly lights: ZoneBakeScene['lights'];
+  readonly floor: ZoneBakeScene['floor'];
+}
+
+interface ZonePlacementExport extends Placement {
+  readonly y: number;
+  readonly lit: boolean;
+}
+
+function runBlender(manifest: string, pixels: string, what: string): void {
+  const blender: string = process.env['STORM_BLENDER'] ?? 'blender';
+  const baked = spawnSync(blender, ['--background', '--factory-startup', '--python-exit-code', '1', '--python', 'blender/bake_zone_light.py', '--', manifest, pixels], { stdio: 'inherit' });
+  if (baked.error !== undefined) throw baked.error;
+  if (baked.status !== 0) throw new Error(`Blender could not bake ${what}`);
+}
+
+function encode(pixels: string, output: string, lossless: boolean, what: string): void {
+  const flags: string[] = lossless ? ['-lossless', '-exact'] : ['-q', String(BAKE_TOOL.webpQuality), '-alpha_q', String(BAKE_TOOL.alphaQuality), '-exact'];
+  const encoded = spawnSync('cwebp', ['-quiet', ...flags, pixels, '-o', output], { stdio: 'inherit' });
+  if (encoded.error !== undefined) throw encoded.error;
+  if (encoded.status !== 0) throw new Error(`Could not encode the lightmap of ${what}`);
+}
+
+async function exportZone(content: Content, scene: ZoneBakeScene, folder: string): Promise<ZoneExport> {
+  const models: Map<string, Promise<BakeProp>> = new Map();
+  let index: number = 0;
+  for (const placement of scene.placements) {
+    if (models.has(placement.prop)) continue;
+    const def: PropDef | undefined = content.props.get(placement.prop);
+    if (def === undefined) throw new Error(`Unknown prop ${placement.prop} in ${scene.zone}`);
+    models.set(placement.prop, stageModel(content, def, folder, index));
+    index += 1;
+  }
+  const loaded: [string, BakeProp][] = await Promise.all([...models].map(async ([id, model]): Promise<[string, BakeProp]> => [id, await model]));
+  return {
+    mode: 'zone',
+    x: scene.x,
+    z: scene.z,
+    width: scene.width,
+    depth: scene.depth,
+    pixelsX: scene.pixelsX,
+    pixelsZ: scene.pixelsZ,
+    poolKnee: ZONE_BAKE.poolKnee,
+    placements: scene.placements.map((placement): ZonePlacementExport => ({ prop: placement.prop, x: placement.x, y: placement.y, z: placement.z, yaw: placement.yaw, scale: placement.scale, lit: placement.lit })),
+    props: Object.fromEntries(loaded),
+    lights: scene.lights,
+    floor: scene.floor,
+  };
+}
+
+function readBakes(): LightBakes {
+  return existsSync(LIGHT_BAKES_FILE) ? readLightBakes(JSON.parse(readFileSync(LIGHT_BAKES_FILE, 'utf8'))) : { zones: {} };
+}
+
+function writeBakes(bakes: LightBakes): void {
+  const zones: Record<string, LightBakeEntry> = Object.fromEntries(Object.entries(bakes.zones).toSorted(([a], [b]): number => a.localeCompare(b)));
+  writeFileSync(LIGHT_BAKES_FILE, `${JSON.stringify({ zones }, null, 2)}\n`);
+}
+
+async function bakeZone(content: Content, zone: ZoneDef): Promise<void> {
+  const scene: ZoneBakeScene = zoneBakeScene(content, zone);
+  const folder: string = mkdtempSync(join(tmpdir(), `storm-zone-bake-${zone.id}-`));
+  try {
+    const manifest: string = join(folder, 'scene.json');
+    writeFileSync(manifest, JSON.stringify(await exportZone(content, scene, folder)));
+    const pixels: string = join(folder, 'bake.png');
+    const started: number = Date.now();
+    runBlender(manifest, pixels, zone.id);
+    const output: string = resolve('public', zoneBakePath(zone.id));
+    mkdirSync(dirname(output), { recursive: true });
+    encode(pixels, output, false, zone.id);
+    const entry: LightBakeEntry = { x: scene.x, z: scene.z, width: scene.width, depth: scene.depth, texel: scene.texel, fingerprint: bakeFingerprint(scene) };
+    const bakes: LightBakes = readBakes();
+    writeBakes({ zones: { ...bakes.zones, [zone.id]: entry } });
+    console.log(`${zone.id}: ${scene.pixelsX} x ${scene.pixelsZ} px, ${Math.round(statSync(output).size / BAKE_TOOL.kilobyte)} KB, ${Math.round((Date.now() - started) / 1000)} s`);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+export function staleZones(content: Content, bakes: LightBakes): string[] {
+  return [...content.zones.values()].filter((zone: ZoneDef): boolean => bakesZone(zone) && bakes.zones[zone.id]?.fingerprint !== bakeFingerprint(zoneBakeScene(content, zone))).map((zone: ZoneDef): string => zone.id);
+}
+
+async function bakeWake(): Promise<void> {
   const folder: string = mkdtempSync(join(tmpdir(), 'storm-wake-bake-'));
   try {
     const manifest: string = join(folder, 'scene.json');
@@ -101,15 +207,36 @@ async function main(): Promise<void> {
     const output: string = resolve('public', WAKE_BAKE.path);
     mkdirSync(dirname(output), { recursive: true });
     const pixels: string = join(folder, 'bake.png');
-    const blender: string = process.env.STORM_BLENDER ?? 'blender';
-    const baked = spawnSync(blender, ['--background', '--factory-startup', '--python-exit-code', '1', '--python', 'blender/bake_zone_light.py', '--', manifest, pixels], { stdio: 'inherit' });
-    if (baked.error !== undefined) throw baked.error;
-    if (baked.status !== 0) throw new Error('Blender could not bake the In-Between opening');
-    const encoded = spawnSync('cwebp', ['-quiet', '-lossless', '-exact', pixels, '-o', output], { stdio: 'inherit' });
-    if (encoded.error !== undefined) throw encoded.error;
-    if (encoded.status !== 0) throw new Error('Could not encode the In-Between lightmap');
+    runBlender(manifest, pixels, 'the In-Between opening');
+    encode(pixels, output, true, 'the In-Between opening');
   } finally {
     rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+async function main(): Promise<void> {
+  const [mode, zoneId] = process.argv.slice(2);
+  await MeshoptDecoder.ready;
+  const content: Content = loadContent();
+  switch (mode) {
+    case '--wake':
+      await bakeWake();
+      return;
+    case '--zone': {
+      const zone: ZoneDef | undefined = zoneId === undefined ? undefined : content.zones.get(zoneId);
+      if (zone === undefined || !bakesZone(zone)) throw new Error(`No tiled zone ${zoneId ?? ''} to bake`);
+      await bakeZone(content, zone);
+      return;
+    }
+    case '--all':
+      for (const zone of content.zones.values()) if (bakesZone(zone)) await bakeZone(content, zone);
+      return;
+    case '--stale':
+      for (const id of staleZones(content, readBakes())) console.log(id);
+      return;
+    case undefined:
+    default:
+      throw new Error('Usage: node tools/bake-zone-light.ts --wake | --zone <id> | --all | --stale');
   }
 }
 

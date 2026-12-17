@@ -39,6 +39,7 @@ export interface SurfaceGlow {
 export interface SurfaceHeat {
   readonly skill: string;
   readonly lifeShare: number;
+  readonly hurtsMonsters: boolean;
 }
 
 export interface SurfaceDef {
@@ -100,6 +101,7 @@ export interface PropDef {
   readonly climb: PropClimb | null;
   readonly rises: RiseSide | null;
   readonly shadow: boolean;
+  readonly occluder: boolean;
   readonly float?: boolean;
   readonly footprints: readonly (readonly ReadonlyVec2[])[];
   readonly height: number;

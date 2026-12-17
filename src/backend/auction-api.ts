@@ -69,6 +69,7 @@ export interface AuctionRules {
   readonly cut: number;
   readonly lifeHours: number | null;
   readonly sellLevel: number;
+  readonly unidentified: boolean;
 }
 
 export interface Waiting {
@@ -115,6 +116,16 @@ export interface PublicSale {
   readonly you: SaleSide | null;
 }
 
+export interface Offer {
+  readonly ledger: string;
+  readonly price: number;
+  readonly unidentified: boolean;
+}
+
+export function offerBody(sale: Offer, purse: number): Readonly<Record<string, string | number | boolean>> {
+  return sale.unidentified ? { item: sale.ledger, price: sale.price, purse, unidentified: true } : { item: sale.ledger, price: sale.price, purse };
+}
+
 export type PriceBasis = { readonly kind: 'similar'; readonly count: number } | { readonly kind: 'default' };
 
 export interface PriceSuggestion {
@@ -127,7 +138,7 @@ export type AuctionAnswer<T> = { readonly kind: 'ok'; readonly value: T } | { re
 export interface AuctionApi {
   browse(token: string, filters: AuctionFilters, signal: AbortSignal): Promise<AuctionAnswer<ListingPage>>;
   mine(token: string, purse: number, signal: AbortSignal): Promise<AuctionAnswer<MyAuction>>;
-  list(token: string, ledger: string, price: number, purse: number, signal: AbortSignal): Promise<AuctionAnswer<Listed>>;
+  list(token: string, sale: Offer, purse: number, signal: AbortSignal): Promise<AuctionAnswer<Listed>>;
   buy(token: string, listing: string, price: number, purse: number, signal: AbortSignal): Promise<AuctionAnswer<readonly PurseEntry[]>>;
   cancel(token: string, listing: string, purse: number, signal: AbortSignal): Promise<AuctionAnswer<readonly PurseEntry[]>>;
   collect(token: string, purse: number, signal: AbortSignal): Promise<AuctionAnswer<readonly PurseEntry[]>>;
@@ -197,7 +208,7 @@ export function readRules(value: unknown): AuctionRules | null {
   const cut: unknown = value['cut'];
   if (minPrice === null || maxPrice === null || maxPrice < minPrice || maxListings === null || sellLevel === null || lifeHours === undefined) return null;
   if (typeof cut !== 'number' || !Number.isFinite(cut) || cut < 0 || cut >= 1) return null;
-  return { minPrice, maxPrice, maxListings, cut, lifeHours, sellLevel };
+  return { minPrice, maxPrice, maxListings, cut, lifeHours, sellLevel, unidentified: value['unidentified'] === true };
 }
 
 function readBasis(value: unknown): PriceBasis | null {
@@ -325,16 +336,16 @@ function listingPath(listing: string, verb: string): string {
 
 export function createAuctionApi(baseUrl: string, fetchFn: FetchFn, content: Content): AuctionApi {
   const get = (token: string, path: string, signal: AbortSignal): Promise<Answer | null> => exchange(fetchFn, `${baseUrl}${path}`, { method: 'GET', headers: headers(token), signal });
-  const post = (token: string, path: string, body: Readonly<Record<string, string | number>>, signal: AbortSignal): Promise<Answer | null> => exchange(fetchFn, `${baseUrl}${path}`, { method: 'POST', headers: headers(token), body: JSON.stringify(body), signal });
+  const post = (token: string, path: string, body: Readonly<Record<string, string | number | boolean>>, signal: AbortSignal): Promise<Answer | null> => exchange(fetchFn, `${baseUrl}${path}`, { method: 'POST', headers: headers(token), body: JSON.stringify(body), signal });
   const entries = (body: unknown): PurseEntry[] | null => entriesOf(content, body);
   return {
     browse: async (token: string, filters: AuctionFilters, signal: AbortSignal): Promise<AuctionAnswer<ListingPage>> =>
       settled(await get(token, `${AUCTION_API.listingsPath}?${filterQuery(filters)}`, signal), (body: unknown): ListingPage | null => readListingPage(content, body), [200]),
     mine: async (token: string, purse: number, signal: AbortSignal): Promise<AuctionAnswer<MyAuction>> =>
       settled(await get(token, `${AUCTION_API.mePath}?purse=${purse}`, signal), (body: unknown): MyAuction | null => readMyAuction(content, body), [200]),
-    list: async (token: string, ledger: string, price: number, purse: number, signal: AbortSignal): Promise<AuctionAnswer<Listed>> =>
+    list: async (token: string, sale: Offer, purse: number, signal: AbortSignal): Promise<AuctionAnswer<Listed>> =>
       settled(
-        await post(token, AUCTION_API.listingsPath, { item: ledger, price, purse }, signal),
+        await post(token, AUCTION_API.listingsPath, offerBody(sale, purse), signal),
         (body: unknown): Listed | null => {
           const listing: Listing | null = isFields(body) ? readListing(content, body['listing']) : null;
           const read: PurseEntry[] | null = entries(body);

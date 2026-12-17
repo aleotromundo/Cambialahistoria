@@ -1,9 +1,8 @@
 import type { Content, ItemBaseDef, RarityDef } from '../content/types.ts';
-import { generateItem } from '../items.ts';
 import { pickWeighted } from '../rng.ts';
 import { writeFlags } from './flags.ts';
 import { makeItem } from './ledger.ts';
-import type { ItemSource } from './ledger.ts';
+import type { FightSource, ItemSource } from './ledger.ts';
 import type { ItemInstance, PlayerState, World } from './types.ts';
 
 function held(player: PlayerState): ReadonlySet<string> {
@@ -24,22 +23,41 @@ function rank(content: Content, rarity: string | null): number {
   return rarity === null ? -1 : content.rarities.findIndex((candidate: RarityDef): boolean => candidate.id === rarity);
 }
 
-function firstDrop(world: World, level: number, rarity: string | null, hero: PlayerState): ItemInstance | null {
+function fightSource(source: ItemSource): FightSource | null {
+  switch (source.kind) {
+    case 'monster':
+    case 'boss':
+    case 'moment':
+      return source;
+    case 'leader':
+    case 'lifted':
+    case 'first':
+    case 'find':
+    case 'cache':
+    case 'start':
+    case 'trader':
+      return null;
+  }
+  return null;
+}
+
+function firstDrop(world: World, level: number, rarity: string | null, from: FightSource, hero: PlayerState): ItemInstance | null {
   const content: Content = world.content;
   const base: ItemBaseDef | null = pickWeighted(world.rng, firstDropBases(content, hero, level).map((candidate: ItemBaseDef): { weight: number; base: ItemBaseDef } => ({ weight: candidate.dropWeight, base: candidate })))?.base ?? null;
   if (base === null) return null;
   const floor: string = content.player.firstDrop.rarity;
   const chosen: string = rarity !== null && rank(content, rarity) > rank(content, floor) ? rarity : floor;
-  return generateItem(content, world.rng, world.nextItemUid, level, base.id, chosen);
+  return makeItem(world, level, base.id, chosen, { kind: 'first', base: base.id, from }, world.rng, null, hero);
 }
 
 export function rollDrop(world: World, level: number, rarity: string | null, source: ItemSource, floor: string | null = null, hero: PlayerState = world.player): ItemInstance | null {
   const flag: string = world.content.player.firstDrop.flag;
-  const first: ItemInstance | null = hero.flags[flag] === undefined && floor === null ? firstDrop(world, level, rarity, hero) : null;
-  if (first !== null) {
-    world.nextItemUid += 1;
-    world.events.push({ type: 'item_found', hero: hero.id, rarity: first.rarity });
+  const from: FightSource | null = fightSource(source);
+  const wantFirst: boolean = hero.flags[flag] === undefined && floor === null && from !== null;
+  if (wantFirst && world.ledger.tickets.length === 0) {
+    return makeItem(world, level, null, rarity, source, world.rng, floor, hero);
   }
+  const first: ItemInstance | null = wantFirst && from !== null ? firstDrop(world, level, rarity, from, hero) : null;
   const item: ItemInstance | null = first ?? makeItem(world, level, null, rarity, source, world.rng, floor, hero);
   if (item === null) return null;
   writeFlags(world, { [flag]: 'yes' }, hero);

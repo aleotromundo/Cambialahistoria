@@ -83,23 +83,48 @@ void test('agreeing raises the revision for the same account, and a later lower 
   const store = createMemoryStore();
   const device: DeviceStash = createDeviceStash(content, store, createEpochs(SAVE_EPOCH));
   device.adopt(record(2));
-  const sent: readonly (ItemInstance | null)[] = record(2).items;
-  device.agree(OWNER, 5, sent);
+  const mine: readonly (ItemInstance | null)[] = record(2).items;
+  device.agree(OWNER, 5, 2, mine);
   assert.equal(device.read()?.revision, 5);
-  device.agree(OWNER, 4, sent);
+  device.agree(OWNER, 4, 5, mine);
   assert.equal(device.read()?.revision, 5);
-  device.agree({ ...OWNER, account: 'login-2' }, 9, sent);
+  device.agree({ ...OWNER, account: 'login-2' }, 9, 5, mine);
   assert.equal(device.read()?.revision, 5);
-  device.agree({ ...OWNER, epoch: OWNER.epoch + 1 }, 1, sent);
+  device.agree({ ...OWNER, epoch: OWNER.epoch + 1 }, 1, 5, mine);
   assert.deepEqual(device.read(), { ...record(1), epoch: OWNER.epoch + 1 });
 });
 
-void test('an answer for a stash this device no longer holds does not raise its revision', (): void => {
+void test('an answer sent from a revision the device has since left does not raise its revision', (): void => {
   const store = createMemoryStore();
   const device: DeviceStash = createDeviceStash(content, store, createEpochs(SAVE_EPOCH));
   device.adopt(record(2, [gear(1)]));
-  device.agree(OWNER, 3, [gear(6)]);
+  device.agree(OWNER, 3, 1, [gear(1)]);
   assert.equal(device.read()?.revision, 2);
+});
+
+void test('an answer does not raise the revision over items another tab kept while it was on the way', (): void => {
+  const store = createMemoryStore();
+  const device: DeviceStash = createDeviceStash(content, store, createEpochs(SAVE_EPOCH));
+  device.adopt(record(2, [gear(1)]));
+  device.keep([gear(9)], null);
+  device.agree(OWNER, 3, 2, [gear(1), gear(6)]);
+  assert.deepEqual(device.read(), record(2, [gear(9)]));
+});
+
+void test('an answer from a new epoch does not stamp its revision on items this tab never sent', (): void => {
+  const device: DeviceStash = createDeviceStash(content, createMemoryStore(), createEpochs(SAVE_EPOCH));
+  device.adopt(record(2, [gear(9)]));
+  device.agree({ ...OWNER, epoch: OWNER.epoch + 1 }, 1, null, [gear(1)]);
+  assert.deepEqual(device.read(), record(2, [gear(9)]));
+});
+
+void test('an answer raises the revision it was sent from even when items were stashed on this device while it was on the way', (): void => {
+  const store = createMemoryStore();
+  const device: DeviceStash = createDeviceStash(content, store, createEpochs(SAVE_EPOCH));
+  device.adopt(record(2, [gear(1)]));
+  device.keep([gear(1), gear(6)], null);
+  device.agree(OWNER, 3, 2, [gear(1), gear(6)]);
+  assert.deepEqual(device.read(), record(3, [gear(1), gear(6)]));
 });
 
 void test('a stash the device could not write is reported', (): void => {

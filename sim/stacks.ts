@@ -70,6 +70,21 @@ export function placeIn(content: Content, list: ItemList, item: ItemInstance, ex
   return null;
 }
 
+export function placeAt(content: Content, from: ItemList, fromIndex: number, to: ItemList, toIndex: number): boolean {
+  const item: ItemInstance | null = from[fromIndex] ?? null;
+  if (item === null || toIndex < 0 || toIndex >= to.length || (from === to && fromIndex === toIndex)) return false;
+  const there: ItemInstance | null = to[toIndex] ?? null;
+  const taken: number = there === null || !stacksWith(content, there, item) ? 0 : Math.min(countOf(item), stackSize(content, there) - countOf(there));
+  if (there !== null && taken > 0) {
+    to[toIndex] = withCount(there, countOf(there) + taken);
+    from[fromIndex] = taken === countOf(item) ? null : withCount(item, countOf(item) - taken);
+  } else {
+    to[toIndex] = item;
+    from[fromIndex] = there;
+  }
+  return true;
+}
+
 export function moveStack(content: Content, from: ItemList, index: number, to: ItemList, expandTo: boolean = false): boolean {
   const item: ItemInstance | null = from[index] ?? null;
   if (item === null) return false;
