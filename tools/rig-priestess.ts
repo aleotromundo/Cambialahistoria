@@ -13,7 +13,6 @@ const RIG = {
   target: 'public/models/characters/woman.glb',
   head: 'Head',
   pelvis: 'pelvis',
-  skinYawRadians: Math.PI / 2,
   weightSigma: 0.16,
   influences: 4,
   simplify: { ratio: 0.02, error: 0.008, minTriangles: 100 },
@@ -234,12 +233,7 @@ async function build(io: NodeIO, sourcePath: string, outputPath: string): Promis
   const buffer = target.getRoot().listBuffers()[0] ?? target.createBuffer();
   const sourceWorld: Matrix4 = matrixOf(sourceNode);
   for (const primitive of copied.listPrimitives()) weightedPrimitive(primitive, sourceWorld, bounds, rig, target, buffer);
-  head
-    .setName('Priestess')
-    .setMesh(copied)
-    .setSkin(rig.skin)
-    // Keep the armature and its animation untouched; only turn the visible skin.
-    .setRotation([0, Math.sin(RIG.skinYawRadians / 2), 0, Math.cos(RIG.skinYawRadians / 2)]);
+  head.setName('Priestess').setMesh(copied).setSkin(rig.skin).setRotation([0, 0, 0, 1]);
   for (const node of target.getRoot().listNodes()) {
     if (node.getMesh() !== null && node !== head) node.dispose();
   }
