@@ -3,7 +3,7 @@
   "name": "Tormenta Perdida",
   "short_name": "Tormenta",
   "description": "RPG de acción gratuito en tu navegador: pelea bajo una tormenta nocturna, encuentra botín y sube de nivel.",
-  "lang": "en",
+  "lang": "es-419",
   "start_url": "/play/",
   "scope": "/",
   "display": "standalone",
@@ -18,7 +18,7 @@
     { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "screenshots": [
-    { "src": "/landing/tree-1200.webp", "sizes": "1200x675", "type": "image/webp", "form_factor": "wide", "label": "The Skill Tree" },
-    { "src": "/landing/hideout-1200.webp", "sizes": "1200x675", "type": "image/webp", "form_factor": "wide", "label": "The Hideout at night" }
+    { "src": "/landing/tree-1200.webp", "sizes": "1200x675", "type": "image/webp", "form_factor": "wide", "label": "Árbol de habilidades" },
+    { "src": "/landing/hideout-1200.webp", "sizes": "1200x675", "type": "image/webp", "form_factor": "wide", "label": "El Refugio de noche" }
   ]
 }

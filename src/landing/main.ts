@@ -5,6 +5,9 @@ import { createLobbyApi } from '../backend/lobby-api.ts';
 import { wireLeave } from './leave.ts';
 import { mountClips } from './clips.ts';
 import { mountHero } from './hero.ts';
+import { mountStormCanvas } from './storm-canvas.ts';
+import { mountReveals } from './reveal.ts';
+import { mountFaqAccordion } from './faq.ts';
 import { createOnlineApi, readOnlineConfig } from '../presence/online.ts';
 import type { OnlineApi, OnlineConfig } from '../presence/online.ts';
 import type { LobbyApi } from '../backend/lobby-api.ts';
@@ -86,9 +89,15 @@ else {
 }
 wireLeave();
 
+const heroRoot: HTMLElement | null = element('top', HTMLElement);
+const heroCanvas: HTMLCanvasElement | null = element('hero-canvas', HTMLCanvasElement);
+if (heroRoot !== null && heroCanvas !== null) mountStormCanvas(heroCanvas, heroRoot);
+
 const stage: HTMLElement | null = element('hero-stage', HTMLElement);
 if (stage !== null) mountHero(stage, [...document.querySelectorAll<HTMLButtonElement>('button[data-pick]')]);
 mountClips(document);
+mountReveals(document);
+mountFaqAccordion(document);
 
 const COPY: { readonly shownMs: number } = { shownMs: 1800 };
 

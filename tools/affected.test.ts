@@ -195,7 +195,13 @@ const REPO = readRepository('.', AFFECTED);
 
 void test('a changed model or clip under public runs the content and body checks that read it', (): void => {
   const tests: readonly string[] = testsOf(selectTests(['public/models/characters/hero.glb'], REPO.graph, REPO.testFiles, AFFECTED), 'public model');
-  assert.deepEqual(tests, ['sim/content/bodies.clips.test.ts', 'sim/content/bodies.test.ts', 'sim/content/content.test.ts', 'src/render/zone-bake-scene.files.test.ts', 'test/rules.test.ts', 'tools/portal.crazygames.test.ts']);
+  assert.deepEqual(tests, ['sim/content/bodies.clips.test.ts', 'sim/content/bodies.test.ts', 'sim/content/content.test.ts', 'src/render/maljut-companions.test.ts', 'src/render/maljut-rigged-actor.test.ts', 'src/render/zone-bake-scene.files.test.ts', 'test/rules.test.ts', 'tools/portal.crazygames.test.ts']);
+});
+
+void test('a site-only public manifest does not run the portal package-size check', (): void => {
+  const tests: readonly string[] = testsOf(selectTests(['public/site.webmanifest'], REPO.graph, REPO.testFiles, AFFECTED), 'site manifest');
+  assert.ok(tests.includes('tools/site/head.manifest.test.ts'));
+  assert.ok(!tests.includes('tools/portal.crazygames.test.ts'));
 });
 
 void test('a changed page at the root of public runs the head check that reads it', (): void => {

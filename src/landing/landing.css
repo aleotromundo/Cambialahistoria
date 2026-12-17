@@ -91,7 +91,17 @@ h3 {
   max-height: 1000px;
   overflow: hidden;
   isolation: isolate;
-  background: url('/title-ambient-abstract.webp') center / cover no-repeat;
+  background:
+    radial-gradient(ellipse 64% 76% at 72% 52%, rgba(245, 158, 61, 0.24) 0%, rgba(38, 25, 17, 0.84) 46%, var(--ink) 78%);
+}
+
+.hero-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
 .hero-stage {
@@ -99,12 +109,45 @@ h3 {
   top: 0;
   bottom: 0;
   right: max(0px, calc((100% - var(--measure)) / 2 - 40px));
-  z-index: -2;
+  z-index: 1;
   width: min(62vw, 720px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.hero-stage::before {
+  content: "";
+  position: absolute;
+  inset: 6% 12%;
+  z-index: 0;
+  border-radius: 50%;
+  background: radial-gradient(ellipse 62% 68% at 50% 48%, rgba(245, 158, 61, 0.26) 0%, rgba(188, 96, 36, 0.1) 46%, rgba(16, 14, 13, 0) 76%);
+  filter: blur(22px);
+}
+
+.hero-portrait {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  aspect-ratio: 3 / 4;
   -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 24%, #000 80%, transparent 100%), linear-gradient(180deg, #000 0%, #000 82%, transparent 100%);
   -webkit-mask-composite: source-in;
   mask-image: linear-gradient(90deg, transparent 0%, #000 24%, #000 80%, transparent 100%), linear-gradient(180deg, #000 0%, #000 82%, transparent 100%);
   mask-composite: intersect;
+}
+
+.hero-portrait::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: radial-gradient(ellipse 74% 64% at 50% 44%, rgba(245, 158, 61, 0.14) 0%, rgba(245, 158, 61, 0) 68%);
+  mix-blend-mode: soft-light;
 }
 
 .hero-still img,
@@ -113,8 +156,9 @@ h3 {
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: 50% 0%;
+  object-fit: contain;
+  object-position: 50% 50%;
+  filter: saturate(1.06) contrast(1.03);
   opacity: 0;
   transition: opacity var(--spring-smooth-ms) var(--spring-smooth);
 }
@@ -136,7 +180,7 @@ h3 {
 .hero-shade {
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: 2;
   pointer-events: none;
   background:
     var(--dither),
@@ -147,6 +191,7 @@ h3 {
 
 .hero-body {
   position: absolute;
+  z-index: 3;
   top: 50%;
   left: max(var(--gutter), calc((100% - var(--measure)) / 2 + var(--gutter)));
   width: min(560px, calc(100% - 2 * var(--gutter)));
@@ -312,6 +357,7 @@ h1 {
 
 .hero-pick {
   position: absolute;
+  z-index: 3;
   bottom: clamp(28px, 6vh, 56px);
   right: calc(max(0px, calc((100% - var(--measure)) / 2 - 40px)) + min(31vw, 360px));
   display: flex;
@@ -356,6 +402,19 @@ h1 {
   color: var(--text);
 }
 
+.home-reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity var(--spring-smooth-ms) var(--spring-smooth),
+    transform var(--spring-smooth-ms) var(--spring-smooth);
+}
+
+.home-reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
 @media (max-width: 1100px) {
   .hero-stage {
     right: -4vw;
@@ -387,13 +446,16 @@ h1 {
     width: min(100%, 560px);
     height: min(84svh, 146vw);
     transform: translateX(-50%);
+  }
+
+  .hero-portrait {
     -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%), linear-gradient(180deg, #000 0%, #000 80%, transparent 100%);
     mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%), linear-gradient(180deg, #000 0%, #000 80%, transparent 100%);
   }
 
   .hero-still img,
   .hero-loop {
-    object-position: 50% 0%;
+    object-position: 50% 50%;
   }
 
   .hero-shade {
@@ -438,10 +500,12 @@ h1 {
 
 @media (prefers-reduced-motion: reduce) {
   .hero-body > *,
+  .home-reveal,
   .live-now {
     animation: none;
     transition: none;
     transform: none;
+    opacity: 1;
   }
 
   .hero-pick {
