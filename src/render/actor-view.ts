@@ -343,7 +343,9 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
     recovering = false;
     acting = null;
     if (choice === null || gait === undefined) {
-      play(stand ?? idleClip(rig), fade, idleClipRate(rig, stand), false, false);
+      const idle: AnimationClip = stand ?? idleClip(rig);
+      const keepIdlePhase: boolean = rig.def.id === 'satan' && current.getClip() === playedGait;
+      play(idle, fade, idleClipRate(rig, stand), false, false, keepIdlePhase);
       return;
     }
     const next: AnimationClip = gaitClip(rig, gait);
