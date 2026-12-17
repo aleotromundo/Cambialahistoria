@@ -137,11 +137,22 @@ body.still .pause-card {
   font-weight: 500;
   font-size: clamp(26px, 9vw, 40px);
   letter-spacing: 0.06em;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
   white-space: nowrap;
   color: #f4ecdc;
   text-shadow:
     0 0 28px rgba(127, 212, 255, 0.35),
     0 2px 0 rgba(0, 0, 0, 0.6);
+}
+
+@media (max-width: 560px) {
+  .title-card h1 {
+    font-size: clamp(22px, 8vw, 32px);
+    letter-spacing: 0.035em;
+    white-space: normal;
+  }
 }
 
 .title-sub {
@@ -693,4 +704,3 @@ body.zone-banner .exit-label span {
   background: rgba(30, 40, 58, 0.92);
   scale: 1.06;
 }
-
