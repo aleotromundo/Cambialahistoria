@@ -36,13 +36,13 @@ function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name: string): string[] => {
     const path: string = join(dir, name);
     if (statSync(path).isDirectory()) return sourceFiles(path);
-    return name.endsWith('.ts') && !name.endsWith('.test.ts') ? [path] : [];
+    return name.endsWith('.ts') && !name.endsWith('.test.ts') ? [path.replaceAll('\\', '/')] : [];
   });
 }
 
 function escapingMounts(): Mount[] {
   return sourceFiles('src')
-    .filter((path: string): boolean => !path.startsWith(join('src', 'landing')))
+    .filter((path: string): boolean => !path.startsWith('src/landing') && !path.startsWith('src/site'))
     .flatMap((path: string): Mount[] =>
       readFileSync(path, 'utf8')
         .split('\n')

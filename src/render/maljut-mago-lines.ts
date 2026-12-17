@@ -1,4 +1,3 @@
-// Consejos del Mago (arcano I: el Mago del tarot) en Maljut: uno por clic, en rotación.
 export const MAGO_LINES: readonly string[] = [
   'Tenés todo en la mesa: empezá con lo que ya tenés.',
   'La voluntad convierte la intención en primer paso.',

@@ -12,12 +12,8 @@ export interface SiteNavLink {
 }
 
 export const SITE_NAV_LINKS: readonly SiteNavLink[] = [
-  { href: '/play/', label: 'Play' },
-  { href: '/guide/', label: 'Guide', matchPrefix: '/guide/' },
-  { href: '/heroes/', label: 'Heroes', matchPrefix: '/heroes/' },
-  { href: '/forums/', label: 'Forums', matchPrefix: '/forums/' },
-  { href: '/changelog/', label: 'Updates', matchPrefix: '/changelog/' },
-  { href: '/support/', label: 'Support', matchPrefix: '/support/' },
+  { href: '/play/', label: 'Jugar' },
+  { href: '/guide/', label: 'Guía', matchPrefix: '/guide/' },
 ];
 
 export interface MountedSiteHeader {
@@ -120,9 +116,9 @@ export function mountSiteHeader(target: Element, auth: SiteAuthController = getS
   const brand: HTMLAnchorElement = document.createElement('a');
   brand.className = 'site-nav-brand';
   brand.href = '/';
-  brand.setAttribute('aria-label', 'The Lost Storm home');
+  brand.setAttribute('aria-label', 'Inicio de Tormenta Perdida');
   const brandText: HTMLSpanElement = document.createElement('span');
-  brandText.textContent = 'The Lost Storm';
+  brandText.textContent = 'Tormenta Perdida';
   brand.append(createBrandMark(), brandText);
 
   const nav: HTMLElement = document.createElement('nav');
@@ -255,14 +251,8 @@ export function mountSiteHeader(target: Element, auth: SiteAuthController = getS
     primaryGroup.className = 'site-menu-group';
     primaryGroup.setAttribute('aria-label', 'Site navigation');
     for (const link of SITE_NAV_LINKS) {
-      const meta: string =
-        link.href === '/play/'
-          ? 'Free'
-          : link.href === '/heroes/' && state.characters.length > 0
-            ? String(state.characters.length)
-            : '';
-      const label: string = link.href === '/heroes/' && state.signedIn ? 'My Heroes & Skill Tree' : link.label;
-      primaryGroup.append(menuLink(link.href, label, isNavCurrent(link, pathname), meta));
+      const meta: string = link.href === '/play/' ? 'Gratis' : '';
+      primaryGroup.append(menuLink(link.href, link.label, isNavCurrent(link, pathname), meta));
     }
     panel.append(primaryGroup);
 
@@ -300,7 +290,7 @@ export function mountSiteHeader(target: Element, auth: SiteAuthController = getS
     const foot: HTMLDivElement = document.createElement('div');
     foot.className = 'site-menu-foot';
     const links: readonly { readonly href: string; readonly label: string }[] = [
-      { href: 'https://github.com/marginsystems/the-lost-storm', label: 'GitHub' },
+      { href: 'https://github.com/aleotromundo/Cambialahistoria', label: 'GitHub' },
       { href: 'https://openwebarcade.com/games/the-lost-storm', label: 'Open Web Arcade' },
       { href: 'https://mergestorm.ai', label: 'Built by Mergestorm' },
     ];

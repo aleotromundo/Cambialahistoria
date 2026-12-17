@@ -4,9 +4,8 @@ import { compareVersions, parseVersion, readChangelogEntry, RELEASE_STAGES } fro
 import type { ChangelogEntry, ChangelogHighlight, ChangelogSection, ReleaseStage } from '../changelog/entry.ts';
 import { t } from '../../sim/text/translate.ts';
 
-export const WHATS_NEW: { readonly seenKey: string; readonly changelogPath: string; readonly shownClass: string; readonly shownLines: number } = {
+export const WHATS_NEW: { readonly seenKey: string; readonly shownClass: string; readonly shownLines: number } = {
   seenKey: 'the-lost-storm.seen-version.v1',
-  changelogPath: '/changelog/',
   shownClass: 'shown',
   shownLines: 3,
 };

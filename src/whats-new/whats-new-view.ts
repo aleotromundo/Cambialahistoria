@@ -59,11 +59,6 @@ export function mountWhatsNewView(card: HTMLElement, entry: ChangelogEntry, onCl
   if (entry.summary !== null) el('p', 'whats-new-summary', panel).textContent = entry.summary;
   const list: HTMLUListElement = el('ul', 'whats-new-lines', panel);
   for (const item of noticeItems(entry)) noticeLine(list, item);
-  const all: HTMLAnchorElement = el('a', 'whats-new-all', panel);
-  all.href = WHATS_NEW.changelogPath;
-  all.target = '_blank';
-  all.rel = 'noopener';
-  all.textContent = t('All patch notes');
   card.append(root);
   requestAnimationFrame((): void => {
     requestAnimationFrame((): void => {

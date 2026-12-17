@@ -70,12 +70,12 @@ export interface SiteFacts {
 }
 
 export const SITE: SiteFacts = {
-  origin: 'https://theloststorm.com',
-  name: 'The Lost Storm',
-  alternateNames: ['Lost Storm', 'theloststorm.com'],
-  language: 'en',
-  description: 'The Lost Storm is a free 3D hack-and-slash action RPG that runs in your browser: three voiced acts, a deep skill tree, and loot. No download, no account required.',
-  genres: ['Action role-playing game', 'Hack and slash'],
+  origin: 'https://cambialahistoria.vercel.app',
+  name: 'Tormenta Perdida',
+  alternateNames: ['Tormenta Perdida', 'Cambia la Historia'],
+  language: 'es-419',
+  description: 'Tormenta Perdida es un RPG de acción gratuito en tu navegador: pelea bajo una tormenta nocturna, encuentra botín y sube de nivel. Alfa, sin descargas.',
+  genres: ['RPG de acción', 'Hack and slash'],
   platform: 'Web browser',
   devices: ['Desktop computer', 'Mobile phone'],
   operatingSystem: 'Any',
@@ -83,13 +83,13 @@ export const SITE: SiteFacts = {
   category: 'GameApplication',
   currency: 'USD',
   playPath: '/play/',
-  image: { path: '/og.jpg', width: 1200, height: 630, alt: 'The hero stands with a sword in a shaft of pale light in the mist, beside the words The Lost Storm.' },
+  image: { path: '/og.jpg', width: 1200, height: 630, alt: 'El héroe de Tormenta Perdida sostiene una espada bajo un haz de luz pálida en la niebla.' },
   logo: { path: '/icon-512.png', width: 512, height: 512 },
   manifestPath: '/site.webmanifest',
-  publisher: { name: 'Mergestorm', url: 'https://mergestorm.ai' },
+  publisher: { name: 'Tormenta Perdida', url: 'https://cambialahistoria.vercel.app' },
   screenshots: [
-    { path: '/landing/tree-1200.webp', width: 1200, height: 675, caption: 'The 1,280-place Skill Tree: five weapon paths spiral outward with an allocated build glowing across the Gathering Storm.' },
-    { path: '/landing/hideout-1200.webp', width: 1200, height: 675, caption: 'The Hideout at night: roaring campfire flames, warm lanterns, wet reflective stone, the solid waypoint, and the Wardens.' },
+    { path: '/landing/tree-1200.webp', width: 1200, height: 675, caption: 'El árbol de habilidades: cinco caminos se despliegan en espiral desde el centro.' },
+    { path: '/landing/hideout-1200.webp', width: 1200, height: 675, caption: 'El Refugio de noche: una fogata, lámparas cálidas y los Guardianes.' },
   ],
   trailer: {
     path: '/landing/fight.mp4',
@@ -98,8 +98,8 @@ export const SITE: SiteFacts = {
     height: 720,
     duration: 'PT5S',
     uploaded: '2026-12-16T21:15:00Z',
-    name: 'The Lost Storm gameplay: combat in the Hall of Time',
-    description: 'In the rain-slicked Hall of Time, the Mage unleashes Standing Storm and Storm Bolt through a pack of echoes as crits rise.',
+    name: 'Tormenta Perdida: combate en el Salón del Tiempo',
+    description: 'Bajo la lluvia del Salón del Tiempo, la Maga lanza Tormenta persistente y Rayo de tormenta contra un grupo de ecos.',
   },
 };
 
@@ -198,11 +198,6 @@ export function webSite(): JsonObject {
     description: SITE.description,
     inLanguage: SITE.language,
     publisher: organization(),
-    potentialAction: {
-      '@type': 'SearchAction',
-      target: `${absolute('/heroes/')}?name={search_term_string}`,
-      'query-input': 'required name=search_term_string',
-    },
   };
 }
 

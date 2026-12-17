@@ -119,7 +119,6 @@ export const VOID_VIEW = {
   bank: { length: 220, height: 10, back: 2.5, color: 0xeef0f2, lit: 0xffffff, opacity: 0.8 },
   thinMist: 0.6,
   shadeScale: 0.5,
-  // Maljut keeps the shipped gold hues only for portal_world; swap hues, not luminance gaps.
   maljutGold: { mist: 0xfff2c8, mistLow: 0xf7d24e, mistHigh: 0xfff7d6, stormLow: 0x9a5e0f, stormHigh: 0xd9a63a, deepLow: 0x301c03, deepHigh: 0x5c3d10, flash: 0xffe7a0, scatter: 0xffc861, light: 0xffd27a, pale: 0xf3dfa6, mote: 0xffd98a, ground: 0xe6d2a0, groundShade: 0xc2a469, pool: 0xf0cf78, opacity: 0.8 },
 } as const;
 

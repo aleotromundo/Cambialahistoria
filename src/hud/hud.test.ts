@@ -55,7 +55,7 @@ void test('the graphics notice takes its own clicks only while it is shown', ():
 function sourceFiles(folder: string): string[] {
   return readdirSync(folder, { recursive: true, encoding: 'utf8' })
     .filter((name: string): boolean => /\.(ts|css)$/.test(name) && !name.endsWith('.test.ts'))
-    .map((name: string): string => `${folder}/${name}`);
+    .map((name: string): string => `${folder}/${name}`.replaceAll('\\', '/'));
 }
 
 void test('the graphics notice is hidden and out of the layout unless the context is lost', (): void => {

@@ -4,6 +4,8 @@
 
 Fight through three acts of an isometric dark-fantasy action RPG, build around blade, crossbow, staff or heavy weapons, and bring up to three friends into co-op. It plays on desktop and touch devices without an install or account. The browser client is built with Three.js, TypeScript and Vite, and its code is [MIT-licensed](LICENSE). The game is in open beta.
 
+For this Cambialahistoria copy, review the [customization register](PERSONALIZACIONES.md) before syncing upstream changes.
+
 ![A fight in the Hall of Time](docs/images/gameplay.webp)
 
 ## Play

@@ -19,7 +19,7 @@ function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name: string): string[] => {
     const path: string = join(dir, name);
     if (statSync(path).isDirectory()) return files(path);
-    return CODE.test(name) ? [path] : [];
+    return CODE.test(name) ? [path.replaceAll('\\', '/')] : [];
   });
 }
 
@@ -151,6 +151,7 @@ const WHOLE_OBJECT_BOUNDS_ALLOWED: Readonly<Record<string, string>> = {
   'src/lobby/lobby-scenery.ts': 'a static scenery model measured once to size it, no skin',
   'src/render/ground-models.ts': 'static world props measured to fit their footprint, no skin',
   'src/render/item-thumbnails.ts': 'a portrait rig made at the origin and measured vertex by vertex once, never cached',
+  'src/render/zone-animated-prop.ts': 'a zone prop is measured once at load to place its feet, not a character',
 };
 
 void test('a character is measured from its live bones with actorBounds, never from cached whole-object boxes that go stale', (): void => {
@@ -257,7 +258,7 @@ void test('every shipped model and texture is listed in ASSETS.md', (): void => 
       if (statSync(path).isDirectory()) return models(path);
       return [path];
     });
-  for (const path of [...models('public/models'), ...models('public/textures')]) assert.ok(assets.includes(path), `${path} is missing from ASSETS.md`);
+  for (const path of [...models('public/models'), ...models('public/textures')]) assert.ok(assets.includes(path.replaceAll('\\', '/')), `${path} is missing from ASSETS.md`);
 });
 
 const CREDIT_PAGE: string = 'play/index.html';

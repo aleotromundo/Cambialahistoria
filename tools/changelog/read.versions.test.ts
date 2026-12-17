@@ -14,7 +14,7 @@ function file(name: string, raw: unknown): ChangelogFile {
 void test('the alpha ran from 0.1 to 0.6 and the beta opens at 1.0', (): void => {
   const entries: readonly ChangelogEntry[] = loadChangelog(CHANGELOG.dir, 'public');
   const labels: readonly string[] = entries.toReversed().map((entry: ChangelogEntry): string => versionLabel(entry));
-  assert.deepEqual(labels.slice(0, 7), ['Alpha 0.1', 'Alpha 0.2', 'Alpha 0.3', 'Alpha 0.4', 'Alpha 0.5', 'Alpha 0.6', 'Beta 1.0']);
+  assert.deepEqual(labels.slice(0, 7), ['Alfa 0.1', 'Alfa 0.2', 'Alfa 0.3', 'Alfa 0.4', 'Alfa 0.5', 'Alfa 0.6', 'Beta 1.0']);
 });
 
 void test('files whose versions do not rise with their dates are refused', (): void => {

@@ -11,44 +11,34 @@ export const FAQ_MARK: string = '<div class="faq-list" data-faq></div>';
 
 export const ANSWERS: readonly Answer[] = [
   {
-    question: 'Is there a free Diablo-like game I can play in my browser?',
-    answer: 'Yes. The Lost Storm is a free 3D isometric action RPG in the same genre: you cut through packs of monsters, pick up gear with random affixes and level your hero across three voiced acts. It runs in a browser tab at theloststorm.com, with nothing to download and no account to make.',
+    question: '¿Puedo jugar gratis en el navegador?',
+    answer: 'Sí. Tormenta Perdida es un RPG de acción isométrico gratuito que se juega en el navegador, sin descargas ni una cuenta obligatoria.',
     needsServer: false,
   },
   {
-    question: 'Is there a game like Path of Exile with no download?',
-    answer: 'The Lost Storm has a large passive Skill Tree in that spirit: hundreds of nodes on five paths, some of which change how a skill works, such as Cleave turning into a burning Firewheel. It plays in the browser on desktop or phone, so there is no client to install.',
+    question: '¿Tengo que descargar algo para jugar?',
+    answer: 'No. Puedes jugar desde el navegador en una computadora o un teléfono. En computadora haz clic para moverte y atacar; en el teléfono usa la pantalla táctil.',
     needsServer: false,
   },
   {
-    question: 'Is there a co-op RPG I can play in the browser with a friend?',
-    answer: 'Yes. In The Lost Storm you can invite a friend into live co-op with one link, and meet other players by the fire in the Hideout. Co-op is free like the rest of the game.',
+    question: '¿Puedo jugar con amigos?',
+    answer: 'Sí, cuando el servidor está disponible puedes invitar a amigos desde el Refugio y encontrarte con otros jugadores. El modo individual también está disponible.',
     needsServer: true,
   },
   {
-    question: 'Is The Lost Storm really free?',
-    answer: 'Yes. The whole game is free to play in the browser, with no download and no account required. Your progress saves automatically in your browser.',
+    question: '¿Se guarda mi progreso?',
+    answer: 'El progreso se guarda automáticamente en este dispositivo. Si el servidor está disponible, también puedes iniciar sesión para sincronizarlo.',
     needsServer: false,
   },
   {
-    question: 'Can I play it on my phone?',
-    answer: 'Yes. On a desktop you click to move and attack; on a phone you play with touch, in the same browser game.',
+    question: '¿Puedo jugar en el teléfono?',
+    answer: 'Sí. Abre el juego en el navegador del teléfono y usa los controles táctiles.',
     needsServer: false,
   },
   {
-    question: 'Is The Lost Storm open source?',
-    answer: 'Yes. The client is open source under the MIT licence on GitHub (marginsystems/the-lost-storm), listed on Open Web Arcade, and built by Mergestorm. Models, animations and textures come from free libraries listed in the asset credits.',
+    question: '¿El juego es de código abierto?',
+    answer: 'Sí. El código está disponible en GitHub bajo la licencia MIT. Los modelos, las animaciones y las texturas se detallan en los créditos de recursos.',
     needsServer: false,
-  },
-  {
-    question: 'Can I inspect my character and plan Skill Tree builds outside the game?',
-    answer: 'Yes. Open the Heroes & Skill Tree page on theloststorm.com/heroes/ to inspect your characters, equipped gear, and lifetime stats, look up any player on the live ladder, or plan and share routes across all 1,280 places on the Skill Tree.',
-    needsServer: true,
-  },
-  {
-    question: 'Where can I share builds, leave feedback, or report bugs?',
-    answer: 'Visit the Community Forums at theloststorm.com/forums/ to post in General, Builds & Guides, Feedback & Ideas, or Bug Reports using your game account, or join the Discord server.',
-    needsServer: true,
   },
 ];
 

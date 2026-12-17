@@ -95,7 +95,7 @@ const PORTAL_PAGE: string = PORTAL.page.from;
 function siteConfig(): UserConfig {
   return {
     server: SERVER,
-    plugins: [guidePages(), changelogPages('with-notes'), siteFiles(), pageLinks(true), assetVersions(), devJsonImports()],
+    plugins: [guidePages(), changelogPages('tag-only'), siteFiles(), pageLinks(true), assetVersions(), devJsonImports()],
     build: {
       target: BUILD_TARGET,
       chunkSizeWarningLimit: CHUNK_WARNING_KB,
@@ -103,10 +103,6 @@ function siteConfig(): UserConfig {
         input: {
           landing: resolve(ROOT, 'index.html'),
           play: resolve(ROOT, 'play/index.html'),
-          changelog: resolve(ROOT, 'changelog/index.html'),
-          heroes: resolve(ROOT, 'heroes/index.html'),
-          forums: resolve(ROOT, 'forums/index.html'),
-          support: resolve(ROOT, 'support/index.html'),
           link: resolve(ROOT, 'link/index.html'),
           ...guideInputs(ROOT),
         },

@@ -25,28 +25,24 @@ export interface GuidePage {
   readonly measured: boolean;
 }
 
-function indefinite(word: string): string {
-  return /^[aeiou]/i.test(word) ? 'an' : 'a';
-}
-
 function buildEntry(notes: BuildNotes): GuidePage {
   return {
     key: `builds/${notes.id}`,
     href: buildHref(notes.id),
     label: notes.name,
     measured: true,
-    render: (data: GuideData): PageBody => ({ kicker: `Build · ${notes.kind}`, title: notes.name, lede: notes.forWho, description: `${notes.name}, ${indefinite(notes.kind)} ${notes.kind.toLowerCase()} build for The Lost Storm: the route through the Skill Tree, the skill to lean on, gear and measured numbers.`, body: buildPage(data, notes) }),
+    render: (data: GuideData): PageBody => ({ kicker: `Configuración · ${notes.kind}`, title: notes.name, lede: notes.forWho, description: `${notes.name}: configuración de ${notes.kind.toLowerCase()} para Tormenta Perdida. Incluye ruta, habilidad principal, equipo y cifras medidas.`, body: buildPage(data, notes) }),
   };
 }
 
 export const GUIDE_PAGES: readonly GuidePage[] = [
-  { key: 'home', href: '/guide/', label: 'Guide', render: homePage, measured: false },
-  { key: 'start', href: '/guide/start/', label: 'Getting started', render: startPage, measured: false },
-  { key: 'combat', href: '/guide/combat/', label: 'Combat', render: combatPage, measured: false },
-  { key: 'skills', href: '/guide/skills/', label: 'Skills', render: skillsPage, measured: false },
-  { key: 'tree', href: '/guide/tree/', label: 'Skill Tree', render: treePage, measured: false },
-  { key: 'items', href: '/guide/items/', label: 'Items', render: itemsPage, measured: false },
-  { key: 'builds', href: '/guide/builds/', label: 'Builds', render: buildsPage, measured: true },
+  { key: 'home', href: '/guide/', label: 'Guía', render: homePage, measured: false },
+  { key: 'start', href: '/guide/start/', label: 'Primeros pasos', render: startPage, measured: false },
+  { key: 'combat', href: '/guide/combat/', label: 'Combate', render: combatPage, measured: false },
+  { key: 'skills', href: '/guide/skills/', label: 'Habilidades', render: skillsPage, measured: false },
+  { key: 'tree', href: '/guide/tree/', label: 'Árbol de habilidades', render: treePage, measured: false },
+  { key: 'items', href: '/guide/items/', label: 'Objetos', render: itemsPage, measured: false },
+  { key: 'builds', href: '/guide/builds/', label: 'Configuraciones', render: buildsPage, measured: true },
   ...BUILD_NOTES.map(buildEntry),
 ];
 
@@ -79,17 +75,7 @@ function current(page: GuidePage): string {
 export function renderGuideBody(data: GuideData, page: GuidePage): PageBody & { readonly html: string } {
   const rendered: PageBody = page.render(data);
   const body: PageBody = page.measured ? { ...rendered, body: `${staleNotice(data)}${rendered.body}` } : rendered;
-  const html: string = frame({
-    href: page.href,
-    kicker: body.kicker,
-    title: body.title,
-    lede: body.lede,
-    body: body.body,
-    ...(body.hero !== undefined ? { hero: body.hero } : {}),
-    nav: MAIN_NAV,
-    next: nextOf(page),
-    current: current(page),
-  });
+  const html: string = frame({ href: page.href, kicker: body.kicker, title: body.title, lede: body.lede, body: body.body, nav: MAIN_NAV, next: nextOf(page), current: current(page) });
   return { ...body, html };
 }
 
@@ -98,16 +84,13 @@ const TITLE: RegExp = /<title>[\s\S]*?<\/title>/;
 
 export function shellHtml(key: string): string {
   return `<!doctype html>
-<html lang="en">
+<html lang="es-419">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>The Lost Storm · Guide</title>
-    <meta name="theme-color" content="#100e0d" />
+    <title>Tormenta Perdida · Guía</title>
+    <meta name="theme-color" content="#05070b" />
     <meta name="color-scheme" content="dark" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
@@ -118,7 +101,6 @@ export function shellHtml(key: string): string {
   </head>
   <body>
     <div id="guide" data-page="${key}"></div>
-    <script type="module" src="/src/site/header-entry.ts"></script>
   </body>
 </html>
 `;
@@ -137,8 +119,8 @@ export function guideCrumbs(page: GuidePage): readonly Crumb[] {
 }
 
 export function guideTitle(page: GuidePage, heading: string): string {
-  if (page.key === 'home') return `${SITE.name} · Player’s guide`;
-  return `${heading}${isBuild(page) ? ' build' : ''} · ${SITE.name} guide`;
+  if (page.key === 'home') return `${SITE.name} · Guía del jugador`;
+  return `${heading}${isBuild(page) ? ' · Configuración' : ''} · Guía de ${SITE.name}`;
 }
 
 export function fillShell(html: string, data: GuideData = guideData()): string {

@@ -47,9 +47,6 @@ function crawledPages(): readonly CrawledPage[] {
   return [
     { path: '/', html: fillHome(readFileSync('index.html', 'utf8')) },
     { path: '/play/', html: readFileSync('play/index.html', 'utf8') },
-    { path: '/heroes/', html: readFileSync('heroes/index.html', 'utf8') },
-    { path: '/forums/', html: readFileSync('forums/index.html', 'utf8') },
-    { path: '/support/', html: readFileSync('support/index.html', 'utf8') },
     ...GUIDE_PAGES.map((page: GuidePage): CrawledPage => ({ path: page.href, html: fillShell(shellHtml(page.key)) })),
     ...HIDDEN_PAGES.map((path: string): CrawledPage => ({ path, html: readFileSync(`public${path}`, 'utf8') })),
   ];
@@ -105,7 +102,8 @@ void test('every page has one title, description and language, and no two pages 
   const titles: string[] = [];
   const descriptions: string[] = [];
   for (const page of crawledPages()) {
-    assert.match(page.html, /^<!doctype html>\s*<html lang="en">/, `${page.path} has no lang`);
+    const language: string = HIDDEN_PAGES.includes(page.path) ? 'en' : 'es-419';
+    assert.match(page.html, new RegExp(`^<!doctype html>\\s*<html lang="${language}">`), `${page.path} has no lang`);
     const top: string = head(page.html);
     const title: string = one(top, /<title>([\s\S]*?)<\/title>/g, `${page.path} title`);
     const description: string = one(top, metaPattern('name', 'description'), `${page.path} description`);
