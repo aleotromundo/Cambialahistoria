@@ -153,6 +153,7 @@ export function zoneCharacterNeeds(content: Content, zone: ZoneDef, equipped: Wo
     add('satan', [], []);
     add('wolf', [], []);
     add('mago', [], []);
+    add('priestess', [], []);
   }
   const people: string[] = zone.npcs.map((placed): string => placed.npc);
   if (follower !== null) people.push(follower);

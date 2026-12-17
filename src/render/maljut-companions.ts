@@ -11,6 +11,7 @@ import type { MistCompanion } from './mist-field.ts';
 import { LOCO_LINES } from './maljut-loco-lines.ts';
 import { SATAN_LINES } from './maljut-satan-lines.ts';
 import { MAGO_LINES } from './maljut-mago-lines.ts';
+import { PRIESTESS_LINES } from './maljut-priestess-lines.ts';
 import type { ReadonlyVec2, Vec2 } from '../../sim/math.ts';
 
 export interface MaljutCompanions {
@@ -38,12 +39,14 @@ const TALK = {
   locoHeight: 2.7,
   satanHeight: 4.4,
   magoHeight: 2.7,
+  priestessHeight: 2.7,
   locoAim: 1.6,
   satanAim: 2.8,
   magoAim: 1.6,
+  priestessAim: 1.6,
 } as const;
 
-type TalkWho = 'loco' | 'satan' | 'mago';
+type TalkWho = 'loco' | 'satan' | 'mago' | 'priestess';
 
 interface Speech {
   readonly sprite: Sprite;
@@ -128,6 +131,7 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
   let satan: MaljutRiggedActor | null = null;
   let wolf: MaljutRiggedActor | null = null;
   let mago: MaljutRiggedActor | null = null;
+  let priestess: MaljutRiggedActor | null = null;
   const trailAges: Float32Array = new Float32Array(240).fill(99);
   let trailPoints: Points | null = null;
   let trailPosition: BufferAttribute | null = null;
@@ -146,11 +150,13 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
   let locoSpeech: Speech | null = null;
   let satanSpeech: Speech | null = null;
   let magoSpeech: Speech | null = null;
+  let priestessSpeech: Speech | null = null;
   let talkWho: TalkWho | null = null;
   let talkLeft: number = 0;
   let locoSaid: number = 0;
   let satanSaid: number = 0;
   let magoSaid: number = 0;
+  let priestessSaid: number = 0;
   let heroPos: ReadonlyVec2 = { x: 0, z: 0 };
 
   const absolute = (actor: MaljutRiggedActor | null): Vec2 | null => {
@@ -159,14 +165,19 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
     return { x: heroPos.x + at.at.x, z: heroPos.z + at.at.z };
   };
 
+  const actorFor = (who: TalkWho): MaljutRiggedActor | null => ({ loco, satan, mago, priestess })[who];
+
   const endTalk = (): void => {
     loco?.release();
     satan?.release();
+    mago?.release();
+    priestess?.release();
     talkWho = null;
     talkLeft = 0;
     if (locoSpeech !== null) locoSpeech.sprite.visible = false;
     if (satanSpeech !== null) satanSpeech.sprite.visible = false;
     if (magoSpeech !== null) magoSpeech.sprite.visible = false;
+    if (priestessSpeech !== null) priestessSpeech.sprite.visible = false;
   };
 
   const speechFor = (who: TalkWho): Speech => {
@@ -178,18 +189,24 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
       magoSpeech ??= makeSpeech(scene);
       return magoSpeech;
     }
+    if (who === 'priestess') {
+      priestessSpeech ??= makeSpeech(scene);
+      return priestessSpeech;
+    }
     satanSpeech ??= makeSpeech(scene);
     return satanSpeech;
   };
 
   const startTalk = (who: TalkWho): void => {
-    const actor: MaljutRiggedActor | null = who === 'loco' ? loco : who === 'mago' ? mago : satan;
+    const actor: MaljutRiggedActor | null = actorFor(who);
     if (actor === null) return;
-    const lines: readonly string[] = who === 'loco' ? LOCO_LINES : who === 'mago' ? MAGO_LINES : SATAN_LINES;
-    const index: number = who === 'loco' ? locoSaid : who === 'mago' ? magoSaid : satanSaid;
+    const lines: readonly string[] = who === 'loco' ? LOCO_LINES : who === 'satan' ? SATAN_LINES : who === 'mago' ? MAGO_LINES : PRIESTESS_LINES;
+    const index: number = who === 'loco' ? locoSaid : who === 'satan' ? satanSaid : who === 'mago' ? magoSaid : priestessSaid;
     if (who === 'loco') locoSaid += 1;
+    else if (who === 'satan') satanSaid += 1;
     else if (who === 'mago') magoSaid += 1;
-    else satanSaid += 1;
+    else priestessSaid += 1;
+    if (who === 'priestess') actor.play('talk');
     actor.face(heroPos);
     speechFor(who).say(lines[index % lines.length] ?? '');
     talkWho = who;
@@ -271,6 +288,7 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
       { who: 'loco', actor: loco, aim: TALK.locoAim },
       { who: 'satan', actor: satan, aim: TALK.satanAim },
       { who: 'mago', actor: mago, aim: TALK.magoAim },
+      { who: 'priestess', actor: priestess, aim: TALK.priestessAim },
     ];
     for (const candidate of candidates) {
       const at: Vec2 | null = absolute(candidate.actor);
@@ -291,7 +309,7 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
   const dispose = (): void => {
     endTalk();
     if (interaction !== null) interaction.canvas.style.cursor = '';
-    for (const speech of [locoSpeech, satanSpeech, magoSpeech]) {
+    for (const speech of [locoSpeech, satanSpeech, magoSpeech, priestessSpeech]) {
       if (speech === null) continue;
       speech.sprite.removeFromParent();
       speech.texture.dispose();
@@ -300,6 +318,7 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
     locoSpeech = null;
     satanSpeech = null;
     magoSpeech = null;
+    priestessSpeech = null;
     heraldo?.dispose();
     heraldo = null;
     heraldHero = null;
@@ -311,6 +330,8 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
     wolf = null;
     mago?.dispose();
     mago = null;
+    priestess?.dispose();
+    priestess = null;
     wolfMode = 'free';
     wolfTimer = 12;
     seekLeft = 0;
@@ -360,23 +381,31 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
           { rig: 'mago', mode: 'loco', tint: '#ffffff', glow: '#ffb347', homeOffset: { x: -5, z: -10 }, radius: MALJUT_RIGGED.radius, speed: 4.6 },
           hero,
         );
+      priestess ??= createMaljutRiggedActor(
+          scene,
+          library,
+          { rig: 'priestess', mode: 'loco', tint: '#ffffff', glow: '#d8c68a', homeOffset: { x: 3, z: 3 }, radius: 2, speed: 2.8 },
+          hero,
+        );
       const locoAt: Vec2 | null = absolute(loco);
       const satanAt: Vec2 | null = absolute(satan);
       const magoAt: Vec2 | null = absolute(mago);
+      const priestessAt: Vec2 | null = absolute(priestess);
       const near = (at: Vec2 | null): boolean => at !== null && Math.hypot(at.x - hero.x, at.z - hero.z) <= TALK.reach;
-      if (interaction !== null) interaction.canvas.style.cursor = near(locoAt) || near(satanAt) || near(magoAt) ? 'pointer' : '';
+      if (interaction !== null) interaction.canvas.style.cursor = near(locoAt) || near(satanAt) || near(magoAt) || near(priestessAt) ? 'pointer' : '';
       if (talkWho !== null) {
-        const talkAt: Vec2 | null = talkWho === 'loco' ? locoAt : talkWho === 'mago' ? magoAt : satanAt;
+        const talkAt: Vec2 | null = absolute(actorFor(talkWho));
         talkLeft -= dt;
         if (talkLeft <= 0 || talkAt === null || Math.hypot(talkAt.x - hero.x, talkAt.z - hero.z) > TALK.cancelReach) endTalk();
       }
-      const speakerAt: Vec2 | null = talkWho === 'loco' ? locoAt : talkWho === 'mago' ? magoAt : satanAt;
-      const trio: readonly { readonly who: TalkWho; readonly actor: MaljutRiggedActor | null }[] = [
+      const speakerAt: Vec2 | null = talkWho === null ? null : absolute(actorFor(talkWho));
+      const companions: readonly { readonly who: TalkWho; readonly actor: MaljutRiggedActor | null }[] = [
         { who: 'loco', actor: loco },
         { who: 'satan', actor: satan },
         { who: 'mago', actor: mago },
+        { who: 'priestess', actor: priestess },
       ];
-      for (const entry of trio) {
+      for (const entry of companions) {
         const actor: MaljutRiggedActor | null = entry.actor;
         if (actor === null) continue;
         if (talkWho === null) actor.update(dt, hero);
@@ -435,6 +464,7 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
       placeSpeech(locoSpeech, locoAt, TALK.locoHeight);
       placeSpeech(satanSpeech, satanAt, TALK.satanHeight);
       placeSpeech(magoSpeech, magoAt, TALK.magoHeight);
+      placeSpeech(priestessSpeech, priestessAt, TALK.priestessHeight);
     },
     list(): readonly MistCompanion[] {
       const companions: MistCompanion[] = [];
@@ -443,11 +473,12 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
       if (satan !== null) companions.push(satan.companion());
       if (wolf !== null) companions.push(wolf.companion());
       if (mago !== null) companions.push(mago.companion());
+      if (priestess !== null) companions.push(priestess.companion());
       return companions;
     },
     talkFocus(): Vec2 | null {
       if (talkWho === null) return null;
-      const at: Vec2 | null = absolute(talkWho === 'loco' ? loco : talkWho === 'mago' ? mago : satan);
+      const at: Vec2 | null = absolute(actorFor(talkWho));
       return at === null ? null : { x: (heroPos.x + at.x) / 2, z: (heroPos.z + at.z) / 2 };
     },
     dispose,
