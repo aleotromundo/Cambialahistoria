@@ -14,7 +14,12 @@ interface GltfPrimitive { readonly attributes?: GltfAttributeMap; }
 
 interface GltfMesh { readonly primitives?: readonly GltfPrimitive[]; }
 
-interface GltfNode { readonly name?: string; readonly mesh?: number; readonly skin?: number; }
+interface GltfNode {
+  readonly name?: string;
+  readonly mesh?: number;
+  readonly skin?: number;
+  readonly rotation?: readonly number[];
+}
 
 interface GltfSkin { readonly joints?: readonly number[]; }
 
@@ -32,7 +37,8 @@ function isNode(value: unknown): value is GltfNode {
   return isRecord(value)
     && (value['name'] === undefined || typeof value['name'] === 'string')
     && (value['mesh'] === undefined || typeof value['mesh'] === 'number')
-    && (value['skin'] === undefined || typeof value['skin'] === 'number');
+    && (value['skin'] === undefined || typeof value['skin'] === 'number')
+    && (value['rotation'] === undefined || (Array.isArray(value['rotation']) && value['rotation'].every((part: unknown): boolean => typeof part === 'number')));
 }
 
 function isSkin(value: unknown): value is GltfSkin {
@@ -119,6 +125,12 @@ void test('los GLB riggeados traen esqueleto, pesos y los huesos extra del Loco'
   check(locoDoc, ['root', 'feather_01', 'feather_02'], 'loco-rigged');
   check(satanDoc, [], 'satan-full-rigged');
   check(priestessDoc, [], 'priestess-rigged');
+
+  const priestessSkin = (priestessDoc.nodes ?? []).find((node: GltfNode): boolean => node.name === 'Priestess');
+  const skinRotation: readonly number[] = priestessSkin?.rotation ?? [];
+  assert.ok(Math.abs((skinRotation[1] ?? 0) - Math.SQRT1_2) < 1e-5, 'Priestess skin turns +90 degrees around Y');
+  assert.ok(Math.abs((skinRotation[3] ?? 0) - Math.SQRT1_2) < 1e-5, 'Priestess skin rotation is a unit quaternion');
+  assert.equal(rigNamed(content(), 'priestess').yawOffsetDegrees, 0, 'Priestess does not rotate the armature as a whole');
 });
 
 void test('Maljut (portal_world) pide cargar los rigs de sus acompañantes', (): void => {
