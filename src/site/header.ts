@@ -78,27 +78,6 @@ function createBrandMark(): SVGSVGElement {
   return svg;
 }
 
-function createMobileBarsIcon(): SVGSVGElement {
-  const svg: SVGSVGElement = document.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 16 16');
-  svg.setAttribute('width', '14');
-  svg.setAttribute('height', '14');
-  svg.setAttribute('aria-hidden', 'true');
-  svg.setAttribute('class', 'site-mobile-bars');
-  const line1: SVGLineElement = document.createElementNS(SVG_NS, 'line');
-  line1.setAttribute('x1', '2');
-  line1.setAttribute('y1', '5.5');
-  line1.setAttribute('x2', '14');
-  line1.setAttribute('y2', '5.5');
-  const line2: SVGLineElement = document.createElementNS(SVG_NS, 'line');
-  line2.setAttribute('x1', '2');
-  line2.setAttribute('y1', '10.5');
-  line2.setAttribute('x2', '14');
-  line2.setAttribute('y2', '10.5');
-  svg.append(line1, line2);
-  return svg;
-}
-
 export function isNavCurrent(link: SiteNavLink, pathname: string): boolean {
   if (pathname === link.href) return true;
   if (link.matchPrefix !== undefined && pathname.startsWith(link.matchPrefix)) return true;
@@ -164,18 +143,6 @@ export function mountSiteHeader(target: Element, auth: SiteAuthController = getS
   const right: HTMLDivElement = document.createElement('div');
   right.className = 'site-nav-right';
 
-  const signInSlot: HTMLDivElement = document.createElement('div');
-  signInSlot.className = 'site-signin-slot no-anim';
-  const signInInner: HTMLDivElement = document.createElement('div');
-  signInInner.className = 'site-signin-inner';
-  const signInBtn: HTMLButtonElement = document.createElement('button');
-  signInBtn.type = 'button';
-  signInBtn.className = 'site-nav-signin';
-  signInBtn.textContent = 'Sign in';
-  signInBtn.addEventListener('click', (): void => modal.open());
-  signInInner.append(signInBtn);
-  signInSlot.append(signInInner);
-
   const userWrap: HTMLDivElement = document.createElement('div');
   userWrap.className = 'site-user-wrap';
 
@@ -186,10 +153,9 @@ export function mountSiteHeader(target: Element, auth: SiteAuthController = getS
   trigger.setAttribute('aria-expanded', 'false');
   trigger.setAttribute('aria-haspopup', 'dialog');
 
-  const mobileBars: SVGSVGElement = createMobileBarsIcon();
   const avatarSlot: HTMLSpanElement = document.createElement('span');
   avatarSlot.className = 'site-avatar-slot';
-  trigger.append(mobileBars, avatarSlot);
+  trigger.append(avatarSlot);
 
   const scrim: HTMLButtonElement = document.createElement('button');
   scrim.type = 'button';
@@ -204,7 +170,7 @@ export function mountSiteHeader(target: Element, auth: SiteAuthController = getS
   panel.inert = true;
 
   userWrap.append(trigger, panel);
-  right.append(signInSlot, userWrap);
+  right.append(userWrap);
   row.append(brand, nav, right);
   header.append(row);
   target.replaceChildren(header, scrim);
@@ -237,11 +203,6 @@ export function mountSiteHeader(target: Element, auth: SiteAuthController = getS
   });
 
   const renderState = (state: SiteAuthState): void => {
-    const hideSignIn: boolean = state.signedIn || state.probing || state.status === 'offline';
-    signInSlot.classList.toggle('collapsed', hideSignIn);
-    signInSlot.setAttribute('aria-hidden', String(hideSignIn));
-    signInBtn.tabIndex = hideSignIn ? -1 : 0;
-
     if (state.pixelSeed !== lastAvatarSeed) {
       const shouldMorph: boolean = hydrated && lastAvatarSeed !== '';
       lastAvatarSeed = state.pixelSeed;
@@ -356,7 +317,6 @@ export function mountSiteHeader(target: Element, auth: SiteAuthController = getS
   window.requestAnimationFrame((): void => {
     window.requestAnimationFrame((): void => {
       hydrated = true;
-      signInSlot.classList.remove('no-anim');
     });
   });
   auth.subscribe(renderState);

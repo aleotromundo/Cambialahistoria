@@ -135,74 +135,6 @@
   pointer-events: auto;
 }
 
-.site-signin-slot {
-  display: grid;
-  grid-template-columns: 1fr;
-  opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
-  transform-origin: right center;
-  transition:
-    grid-template-columns var(--spring-ios-smooth-ms, 680ms) var(--spring-ios-smooth, ease),
-    opacity var(--spring-ios-interactive-ms, 260ms) var(--ease-ios, ease),
-    transform var(--spring-ios-smooth-ms, 680ms) var(--spring-ios-smooth, ease);
-}
-
-.site-signin-slot.no-anim {
-  transition: none;
-}
-
-.site-signin-slot.collapsed {
-  grid-template-columns: 0fr;
-  opacity: 0;
-  transform: translate3d(14px, 0, 0) scale(0.88);
-  pointer-events: none;
-}
-
-.site-signin-inner {
-  min-width: 0;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-}
-
-.site-nav-signin {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 32px;
-  padding: 0 11px;
-  border: 1px solid rgba(255, 224, 184, 0.16);
-  border-radius: var(--r-md, 4px);
-  background: rgba(24, 20, 18, 0.56);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  color: rgba(246, 239, 228, 0.92);
-  font-family: var(--ui-sans, "Inter", system-ui, sans-serif);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    color var(--spring-ios-interactive-ms, 260ms) var(--spring-ios-interactive, ease),
-    border-color var(--spring-ios-interactive-ms, 260ms) var(--spring-ios-interactive, ease),
-    background-color var(--spring-ios-interactive-ms, 260ms) var(--spring-ios-interactive, ease),
-    transform var(--spring-ios-interactive-ms, 260ms) var(--spring-ios-interactive, ease);
-}
-
-.site-nav-signin:hover,
-.site-nav-signin:focus-visible {
-  color: var(--ember-bright, #ffb85c);
-  border-color: rgba(245, 158, 61, 0.5);
-  background: rgba(34, 27, 22, 0.78);
-  outline: none;
-}
-
-.site-nav-signin:active {
-  transform: scale(0.96);
-}
-
 .site-user-wrap {
   position: relative;
   display: inline-flex;
@@ -214,46 +146,48 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0;
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: rgba(24, 20, 18, 0.62);
+  background: transparent;
   cursor: pointer;
-  box-shadow: 0 0 0 1px rgba(255, 224, 184, 0.24), 0 4px 14px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
   transition:
     box-shadow var(--spring-ios-interactive-ms, 260ms) var(--spring-ios-interactive, ease),
-    transform var(--spring-ios-interactive-ms, 260ms) var(--spring-ios-interactive, ease),
-    background-color var(--spring-ios-interactive-ms, 260ms) var(--spring-ios-interactive, ease);
+    transform var(--spring-ios-interactive-ms, 260ms) var(--spring-ios-interactive, ease);
 }
 
-.site-avatar-trigger:hover,
-.site-avatar-trigger:focus-visible,
+.site-avatar-trigger::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+
+.site-avatar-trigger:hover {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.28);
+}
+
 .site-avatar-trigger[aria-expanded="true"] {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.34);
+}
+
+.site-avatar-trigger:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px rgba(245, 158, 61, 0.8), 0 6px 20px rgba(0, 0, 0, 0.52);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.44);
 }
 
 .site-avatar-trigger:active {
   transform: scale(0.94);
 }
 
-.site-mobile-bars {
-  display: none;
-  stroke: rgba(246, 239, 228, 0.84);
-  stroke-width: 1.75;
-  stroke-linecap: round;
-  flex-shrink: 0;
-}
-
 .site-avatar-slot {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 100%;
+  height: 100%;
   border-radius: 999px;
   overflow: hidden;
 }
@@ -490,31 +424,10 @@
     font-size: 15px;
     gap: 8px;
   }
-
-  .site-avatar-trigger {
-    width: auto;
-    height: 34px;
-    padding: 2px 2px 2px 10px;
-    gap: 8px;
-    border-radius: var(--r-lg, 6px);
-    background: rgba(24, 20, 18, 0.72);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
-  }
-
-  .site-mobile-bars {
-    display: block;
-  }
-
-  .site-avatar-slot {
-    width: 28px;
-    height: 28px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .site-nav-label::after,
-  .site-signin-slot,
   .site-menu-panel,
   .site-menu-scrim,
   .site-avatar-trigger,

@@ -24,12 +24,13 @@ const SITE_CSS: readonly string[] = [
   'src/landing/faq.css',
 ];
 
-void test('site header stays transparent, borderless, fixed, and uses iOS spring auth slide', (): void => {
+void test('site header stays transparent, borderless, fixed, and renders a bare circular user PFP on desktop and mobile', (): void => {
   const tokens: string = readFileSync('src/tokens.css', 'utf8');
   for (const token of ['--ease-ios:', '--spring-ios-smooth:', '--spring-ios-interactive:', '--spring-ios-sheet:', '--ui-heading:', '--ui-sans:']) {
     assert.ok(tokens.includes(token), `src/tokens.css missing ${token}`);
   }
   const css: string = readFileSync('src/site/header.css', 'utf8');
+  const ts: string = readFileSync('src/site/header.ts', 'utf8');
   const navBlock: RegExpMatchArray | null = css.match(/\.site-nav\s*\{([\s\S]*?)\}/);
   if (navBlock === null) assert.fail('missing .site-nav rule in src/site/header.css');
   const body: string = navBlock[1] ?? '';
@@ -37,7 +38,19 @@ void test('site header stays transparent, borderless, fixed, and uses iOS spring
   assert.match(body, /background:\s*transparent;/);
   assert.match(body, /border:\s*0;/);
   assert.ok(!body.includes('border-bottom:'), '.site-nav must stay borderless');
-  assert.ok(css.includes('.site-signin-slot.collapsed'), 'missing collapsed spring slot for Sign in');
+  const triggerBlock: RegExpMatchArray | null = css.match(/\.site-avatar-trigger\s*\{([\s\S]*?)\}/);
+  if (triggerBlock === null) assert.fail('missing .site-avatar-trigger rule in src/site/header.css');
+  const triggerBody: string = triggerBlock[1] ?? '';
+  assert.match(triggerBody, /border-radius:\s*999px;/);
+  assert.match(triggerBody, /border:\s*0;/);
+  assert.match(triggerBody, /background:\s*transparent;/);
+  assert.ok(!css.includes('.site-mobile-bars'), 'mobile header must not render hamburger bars');
+  assert.ok(!ts.includes('site-mobile-bars'), 'header.ts must not inject mobile hamburger bars');
+  assert.ok(!css.includes('.site-nav-signin') && !css.includes('.site-signin-slot'), 'header must not render a separate Sign in pill beside the PFP');
+  assert.ok(!ts.includes('site-nav-signin') && !ts.includes('site-signin-slot'), 'header.ts must keep Sign in inside the PFP menu');
+  const mobileBlock: RegExpMatchArray | null = css.match(/@media\s*\(max-width:\s*860px\)\s*\{([\s\S]*?)\n\}/);
+  if (mobileBlock === null) assert.fail('missing mobile media query in src/site/header.css');
+  assert.ok(!(mobileBlock[1] ?? '').includes('.site-avatar-trigger'), 'mobile header must keep the exact same circular PFP trigger without a pill box');
   assert.ok(css.includes('--spring-ios-smooth'), 'header must use iOS spring motion');
 });
 
