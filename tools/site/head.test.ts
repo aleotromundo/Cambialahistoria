@@ -104,6 +104,7 @@ void test('every page has one title, description and language, and no two pages 
   for (const page of crawledPages()) {
     const language: string = HIDDEN_PAGES.includes(page.path) ? 'en' : 'es-419';
     assert.match(page.html, new RegExp(`^<!doctype html>\\s*<html lang="${language}">`), `${page.path} has no lang`);
+    assert.ok(!page.html.includes('â€¦'), `${page.path} contains a mis-decoded ellipsis`);
     const top: string = head(page.html);
     const title: string = one(top, /<title>([\s\S]*?)<\/title>/g, `${page.path} title`);
     const description: string = one(top, metaPattern('name', 'description'), `${page.path} description`);

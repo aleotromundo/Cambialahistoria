@@ -143,6 +143,7 @@ import { createFigureGauge, figureJoints, type FigureGauge } from './render/figu
 import { untilCycleEnds } from './loading-mark.ts';
 import { reloadPage } from './gpu-release.ts';
 import { whenIdle } from './when-idle.ts';
+import { t } from '../sim/text/translate.ts';
 
 const GAME = {
   maxFrame: 0.1,
@@ -163,6 +164,7 @@ async function start(): Promise<void> {
   const unsupported: string | null = unsupportedReason(probeBrowser(window, Array.prototype));
   if (unsupported !== null) throw new UnsupportedBrowser(unsupported);
   const { content, backend, account, showSync, loadingSave, minter, lobby, gameSettings, steerPorter, titleBar, drawTitleKeys }: GameServices = await startGameServices({ title, serverUrl, watching: watchAsked !== null });
+  statusLine.show(t('Loading…'));
   mountTitleBuildLine([title, element('lobby', HTMLDivElement)], content, mobile.touch);
   const stage: Stage = createdOrUnsupported((): Stage => createStage(canvas, mobile.quality.tier));
   if (mobile.quality.tier.name === 'desktop') gameSettings.adoptGraphicsDefault(defaultGraphicsForGpu(readGpu(stage.renderer.getContext()).renderer));
