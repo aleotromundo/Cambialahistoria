@@ -127,7 +127,9 @@ void test('los GLB riggeados traen esqueleto, pesos y los huesos extra del Loco'
   check(priestessDoc, [], 'priestess-rigged');
 
   const priestessSkin = (priestessDoc.nodes ?? []).find((node: GltfNode): boolean => node.name === 'Priestess');
-  assert.deepEqual(priestessSkin?.rotation ?? [0, 0, 0, 1], [0, 0, 0, 1], 'Priestess skin keeps neutral rig orientation');
+  const skinRotation: readonly number[] = priestessSkin?.rotation ?? [];
+  assert.ok(Math.abs((skinRotation[1] ?? 0) + Math.SQRT1_2) < 1e-5, 'Priestess skin turns -90 degrees around Y');
+  assert.ok(Math.abs((skinRotation[3] ?? 0) - Math.SQRT1_2) < 1e-5, 'Priestess skin rotation is a unit quaternion');
   assert.equal(rigNamed(content(), 'priestess').yawOffsetDegrees, 0, 'Priestess keeps neutral global yaw');
 });
 

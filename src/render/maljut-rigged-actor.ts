@@ -97,10 +97,6 @@ export function createMaljutRiggedActor(
   );
   view.rig.setWear([], []);
   view.prime();
-  if (config.rig === 'priestess') {
-    const rootBone = findNode(view.rig.root, 'root');
-    if (rootBone !== undefined) rootBone.rotation.y += Math.PI / 2;
-  }
   scene.add(view.rig.root);
 
   const center: Vec2 = { x: origin.x + homeOffset.x, z: origin.z + homeOffset.z };
