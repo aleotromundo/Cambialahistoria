@@ -103,6 +103,34 @@
   color: rgba(239, 230, 214, 0.74);
 }
 
+.whats-new-summary {
+  margin: 0 0 8px;
+  font-family: var(--sans);
+  font-size: 13px;
+  line-height: 1.4;
+  color: rgba(239, 230, 214, 0.86);
+}
+
+.whats-new-lines:has(.whats-new-pick) {
+  gap: 6px;
+  padding-left: 0;
+  list-style: none;
+}
+
+.whats-new-pick {
+  display: grid;
+  gap: 1px;
+}
+
+.whats-new-pick-title {
+  font-weight: 600;
+  color: #f4ecdc;
+}
+
+.whats-new-pick-text {
+  color: rgba(239, 230, 214, 0.7);
+}
+
 .whats-new-all {
   display: inline-block;
   margin-top: 10px;

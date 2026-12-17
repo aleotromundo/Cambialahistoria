@@ -2,7 +2,8 @@ import type { KeyValueStore } from '../backend/backend.ts';
 import { el } from '../hud/dom.ts';
 import { LATEST_UPDATE } from '../changelog/entry.ts';
 import type { ChangelogEntry } from '../changelog/entry.ts';
-import { markSeen, noticeLines, readLatestUpdate, settleWhatsNew, tagLabel, updatedHeading, WHATS_NEW } from './whats-new.ts';
+import type { NoticeItem } from './whats-new.ts';
+import { markSeen, noticeItems, readLatestUpdate, settleWhatsNew, tagLabel, updatedHeading, WHATS_NEW } from './whats-new.ts';
 import { t } from '../../sim/text/translate.ts';
 
 export interface WhatsNewPage {
@@ -35,6 +36,12 @@ function crossIcon(parent: HTMLElement): void {
   parent.append(svg);
 }
 
+function noticeLine(list: HTMLUListElement, item: NoticeItem): void {
+  const line: HTMLLIElement = el('li', item.title === null ? '' : 'whats-new-pick', list);
+  if (item.title !== null) el('strong', 'whats-new-pick-title', line).textContent = item.title;
+  el('span', 'whats-new-pick-text', line).textContent = item.text;
+}
+
 export function mountWhatsNewView(card: HTMLElement, entry: ChangelogEntry, onClose: () => void): WhatsNewView {
   const root: HTMLElement = el('aside', 'whats-new', null);
   root.setAttribute('aria-labelledby', HEADING_ID);
@@ -49,8 +56,9 @@ export function mountWhatsNewView(card: HTMLElement, entry: ChangelogEntry, onCl
   close.setAttribute('aria-label', t('Close'));
   crossIcon(close);
   el('h2', 'whats-new-title', panel).textContent = entry.title;
+  if (entry.summary !== null) el('p', 'whats-new-summary', panel).textContent = entry.summary;
   const list: HTMLUListElement = el('ul', 'whats-new-lines', panel);
-  for (const line of noticeLines(entry)) el('li', '', list).textContent = line;
+  for (const item of noticeItems(entry)) noticeLine(list, item);
   const all: HTMLAnchorElement = el('a', 'whats-new-all', panel);
   all.href = WHATS_NEW.changelogPath;
   all.target = '_blank';

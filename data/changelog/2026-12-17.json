@@ -1,0 +1,52 @@
+{
+  "date": "2026-12-17",
+  "version": "1.1",
+  "stage": "beta",
+  "title": "The Descent",
+  "summary": "Level 60 heroes get an endgame in the Descent, the Mage gets real armour, and every fight is lit in its region's colours.",
+  "highlights": [
+    {
+      "title": "The Descent at level 60",
+      "text": "Chart a run into any of the twenty dungeons, beat the Depth Warden to go one Depth deeper, up to Depth X at monster level 78.",
+      "image": null
+    },
+    {
+      "title": "Storm Temper",
+      "text": "Clears earn Storm Marks to spend on Edge, Ward, Pace and Fortune, and you can respec them for free.",
+      "image": null
+    },
+    {
+      "title": "The Mage, fully armoured",
+      "text": "Robe, leather, mail and plate each get their own fitted shape on the Mage, with new helmets, hoods, headpieces and charms.",
+      "image": null
+    },
+    {
+      "title": "Fights in colour",
+      "text": "Monsters glow in their region's colour as they wind up, heavy blows flash, and deaths throw sparks: ember, frost, parchment or storm.",
+      "image": null
+    }
+  ],
+  "sections": [
+    {
+      "heading": "New",
+      "lines": [
+        "The Descent Table is rebuilt: pick a ground from Act I, II or III, set the Depth, add conditions or a quick preset, and launch from one bar.",
+        "Below level 60 the Descent Table shows when it opens instead of letting you start a run.",
+        "Storm Temper shows on your character sheet and on the ladder."
+      ]
+    },
+    {
+      "heading": "Quality of life",
+      "lines": [
+        "Drag a bag item onto the auction or stash window, or right-click it at the auctioneer, instead of dropping it on the ground.",
+        "Dialogue starts speaking at once, and lines in a conversation flow into each other without gaps.",
+        "The desktop app signs in through the browser you are already signed in to.",
+        "The website has a lighter header, stays signed in without a flash on reload, and shows every skill tree place's full description."
+      ]
+    }
+  ],
+  "tech": [
+    "A Depth's monster level is 60 plus two for each Depth past the first.",
+    "Fight light colours are data in data/fight-light.json, one palette per region."
+  ]
+}

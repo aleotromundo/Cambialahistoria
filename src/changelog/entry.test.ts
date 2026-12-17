@@ -3,10 +3,11 @@ import { test } from 'node:test';
 import type { ChangelogEntry } from './entry.ts';
 import { CHANGELOG, compareVersions, latestEntry, orderChangelog, parseVersion, readChangelogEntry, versionLabel } from './entry.ts';
 
-const GOOD: ChangelogEntry = { date: '2026-12-15', version: '0.6', stage: 'alpha', title: 'Evenings at the Hideout', lines: ['A light rain falls in the Hideout.'] };
+const RAW: Readonly<Record<string, unknown>> = { date: '2026-12-15', version: '0.6', stage: 'alpha', title: 'Evenings at the Hideout', lines: ['A light rain falls in the Hideout.'] };
+const GOOD: ChangelogEntry = readChangelogEntry(RAW, 'good');
 
 function without(name: string): Readonly<Record<string, unknown>> {
-  return Object.fromEntries(Object.entries(GOOD).filter(([key]: [string, unknown]): boolean => key !== name));
+  return Object.fromEntries(Object.entries(RAW).filter(([key]: [string, unknown]): boolean => key !== name));
 }
 
 function entry(date: string, version: string, stage: ChangelogEntry['stage']): ChangelogEntry {
@@ -17,30 +18,30 @@ void test('an entry missing its date, version, stage, title or lines is refused'
   for (const name of ['date', 'version', 'stage', 'title', 'lines']) {
     assert.throws((): ChangelogEntry => readChangelogEntry(without(name), 'x'), new RegExp(name), name);
   }
-  assert.throws((): ChangelogEntry => readChangelogEntry({ ...GOOD, lines: [] }, 'x'), /no lines/);
-  assert.throws((): ChangelogEntry => readChangelogEntry({ ...GOOD, title: '' }, 'x'), /empty/);
-  assert.throws((): ChangelogEntry => readChangelogEntry({ ...GOOD, lines: [''] }, 'x'), /empty/);
-  assert.throws((): ChangelogEntry => readChangelogEntry({ ...GOOD, lines: [3] }, 'x'), /string/);
+  assert.throws((): ChangelogEntry => readChangelogEntry({ ...RAW, lines: [] }, 'x'), /no lines/);
+  assert.throws((): ChangelogEntry => readChangelogEntry({ ...RAW, title: '' }, 'x'), /empty/);
+  assert.throws((): ChangelogEntry => readChangelogEntry({ ...RAW, lines: [''] }, 'x'), /empty/);
+  assert.throws((): ChangelogEntry => readChangelogEntry({ ...RAW, lines: [3] }, 'x'), /string/);
   assert.throws((): ChangelogEntry => readChangelogEntry('entry', 'x'), /object/);
 });
 
 void test('an entry with a date that is not a real day, an unknown field, markup or an em dash is refused', (): void => {
-  assert.throws((): ChangelogEntry => readChangelogEntry({ ...GOOD, date: '2026-02-30' }, 'x'), /calendar date/);
-  assert.throws((): ChangelogEntry => readChangelogEntry({ ...GOOD, date: '15 December 2026' }, 'x'), /calendar date/);
-  assert.throws((): ChangelogEntry => readChangelogEntry({ ...GOOD, summary: 'more' }, 'x'), /unknown fields summary/);
-  assert.throws((): ChangelogEntry => readChangelogEntry({ ...GOOD, lines: ['<b>bold</b>'] }, 'x'), /markup/);
-  assert.throws((): ChangelogEntry => readChangelogEntry({ ...GOOD, title: 'Rain \u2014 and wind' }, 'x'), /em dash/);
-  assert.throws((): ChangelogEntry => readChangelogEntry({ ...GOOD, lines: Array.from({ length: CHANGELOG.maxLines + 1 }, (): string => 'A line.') }, 'x'), /more than/);
+  assert.throws((): ChangelogEntry => readChangelogEntry({ ...RAW, date: '2026-02-30' }, 'x'), /calendar date/);
+  assert.throws((): ChangelogEntry => readChangelogEntry({ ...RAW, date: '15 December 2026' }, 'x'), /calendar date/);
+  assert.throws((): ChangelogEntry => readChangelogEntry({ ...RAW, notes: 'more' }, 'x'), /unknown fields notes/);
+  assert.throws((): ChangelogEntry => readChangelogEntry({ ...RAW, lines: ['<b>bold</b>'] }, 'x'), /markup/);
+  assert.throws((): ChangelogEntry => readChangelogEntry({ ...RAW, title: 'Rain \u2014 and wind' }, 'x'), /em dash/);
+  assert.throws((): ChangelogEntry => readChangelogEntry({ ...RAW, lines: Array.from({ length: CHANGELOG.maxLines + 1 }, (): string => 'A line.') }, 'x'), /more than/);
 });
 
 void test('a version is two whole numbers and a stage is alpha or beta', (): void => {
   for (const version of ['1', '1.0.0', 'v1.0', '1.x', ' 1.0', '1.0 ', '-1.0', '1,0', '']) {
-    assert.throws((): ChangelogEntry => readChangelogEntry({ ...GOOD, version }, 'x'), /version/, version);
+    assert.throws((): ChangelogEntry => readChangelogEntry({ ...RAW, version }, 'x'), /version/, version);
   }
-  assert.throws((): ChangelogEntry => readChangelogEntry({ ...GOOD, version: 1 }, 'x'), /version/);
-  assert.throws((): ChangelogEntry => readChangelogEntry({ ...GOOD, stage: 'gamma' }, 'x'), /stage/);
-  assert.throws((): ChangelogEntry => readChangelogEntry({ ...GOOD, stage: 'Beta' }, 'x'), /stage/);
-  assert.deepEqual(readChangelogEntry({ ...GOOD, version: '1.12', stage: 'beta' }, 'x'), { ...GOOD, version: '1.12', stage: 'beta' });
+  assert.throws((): ChangelogEntry => readChangelogEntry({ ...RAW, version: 1 }, 'x'), /version/);
+  assert.throws((): ChangelogEntry => readChangelogEntry({ ...RAW, stage: 'gamma' }, 'x'), /stage/);
+  assert.throws((): ChangelogEntry => readChangelogEntry({ ...RAW, stage: 'Beta' }, 'x'), /stage/);
+  assert.deepEqual(readChangelogEntry({ ...RAW, version: '1.12', stage: 'beta' }, 'x'), { ...GOOD, version: '1.12', stage: 'beta' });
   assert.deepEqual(parseVersion('10.04'), { major: 10, minor: 4 });
 });
 

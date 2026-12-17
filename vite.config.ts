@@ -53,7 +53,7 @@ function changelogPages(notes: PlayNotes): Plugin {
   return {
     name: 'lost-storm-changelog',
     transformIndexHtml(html: string): string {
-      const entries: readonly ChangelogEntry[] = loadChangelog(resolve(ROOT, CHANGELOG.dir));
+      const entries: readonly ChangelogEntry[] = loadChangelog(resolve(ROOT, CHANGELOG.dir), resolve(ROOT, 'public'));
       return fillPlayPage(fillChangelog(html, entries), entries, notes);
     },
   };

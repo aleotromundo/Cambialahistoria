@@ -3,12 +3,31 @@ import type { Fields } from '../../sim/content/read.ts';
 
 export type ReleaseStage = 'alpha' | 'beta';
 
+export interface ChangelogImage {
+  readonly src: string;
+  readonly alt: string;
+}
+
+export interface ChangelogHighlight {
+  readonly title: string;
+  readonly text: string;
+  readonly image: ChangelogImage | null;
+}
+
+export interface ChangelogSection {
+  readonly heading: string | null;
+  readonly lines: readonly string[];
+}
+
 export interface ChangelogEntry {
   readonly date: string;
   readonly version: string;
   readonly stage: ReleaseStage;
   readonly title: string;
-  readonly lines: readonly string[];
+  readonly summary: string | null;
+  readonly highlights: readonly ChangelogHighlight[];
+  readonly sections: readonly ChangelogSection[];
+  readonly tech: readonly string[];
 }
 
 export interface ReleaseVersion {
@@ -16,13 +35,45 @@ export interface ReleaseVersion {
   readonly minor: number;
 }
 
-export const CHANGELOG: { readonly dir: string; readonly maxLines: number; readonly maxTitle: number; readonly maxLine: number } = { dir: 'data/changelog', maxLines: 12, maxTitle: 60, maxLine: 220 };
+export const CHANGELOG: {
+  readonly dir: string;
+  readonly maxLines: number;
+  readonly maxTitle: number;
+  readonly maxLine: number;
+  readonly maxSummary: number;
+  readonly maxHighlights: number;
+  readonly maxHighlightTitle: number;
+  readonly maxHighlightText: number;
+  readonly maxSections: number;
+  readonly maxHeading: number;
+  readonly maxTech: number;
+  readonly maxAlt: number;
+  readonly image: { readonly width: number; readonly height: number };
+} = {
+  dir: 'data/changelog',
+  maxLines: 12,
+  maxTitle: 60,
+  maxLine: 220,
+  maxSummary: 200,
+  maxHighlights: 4,
+  maxHighlightTitle: 48,
+  maxHighlightText: 160,
+  maxSections: 6,
+  maxHeading: 32,
+  maxTech: 10,
+  maxAlt: 200,
+  image: { width: 1200, height: 675 },
+};
 
 export const LATEST_UPDATE: { readonly scriptId: string; readonly tagSelector: string } = { scriptId: 'latest-update', tagSelector: '#title .alpha-tag' };
 
 export const RELEASE_STAGES: readonly ReleaseStage[] = ['alpha', 'beta'];
 
-const ENTRY_FIELDS: ReadonlySet<string> = new Set<string>(['date', 'version', 'stage', 'title', 'lines']);
+const ENTRY_FIELDS: ReadonlySet<string> = new Set<string>(['date', 'version', 'stage', 'title', 'lines', 'summary', 'highlights', 'sections', 'tech']);
+const HIGHLIGHT_FIELDS: ReadonlySet<string> = new Set<string>(['title', 'text', 'image']);
+const IMAGE_FIELDS: ReadonlySet<string> = new Set<string>(['src', 'alt']);
+const SECTION_FIELDS: ReadonlySet<string> = new Set<string>(['heading', 'lines']);
+const IMAGE_SRC: RegExp = /^\/changelog\/[a-z0-9-]+\/[a-z0-9-]+\.webp$/;
 const STAGE_NAMES: Readonly<Record<ReleaseStage, string>> = { alpha: 'Alpha', beta: 'Beta' };
 const DATE: RegExp = /^(\d{4})-(\d{2})-(\d{2})$/;
 const VERSION: RegExp = /^(\d+)\.(\d+)$/;
@@ -73,25 +124,97 @@ function plain(value: string, where: string, limit: number): string {
   return value;
 }
 
+function onlyFields(source: Fields, allowed: ReadonlySet<string>, where: string): void {
+  const extra: readonly string[] = Object.keys(source).filter((key: string): boolean => !allowed.has(key));
+  if (extra.length > 0) throw new ContentError(where, `has unknown fields ${extra.join(', ')}`);
+}
+
+function lineList(raw: unknown, where: string, limit: number): readonly string[] {
+  const list: readonly unknown[] = items(raw, where);
+  if (list.length === 0) throw new ContentError(where, 'has no lines');
+  if (list.length > limit) throw new ContentError(where, `has more than ${limit} lines`);
+  return list.map((line: unknown, index: number): string => {
+    const at: string = `${where}[${index}]`;
+    if (typeof line !== 'string') throw new ContentError(at, 'expected a string');
+    return plain(line, at, CHANGELOG.maxLine);
+  });
+}
+
+function readImage(raw: unknown, where: string): ChangelogImage {
+  const source: Fields = fields(raw, where);
+  onlyFields(source, IMAGE_FIELDS, where);
+  const src: string = text(source, 'src', where);
+  if (!IMAGE_SRC.test(src)) throw new ContentError(`${where}.src`, 'expected a path such as /changelog/beta-1-1/lava.webp');
+  return { src, alt: plain(text(source, 'alt', where), `${where}.alt`, CHANGELOG.maxAlt) };
+}
+
+function readHighlight(raw: unknown, where: string): ChangelogHighlight {
+  const source: Fields = fields(raw, where);
+  onlyFields(source, HIGHLIGHT_FIELDS, where);
+  return {
+    title: plain(text(source, 'title', where), `${where}.title`, CHANGELOG.maxHighlightTitle),
+    text: plain(text(source, 'text', where), `${where}.text`, CHANGELOG.maxHighlightText),
+    image: source['image'] === undefined || source['image'] === null ? null : readImage(source['image'], `${where}.image`),
+  };
+}
+
+function readSection(raw: unknown, where: string): ChangelogSection {
+  const source: Fields = fields(raw, where);
+  onlyFields(source, SECTION_FIELDS, where);
+  const heading: string | null = source['heading'] === null ? null : plain(text(source, 'heading', where), `${where}.heading`, CHANGELOG.maxHeading);
+  return { heading, lines: lineList(source['lines'], `${where}.lines`, CHANGELOG.maxLines) };
+}
+
+function readHighlights(raw: unknown, where: string): readonly ChangelogHighlight[] {
+  if (raw === undefined) return [];
+  const list: readonly unknown[] = items(raw, where);
+  if (list.length > CHANGELOG.maxHighlights) throw new ContentError(where, `has more than ${CHANGELOG.maxHighlights} highlights`);
+  return list.map((one: unknown, index: number): ChangelogHighlight => readHighlight(one, `${where}[${index}]`));
+}
+
+function techLines(raw: unknown, where: string): readonly string[] {
+  if (raw === undefined) return [];
+  if (Array.isArray(raw) && raw.length === 0) return [];
+  return lineList(raw, where, CHANGELOG.maxTech);
+}
+
+function readSections(source: Fields, where: string): readonly ChangelogSection[] {
+  const hasLines: boolean = source['lines'] !== undefined;
+  const hasSections: boolean = source['sections'] !== undefined;
+  if (hasLines && hasSections) throw new ContentError(where, 'has both lines and sections');
+  if (hasLines) return [{ heading: null, lines: lineList(source['lines'], `${where}.lines`, CHANGELOG.maxLines) }];
+  if (!hasSections) throw new ContentError(`${where}.lines`, 'expected lines or sections');
+  const list: readonly unknown[] = items(source['sections'], `${where}.sections`);
+  if (list.length === 0) throw new ContentError(`${where}.sections`, 'is empty');
+  if (list.length > CHANGELOG.maxSections) throw new ContentError(`${where}.sections`, `has more than ${CHANGELOG.maxSections} sections`);
+  const sections: readonly ChangelogSection[] = list.map((one: unknown, index: number): ChangelogSection => readSection(one, `${where}.sections[${index}]`));
+  const total: number = sections.reduce((sum: number, section: ChangelogSection): number => sum + section.lines.length, 0);
+  if (total > CHANGELOG.maxLines) throw new ContentError(`${where}.sections`, `has more than ${CHANGELOG.maxLines} lines across its sections`);
+  return sections;
+}
+
 export function readChangelogEntry(raw: unknown, where: string): ChangelogEntry {
   const source: Fields = fields(raw, where);
-  const extra: readonly string[] = Object.keys(source).filter((key: string): boolean => !ENTRY_FIELDS.has(key));
-  if (extra.length > 0) throw new ContentError(where, `has unknown fields ${extra.join(', ')}`);
+  onlyFields(source, ENTRY_FIELDS, where);
   const date: string = text(source, 'date', where);
   if (!isCalendarDate(date)) throw new ContentError(`${where}.date`, 'expected a YYYY-MM-DD calendar date');
   const version: string = text(source, 'version', where);
   versionOf(version, `${where}.version`);
   const stage: ReleaseStage = choice(source, 'stage', RELEASE_STAGES, where);
   const title: string = plain(text(source, 'title', where), `${where}.title`, CHANGELOG.maxTitle);
-  const list: readonly unknown[] = items(source['lines'], `${where}.lines`);
-  if (list.length === 0) throw new ContentError(`${where}.lines`, 'has no lines');
-  if (list.length > CHANGELOG.maxLines) throw new ContentError(`${where}.lines`, `has more than ${CHANGELOG.maxLines} lines`);
-  const lines: readonly string[] = list.map((line: unknown, index: number): string => {
-    const at: string = `${where}.lines[${index}]`;
-    if (typeof line !== 'string') throw new ContentError(at, 'expected a string');
-    return plain(line, at, CHANGELOG.maxLine);
-  });
-  return { date, version, stage, title, lines };
+  const sections: readonly ChangelogSection[] = readSections(source, where);
+  const plainLines: boolean = source['lines'] !== undefined;
+  for (const key of ['summary', 'highlights', 'tech']) {
+    if (plainLines && source[key] !== undefined) throw new ContentError(`${where}.${key}`, 'needs sections instead of lines');
+  }
+  const summary: string | null = source['summary'] === undefined || source['summary'] === null ? null : plain(text(source, 'summary', where), `${where}.summary`, CHANGELOG.maxSummary);
+  const highlights: readonly ChangelogHighlight[] = readHighlights(source['highlights'], `${where}.highlights`);
+  const tech: readonly string[] = techLines(source['tech'], `${where}.tech`);
+  return { date, version, stage, title, summary, highlights, sections, tech };
+}
+
+export function entryImages(entry: ChangelogEntry): readonly ChangelogImage[] {
+  return entry.highlights.flatMap((one: ChangelogHighlight): readonly ChangelogImage[] => (one.image === null ? [] : [one.image]));
 }
 
 function byDateNewestFirst(a: ChangelogEntry, b: ChangelogEntry): number {

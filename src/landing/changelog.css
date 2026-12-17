@@ -101,40 +101,6 @@
   list-style: none;
 }
 
-.changelog-extra {
-  display: grid;
-  gap: 14px;
-}
-
-.changelog-extra-toggle {
-  justify-self: start;
-  padding: 6px 12px;
-  border-radius: var(--r-md, 4px);
-  border: 1px solid var(--line);
-  background: var(--panel);
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 600;
-  list-style: none;
-  cursor: pointer;
-  transition: color var(--spring-ios-interactive-ms) var(--spring-ios-interactive), border-color var(--spring-ios-interactive-ms) var(--spring-ios-interactive);
-}
-
-.changelog-extra-toggle::-webkit-details-marker {
-  display: none;
-}
-
-.changelog-extra-toggle:hover,
-.changelog-extra-toggle:focus-visible {
-  color: var(--ember-bright);
-  border-color: rgba(245, 158, 61, 0.4);
-  outline: none;
-}
-
-.changelog-lines-extra {
-  padding-top: 6px;
-}
-
 .changelog-lines li {
   position: relative;
   margin: 0;

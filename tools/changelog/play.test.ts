@@ -6,8 +6,8 @@ import { LATEST_UPDATE, readChangelogEntry } from '../../src/changelog/entry.ts'
 import { fillPlayPage, PLAY_MARK, scriptJson } from './play.ts';
 
 const ENTRIES: readonly ChangelogEntry[] = [
-  { date: '2026-12-16', version: '1.0', stage: 'beta', title: 'The beta begins', lines: ['Every update is numbered.', 'Prices fell 10$$ off, $& stays.'] },
-  { date: '2026-12-15', version: '0.6', stage: 'alpha', title: 'Evenings at the Hideout', lines: ['A light rain falls.'] },
+  { date: '2026-12-16', version: '1.0', stage: 'beta', title: 'The beta begins', summary: null, highlights: [], tech: [], sections: [{ heading: null, lines: ['Every update is numbered.', 'Prices fell 10$$ off, $& stays.'] }] },
+  { date: '2026-12-15', version: '0.6', stage: 'alpha', title: 'Evenings at the Hideout', summary: null, highlights: [], tech: [], sections: [{ heading: null, lines: ['A light rain falls.'] }] },
 ];
 
 const PAGE: string = `<div id="title"><div class="title-card"><h1>The Lost Storm</h1>${PLAY_MARK}<button id="title-enter"></button></div></div>`;

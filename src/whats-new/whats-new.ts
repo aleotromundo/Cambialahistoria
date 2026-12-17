@@ -1,7 +1,7 @@
 import type { KeyValueStore } from '../backend/backend.ts';
 import { PLAYED_KEY, readPlayed } from '../launch/played.ts';
 import { compareVersions, parseVersion, readChangelogEntry, RELEASE_STAGES } from '../changelog/entry.ts';
-import type { ChangelogEntry, ReleaseStage } from '../changelog/entry.ts';
+import type { ChangelogEntry, ChangelogHighlight, ChangelogSection, ReleaseStage } from '../changelog/entry.ts';
 import { t } from '../../sim/text/translate.ts';
 
 export const WHATS_NEW: { readonly seenKey: string; readonly changelogPath: string; readonly shownClass: string; readonly shownLines: number } = {
@@ -10,6 +10,11 @@ export const WHATS_NEW: { readonly seenKey: string; readonly changelogPath: stri
   shownClass: 'shown',
   shownLines: 3,
 };
+
+export interface NoticeItem {
+  readonly title: string | null;
+  readonly text: string;
+}
 
 export type WhatsNewDecision = { readonly kind: 'none' } | { readonly kind: 'mark'; readonly version: string } | { readonly kind: 'show'; readonly entry: ChangelogEntry };
 
@@ -66,8 +71,12 @@ export function tagLabel(stage: string | undefined, version: string | undefined)
   return stageLabel(known, version);
 }
 
-export function noticeLines(entry: ChangelogEntry): readonly string[] {
-  return entry.lines.slice(0, WHATS_NEW.shownLines);
+export function noticeItems(entry: ChangelogEntry): readonly NoticeItem[] {
+  if (entry.highlights.length > 0) return entry.highlights.slice(0, WHATS_NEW.shownLines).map((one: ChangelogHighlight): NoticeItem => ({ title: one.title, text: one.text }));
+  return entry.sections
+    .flatMap((section: ChangelogSection): readonly string[] => section.lines)
+    .slice(0, WHATS_NEW.shownLines)
+    .map((line: string): NoticeItem => ({ title: null, text: line }));
 }
 
 export function updatedHeading(entry: ChangelogEntry): string {

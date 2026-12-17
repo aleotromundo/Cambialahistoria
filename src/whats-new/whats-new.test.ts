@@ -6,7 +6,7 @@ import { PLAYED_KEY } from '../launch/played.ts';
 import { setUiText } from '../../sim/text/translate.ts';
 import { decideWhatsNew, markSeen, readLatestUpdate, settleWhatsNew, stageLabel, tagLabel, updatedHeading, WHATS_NEW } from './whats-new.ts';
 
-const BETA: ChangelogEntry = { date: '2026-12-16', version: '1.0', stage: 'beta', title: 'The beta begins', lines: ['Every update is numbered.'] };
+const BETA: ChangelogEntry = { date: '2026-12-16', version: '1.0', stage: 'beta', title: 'The beta begins', summary: null, highlights: [], tech: [], sections: [{ heading: null, lines: ['Every update is numbered.'] }] };
 
 void test('a returning player who has not seen the newest version sees it once', (): void => {
   assert.deepEqual(decideWhatsNew(BETA, null, 120), { kind: 'show', entry: BETA });
@@ -31,7 +31,7 @@ void test('no readable latest entry means no notice', (): void => {
   assert.equal(readLatestUpdate('{not json'), null);
   assert.equal(readLatestUpdate('[]'), null);
   assert.equal(readLatestUpdate(JSON.stringify({ ...BETA, version: 'one' })), null);
-  assert.equal(readLatestUpdate(JSON.stringify({ ...BETA, lines: ['<img>'] })), null);
+  assert.equal(readLatestUpdate(JSON.stringify({ ...BETA, summary: null, highlights: [], tech: [], sections: [{ heading: null, lines: ['<img>'] }] })), null);
   assert.deepEqual(readLatestUpdate(JSON.stringify(BETA)), BETA);
 });
 

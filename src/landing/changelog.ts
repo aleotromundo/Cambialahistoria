@@ -19,7 +19,7 @@ export function revealStep(index: number): number {
 export function mountChangelog(section: HTMLElement): void {
   const reduced: boolean = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (revealStart(section.getBoundingClientRect().top, window.innerHeight, reduced) === 'shown') return;
-  const parts: readonly HTMLElement[] = [...section.querySelectorAll<HTMLElement>('.changelog-head, .changelog-lines li')];
+  const parts: readonly HTMLElement[] = [...section.querySelectorAll<HTMLElement>('.changelog-head, .changelog-summary, .changelog-lines li, .changelog-pick')];
   parts.forEach((part: HTMLElement, index: number): void => part.style.setProperty(REVEAL.stepProperty, String(revealStep(index))));
   section.classList.add(REVEAL.armedClass);
   new IntersectionObserver(

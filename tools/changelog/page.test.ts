@@ -6,8 +6,8 @@ import { anchorOf, CHANGELOG_PATH, fillChangelog, formatDate, LATEST_MARK, PAGE_
 import type { ChangelogEntry } from '../../src/changelog/entry.ts';
 
 const ENTRIES: readonly ChangelogEntry[] = [
-  { date: '2026-12-16', version: '1.0', stage: 'beta', title: 'Evenings at the Hideout', lines: ['A light rain falls & you hear it.', 'Every hero carries an aura.'] },
-  { date: '2026-11-15', version: '0.1', stage: 'alpha', title: 'The open alpha', lines: ['The game opens to everyone.'] },
+  { date: '2026-12-16', version: '1.0', stage: 'beta', title: 'Evenings at the Hideout', summary: null, highlights: [], tech: [], sections: [{ heading: null, lines: ['A light rain falls & you hear it.', 'Every hero carries an aura.'] }] },
+  { date: '2026-11-15', version: '0.1', stage: 'alpha', title: 'The open alpha', summary: null, highlights: [], tech: [], sections: [{ heading: null, lines: ['The game opens to everyone.'] }] },
 ];
 
 void test('a date reads as day, month and year, the same in every time zone', (): void => {
@@ -24,7 +24,7 @@ void test('the home page shows the newest entry, its lines escaped, and links to
   assert.ok(html.includes('A light rain falls &amp; you hear it.'));
   assert.ok(!html.includes('The open alpha'));
   assert.ok(html.includes(`href="${CHANGELOG_PATH}"`));
-  assert.ok(html.includes(`href="${CHANGELOG_PATH}#${anchorOf(ENTRIES[0] ?? { date: '', version: '', stage: 'beta', title: '', lines: [] })}"`));
+  assert.ok(html.includes(`href="${CHANGELOG_PATH}#${anchorOf(ENTRIES[0] ?? { date: '', version: '', stage: 'beta', title: '', summary: null, highlights: [], tech: [], sections: [{ heading: null, lines: [] }] })}"`));
 });
 
 void test('the changelog page lists every entry newest first, each with its own anchor', (): void => {
@@ -49,7 +49,7 @@ void test('the changelog page carries its own title, description, canonical addr
 });
 
 void test('a dollar sign in an entry is printed as written on both pages', (): void => {
-  const priced: readonly ChangelogEntry[] = [{ date: '2026-12-15', version: '0.6', stage: 'alpha', title: "A $' title", lines: ["Prices fell 10$$ off, $& and $' stay."] }];
+  const priced: readonly ChangelogEntry[] = [{ date: '2026-12-15', version: '0.6', stage: 'alpha', title: "A $' title", summary: null, highlights: [], tech: [], sections: [{ heading: null, lines: ["Prices fell 10$$ off, $& and $' stay."] }] }];
   const html: string = fillChangelog(`<html><head><title>x</title></head><body>${LATEST_MARK}${PAGE_MARK}</body></html>`, priced);
   assert.equal((html.match(/Prices fell 10\$\$ off, \$&amp; and \$&#39; stay\./g) ?? []).length, 2);
   assert.ok(html.includes('A $&#39; title'));
