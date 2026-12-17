@@ -23,6 +23,9 @@
     <meta name="description" content="Tormenta Perdida es un RPG de acción gratuito en tu navegador: pelea bajo una tormenta nocturna, encuentra botín y sube de nivel. Alfa, sin descargas." />
     <meta name="theme-color" content="#05070b" />
     <meta name="color-scheme" content="dark" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" />
     <link rel="canonical" href="https://cambialahistoria.vercel.app/" />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -46,42 +49,45 @@
     <script type="application/ld+json" data-ld="home"></script>
     <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource/cinzel/files/cinzel-latin-700-normal.woff2" />
     <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource/alegreya-sans/files/alegreya-sans-latin-400-normal.woff2" />
-    <link rel="preload" as="image" type="image/webp" href="/title-ambient-abstract.webp" fetchpriority="high" />
     <link rel="preload" as="image" type="image/avif" href="/landing/hero-man.avif" fetchpriority="high" />
     <link rel="stylesheet" href="/src/landing/landing.css" />
     <link rel="stylesheet" href="/src/landing/socials.css" />
+    <link rel="stylesheet" href="/src/landing/faq.css" />
   </head>
   <body>
     <header class="hero" id="top">
+      <canvas class="hero-canvas" id="hero-canvas" aria-hidden="true"></canvas>
       <div class="hero-stage" id="hero-stage" data-hero="man">
-        <picture class="hero-still" data-hero-still="man">
-          <source type="image/avif" srcset="/landing/hero-man.avif" />
-          <img src="/landing/hero-man.webp" width="840" height="1120" alt="El héroe está bajo un haz de luz sobre roca negra, mientras la niebla se arremolina a su alrededor." fetchpriority="high" decoding="async" />
-        </picture>
-        <picture class="hero-still" data-hero-still="woman">
-          <source type="image/avif" data-srcset="/landing/hero-woman.avif" />
-          <img data-src="/landing/hero-woman.webp" width="840" height="1120" alt="La heroína está bajo un haz de luz sobre roca negra, mientras la niebla se arremolina a su alrededor." decoding="async" />
-        </picture>
-        <video class="hero-loop" data-hero-loop="man" muted loop playsinline disablepictureinpicture preload="none" width="840" height="1120" aria-hidden="true">
-          <source data-src="/landing/hero-man.webm" type="video/webm; codecs=av01.0.05M.08" />
-          <source data-src="/landing/hero-man.mp4" type="video/mp4" />
-        </video>
-        <video class="hero-loop" data-hero-loop="woman" muted loop playsinline disablepictureinpicture preload="none" width="840" height="1120" aria-hidden="true">
-          <source data-src="/landing/hero-woman.webm" type="video/webm; codecs=av01.0.05M.08" />
-          <source data-src="/landing/hero-woman.mp4" type="video/mp4" />
-        </video>
-        <script>
-          (function () {
-            var art = document.querySelector('.hero-still img[src]');
-            if (!art || art.complete) return;
-            art.classList.add('waiting');
-            var show = function () {
-              art.classList.remove('waiting');
-            };
-            art.addEventListener('load', show);
-            art.addEventListener('error', show);
-          })();
-        </script>
+        <div class="hero-portrait">
+          <picture class="hero-still" data-hero-still="man">
+            <source type="image/avif" srcset="/landing/hero-man.avif" />
+            <img src="/landing/hero-man.webp" width="840" height="1120" alt="El héroe está bajo un haz de luz sobre roca negra, mientras la niebla se arremolina a su alrededor." fetchpriority="high" decoding="async" />
+          </picture>
+          <picture class="hero-still" data-hero-still="woman">
+            <source type="image/avif" data-srcset="/landing/hero-woman.avif" />
+            <img data-src="/landing/hero-woman.webp" width="840" height="1120" alt="La heroína está bajo un haz de luz sobre roca negra, mientras la niebla se arremolina a su alrededor." decoding="async" />
+          </picture>
+          <video class="hero-loop" data-hero-loop="man" muted loop playsinline disablepictureinpicture preload="none" width="840" height="1120" aria-hidden="true">
+            <source data-src="/landing/hero-man.webm" type="video/webm; codecs=av01.0.05M.08" />
+            <source data-src="/landing/hero-man.mp4" type="video/mp4" />
+          </video>
+          <video class="hero-loop" data-hero-loop="woman" muted loop playsinline disablepictureinpicture preload="none" width="840" height="1120" aria-hidden="true">
+            <source data-src="/landing/hero-woman.webm" type="video/webm; codecs=av01.0.05M.08" />
+            <source data-src="/landing/hero-woman.mp4" type="video/mp4" />
+          </video>
+          <script>
+            (function () {
+              var art = document.querySelector('.hero-still img[src]');
+              if (!art || art.complete) return;
+              art.classList.add('waiting');
+              var show = function () {
+                art.classList.remove('waiting');
+              };
+              art.addEventListener('load', show);
+              art.addEventListener('error', show);
+            })();
+          </script>
+        </div>
       </div>
       <div class="hero-shade" aria-hidden="true"></div>
       <div class="hero-body">
@@ -89,7 +95,7 @@
         <h1>Tormenta Perdida</h1>
         <p class="lede">Un RPG de acción que funciona en tu navegador. Enfréntate a lo que deja la tormenta, quédate con el botín y crea tu propio héroe.</p>
         <div class="actions">
-          <a class="play" href="/play/">Jugar ya</a>
+          <a class="play" href="/play/">Jugar ahora</a>
         </div>
         <p class="fine">En tu navegador, en una computadora o un teléfono. Sin descargas ni cuenta.</p>
         <p class="live-now" id="live-now" aria-live="polite"><span class="live-dot" aria-hidden="true"></span><b id="live-now-count">0</b> jugando ahora</p>
@@ -101,7 +107,7 @@
     </header>
 
     <main>
-      <section class="played" aria-labelledby="played-title">
+      <section class="played" aria-labelledby="played-title" data-reveal>
         <h2 id="played-title" class="section-title">Míralo en acción</h2>
         <div class="clips">
           <figure class="clip">
@@ -125,7 +131,7 @@
         </div>
       </section>
 
-      <section class="blocks" aria-label="Lo que haces">
+      <section class="blocks" aria-label="Lo que haces" data-reveal>
         <article class="block">
           <picture>
             <source type="image/avif" srcset="/src/landing/images/loot-640.avif 640w, /src/landing/images/loot-1200.avif 1200w" sizes="(max-width: 720px) 100vw, 540px" />
@@ -168,13 +174,24 @@
         </article>
       </section>
 
-      <section class="alpha" aria-labelledby="alpha-title">
+      <section class="faq" id="faq" aria-labelledby="faq-title" data-reveal>
+        <div class="faq-shell">
+          <div class="faq-aside">
+            <p class="section-title">Preguntas frecuentes</p>
+            <h2 id="faq-title">Respuestas para empezar</h2>
+            <p>Conoce cómo jugar, guardar tu progreso y explorar con otras personas.</p>
+          </div>
+          <div class="faq-list" data-faq></div>
+        </div>
+      </section>
+
+      <section class="alpha" aria-labelledby="alpha-title" data-reveal>
         <h2 id="alpha-title">Alfa temprana, cambia todos los días</h2>
         <p>Ya puedes explorar: la niebla blanca donde despiertas; el Salón del Tiempo, una costa negra bajo una tormenta nocturna; el Refugio, cerca del Salón; y La última puerta, donde espera El Ajusticiador. Puedes elegir entre dos héroes y usar el árbol de habilidades, una Rodada evasiva, frascos de vida y maná, y botín con afijos y niveles.</p>
         <p>Casi todos los días llegan cosas nuevas, y algunos días algo falla. Tu progreso se guarda automáticamente mientras juegas; durante la alfa, es posible que se reinicie.</p>
         <p data-server>Cuéntanos qué te parece: puedes enviar comentarios desde el menú de pausa en cualquier momento.</p>
         <p>El juego es de código abierto bajo la licencia MIT: lee el código o reporta un error en <a href="https://github.com/aleotromundo/Cambialahistoria">GitHub</a>. Los modelos, las animaciones y las texturas provienen de bibliotecas gratuitas, que aparecen en los <a href="https://github.com/aleotromundo/Cambialahistoria/blob/main/ASSETS.md">créditos de recursos</a>.</p>
-        <a class="play" href="/play/">Jugar ya</a>
+        <a class="play" href="/play/">Jugar ahora</a>
       </section>
     </main>
 

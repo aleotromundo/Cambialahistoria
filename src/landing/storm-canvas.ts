@@ -208,7 +208,6 @@ export function mountStormCanvas(canvas: HTMLCanvasElement, host: HTMLElement): 
   if (ctx === null) return (): void => undefined;
 
   const reducedMotion: boolean = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const finePointer: boolean = window.matchMedia('(pointer: fine)').matches;
 
   let width: number = Math.max(1, host.clientWidth);
   let height: number = Math.max(1, host.clientHeight);
@@ -267,7 +266,6 @@ export function mountStormCanvas(canvas: HTMLCanvasElement, host: HTMLElement): 
   };
 
   const onPointerMove = (event: PointerEvent): void => {
-    if (!finePointer) return;
     const rect: DOMRect = host.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
     const nx: number = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
@@ -298,6 +296,7 @@ export function mountStormCanvas(canvas: HTMLCanvasElement, host: HTMLElement): 
   io.observe(host);
 
   document.addEventListener('visibilitychange', sync);
+  host.addEventListener('pointerdown', onPointerMove, { passive: true });
   host.addEventListener('pointermove', onPointerMove, { passive: true });
   host.addEventListener('pointerleave', onPointerLeave, { passive: true });
   sync();
@@ -307,6 +306,7 @@ export function mountStormCanvas(canvas: HTMLCanvasElement, host: HTMLElement): 
     ro.disconnect();
     io.disconnect();
     document.removeEventListener('visibilitychange', sync);
+    host.removeEventListener('pointerdown', onPointerMove);
     host.removeEventListener('pointermove', onPointerMove);
     host.removeEventListener('pointerleave', onPointerLeave);
   };
