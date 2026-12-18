@@ -87,7 +87,7 @@ void test('Loco y Satán tienen rigs registrados para Maljut con clips reales', 
   const priestess: RigDef = rigNamed(source, 'priestess');
   assert.equal(loco.url, 'models/creatures/loco-rigged.glb');
   assert.equal(satan.url, 'models/creatures/satan-full-rigged.glb');
-  assert.equal(priestess.url, 'models/creatures/priestess-rigged.glb');
+  assert.equal(priestess.url, 'models/creatures/priestess-blue-silver-rigged.glb');
   assert.equal(loco.clipFolder, 'models/animations/universal');
   assert.equal(satan.clipFolder, 'models/animations/satan');
   assert.equal(priestess.clipFolder, 'models/animations/universal');
