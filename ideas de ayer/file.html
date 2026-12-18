@@ -20,11 +20,16 @@
     button:hover, .file-button:hover { border-color:var(--accent); background:#363c49; }
     input[type=file] { display:none; }
     #filter { width:100%; margin:0 16px 10px; width:calc(100% - 32px); padding:9px; border:1px solid var(--line); border-radius:7px; background:#101217; color:#fff; }
-    #catalog { overflow:auto; padding:0 10px 20px; }
+    #catalog { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); align-content:start; gap:6px; overflow:auto; padding:0 10px 20px; }
     .group-title { margin:14px 6px 6px; color:var(--accent); font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
-    .model-row { display:flex; align-items:center; gap:8px; width:100%; margin:3px 0; padding:8px; border:1px solid transparent; border-radius:7px; text-align:left; color:#eee; background:transparent; cursor:pointer; }
+    .group-title, #catalog > p { grid-column:1 / -1; }
+    .model-row { display:flex; flex-direction:column; align-items:stretch; gap:5px; width:100%; min-width:0; margin:0; padding:5px; border:1px solid transparent; border-radius:7px; text-align:left; color:#eee; background:#13161d; cursor:pointer; }
     .model-row:hover, .model-row.active { border-color:#625536; background:#2b261c; }
-    .model-row small { display:block; overflow:hidden; color:var(--muted); font-size:11px; text-overflow:ellipsis; white-space:nowrap; }
+    .model-row small { display:block; overflow:hidden; color:var(--muted); font-size:9px; text-overflow:ellipsis; white-space:nowrap; }
+    .model-row strong { display:block; overflow:hidden; font-size:11px; text-overflow:ellipsis; white-space:nowrap; }
+    .thumb { display:grid; place-items:center; width:100%; height:86px; overflow:hidden; border-radius:5px; background:radial-gradient(circle at 50% 35%, #39404e, #181b23 72%); color:var(--muted); font-size:10px; }
+    .thumb img { display:block; width:100%; height:100%; object-fit:contain; }
+    .model-meta { display:block; min-width:0; }
     .dot { flex:0 0 8px; width:8px; height:8px; border-radius:50%; background:#667080; }
     .dot.ok { background:#78c69b; } .dot.bad { background:var(--danger); }
     #stage { position:relative; min-width:0; min-height:0; }
@@ -96,6 +101,15 @@
   els.environment.classList.toggle('bad', !served);
 
   let scene, camera, renderer, controls, current = null, mixer = null, action = null, clips = [], wire = false, catalog = [];
+  const thumbnailRenderer = new THREE.WebGLRenderer({ antialias:true, alpha:true, preserveDrawingBuffer:true });
+  thumbnailRenderer.setPixelRatio(1); thumbnailRenderer.setSize(180, 100, false); thumbnailRenderer.outputColorSpace = THREE.SRGBColorSpace;
+  const thumbnailScene = new THREE.Scene(); thumbnailScene.background = new THREE.Color(0x1a1e27);
+  thumbnailScene.add(new THREE.HemisphereLight(0xf4ead6, 0x303543, 2.1));
+  const thumbnailKey = new THREE.DirectionalLight(0xfff1d2, 2.8); thumbnailKey.position.set(3, 5, 4); thumbnailScene.add(thumbnailKey);
+  const thumbnailCamera = new THREE.PerspectiveCamera(35, 1.8, .01, 2000);
+  const thumbnailCache = new Map();
+  const thumbnailQueue = [];
+  let thumbnailBusy = false;
   const clock = new THREE.Clock();
   const group = new THREE.Group();
   scene = new THREE.Scene(); scene.background = new THREE.Color(0x101217); scene.add(group);
@@ -141,6 +155,34 @@
     throw lastError ?? new Error(`No se encontró ${path}`);
   }
 
+  function disposeThumbnail(object) {
+    object.traverse(o => { if (!o.isMesh) return; o.geometry?.dispose(); const mats = Array.isArray(o.material) ? o.material : [o.material]; mats.forEach(m => m?.dispose?.()); });
+  }
+
+  async function makeThumbnail(entry, row) {
+    const target = row.querySelector('.thumb'); if (!target || target.dataset.ready === '1') return;
+    if (thumbnailCache.has(entry.url)) { target.innerHTML = `<img alt="Miniatura de ${entry.label}" src="${thumbnailCache.get(entry.url)}">`; target.dataset.ready = '1'; return; }
+    if (!served) { target.textContent = 'Abrí con servidor'; return; }
+    target.textContent = 'cargando…';
+    try {
+      const gltf = await loadGltfFromCandidates(entry.url); const object = gltf.scene; thumbnailScene.add(object);
+      const box = new THREE.Box3().setFromObject(object); const size = box.getSize(new THREE.Vector3()); const mid = box.getCenter(new THREE.Vector3());
+      object.position.sub(mid); object.position.y += size.y * .02;
+      const max = Math.max(size.x, size.y, size.z, .01); const distance = max / (2 * Math.tan(THREE.MathUtils.degToRad(thumbnailCamera.fov / 2))) * 1.35;
+      thumbnailCamera.position.set(0, size.y * .52, distance); thumbnailCamera.lookAt(0, size.y * .45, 0); thumbnailRenderer.render(thumbnailScene, thumbnailCamera);
+      const image = thumbnailRenderer.domElement.toDataURL('image/png'); thumbnailCache.set(entry.url, image); target.innerHTML = `<img alt="Miniatura de ${entry.label}" src="${image}">`; target.dataset.ready = '1';
+      thumbnailScene.remove(object); disposeThumbnail(object);
+    } catch (error) { target.textContent = 'no disponible'; target.title = error?.message ?? String(error); }
+  }
+
+  async function drainThumbnailQueue() {
+    if (thumbnailBusy) return; thumbnailBusy = true;
+    while (thumbnailQueue.length) { const item = thumbnailQueue.shift(); await makeThumbnail(item.entry, item.row); }
+    thumbnailBusy = false;
+  }
+
+  function queueThumbnail(entry, row) { thumbnailQueue.push({ entry, row }); drainThumbnailQueue(); }
+
   async function loadUrl(entry, row) {
     if (!served) { status('Este archivo está abierto como file://. Abre el visor desde el servidor del juego para cargar rutas directas, o usa Cargar GLB local.', true); return; }
     row?.querySelector('.dot')?.classList.remove('ok', 'bad'); status(`Cargando ${entry.url}…`); clear();
@@ -167,7 +209,8 @@
   function renderCatalog() {
     const query = els.filter.value.trim().toLowerCase(); els.catalog.innerHTML = ''; const visible = catalog.filter(e => `${e.id} ${e.label} ${e.url}`.toLowerCase().includes(query));
     const groups = [...new Set(visible.map(e => e.group))];
-    for (const groupName of groups) { const title = document.createElement('div'); title.className = 'group-title'; title.textContent = groupName; els.catalog.append(title); for (const entry of visible.filter(e => e.group === groupName)) { const row = document.createElement('button'); row.className = 'model-row'; row.innerHTML = `<span class="dot"></span><span><strong>${entry.label}</strong><small>${entry.url}</small></span>`; row.addEventListener('click', () => loadUrl(entry, row)); els.catalog.append(row); } }
+    thumbnailQueue.length = 0;
+    for (const groupName of groups) { const title = document.createElement('div'); title.className = 'group-title'; title.textContent = groupName; els.catalog.append(title); for (const entry of visible.filter(e => e.group === groupName)) { const row = document.createElement('button'); row.className = 'model-row'; row.innerHTML = `<span class="thumb"><span>3D</span></span><span class="model-meta"><span class="dot"></span><strong>${entry.label}</strong><small>${entry.url}</small></span>`; row.addEventListener('click', () => loadUrl(entry, row)); els.catalog.append(row); queueThumbnail(entry, row); } }
     if (!visible.length) { const empty = document.createElement('p'); empty.textContent = 'No hay coincidencias.'; empty.style.padding = '0 6px'; els.catalog.append(empty); }
   }
   async function loadCatalog() {
