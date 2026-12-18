@@ -92,6 +92,10 @@ export const QUALITY_TIERS: Readonly<Record<QualityName, QualityTier>> = {
   },
 };
 
+export function modelTextureSizeFor(tier: QualityTier, minimum: number | undefined): number {
+  return Math.max(tier.maxModelTextureSize, minimum ?? 0);
+}
+
 export const DEVICE_LIMITS = {
   lowMemoryGigabytes: 4,
   lowCoreCount: 4,
