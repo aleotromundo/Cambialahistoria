@@ -13,7 +13,7 @@ void test('a webview can downsize an image element without an ImageBitmap constr
   const previous = Object.keys(replacements).map((key: string) => ({ key, descriptor: Object.getOwnPropertyDescriptor(globalThis, key) }));
   try {
     for (const [key, value] of Object.entries(replacements)) Object.defineProperty(globalThis, key, { value, configurable: true });
-    const texture: ImageHolder = { image: new ImageElement(), needsUpdate: false };
+    const texture: ImageHolder = { image: new ImageElement(), needsUpdate: false, anisotropy: 1 };
     assert.equal(shrinkTexture(texture, 256), true);
     assert.equal(texture.image, canvas);
     assert.deepEqual([canvas.width, canvas.height], [256, 128]);

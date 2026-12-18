@@ -167,7 +167,7 @@ function downloadModel(loader: GLTFLoader, path: string, receiving: (() => void)
 
 function shrinkModel(gltf: GLTF): GLTF {
   addBoxUvs(gltf.scene);
-  shrinkModelTextures(gltf.scene, renderBudget().maxModelTextureSize);
+  shrinkModelTextures(gltf.scene, renderBudget().maxModelTextureSize, renderBudget().modelAnisotropy);
   return gltf;
 }
 
@@ -256,7 +256,7 @@ async function loadRig(loader: GLTFLoader, def: RigDef, backgroundGate?: TurnGat
 }
 
 function privateBodyFile(found: PrivateBodyFiles): Promise<LoadedClipFile> {
-  shrinkModelTextures(found.body.scene, renderBudget().maxModelTextureSize);
+  shrinkModelTextures(found.body.scene, renderBudget().maxModelTextureSize, renderBudget().modelAnisotropy);
   return Promise.resolve(found.body);
 }
 

@@ -60,17 +60,14 @@ function settle(rig: RigInstance): void {
   for (let frame = 0; frame < 240; frame += 1) rig.stepWear(FRAME);
 }
 
-void test('the priestess yaw lives on PriestessOrientation above the neutral GLB model', (): void => {
+void test('the priestess yaw lives on the model rotation below the root', (): void => {
   const def: RigDef = { ...must(content.rigs.get('priestess'), 'priestess rig'), yawOffsetDegrees: 90 };
   const loaded: LoadedRig = { def, template: new Group(), clips, bodyParts: [], bodyMasks: new Map(), fitted: new Map() };
   const rig: RigInstance = instantiateRig(loaded, { rigs: new Map([[def.id, loaded]]), attachments: new Map(), wearables: new Map() }, { tint: '#ffffff', glow: '#ffffff', ghost: null, feather: false });
-  const orientation: Object3D = must(rig.root.getObjectByName('PriestessOrientation'), 'PriestessOrientation');
-  assert.equal(orientation.parent, rig.root);
-  assert.equal(rig.model.parent, orientation);
+  assert.equal(rig.model.parent, rig.root);
   assert.equal(rig.model.rotation.x, 0);
-  assert.equal(rig.model.rotation.y, 0);
   assert.equal(rig.model.rotation.z, 0);
-  assert.ok(Math.abs(orientation.rotation.y - Math.PI / 2) < 1e-9);
+  assert.ok(Math.abs(rig.model.rotation.y - Math.PI / 2) < 1e-9);
 });
 
 void test('a character\'s shading never takes pow of an unclamped facing term', (): void => {

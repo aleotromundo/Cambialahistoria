@@ -14,6 +14,7 @@ function drawable(image: unknown): Drawable | null {
 export interface ImageHolder {
   image: unknown;
   needsUpdate: boolean;
+  anisotropy: number;
 }
 
 function isImageHolder(value: unknown): value is ImageHolder {
@@ -49,7 +50,7 @@ function mapsOf(material: object): ImageHolder[] {
   return found;
 }
 
-export function shrinkModelTextures(root: Object3D, maxSize: number): void {
+export function shrinkModelTextures(root: Object3D, maxSize: number, anisotropy: number): void {
   const seen: Set<ImageHolder> = new Set<ImageHolder>();
   root.traverse((object: Object3D): void => {
     if (!(object instanceof Mesh)) return;
@@ -61,6 +62,10 @@ export function shrinkModelTextures(root: Object3D, maxSize: number): void {
         if (seen.has(texture)) continue;
         seen.add(texture);
         shrinkTexture(texture, maxSize);
+        if (texture.anisotropy !== anisotropy) {
+          texture.anisotropy = anisotropy;
+          texture.needsUpdate = true;
+        }
       }
     }
   });
