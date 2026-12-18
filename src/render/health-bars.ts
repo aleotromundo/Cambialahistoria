@@ -128,19 +128,19 @@ interface BarDraw {
 }
 
 export interface HealthBars {
-  update(dt: number, world: World, heightOf: (actorId: number) => number): void;
+  update(dt: number, world: World, heightOf: (actorId: number) => number, hoveredId: number | null): void;
 }
 
 function approach(current: number, target: number, dt: number, rate: number): number {
   return current + (target - current) * (1 - Math.exp(-rate * dt));
 }
 
-export function plateOfMonster(monster: MonsterState, ranks: readonly PackRankDef[]): NamePlate | null {
-  return namePlateOf({ name: monster.def.name, boss: monster.def.boss !== null, rank: monster.def.rank }, ranks);
+export function plateOfMonster(monster: MonsterState, ranks: readonly PackRankDef[], pointed: boolean = false): NamePlate | null {
+  return namePlateOf({ name: monster.def.name, boss: monster.def.boss !== null, rank: monster.def.rank }, ranks, pointed);
 }
 
-export function plateShown(monster: MonsterState, world: World): boolean {
-  return plateWanted({ alive: monster.alive, yielded: monster.yielded, aggro: monster.aggro, life: monster.life, maxLife: monster.maxLife, pos: monster.pos, hidden: monster.def.dormant !== null || monster.def.behaviour.type === 'ambush' }, world.player.pos);
+export function plateShown(monster: MonsterState, world: World, pointed: boolean = false): boolean {
+  return plateWanted({ alive: monster.alive, yielded: monster.yielded, aggro: monster.aggro, life: monster.life, maxLife: monster.maxLife, pos: monster.pos, hidden: monster.def.dormant !== null || monster.def.behaviour.type === 'ambush' }, world.player.pos, NAME_PLATES.reach, pointed);
 }
 
 function plateFont(plate: NamePlate): string {
@@ -207,7 +207,7 @@ export function createHealthBars(root: HTMLElement, camera: IsoCamera): HealthBa
   };
 
   return {
-    update(dt: number, world: World, heightOf: (actorId: number) => number): void {
+    update(dt: number, world: World, heightOf: (actorId: number) => number, hoveredId: number | null): void {
       if (context === null) return;
       fit();
       context.setTransform(scale, 0, 0, scale, 0, 0);
@@ -219,8 +219,9 @@ export function createHealthBars(root: HTMLElement, camera: IsoCamera): HealthBa
       const draws: BarDraw[] = [];
       for (const monster of world.monsters) {
         const kind: BarKind = barKindOf(monster, pieces);
-        const plate: NamePlate | null = plateOfMonster(monster, ranks);
-        const wanted: boolean = barWanted(monster, kind) || (plate !== null && plateShown(monster, world));
+        const pointed: boolean = monster.id === hoveredId;
+        const plate: NamePlate | null = plateOfMonster(monster, ranks, pointed);
+        const wanted: boolean = barWanted(monster, kind) || (plate !== null && plateShown(monster, world, pointed));
         let state: BarState | undefined = states.get(monster.id);
         if (state === undefined) {
           if (!wanted) continue;

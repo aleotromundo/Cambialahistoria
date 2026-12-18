@@ -4,6 +4,7 @@ import type { MonsterRank, PackRankDef } from '../../sim/content/rank-types.ts';
 export const NAME_PLATES = {
   reach: 11,
   bossColor: '#e8b866',
+  targetColor: '#e7decb',
   majorFont: '600 13px Cinzel, Georgia, serif',
   minorFont: '500 11px Cinzel, Georgia, serif',
   gap: 3,
@@ -48,17 +49,18 @@ export interface PlateWatch {
   readonly hidden: boolean;
 }
 
-export function namePlateOf(bearer: PlateBearer, ranks: readonly PackRankDef[]): NamePlate | null {
+export function namePlateOf(bearer: PlateBearer, ranks: readonly PackRankDef[], pointed: boolean = false): NamePlate | null {
   if (bearer.boss) return { name: bearer.name, color: NAME_PLATES.bossColor, major: true };
   const rank: MonsterRank | null = bearer.rank;
-  if (rank === null) return null;
-  if (rank.leader) return { name: bearer.name, color: rank.color, major: true };
-  const def: PackRankDef | undefined = ranks.find((entry: PackRankDef): boolean => entry.id === rank.id);
-  return def === undefined || def.leader === null ? null : { name: bearer.name, color: rank.color, major: false };
+  if (rank !== null && rank.leader) return { name: bearer.name, color: rank.color, major: true };
+  const def: PackRankDef | undefined = rank === null ? undefined : ranks.find((entry: PackRankDef): boolean => entry.id === rank.id);
+  if (rank !== null && def !== undefined && def.leader !== null) return { name: bearer.name, color: rank.color, major: false };
+  return pointed ? { name: bearer.name, color: rank?.color ?? NAME_PLATES.targetColor, major: false } : null;
 }
 
-export function plateWanted(watch: PlateWatch, hero: Vec2, reach: number = NAME_PLATES.reach): boolean {
+export function plateWanted(watch: PlateWatch, hero: Vec2, reach: number = NAME_PLATES.reach, pointed: boolean = false): boolean {
   if (!watch.alive || watch.yielded) return false;
+  if (pointed && !watch.hidden) return true;
   if (watch.aggro || watch.life < watch.maxLife) return true;
   return !watch.hidden && Math.hypot(watch.pos.x - hero.x, watch.pos.z - hero.z) <= reach;
 }

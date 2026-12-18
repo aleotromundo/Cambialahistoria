@@ -25,6 +25,12 @@ void test('plain and magic monsters carry no name', (): void => {
   assert.equal(namePlateOf({ name: 'Skeleton', boss: false, rank: rank('magic', false) }, RANKS), null);
 });
 
+void test('a plain monster shows its name when pointed at, but not when hidden', (): void => {
+  assert.deepEqual(namePlateOf({ name: 'Skeleton', boss: false, rank: null }, RANKS, true), { name: 'Skeleton', color: NAME_PLATES.targetColor, major: false });
+  assert.equal(plateWanted(watch({ pos: { x: NAME_PLATES.reach + 5, z: 0 } }), { x: 0, z: 0 }, NAME_PLATES.reach, true), true);
+  assert.equal(plateWanted(watch({ hidden: true }), { x: 0, z: 0 }, NAME_PLATES.reach, true), false);
+});
+
 void test('a rare pack names its members in the rank colour, its leader larger', (): void => {
   assert.deepEqual(namePlateOf({ name: 'Skeleton', boss: false, rank: rank('rare', false) }, RANKS), { name: 'Skeleton', color: '#f1d06b', major: false });
   assert.deepEqual(namePlateOf({ name: 'Grim Warden', boss: false, rank: rank('rare', true) }, RANKS), { name: 'Grim Warden', color: '#f1d06b', major: true });
