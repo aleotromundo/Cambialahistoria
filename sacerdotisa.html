@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sacerdotisa — Visor GLB</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #10131c; font-family: system-ui, sans-serif; }
+  canvas { display: block; }
+  #panel {
+    position: fixed; top: 16px; left: 16px; z-index: 10; max-width: 340px;
+    background: rgba(16, 19, 28, 0.82); color: #e8ecf6; border: 1px solid #2c3550;
+    border-radius: 8px; padding: 14px 16px;
+  }
+  #panel h1 { margin: 0 0 4px; font-size: 20px; font-weight: 650; }
+  #panel p { margin: 4px 0; font-size: 13px; line-height: 1.45; color: #aab4cc; }
+  #panel .row { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 6px; }
+  #panel button {
+    background: #1d2438; color: #e8ecf6; border: 1px solid #3a4568; border-radius: 6px;
+    padding: 6px 10px; font-size: 12.5px; cursor: pointer;
+  }
+  #panel button:hover { background: #27324f; }
+  #panel button.on { background: #34509e; border-color: #6f8fe0; }
+  #status { color: #cfe0ff; }
+  #panel .hint { font-size: 12px; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "/node_modules/three/build/three.module.js",
+    "three/addons/": "/node_modules/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="panel">
+  <h1>Sacerdotisa</h1>
+  <p>priestess-blue-silver-rigged.glb · textura 4096×4096 · meshopt + PNG</p>
+  <div class="row">
+    <button id="front" type="button">Frontal</button>
+    <button id="three-quarter" type="button">3/4</button>
+    <button id="back" type="button">Espalda</button>
+    <button id="closeup" type="button">Primer plano</button>
+  </div>
+  <div class="row">
+    <button id="spin" type="button">Girar: no</button>
+    <button id="anim" type="button">Animación idle: no</button>
+  </div>
+  <p id="status">Cargando modelo…</p>
+  <p class="hint">Arrastrar: rotar · Rueda: zoom · Botón derecho: desplazar</p>
+</div>
+<script type="module">
+import { AnimationMixer, ACESFilmicToneMapping, CircleGeometry, Clock, Color, DirectionalLight, Fog, GridHelper, HemisphereLight, Mesh, MeshStandardMaterial, PCFSoftShadowMap, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+const MODEL_URL = '/public/models/creatures/priestess-blue-silver-rigged.glb';
+const IDLE_URL = '/public/models/animations/universal/Idle_Loop.glb';
+
+const status = document.getElementById('status');
+const renderer = new WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new Scene();
+scene.background = new Color(0x10131c);
+scene.fog = new Fog(0x10131c, 9, 22);
+
+const camera = new PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.05, 100);
+camera.position.set(2.2, 1.45, 3.1);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0.82, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minDistance = 0.4;
+controls.maxDistance = 14;
+controls.maxPolarAngle = Math.PI * 0.62;
+controls.autoRotateSpeed = 1.6;
+
+const hemi = new HemisphereLight(0xdfe8ff, 0x2a2118, 1.15);
+scene.add(hemi);
+const key = new DirectionalLight(0xffffff, 2.6);
+key.position.set(2.5, 4.2, 3);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.camera.left = -2;
+key.shadow.camera.right = 2;
+key.shadow.camera.top = 3;
+key.shadow.camera.bottom = -1;
+key.shadow.bias = -0.0004;
+scene.add(key);
+const fill = new DirectionalLight(0x9db8ff, 0.75);
+fill.position.set(-3, 2, -2.5);
+scene.add(fill);
+
+const ground = new Mesh(
+  new CircleGeometry(2.4, 48),
+  new MeshStandardMaterial({ color: 0x1a1e2c, roughness: 1, metalness: 0 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+const grid = new GridHelper(9, 36, 0x39466e, 0x232b45);
+grid.position.y = 0.002;
+grid.material.transparent = true;
+grid.material.opacity = 0.55;
+scene.add(grid);
+
+const loader = new GLTFLoader();
+loader.setMeshoptDecoder(MeshoptDecoder);
+
+let model = null;
+let mixer = null;
+let idleAction = null;
+let idleClip = null;
+
+function countTriangles(root) {
+  let total = 0;
+  root.traverse((object) => {
+    if (!object.isMesh) return;
+    const geometry = object.geometry;
+    const index = geometry.index;
+    total += (index ? index.count : geometry.attributes.position.count) / 3;
+  });
+  return Math.round(total);
+}
+
+function sharpen(root) {
+  const max = renderer.capabilities.getMaxAnisotropy();
+  root.traverse((object) => {
+    if (!object.isMesh) return;
+    object.castShadow = true;
+    const materials = Array.isArray(object.material) ? object.material : [object.material];
+    for (const material of materials) {
+      for (const slot of ['map', 'normalMap', 'roughnessMap', 'metalnessMap']) {
+        const texture = material[slot];
+        if (texture) texture.anisotropy = max;
+      }
+    }
+  });
+}
+
+async function loadModel() {
+  const doc = await loader.loadAsync(MODEL_URL);
+  model = doc.scene;
+  sharpen(model);
+  scene.add(model);
+  const triangles = countTriangles(model).toLocaleString('es-ES');
+  status.textContent = 'Modelo cargado · ' + triangles + ' triángulos · arrastra para rodearla.';
+}
+
+function setView(x, y, z, tx = 0, ty = 0.82, tz = 0) {
+  camera.position.set(x, y, z);
+  controls.target.set(tx, ty, tz);
+  controls.update();
+}
+
+document.getElementById('front').addEventListener('click', () => setView(0, 1.05, 3.5));
+document.getElementById('three-quarter').addEventListener('click', () => setView(2.2, 1.45, 3.1));
+document.getElementById('back').addEventListener('click', () => setView(0, 1.05, -3.5));
+document.getElementById('closeup').addEventListener('click', () => setView(0.35, 1.5, 0.95, 0, 1.38, 0));
+
+const spinButton = document.getElementById('spin');
+spinButton.addEventListener('click', () => {
+  controls.autoRotate = !controls.autoRotate;
+  spinButton.textContent = controls.autoRotate ? 'Girar: sí' : 'Girar: no';
+  spinButton.classList.toggle('on', controls.autoRotate);
+});
+
+const animButton = document.getElementById('anim');
+animButton.addEventListener('click', async () => {
+  if (model === null) return;
+  if (idleAction !== null && idleAction.isRunning()) {
+    idleAction.stop();
+    mixer.stopAllAction();
+    animButton.textContent = 'Animación idle: no';
+    animButton.classList.remove('on');
+    return;
+  }
+  if (idleClip === null) {
+    status.textContent = 'Cargando animación idle…';
+    const doc = await loader.loadAsync(IDLE_URL);
+    idleClip = doc.animations[0];
+    mixer = new AnimationMixer(model);
+    idleAction = mixer.clipAction(idleClip);
+    status.textContent = 'Modelo cargado · animación idle activa.';
+  }
+  idleAction.reset().setEffectiveWeight(1).play();
+  animButton.textContent = 'Animación idle: sí';
+  animButton.classList.add('on');
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+const clock = new Clock();
+renderer.setAnimationLoop(() => {
+  const delta = clock.getDelta();
+  if (mixer !== null) mixer.update(delta);
+  controls.update();
+  renderer.render(scene, camera);
+});
+
+loadModel().catch((error) => {
+  console.error(error);
+  status.textContent = 'Error al cargar el modelo: ' + error.message;
+});
+</script>
+</body>
+</html>
