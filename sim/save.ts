@@ -30,7 +30,7 @@ import { readGlitchSave } from './world/glitch-save.ts';
 import { emptyPathLog, pathToSave, readPathLog } from './world/path-log.ts';
 import { LEDGER_ID } from './world/ledger.ts';
 import { decodeExplored, encodeExplored, exploredSize, grownExplored, savedExplored } from './world/exploration.ts';
-import type { Equipment, GroundItem, ItemInstance, PlayerState, RespawnPoint, RolledAffix, VendorStock, World } from './world/types.ts';
+import type { Equipment, GroundItem, ItemInstance, PlayerState, PortalTrialState, RespawnPoint, RolledAffix, VendorStock, World } from './world/types.ts';
 import type { PortalSave } from './world/portal-types.ts';
 import { portalToSave, readPortal } from './world/portal-save.ts';
 import type { RunState } from './world/run-types.ts';
@@ -101,10 +101,11 @@ export function earnedPoints(content: Content, level: number, grants: readonly s
 }
 
 export function toSave(world: World): SaveData {
+  const trial: PortalTrialState | null = world.portalTrial;
   const player = world.player;
   return {
     version: SAVE_VERSION,
-    hero: player.hero,
+    hero: trial?.hero ?? player.hero,
     ...(player.appearance === undefined ? {} : { appearance: player.appearance }),
     level: player.level,
     xp: player.xp,
@@ -118,18 +119,18 @@ export function toSave(world: World): SaveData {
     treeRevision: world.content.chart.revision,
     freeReset: player.freeReset,
     bar: [...player.bar],
-    inventory: [...player.inventory],
-    equipped: { ...(world.setAside ?? player.equipped) },
-    spilled: world.ground.flatMap((ground: GroundItem): ItemInstance[] => (ground.kept && ground.content.kind === 'item' ? [ground.content.item] : [])),
+    inventory: [...(trial?.inventory ?? player.inventory)],
+    equipped: { ...(trial?.equipped ?? world.setAside ?? player.equipped) },
+    spilled: trial !== null ? [...trial.spilled] : world.ground.flatMap((ground: GroundItem): ItemInstance[] => (ground.kept && ground.content.kind === 'item' ? [ground.content.item] : [])),
     surge: world.surge,
-    nextItemUid: world.nextItemUid,
-    zone: world.zone.duel?.home.zone ?? world.zone.id,
-    respawn: world.zone.duel === null ? world.player.respawn : { type: 'exit', exit: world.zone.duel.home.exit },
-    visited: [...world.player.visited],
+    nextItemUid: trial?.nextItemUid ?? world.nextItemUid,
+    zone: trial?.zone ?? world.zone.duel?.home.zone ?? world.zone.id,
+    respawn: trial?.respawn ?? (world.zone.duel === null ? world.player.respawn : { type: 'exit', exit: world.zone.duel.home.exit }),
+    visited: [...(trial?.visited ?? world.player.visited)],
     heard: [...world.player.heard],
     quests: { ...world.player.quests },
     waypoints: [...world.player.waypoints],
-    explored: Object.fromEntries(Object.entries(world.player.explored).map(([zone, cells]: [string, Uint8Array]): [string, string] => [zone, savedExplored(cells)])),
+    explored: Object.fromEntries(Object.entries(trial?.explored ?? world.player.explored).map(([zone, cells]: [string, Uint8Array]): [string, string] => [zone, savedExplored(cells)])),
     flasks: flaskCharges(player.flasks),
     flaskTiers: flaskTiers(player.flasks),
     porterClock: world.porterUntil > world.now ? world.now : 0,
@@ -137,7 +138,7 @@ export function toSave(world: World): SaveData {
     satchel: [...world.satchel],
     stash: [...world.stash],
     vendors: copyVendors(world.vendors),
-    flags: { ...world.player.flags },
+    flags: { ...(trial?.flags ?? world.player.flags) },
     glitch: glitchToSave(world.glitch),
     path: pathToSave(world.path),
     purse: world.purse,

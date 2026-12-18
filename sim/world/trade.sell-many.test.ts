@@ -26,7 +26,7 @@ function sell(world: World, inventoryIndices: readonly number[]): void {
 void test('selling several items validates every index before making any change', (): void => {
   const world: World = worldIn(content, content.world.town, 73);
   const npc: NpcState = must(world.npcs.find((entry: NpcState): boolean => entry.def.service === 'vendor'), 'vendor');
-  for (const talk of npc.def.talks) if (talk.once) world.heard.push(talk.id);
+  for (const talk of npc.def.talks) if (talk.once) world.player.heard.push(talk.id);
   world.player.pos = { x: npc.pos.x + 1, z: npc.pos.z };
   world.player.path = [];
   meetNpc(world, npc);

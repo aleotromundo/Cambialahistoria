@@ -319,8 +319,7 @@
       "exit": "proving"
     },
     "gear": "standard",
-    "heroDamage": 0.3,
-    "look": "demon_blind"
+    "heroDamage": 0.3
   },
   "npcs": [],
   "ambience": {

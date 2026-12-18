@@ -220,7 +220,7 @@ export function createMaljutRiggedActor(
       const started: boolean = view.startAction(action, 0, 0.45);
       if (started) actLeft = 0.9;
       return started;
-    }
+    },
     companion(): MistCompanion {
       const dir: Vec2 = { x: Math.sin(state.facing), z: Math.cos(state.facing) };
       return { at: { x: state.x - heroX, z: state.z - heroZ }, dir, momentum: 1 };

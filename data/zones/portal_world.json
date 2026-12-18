@@ -63,7 +63,7 @@
   "packs": [],
   "surge": null,
   "exits": [
-    {"id": "hideout", "x": 80, "z": 52, "radius": 5, "to": "hideout", "toExit": "portal", "arrival": {"x": 36, "z": 43}, "requires": [{"type": "flag", "flag": "portal_crown_found", "is": "yes"}, {"type": "flag", "flag": "portal_groundbreaker_found", "is": "yes"}, {"type": "flag", "flag": "portal_rainmaker_found", "is": "yes"}, {"type": "flag", "flag": "portal_quietshot_found", "is": "yes"}, {"type": "flag", "flag": "portal_mist_treader_found", "is": "yes"}], "look": "mist", "hiddenWhenLocked": true, "lockedHint": "Encuentra los cinco objetos de la niebla."}
+    {"id": "hideout", "x": 80, "z": 52, "radius": 5, "to": "hideout", "toExit": "maljut_hole", "arrival": {"x": 36, "z": 43}, "requires": [{"type": "flag", "flag": "portal_crown_found", "is": "yes"}, {"type": "flag", "flag": "portal_groundbreaker_found", "is": "yes"}, {"type": "flag", "flag": "portal_rainmaker_found", "is": "yes"}, {"type": "flag", "flag": "portal_quietshot_found", "is": "yes"}, {"type": "flag", "flag": "portal_mist_treader_found", "is": "yes"}], "look": "mist", "hiddenWhenLocked": true, "lockedHint": "Encuentra los cinco objetos de la niebla."}
   ],
   "checkpoints": [],
   "waypoint": null,
@@ -78,7 +78,7 @@
     "glimpses": [
       {"pieces": [{"prop": "castle_doorway", "x": 0, "z": 0, "rotationDegrees": 0, "scale": 1.8}, {"prop": "castle_pier", "x": -4.5, "z": -0.5, "rotationDegrees": 8, "scale": 1.4}, {"prop": "castle_column_broken", "x": 4.2, "z": 0.5, "rotationDegrees": 170, "scale": 1.4}]},
       {"pieces": [{"prop": "great_doors", "x": 0, "z": -1.5, "rotationDegrees": 0, "scale": 1.05}, {"prop": "wide_stair", "x": 0, "z": 2.8, "rotationDegrees": 0, "scale": 1.2}, {"prop": "castle_column", "x": -4.2, "z": 0, "rotationDegrees": 0, "scale": 1.5}, {"prop": "castle_column", "x": 4.2, "z": 0, "rotationDegrees": 0, "scale": 1.5}]},
-      {"pieces": [{"prop": "portal_gate", "x": 0, "z": 0, "rotationDegrees": 0, "scale": 1.35}, {"prop": "pale_column", "x": -3.7, "z": -0.6, "rotationDegrees": 0, "scale": 1.3}, {"prop": "pale_column", "x": 3.7, "z": -0.6, "rotationDegrees": 0, "scale": 1.3}]},
+      {"pieces": [{"prop": "great_doors", "x": 0, "z": 0, "rotationDegrees": 0, "scale": 1.35}, {"prop": "pale_column", "x": -3.7, "z": -0.6, "rotationDegrees": 0, "scale": 1.3}, {"prop": "pale_column", "x": 3.7, "z": -0.6, "rotationDegrees": 0, "scale": 1.3}]},
       {"pieces": [{"prop": "castle_wall_ruin", "x": 0, "z": 0, "rotationDegrees": 0, "scale": 1.7}, {"prop": "castle_wall_window", "x": -5.5, "z": -0.8, "rotationDegrees": 12, "scale": 1.35}, {"prop": "castle_loose_blocks", "x": 4.2, "z": 1.2, "rotationDegrees": 35, "scale": 1.2}]},
       {"pieces": [{"prop": "hall_doors", "x": 0, "z": 0, "rotationDegrees": 180, "scale": 1.15}, {"prop": "hall_pier", "x": -4.4, "z": 0, "rotationDegrees": 0, "scale": 1.3}, {"prop": "hall_pier", "x": 4.4, "z": 0, "rotationDegrees": 0, "scale": 1.3}]},
       {"pieces": [{"prop": "hall_column_broken", "x": -3.8, "z": 0.4, "rotationDegrees": 35, "scale": 1.4}, {"prop": "hall_doors", "x": 0.5, "z": -1.2, "rotationDegrees": 180, "scale": 1.15}, {"prop": "great_lamp", "x": 3.4, "z": 1.8, "rotationDegrees": 0, "scale": 0.9}, {"prop": "cave_column_broken", "x": 4.2, "z": -0.6, "rotationDegrees": 120, "scale": 1.1}]},
@@ -93,7 +93,6 @@
       {"id": "portal_rainmaker", "when": [], "after": 38, "ahead": 13, "nearing": 0.5, "find": {"type": "item", "item": "traveller_trousers", "marker": "bolt", "sets": {"portal_rainmaker_found": "yes"}, "equip": false}},
       {"id": "portal_quietshot", "when": [], "after": 54, "ahead": 15, "nearing": 0.5, "find": {"type": "item", "item": "traveller_coat", "marker": "bolt", "sets": {"portal_quietshot_found": "yes"}, "equip": false}},
       {"id": "portal_mist_treader", "when": [], "after": 72, "ahead": 17, "nearing": 0.5, "find": {"type": "item", "item": "traveller_boots", "marker": "bolt", "sets": {"portal_mist_treader_found": "yes"}, "equip": false}}
-    ]
     ]
   },
   "ambience": {

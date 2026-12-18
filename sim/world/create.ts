@@ -242,6 +242,7 @@ export function createWorld(content: Content, options: WorldOptions): World {
     wards: [],
     escort: null,
     portal: portalFromSave(save?.portal ?? null),
+    portalTrial: null,
     run: save === null ? emptyRun() : copyRun(save.run),
     runTrial: null,
   };

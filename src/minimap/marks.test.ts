@@ -85,7 +85,7 @@ void test('the Malhut return portal is marked as soon as the five objects unlock
   const portal = world.zone.exits.find((exit): boolean => exit.to === 'hideout');
   assert.ok(portal);
   assert.equal(activatedReturnPortal(world, portal), false);
-  Object.assign(world.flags, {
+  Object.assign(world.player.flags, {
     portal_crown_found: 'yes',
     portal_groundbreaker_found: 'yes',
     portal_rainmaker_found: 'yes',

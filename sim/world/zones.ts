@@ -26,6 +26,7 @@ import { arriveWith } from './npc-walk.ts';
 import { leavingWith } from './scene.ts';
 import { freshRun } from './packs.ts';
 import { parkZone, restoreKept } from './portal-keep.ts';
+import { enterPortalTrial, leavePortalTrial, PORTAL_TRIAL_ZONE } from './portal-trial.ts';
 import { settleRunZone } from './run-state.ts';
 import { startRunTrial, syncRunTrial } from './run-trial.ts';
 import { exitAllowed } from './exits.ts';
@@ -186,6 +187,8 @@ export function travelThrough(world: World, exit: ZoneExit): void {
   if (sets !== undefined) {
     for (const hero of partyMembers(world)) writeFlags(world, sets, hero);
   }
+  if (target.id === PORTAL_TRIAL_ZONE) enterPortalTrial(world);
+  else if (from === PORTAL_TRIAL_ZONE) leavePortalTrial(world);
   enterZone(world, target, { type: 'exit', exit: exit.toExit });
   world.events.push({ type: 'zone_changed', from, to: target.id });
 }

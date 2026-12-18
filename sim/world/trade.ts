@@ -221,6 +221,18 @@ function sell(world: World, vendor: VendorStock, inventoryIndex: number): void {
   changed(world);
 }
 
+function sellMany(world: World, vendor: VendorStock, indices: readonly number[]): void {
+  const inventory: (ItemInstance | null)[] = world.player.inventory;
+  const unique: number[] = [...new Set(indices)];
+  if (unique.length !== indices.length) return;
+  const allSellable: boolean = unique.every((index: number): boolean => {
+    const item: ItemInstance | null = inventory[index] ?? null;
+    return Number.isInteger(index) && index >= 0 && item !== null && buysBack(world, item);
+  });
+  if (!allSellable) return;
+  for (const index of unique.sort((a: number, b: number): number => b - a)) sell(world, vendor, index);
+}
+
 function buyBack(world: World, vendor: VendorStock, index: number): void {
   const item: ItemInstance | undefined = vendor.buyback[index];
   if (item === undefined) return;
@@ -331,11 +343,13 @@ export function handleTrade(world: World, action: TradeAction): void {
       if (vendor !== null) sell(world, vendor, action.inventoryIndex);
       return;
     case 'sell_many':
-      if (vendor !== null) {
+      if (vendor !== null && 'uids' in action) {
         for (const uid of new Set(action.uids)) {
           const index: number = world.player.inventory.findIndex((item: ItemInstance | null): boolean => item?.uid === uid);
           if (index >= 0) sell(world, vendor, index);
         }
+      } else if (vendor !== null && 'inventoryIndices' in action) {
+        sellMany(world, vendor, action.inventoryIndices);
       }
       return;
     case 'hire_porter':

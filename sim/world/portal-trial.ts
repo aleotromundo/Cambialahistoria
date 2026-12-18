@@ -24,10 +24,10 @@ export function enterPortalTrial(world: World): void {
     spilled: world.ground.flatMap((ground): ItemInstance[] => ground.kept && ground.content.kind === 'item' ? [ground.content.item] : []),
     life: player.life,
     mana: player.mana,
-    respawn: world.respawn,
-    flags: { ...world.flags },
-    visited: [...world.visited],
-    explored: copyExplored(world.explored),
+    respawn: world.player.respawn,
+    flags: { ...world.player.flags },
+    visited: [...world.player.visited],
+    explored: copyExplored(world.player.explored),
     nextItemUid: world.nextItemUid,
   };
   player.hero = PORTAL_TRIAL_HERO;
@@ -45,10 +45,10 @@ export function leavePortalTrial(world: World): void {
   player.hero = trial.hero;
   player.inventory = [...trial.inventory];
   player.equipped = copyEquipment(trial.equipped);
-  world.respawn = trial.respawn;
-  world.flags = { ...trial.flags };
-  world.visited = [...trial.visited];
-  world.explored = copyExplored(trial.explored);
+  world.player.respawn = trial.respawn;
+  world.player.flags = { ...trial.flags };
+  world.player.visited = [...trial.visited];
+  world.player.explored = copyExplored(trial.explored);
   world.nextItemUid = trial.nextItemUid;
   refreshPlayer(world);
   player.life = Math.min(trial.life, player.maxLife);

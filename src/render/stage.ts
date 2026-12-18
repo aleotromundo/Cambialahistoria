@@ -326,17 +326,6 @@ export function createStage(canvas: HTMLCanvasElement, initial: QualityTier): St
         fog.color.copy(baseFogColor);
       }
     },
-    setPsychedelic(visible: boolean): void {
-      psychedelicEnabled = visible;
-      if (visible) {
-        if (psychedelicMist.object.parent === null) scene.add(psychedelicMist.object);
-        psychedelicMist.setVisible(true);
-      } else {
-        psychedelicMist.setVisible(false);
-        scene.remove(psychedelicMist.object);
-        fog.color.copy(baseFogColor);
-      }
-    },
     setHeroLight(light: ZoneHeroLight): void {
       springTo(heroStrength, light.strength);
       springTo(heroRadius, light.radius);

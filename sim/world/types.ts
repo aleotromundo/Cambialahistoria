@@ -530,6 +530,21 @@ export interface WakeState {
   readonly plan: ZoneWake;
 }
 
+export interface PortalTrialState {
+  readonly hero: string;
+  readonly zone: string;
+  readonly inventory: (ItemInstance | null)[];
+  readonly equipped: Equipment;
+  readonly spilled: ItemInstance[];
+  readonly life: number;
+  readonly mana: number;
+  readonly respawn: RespawnPoint;
+  readonly flags: Record<string, string>;
+  readonly visited: string[];
+  readonly explored: Record<string, Uint8Array>;
+  readonly nextItemUid: number;
+}
+
 export interface World {
   readonly content: Content;
   zone: ZoneDef;
@@ -594,6 +609,7 @@ export interface World {
   escort: Escort | null;
   wards: WardState[];
   portal: PortalState | null;
+  portalTrial: PortalTrialState | null;
   run: RunState;
   runTrial: RunTrialState | null;
 }

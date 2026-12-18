@@ -21,7 +21,7 @@ void test('Maljut temporarily shows a bare common man and restores the original 
   const life: number = world.player.life;
   const mana: number = world.player.mana;
 
-  travelThrough(world, exit(world, 'portal'));
+  travelThrough(world, exit(world, 'maljut_hole'));
 
   assert.equal(world.zone.id, 'portal_world');
   assert.equal(world.player.hero, 'man');
@@ -33,8 +33,8 @@ void test('Maljut temporarily shows a bare common man and restores the original 
   assert.equal(safeSave.hero, hero);
   assert.deepEqual(safeSave.equipped, equipped);
 
-  world.flags = {
-    ...world.flags,
+  world.player.flags = {
+    ...world.player.flags,
     portal_crown_found: 'yes',
     portal_groundbreaker_found: 'yes',
     portal_rainmaker_found: 'yes',
