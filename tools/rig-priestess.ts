@@ -13,10 +13,9 @@ const RIG = {
   target: 'public/models/characters/woman.glb',
   head: 'Head',
   pelvis: 'pelvis',
-  skinYawRadians: -Math.PI / 2,
   weightSigma: 0.16,
   influences: 4,
-  simplify: { ratio: 0.02, error: 0.008, minTriangles: 100 },
+  simplify: { targetTriangles: 100000, error: 0.008, minTriangles: 100 },
 } as const;
 
 export interface SkinSegment {
@@ -217,6 +216,14 @@ function weightedPrimitive(primitive: Primitive, sourceWorld: Matrix4, bounds: M
   primitive.setAttribute('WEIGHTS_0', document.createAccessor().setType('VEC4').setArray(new Float32Array(weights)).setBuffer(buffer));
 }
 
+function triangleCount(document: Document): number {
+  return document
+    .getRoot()
+    .listMeshes()
+    .flatMap((mesh: Mesh): Primitive[] => mesh.listPrimitives())
+    .reduce((total: number, primitive: Primitive): number => total + (primitive.getIndices()?.getCount() ?? 0) / 3, 0);
+}
+
 async function build(io: NodeIO, sourcePath: string, outputPath: string): Promise<void> {
   const source: Document = await io.read(sourcePath);
   const target: Document = await io.read(RIG.target);
@@ -227,14 +234,16 @@ async function build(io: NodeIO, sourcePath: string, outputPath: string): Promis
   if (sourceNode === undefined || sourceMesh === null || sourceNodes.length !== 1) throw new Error(`${sourcePath} must have one mesh node`);
   if (head === undefined) throw new Error(`${RIG.target} has no ${RIG.head} node`);
   const rig: TargetRig = targetRig(target);
-  await simplifyDocument(source, RIG.simplify);
+  const triangles: number = triangleCount(source);
+  const ratio: number = Math.min(1, RIG.simplify.targetTriangles / Math.max(1, triangles));
+  await simplifyDocument(source, { ratio, error: RIG.simplify.error, minTriangles: RIG.simplify.minTriangles });
   const bounds: ModelBounds = sourceBounds(sourceNode, sourceMesh);
   const copied: Property | undefined = copyToDocument(target, source, [sourceMesh]).get(sourceMesh);
   if (!(copied instanceof Mesh)) throw new Error(`Could not copy the priestess mesh from ${sourcePath}`);
   const buffer = target.getRoot().listBuffers()[0] ?? target.createBuffer();
   const sourceWorld: Matrix4 = matrixOf(sourceNode);
   for (const primitive of copied.listPrimitives()) weightedPrimitive(primitive, sourceWorld, bounds, rig, target, buffer);
-  head.setName('Priestess').setMesh(copied).setSkin(rig.skin).setRotation([0, Math.sin(RIG.skinYawRadians / 2), 0, Math.cos(RIG.skinYawRadians / 2)]);
+  head.setName('Priestess').setMesh(copied).setSkin(rig.skin);
   for (const node of target.getRoot().listNodes()) {
     if (node.getMesh() !== null && node !== head) node.dispose();
   }
