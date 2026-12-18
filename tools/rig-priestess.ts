@@ -15,7 +15,7 @@ const RIG = {
   pelvis: 'pelvis',
   weightSigma: 0.16,
   influences: 4,
-  simplify: { ratio: 0.02, error: 0.008, minTriangles: 100 },
+  simplify: { targetTriangles: 100000, error: 0.008, minTriangles: 100 },
 } as const;
 
 export interface SkinSegment {
@@ -216,6 +216,14 @@ function weightedPrimitive(primitive: Primitive, sourceWorld: Matrix4, bounds: M
   primitive.setAttribute('WEIGHTS_0', document.createAccessor().setType('VEC4').setArray(new Float32Array(weights)).setBuffer(buffer));
 }
 
+function triangleCount(document: Document): number {
+  return document
+    .getRoot()
+    .listMeshes()
+    .flatMap((mesh: Mesh): Primitive[] => mesh.listPrimitives())
+    .reduce((total: number, primitive: Primitive): number => total + (primitive.getIndices()?.getCount() ?? 0) / 3, 0);
+}
+
 async function build(io: NodeIO, sourcePath: string, outputPath: string): Promise<void> {
   const source: Document = await io.read(sourcePath);
   const target: Document = await io.read(RIG.target);
@@ -226,7 +234,9 @@ async function build(io: NodeIO, sourcePath: string, outputPath: string): Promis
   if (sourceNode === undefined || sourceMesh === null || sourceNodes.length !== 1) throw new Error(`${sourcePath} must have one mesh node`);
   if (head === undefined) throw new Error(`${RIG.target} has no ${RIG.head} node`);
   const rig: TargetRig = targetRig(target);
-  await simplifyDocument(source, RIG.simplify);
+  const triangles: number = triangleCount(source);
+  const ratio: number = Math.min(1, RIG.simplify.targetTriangles / Math.max(1, triangles));
+  await simplifyDocument(source, { ratio, error: RIG.simplify.error, minTriangles: RIG.simplify.minTriangles });
   const bounds: ModelBounds = sourceBounds(sourceNode, sourceMesh);
   const copied: Property | undefined = copyToDocument(target, source, [sourceMesh]).get(sourceMesh);
   if (!(copied instanceof Mesh)) throw new Error(`Could not copy the priestess mesh from ${sourcePath}`);
