@@ -94,7 +94,6 @@ const PORTAL_PAGE: string = PORTAL.page.from;
 
 function siteConfig(): UserConfig {
   return {
-    base: process.env['VITE_BASE'] ?? '/',
     server: SERVER,
     plugins: [guidePages(), changelogPages('tag-only'), siteFiles(), pageLinks(true), assetVersions(), devJsonImports()],
     build: {
@@ -104,6 +103,7 @@ function siteConfig(): UserConfig {
         input: {
           landing: resolve(ROOT, 'index.html'),
           play: resolve(ROOT, 'play/index.html'),
+          play3d: resolve(ROOT, 'play/3d.html'),
           link: resolve(ROOT, 'link/index.html'),
           ...guideInputs(ROOT),
         },
