@@ -17,6 +17,7 @@ export const MARKS = {
   monster: 2.2,
   boss: 4.4,
   npc: 3.4,
+  party: 4.2,
   loot: 1.9,
   gold: 1.4,
   quest: 4.6,
@@ -35,6 +36,8 @@ export const MARKS = {
   monsterColour: '#d8402f',
   bossColour: '#ff5a2a',
   npcColour: '#9fd8a8',
+  partyColour: '#6bc5f8',
+  partyDownColour: '#c87070',
   questColour: '#e8b866',
   exitColour: '#b9c6d8',
   lockedExitColour: 'rgba(185, 198, 216, 0.38)',
@@ -67,9 +70,40 @@ export interface MapCharacter {
   readonly name: string;
   readonly x: number;
   readonly z: number;
+  readonly party?: boolean;
+  readonly alive?: boolean;
 }
 
-function dot(context: CanvasRenderingContext2D, at: MapPoint, radius: number, colour: string): void {
+export type MarkSurface = Pick<
+  CanvasRenderingContext2D,
+  | 'fillStyle'
+  | 'strokeStyle'
+  | 'lineWidth'
+  | 'lineJoin'
+  | 'globalAlpha'
+  | 'font'
+  | 'textAlign'
+  | 'textBaseline'
+  | 'save'
+  | 'restore'
+  | 'beginPath'
+  | 'closePath'
+  | 'moveTo'
+  | 'lineTo'
+  | 'arc'
+  | 'ellipse'
+  | 'rect'
+  | 'translate'
+  | 'rotate'
+  | 'stroke'
+  | 'fill'
+  | 'strokeText'
+  | 'fillText'
+> & {
+  measureText(text: string): { readonly width: number };
+};
+
+function dot(context: MarkSurface, at: MapPoint, radius: number, colour: string): void {
   context.beginPath();
   context.arc(at.x, at.y, radius, 0, Math.PI * 2);
   context.fillStyle = colour;
@@ -77,7 +111,7 @@ function dot(context: CanvasRenderingContext2D, at: MapPoint, radius: number, co
   context.stroke();
 }
 
-function diamond(context: CanvasRenderingContext2D, at: MapPoint, size: number, colour: string): void {
+function diamond(context: MarkSurface, at: MapPoint, size: number, colour: string): void {
   context.beginPath();
   context.moveTo(at.x, at.y - size);
   context.lineTo(at.x + size, at.y);
@@ -89,7 +123,7 @@ function diamond(context: CanvasRenderingContext2D, at: MapPoint, size: number, 
   context.stroke();
 }
 
-function bang(context: CanvasRenderingContext2D, at: MapPoint, size: number, colour: string): void {
+function bang(context: MarkSurface, at: MapPoint, size: number, colour: string): void {
   const top: number = at.y - size * MARKS.bangTop;
   const foot: number = at.y + size * MARKS.bangFoot;
   const half: number = size * MARKS.bangWidth;
@@ -106,7 +140,7 @@ function bang(context: CanvasRenderingContext2D, at: MapPoint, size: number, col
   context.stroke();
 }
 
-function arrow(context: CanvasRenderingContext2D, at: MapPoint, angle: number, size: number, colour: string): void {
+function arrow(context: MarkSurface, at: MapPoint, angle: number, size: number, colour: string): void {
   context.save();
   context.translate(at.x, at.y);
   context.rotate(angle);
@@ -122,7 +156,7 @@ function arrow(context: CanvasRenderingContext2D, at: MapPoint, angle: number, s
   context.restore();
 }
 
-function gate(context: CanvasRenderingContext2D, at: MapPoint, size: number, colour: string): void {
+function gate(context: MarkSurface, at: MapPoint, size: number, colour: string): void {
   context.beginPath();
   context.rect(at.x - size, at.y - size * 0.55, size * 2, size * 1.1);
   context.fillStyle = colour;
@@ -143,7 +177,7 @@ function momentShown(world: World, moment: MomentState): number {
   return 1;
 }
 
-function drawMoment(context: CanvasRenderingContext2D, matrix: MapMatrix, world: World, moment: MomentState): void {
+function drawMoment(context: MarkSurface, matrix: MapMatrix, world: World, moment: MomentState): void {
   const at: MapPoint = toMap(matrix, moment.pos.x, moment.pos.z);
   const shown: number = momentShown(world, moment);
   const radii: MapRadii = mapRadii(matrix, moment.def.radius * (moment.phase === 'fading' ? 1 : shown));
@@ -188,7 +222,7 @@ export function labelSpot(at: MapPoint, size: LabelSize, side: LabelSide, option
   return { x, y: chosen === 'below' ? at.y + size.offset : at.y - size.offset, side: chosen };
 }
 
-function placeLabel(context: CanvasRenderingContext2D, at: MapPoint, reach: number, side: LabelSide, text: string, options: MarkOptions): void {
+function placeLabel(context: MarkSurface, at: MapPoint, reach: number, side: LabelSide, text: string, options: MarkOptions): void {
   const unit: number = options.unit;
   context.save();
   context.font = `600 ${MARKS.placeLabelSize * unit}px ${MARKS.labelFont}`;
@@ -204,7 +238,7 @@ function placeLabel(context: CanvasRenderingContext2D, at: MapPoint, reach: numb
   context.restore();
 }
 
-function pointTo(context: CanvasRenderingContext2D, at: MapPoint, options: MarkOptions, colour: string): void {
+function pointTo(context: MarkSurface, at: MapPoint, options: MarkOptions, colour: string): void {
   const pinned = edgeMark(at, options.width, options.height, MARKS.edgeMargin * options.unit);
   arrow(context, pinned, pinned.angle, MARKS.questArrow * options.unit, colour);
 }
@@ -221,7 +255,7 @@ export function activatedReturnPortal(world: World, exit: ZoneExit): boolean {
   return world.zone.id === 'portal_world' && exit.to === 'hideout' && exitShown(world, exit) && allHold(world, exit.requires);
 }
 
-export function drawMarks(context: CanvasRenderingContext2D, matrix: MapMatrix, world: World, options: MarkOptions): void {
+export function drawMarks(context: MarkSurface, matrix: MapMatrix, world: World, options: MarkOptions): void {
   const unit: number = options.unit;
   context.lineWidth = MARKS.outline * unit;
   context.strokeStyle = MARKS.shadowColour;
@@ -267,6 +301,17 @@ export function drawMarks(context: CanvasRenderingContext2D, matrix: MapMatrix, 
     else diamond(context, at, MARKS.npc * unit, MARKS.npcColour);
   }
   for (const character of options.characters ?? []) {
+    if (character.party === true) {
+      const colour: string = character.alive === false ? MARKS.partyDownColour : MARKS.partyColour;
+      const at: MapPoint = toMap(matrix, character.x, character.z);
+      if (placeShown(at, options, MARKS.party * unit)) {
+        dot(context, at, MARKS.party * unit, colour);
+        if (options.labels && character.name !== '') placeLabel(context, at, MARKS.party * unit, 'above', character.name, options);
+      } else if (options.edgeArrows) {
+        pointTo(context, at, options, colour);
+      }
+      continue;
+    }
     if (!isExplored(world, character.x, character.z)) continue;
     const at: MapPoint = toMap(matrix, character.x, character.z);
     if (visible(at, options, MARKS.npc * unit)) diamond(context, at, MARKS.npc * unit, MARKS.npcColour);
@@ -284,7 +329,7 @@ export function drawMarks(context: CanvasRenderingContext2D, matrix: MapMatrix, 
   arrow(context, toMap(matrix, hero.pos.x, hero.pos.z), headingOnMap(matrix, hero.facing), MARKS.hero * unit, MARKS.heroColour);
 }
 
-function drawQuest(context: CanvasRenderingContext2D, matrix: MapMatrix, mark: QuestMark, options: MarkOptions): void {
+function drawQuest(context: MarkSurface, matrix: MapMatrix, mark: QuestMark, options: MarkOptions): void {
   const unit: number = options.unit;
   const at: MapPoint = toMap(matrix, mark.pos.x, mark.pos.z);
   const pinned = edgeMark(at, options.width, options.height, MARKS.edgeMargin * unit);
@@ -300,7 +345,7 @@ function drawQuest(context: CanvasRenderingContext2D, matrix: MapMatrix, mark: Q
   arrow(context, pinned, pinned.angle, MARKS.questArrow * unit, MARKS.questColour);
 }
 
-function drawFound(context: CanvasRenderingContext2D, matrix: MapMatrix, mark: EncounterMark, world: World, options: MarkOptions): void {
+function drawFound(context: MarkSurface, matrix: MapMatrix, mark: EncounterMark, world: World, options: MarkOptions): void {
   const unit: number = options.unit;
   const at: MapPoint = toMap(matrix, mark.pos.x, mark.pos.z);
   const pinned = edgeMark(at, options.width, options.height, MARKS.edgeMargin * unit);

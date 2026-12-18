@@ -1,6 +1,6 @@
-import type { RigActionClip, RigClips, RigPrivateClip, RigContact, RigDef, RigSocket, RigStanceClips, Triple } from './types.ts';
+import type { RigActionClip, RigClips, RigPrivateBody, RigPrivateClip, RigPrivateClips, RigContact, RigDef, RigSocket, RigStanceClips, Triple } from './types.ts';
 import type { Fields } from './read.ts';
-import { colour, ContentError, each, fields, nullableText, numeric, positive, text, textList } from './read.ts';
+import { colour, ContentError, each, fields, flag, nullableText, numeric, positive, text, textList } from './read.ts';
 import { rigGaits } from './parse-gaits.ts';
 import { rigDynamics } from './parse-rig-dynamics.ts';
 
@@ -16,6 +16,43 @@ function privateClip(value: unknown, where: string): RigPrivateClip | null {
   if (value === undefined) return null;
   const entry: Fields = fields(value, where);
   return { clip: text(entry, 'clip', where), impactFraction: impactOf(entry, where) };
+}
+
+function privateActions(value: unknown, where: string): Record<string, RigPrivateClip> {
+  const actions: Record<string, RigPrivateClip> = {};
+  if (value === undefined) return actions;
+  const source: Fields = fields(value, where);
+  for (const key of Object.keys(source)) {
+    const entry: Fields = fields(source[key], `${where}.${key}`);
+    actions[key] = { clip: text(entry, 'clip', `${where}.${key}`), impactFraction: impactOf(entry, `${where}.${key}`) };
+  }
+  return actions;
+}
+
+function privateClipSet(value: unknown, where: string): RigPrivateClips {
+  if (value === undefined) return { actions: {} };
+  const source: Fields = fields(value, where);
+  return {
+    ...(source['idle'] === undefined ? {} : { idle: text(source, 'idle', where) }),
+    ...(source['run'] === undefined ? {} : { run: text(source, 'run', where) }),
+    ...(source['hit'] === undefined ? {} : { hit: textList(source, 'hit', where) }),
+    ...(source['death'] === undefined ? {} : { death: textList(source, 'death', where) }),
+    ...(source['rise'] === undefined ? {} : { rise: text(source, 'rise', where) }),
+    actions: privateActions(source['actions'], `${where}.actions`),
+  };
+}
+
+function privateBody(value: unknown, where: string): RigPrivateBody {
+  const source: Fields = fields(value, where);
+  return {
+    model: text(source, 'model', where),
+    ...(source['scale'] === undefined ? {} : { scale: positive(source, 'scale', where) }),
+    ...(source['yawOffsetDegrees'] === undefined ? {} : { yawOffsetDegrees: numeric(source, 'yawOffsetDegrees', where) }),
+    ...(source['height'] === undefined ? {} : { height: positive(source, 'height', where) }),
+    ...(source['lift'] === undefined ? {} : { lift: lift(source, where) }),
+    ...(source['gaits'] === undefined ? {} : { gaits: rigGaits(source['gaits'], `${where}.gaits`) }),
+    clips: privateClipSet(source['clips'], `${where}.clips`),
+  };
 }
 
 function actionClips(value: unknown, where: string): Record<string, RigActionClip> {
@@ -96,8 +133,21 @@ function lift(source: Fields, where: string): number {
   return metres;
 }
 
+function modelTextureFloor(source: Fields, where: string): number {
+  const size: number = numeric(source, 'minModelTextureSize', where);
+  if (!Number.isSafeInteger(size) || size < 1) throw new ContentError(`${where}.minModelTextureSize`, 'expected a positive integer');
+  return size;
+}
+
+function checkedBody(body: RigPrivateBody, clips: RigClips, where: string): RigPrivateBody {
+  const unknown: string | undefined = Object.keys(body.clips.actions).find((key: string): boolean => clips.actions[key] === undefined);
+  if (unknown !== undefined) throw new ContentError(`${where}.clips.actions.${unknown}`, 'a private body can only replace an action its public rig has');
+  return body;
+}
+
 export function rig(value: unknown, where: string): RigDef {
   const source: Fields = fields(value, where);
+  const clips: RigClips = rigClips(source['clips'], `${where}.clips`);
   const sockets: Record<string, RigSocket> = socketSet(fields(source['sockets'], `${where}.sockets`), `${where}.sockets`);
   const partFields: Fields = fields(source['bodyParts'], `${where}.bodyParts`);
   const bodyParts: Record<string, readonly string[]> = {};
@@ -105,15 +155,18 @@ export function rig(value: unknown, where: string): RigDef {
   return {
     id: text(source, 'id', where),
     url: text(source, 'url', where),
+    ...(source['minModelTextureSize'] === undefined ? {} : { minModelTextureSize: modelTextureFloor(source, where) }),
     clipFolder: text(source, 'clipFolder', where),
     frame: source['frame'] === undefined ? '' : text(source, 'frame', where),
+    ...(source['pictureFrame'] === undefined ? {} : { pictureFrame: text(source, 'pictureFrame', where) }),
+    ...(source['preloadWear'] === undefined ? {} : { preloadWear: flag(source, 'preloadWear', where) }),
     scale: numeric(source, 'scale', where),
     yawOffsetDegrees: numeric(source, 'yawOffsetDegrees', where),
     height: numeric(source, 'height', where),
     rootMotionBone: nullableText(source, 'rootMotionBone', where),
     gaits: rigGaits(source['gaits'], `${where}.gaits`),
     idleRate: source['idleRate'] === undefined ? 1 : numeric(source, 'idleRate', where),
-    clips: rigClips(source['clips'], `${where}.clips`),
+    clips,
     sockets,
     hiddenNodes: textList(source, 'hiddenNodes', where),
     bodyParts,
@@ -122,5 +175,6 @@ export function rig(value: unknown, where: string): RigDef {
     dynamics: rigDynamics(source['dynamics'], `${where}.dynamics`),
     lift: source['lift'] === undefined ? 0 : lift(source, where),
     skin: source['skin'] === undefined ? RIG_DEFAULTS.skin : colour(source, 'skin', where),
+    ...(source['private'] === undefined ? {} : { private: checkedBody(privateBody(source['private'], `${where}.private`), clips, `${where}.private`) }),
   };
 }

@@ -3,12 +3,12 @@ import type { Content, LineDef, NpcDef, PropDef, TalkDef, ZoneProp } from '../co
 import type { RemarkKind } from '../content/trade-types.ts';
 import type { HeldUnidentified } from '../identify.ts';
 import { goodFind, heldUnidentified, identifyCost, isUnidentified, revealed, totalCost } from '../identify.ts';
-import { baseOf, generateItem, isStoryItem } from '../items.ts';
+import { baseOf, generateItem, isStoryItem, sortItemSlots } from '../items.ts';
 import type { TradeGood } from '../content/trade-types.ts';
 import type { Vec2 } from '../math.ts';
 import { distance, facingOf } from '../math.ts';
 import { createRng, pickWeighted } from '../rng.ts';
-import { countOf, fits, moveStack, placeIn } from '../stacks.ts';
+import { countOf, moveStack, placeAt, placeIn } from '../stacks.ts';
 import { pickLine } from './chatter.ts';
 import { allHold } from './conditions.ts';
 import { hasNews, openDialogue } from './dialogue.ts';
@@ -139,11 +139,7 @@ function changed(world: World): void {
 }
 
 function receive(world: World, item: ItemInstance): boolean {
-  if (!fits(world.content, world.player.inventory, item)) {
-    notice(world, 'inventory_full');
-    return false;
-  }
-  placeIn(world.content, world.player.inventory, item);
+  placeIn(world.content, world.player.inventory, item, true);
   return true;
 }
 
@@ -247,10 +243,24 @@ function stash(world: World, inventoryIndex: number): void {
 
 function unstash(world: World, index: number): void {
   if ((world.stash[index] ?? null) === null) return;
-  if (!moveStack(world.content, world.stash, index, world.player.inventory)) {
+  if (!moveStack(world.content, world.stash, index, world.player.inventory, true)) {
     notice(world, 'inventory_full');
     return;
   }
+  changed(world);
+}
+
+function sortStash(world: World): void {
+  const sorted: (ItemInstance | null)[] = sortItemSlots(world.content, world.stash);
+  let moved: boolean = false;
+  for (let index: number = 0; index < sorted.length; index += 1) {
+    if (sorted[index] !== (world.stash[index] ?? null)) {
+      moved = true;
+      break;
+    }
+  }
+  if (!moved) return;
+  world.stash = sorted;
   changed(world);
 }
 
@@ -337,7 +347,7 @@ export function handleTrade(world: World, action: TradeAction): void {
       if (service.kind !== 'porter') return;
       const index: number = world.satchel.findIndex((item: ItemInstance | null): boolean => item?.uid === action.uid);
       if (index < 0) return;
-      if (moveStack(world.content, world.satchel, index, world.player.inventory)) changed(world);
+      if (moveStack(world.content, world.satchel, index, world.player.inventory, true)) changed(world);
       else notice(world, 'inventory_full');
       return;
     }
@@ -355,6 +365,18 @@ export function handleTrade(world: World, action: TradeAction): void {
       return;
     case 'unstash':
       if (service.kind === 'stash') unstash(world, action.index);
+      return;
+    case 'stash_at':
+      if (service.kind === 'stash' && placeAt(world.content, world.player.inventory, action.inventoryIndex, world.stash, action.index)) changed(world);
+      return;
+    case 'unstash_at':
+      if (service.kind === 'stash' && placeAt(world.content, world.stash, action.index, world.player.inventory, action.inventoryIndex)) changed(world);
+      return;
+    case 'arrange_stash':
+      if (service.kind === 'stash' && placeAt(world.content, world.stash, action.from, world.stash, action.to)) changed(world);
+      return;
+    case 'sort_stash':
+      if (service.kind === 'stash') sortStash(world);
       return;
     case 'identify':
       if (service.kind === 'identify') identifyOne(world, action.place, action.index);

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { DeviceFacts, QualityTier } from './quality.ts';
-import { chooseQuality, configureRenderBudget, createQuality, DEVICE_LIMITS, fittedSize, pixelRatioFor, QUALITY_TIERS, renderBudget, texturePath } from './quality.ts';
+import { chooseQuality, configureRenderBudget, createQuality, DEVICE_LIMITS, fittedSize, modelTextureSizeFor, pixelRatioFor, QUALITY_TIERS, renderBudget, texturePath } from './quality.ts';
 
 const DESKTOP: DeviceFacts = { search: '', coarsePointer: false, shortSide: 900, longSide: 1440, deviceMemory: 16, cores: 10 };
 
@@ -29,6 +29,12 @@ void test('the mobile tier is lighter than desktop in every budget', (): void =>
   assert.ok(mobile.mistLayers < desktop.mistLayers);
   assert.ok(mobile.maxTextureSize < desktop.maxTextureSize);
   assert.ok(mobile.maxModelTextureSize <= mobile.maxTextureSize);
+});
+
+void test('a model-specific texture floor raises mobile detail without lowering desktop detail', (): void => {
+  assert.equal(modelTextureSizeFor(QUALITY_TIERS.mobile, 2048), 2048);
+  assert.equal(modelTextureSizeFor(QUALITY_TIERS.mobile, undefined), QUALITY_TIERS.mobile.maxModelTextureSize);
+  assert.equal(modelTextureSizeFor(QUALITY_TIERS.desktop, 2048), QUALITY_TIERS.desktop.maxModelTextureSize);
 });
 
 void test('the pixel ratio is capped by the tier and by its pixel budget, never below the floor', (): void => {

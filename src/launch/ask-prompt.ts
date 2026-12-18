@@ -10,7 +10,7 @@ export const ASK_PROMPT = {
   campFlag: 'camp',
   campValue: 'reached',
   showSeconds: 45,
-  line: key('How is the alpha so far?'),
+  line: key('How is the beta so far?'),
   later: key('Not now'),
 } as const;
 

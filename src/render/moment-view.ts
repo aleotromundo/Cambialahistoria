@@ -13,6 +13,7 @@ import type { MomentFigure, MomentState, World, WorldEvent } from '../../sim/wor
 import type { QualityTier } from '../mobile/quality.ts';
 import type { CharacterLibrary, Dresser, LoadedRig, RigInstance } from './character-loader.ts';
 import { hasWear, instantiateRig, loadKeptModel } from './character-loader.ts';
+import { wornOn } from './character-library.ts';
 import { disposeObject, groundArcs, skyBolt } from './effect-shapes.ts';
 import type { ChestView } from './moment-chest.ts';
 import { buildChest, disposeChest, stepChest } from './moment-chest.ts';
@@ -354,7 +355,7 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
     if (monster === undefined) return null;
     const rigId: string = echo.look?.rig ?? monster.rig;
     const loaded: LoadedRig | undefined = library.rigs.get(rigId);
-    if (loaded === undefined || !hasWear(library, loaded.def.frame, wornWearables(content, rigId, echo.look?.wear ?? monster.wear, null), echo.look?.gear ?? monster.gear)) return null;
+    if (loaded === undefined || !hasWear(library, loaded.def.frame, wornOn(loaded, wornWearables(content, rigId, echo.look?.wear ?? monster.wear, null)), echo.look?.gear ?? monster.gear)) return null;
     return loaded;
   };
 
@@ -371,7 +372,7 @@ export function createMomentView(deps: MomentViewDeps, pacer: FramePacer = brows
     const loaded: LoadedRig | null = readyRig(echo);
     if (monster === undefined || loaded === null) return null;
     const rigId: string = echo.look?.rig ?? monster.rig;
-    const wear: readonly string[] = echo.look?.wear ?? monster.wear;
+    const wear: readonly string[] = wornOn(loaded, echo.look?.wear ?? monster.wear);
     const gear: readonly string[] = echo.look?.gear ?? monster.gear;
     const ghost: GhostUniforms = createGhostUniforms(STILL, MOMENT_VIEW.echoMix);
     ghost.phases.value.copy(rimPhases(entry.seed));

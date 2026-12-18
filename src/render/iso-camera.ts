@@ -3,26 +3,25 @@ import { rayToFloor, rayToSurface } from './terrain-lift.ts';
 import type { PerspectiveCamera, Vector2 } from 'three';
 import { MathUtils, Plane, Raycaster, Vector3 } from 'three';
 import type { ElementSize } from './element-size.ts';
-import type { Shake } from './shake.ts';
-import { addPunch, addTrauma, settleShake, shakeStrength, stillShake } from './shake.ts';
+import type { AccentPose, CameraAccent } from './camera-accent.ts';
+import { sampleAccent, stepAccent, STILL_ACCENT_POSE, stillAccent, triggerHitAccent, triggerLevelAccent } from './camera-accent.ts';
+import { watchMotion } from './effect-kit.ts';
+import { VOLLEY } from './volley-kick.ts';
 export { liftAt } from './terrain-lift.ts';
 
 export const CAMERA = {
-  fov: 30,
+  fov: 40,
   yawDegrees: 45,
-  pitchDegrees: 50,
-  vistaPitch: 31,
+  pitchDegrees: 45,
+  vistaPitch: 36,
   vistaHeight: 3.1,
-  distance: 28,
-  minDistance: 9,
-  maxDistance: 32,
+  distance: 20,
+  minDistance: 12,
+  maxDistance: 26,
   zoomStep: 0.0016,
   zoomRate: 16,
   followRate: 11,
-  lookHeight: 1.1,
-  shakeDistance: 0.85,
-  shakeRoll: 0.018,
-  shakeFrequency: 31,
+  lookHeight: -1.2,
 } as const;
 
 export interface ShotPose {
@@ -51,19 +50,18 @@ export interface IsoCamera {
   holdDistance(reach: number): void;
   addTrauma(amount: number): void;
   punch(dirX: number, dirZ: number, amount: number): void;
+  levelUp(): void;
   groundPoint(pointer: Vector2, heightOf?: (x: number, z: number) => number, through?: PassThrough | null, isFloor?: FloorTest | null): Vector3 | null;
   project(x: number, y: number, z: number, out: Vector2): boolean;
-}
-
-function noise(time: number, seed: number): number {
-  return Math.sin(time * 1.0 + seed * 12.9) * 0.5 + Math.sin(time * 2.3 + seed * 78.2) * 0.3 + Math.sin(time * 4.1 + seed * 37.7) * 0.2;
 }
 
 export function zoomTarget(wanted: number, wheelDelta: number): number {
   return Math.min(CAMERA.maxDistance, Math.max(CAMERA.minDistance, wanted * (1 + wheelDelta * CAMERA.zoomStep)));
 }
 
-export function createIsoCamera(camera: PerspectiveCamera, size: ElementSize): IsoCamera {
+export function createIsoCamera(camera: PerspectiveCamera, size: ElementSize, reducedMotion?: () => boolean): IsoCamera {
+  const motion = reducedMotion === undefined ? watchMotion() : null;
+  const isReduced = (): boolean => (reducedMotion === undefined ? motion?.reduced === true : reducedMotion());
   const offset: Vector3 = new Vector3();
   const right: Vector3 = new Vector3();
   const focus: Vector3 = new Vector3();
@@ -74,9 +72,8 @@ export function createIsoCamera(camera: PerspectiveCamera, size: ElementSize): I
   const projected: Vector3 = new Vector3();
   let distance: number = CAMERA.distance;
   let wantedDistance: number = CAMERA.distance;
-  let shaking: Shake = stillShake();
+  let accent: CameraAccent = stillAccent();
   let zoomVelocity: number = 0;
-  let time: number = 0;
   let followingFraming: boolean = false;
   let shot: CameraShot | null = null;
   let lookHeight: number = CAMERA.lookHeight;
@@ -115,26 +112,20 @@ export function createIsoCamera(camera: PerspectiveCamera, size: ElementSize): I
   camera.updateProjectionMatrix();
 
   const place = (): void => {
-    const reach: number = pose();
-    const shake: number = shakeStrength(shaking);
-    const punchX: number = shaking.punch.x;
-    const punchZ: number = shaking.punch.z;
-    const shakeX: number = noise(time * CAMERA.shakeFrequency, 1) * shake * CAMERA.shakeDistance + swayX;
-    const shakeY: number = noise(time * CAMERA.shakeFrequency, 2) * shake * CAMERA.shakeDistance + swayY;
-    const lookX: number = focus.x + punchX + right.x * shakeX;
-    const lookY: number = focus.y + lookHeight + shakeY;
-    const lookZ: number = focus.z + punchZ + right.z * shakeX;
+    const poseAccent: AccentPose = shot !== null || isReduced() ? STILL_ACCENT_POSE : sampleAccent(accent);
+    const reach: number = pose() * poseAccent.zoomScale;
+    const lookX: number = focus.x + poseAccent.shiftX + right.x * swayX;
+    const lookY: number = focus.y + lookHeight + poseAccent.liftY + swayY;
+    const lookZ: number = focus.z + poseAccent.shiftZ + right.z * swayX;
     camera.position.set(lookX + offset.x * reach, lookY + offset.y * reach, lookZ + offset.z * reach);
     camera.up.set(0, 1, 0);
     camera.lookAt(lookX, lookY, lookZ);
-    camera.rotateZ(noise(time * CAMERA.shakeFrequency, 3) * shake * CAMERA.shakeRoll);
     camera.updateMatrixWorld();
   };
 
   return {
     update(dt: number, targetX: number, targetZ: number, targetY: number = 0, sample: FollowSample = 'motion', vista: boolean = false): void {
       scenic = vista;
-      time += dt;
       const followSpan: number = CAMERA.followRate * dt;
       const follow: number = -Math.expm1(-followSpan);
       const motionWeight: number = followSpan > 0 ? 1 - follow / followSpan : 0;
@@ -152,7 +143,7 @@ export function createIsoCamera(camera: PerspectiveCamera, size: ElementSize): I
       const decay: number = Math.exp(-CAMERA.zoomRate * dt);
       distance = wantedDistance + (offsetDistance + speed * dt) * decay;
       zoomVelocity = (zoomVelocity - CAMERA.zoomRate * speed * dt) * decay;
-      shaking = settleShake(shaking, dt);
+      accent = isReduced() ? stillAccent() : stepAccent(accent, dt);
       place();
     },
     snap(targetX: number, targetZ: number, targetY: number = 0): void {
@@ -185,10 +176,16 @@ export function createIsoCamera(camera: PerspectiveCamera, size: ElementSize): I
       zoomVelocity = 0;
     },
     addTrauma(amount: number): void {
-      shaking = addTrauma(shaking, amount);
+      if (isReduced()) return;
+      accent = triggerHitAccent(accent, amount);
     },
     punch(dirX: number, dirZ: number, amount: number): void {
-      shaking = addPunch(shaking, dirX, dirZ, amount);
+      if (isReduced()) return;
+      accent = triggerHitAccent(accent, amount / VOLLEY.ceiling, dirX, dirZ);
+    },
+    levelUp(): void {
+      if (isReduced()) return;
+      accent = triggerLevelAccent(accent);
     },
     groundPoint(pointer: Vector2, heightOf?: (x: number, z: number) => number, through: PassThrough | null = null, isFloor: FloorTest | null = null): Vector3 | null {
       raycaster.setFromCamera(pointer, camera);

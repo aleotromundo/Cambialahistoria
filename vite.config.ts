@@ -16,6 +16,12 @@ import { fillShell, guideInputs } from './tools/guide/site.ts';
 import { fillHome } from './tools/site/head.ts';
 import { robotsTxt, sitemapXml } from './tools/site/crawl.ts';
 import { LLMS_PATH, llmsTxt } from './tools/site/llms.ts';
+import { loadChangelog } from './tools/changelog/read.ts';
+import { fillChangelog } from './tools/changelog/page.ts';
+import { fillPlayPage } from './tools/changelog/play.ts';
+import type { PlayNotes } from './tools/changelog/play.ts';
+import { CHANGELOG } from './src/changelog/entry.ts';
+import type { ChangelogEntry } from './src/changelog/entry.ts';
 
 const ROOT: string = import.meta.dirname;
 function pageLinks(linksOut: boolean): Plugin {
@@ -39,6 +45,16 @@ function guidePages(): Plugin {
     name: 'lost-storm-guide',
     transformIndexHtml(html: string): string {
       return fillShell(html);
+    },
+  };
+}
+
+function changelogPages(notes: PlayNotes): Plugin {
+  return {
+    name: 'lost-storm-changelog',
+    transformIndexHtml(html: string): string {
+      const entries: readonly ChangelogEntry[] = loadChangelog(resolve(ROOT, CHANGELOG.dir), resolve(ROOT, 'public'));
+      return fillPlayPage(fillChangelog(html, entries), entries, notes);
     },
   };
 }
@@ -80,7 +96,7 @@ function siteConfig(): UserConfig {
   return {
     base: process.env['VITE_BASE'] ?? '/',
     server: SERVER,
-    plugins: [guidePages(), siteFiles(), pageLinks(true), assetVersions(), devJsonImports()],
+    plugins: [guidePages(), changelogPages('tag-only'), siteFiles(), pageLinks(true), assetVersions(), devJsonImports()],
     build: {
       target: BUILD_TARGET,
       chunkSizeWarningLimit: CHUNK_WARNING_KB,
@@ -88,6 +104,7 @@ function siteConfig(): UserConfig {
         input: {
           landing: resolve(ROOT, 'index.html'),
           play: resolve(ROOT, 'play/index.html'),
+          link: resolve(ROOT, 'link/index.html'),
           ...guideInputs(ROOT),
         },
       },
@@ -100,7 +117,7 @@ function portalConfig(target: PortalTarget): UserConfig {
     base: './',
     envDir: false,
     publicDir: false,
-    plugins: [pageLinks(!target.sealed), assetVersions(), swapModules(ROOT, target.swaps), portalPage(resolve(ROOT, 'public'), readLinks(links).site, target)],
+    plugins: [pageLinks(!target.sealed), changelogPages('tag-only'), assetVersions(), swapModules(ROOT, target.swaps), portalPage(resolve(ROOT, 'public'), readLinks(links).site, target)],
     build: {
       target: BUILD_TARGET,
       chunkSizeWarningLimit: CHUNK_WARNING_KB,

@@ -1,7 +1,6 @@
 import { floorUp } from './terrain-lift.ts';
-import type { Group, Mesh, Object3D, Scene, Vector3 } from 'three';
+import type { Group, Mesh, Object3D, Scene } from 'three';
 import { Color } from 'three';
-import type { FlaskResource } from '../../sim/content/flasks.ts';
 import type { Delivery, SkillDef } from '../../sim/content/types.ts';
 import type { SkillVfx, VfxGather } from '../../sim/content/vfx-types.ts';
 import type { Vec2 } from '../../sim/math.ts';
@@ -28,8 +27,12 @@ import type { AbilityCues } from './ability-cues.ts';
 import { createAbilityCues, novaLook } from './ability-cues.ts';
 import type { GatherOrbs } from './gather-orb.ts';
 import { createGatherOrbs, gatherOrbKeepers } from './gather-orb.ts';
+import { lightPoolKeeper } from './light-pool.ts';
 import type { FireBursts } from './fire-burst.ts';
 import { createFireBursts } from './fire-burst.ts';
+import { fireAuraKeeper } from './fire-aura.ts';
+import { firebirdMesh } from './firebird.ts';
+import { clearSkillLights, SKILL_LIGHTS, syncSkillLights } from './skill-lights.ts';
 import { createGhostWaves, type GhostWaves } from './ghost-wave.ts';
 import type { HurtWash } from './hurt-wash.ts';
 import { CALM_WASH, stepWash, washHit } from './hurt-wash.ts';
@@ -43,7 +46,7 @@ import { createFlashLights } from './flash-lights.ts';
 import { awaitsDecalDraw } from './ground-decal.ts';
 import type { ProjectileViews, ShotTint } from './projectile-views.ts';
 import { createProjectileViews, PROJECTILE_VIEWS } from './projectile-views.ts';
-import type { TorchFlames } from './torch-flames.ts';
+import type { FlameSite, TorchFlames } from './torch-flames.ts';
 import { createTorchFlames } from './torch-flames.ts';
 import { breaker } from './water-look.ts';
 import type { TailwindGlow } from './tailwind-glow.ts';
@@ -54,10 +57,18 @@ import type { FlightFx } from './flight-fx.ts';
 import { createFlightFx } from './flight-fx.ts';
 import type { MonsterFx } from './monster-fx.ts';
 import { createMonsterFx } from './monster-fx.ts';
+import type { FightLight } from './fight-light.ts';
+import { createFightLight, FIGHT_GLOWS } from './fight-light.ts';
+import type { GuardShimmers } from './guard-shimmer.ts';
+import { createGuardShimmers, GUARD_SHIMMERS } from './guard-shimmer.ts';
+import type { ReviveTethers } from './revive-tether.ts';
+import { createReviveTethers } from './revive-tether.ts';
 import { momentousKill } from './time-moment.ts';
 import type { VolleyHit } from './volley-kick.ts';
 import { volleyKicks } from './volley-kick.ts';
 import { heroFootfall } from './hero-footfall.ts';
+import { handleEchoBurst, handleGuardedBurst, handleHazardBurst, handleReviveBurst, handleWorldBurst } from './effects-bursts.ts';
+import type { EffectBurstKit } from './effects-bursts.ts';
 export const EFFECTS = {
   levelLight: 45,
   levelRing: 2.4,
@@ -128,7 +139,7 @@ export interface Effects {
   update(dt: number, world: World): void;
   clickMarker(x: number, z: number, hostile: boolean): void;
   takeMoment(): boolean;
-  setTorches(points: readonly Vector3[]): void;
+  setTorches(points: readonly FlameSite[]): void;
   clear(): void;
   showKeepers(): () => void;
   readonly hurt: number;
@@ -136,20 +147,17 @@ export interface Effects {
 
 const BONE: Color = new Color(0xe9e2cf);
 const BLOOD: Color = new Color(0xff3b2a);
-const GOLD: Color = new Color(0xffc94d);
 const EMBER: Color = new Color(0xff8a2e);
 const DUST: Color = new Color(0x2a3442);
 const MOVE_MARK: Color = new Color(0xb9c6d6);
 const ATTACK_MARK: Color = new Color(0xd9705a);
 const TELEGRAPH: Color = new Color(0xc65a4a);
 const WHITE: Color = new Color(0xffffff);
-const FLASK_GLOW: Readonly<Record<FlaskResource, Color>> = { life: new Color(0xd8402e), mana: new Color(0x4f9be0) };
-const FLASK_SPRAY: Partial<BurstOptions> = { speed: { min: 0.3, max: 1.4 }, lift: { min: 1.5, max: 4 }, life: { min: 0.5, max: 1 }, size: { min: 0.15, max: 0.35 }, gravity: 1, drag: 1.4, jitter: 0.6 };
-const FLASK_BURST = { height: 0.5, count: 22, ring: 1.6, ringTime: 0.5 } as const;
-const CHEST_SPRAY: Partial<BurstOptions> = { speed: { min: 0.4, max: 2.2 }, lift: { min: 3, max: 7 }, life: { min: 0.6, max: 1.2 }, size: { min: 0.15, max: 0.4 }, gravity: 5, drag: 0.8, jitter: 0.3 };
-const CHEST_BURST = { height: 0.8, count: 34, ring: 2.2, ringTime: 0.9, shake: 0.12 } as const;
-const SPARK: Color = new Color(0xffc070);
 const ROOT: Color = new Color(0x5d7a52);
+
+function strikesAround(delivery: Delivery): boolean {
+  return delivery.type === 'arc' || (delivery.type === 'area' && delivery.pushForward);
+}
 
 function landsAhead(skill: SkillDef): boolean {
   const delivery = skill.delivery;
@@ -171,7 +179,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
 
   const flashes: FlashLights = createFlashLights(scene, Math.min(EFFECTS.flashLights, renderBudget().flashLights));
 
-  const keepers: Mesh[] = [...programKeepers(WHITE), dashTrailKeeper(WHITE), ...gatherOrbKeepers(WHITE)];
+  const keepers: Mesh[] = [...programKeepers(WHITE), dashTrailKeeper(WHITE), ...gatherOrbKeepers(WHITE), lightPoolKeeper(WHITE), firebirdMesh(), fireAuraKeeper(WHITE)];
   let warmFrames: number = EFFECTS.warmFrames;
   let warming: Mesh[] = keepers;
   for (const keeper of keepers) {
@@ -277,9 +285,12 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const orbs: GatherOrbs = createGatherOrbs({ add, spray, gather: riseLight, flashLight });
   const waves: GhostWaves = createGhostWaves({ parent: scene, spray });
   const fires: FireBursts = createFireBursts({ parent: scene, kit, spray, flashLight, colorOf, trauma: (amount: number): void => camera.addTrauma(amount) });
-  const flightFx: FlightFx = createFlightFx({ spray, ring, flashLight, colorOf });
+  const flightFx: FlightFx = createFlightFx({ spray, ring, flashLight, colorOf, parent: scene });
   const monsterFx: MonsterFx = createMonsterFx({ spray, ring, flashLight, colorOf });
   const mends: MendPulses = createMendPulses({ add, spray, flashLight });
+  const tethers: ReviveTethers = createReviveTethers(scene, colorOf);
+  const shimmers: GuardShimmers = createGuardShimmers({ parent: scene, spray, colorOf, most: (): number => GUARD_SHIMMERS[renderBudget().name] });
+  const fightLight: FightLight = createFightLight({ parent: scene, flash: flashLight, spray, shade: (x: number, z: number, radius: number): void => cues.shade(x, z, radius), colorOf, glows: (): number => FIGHT_GLOWS[renderBudget().name] });
   const shockwave: Shockwave = createShockwave({ add, spray, flashLight, shade: (x: number, z: number, radius: number): void => cues.shade(x, z, radius), kit, dust: DUST });
 
   const burst = (x: number, z: number, radius: number, skill: SkillDef): void => {
@@ -298,10 +309,18 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
     else ring(x, z, radius, color, EFFECTS.ringTime);
   };
 
-  const levelUp = (x: number, z: number): void => {
-    ring(x, z, EFFECTS.levelRing, GOLD, 0.7);
-    spray(x, 0.3, z, GOLD, 60, { speed: { min: 0.5, max: 3.5 }, lift: { min: 3, max: 8 }, life: { min: 0.6, max: 1.3 }, size: { min: 0.25, max: 0.6 }, gravity: 3, drag: 1.2, jitter: 1.4 });
-    flashLight(x, EFFECTS.levelLightHeight, z, GOLD, EFFECTS.levelLight);
+  const burstKit: EffectBurstKit = {
+    ring,
+    spray,
+    burst,
+    flashLight,
+    colorOf,
+    cancelOwned,
+    trauma: (amount: number): void => camera.addTrauma(amount),
+    markMomentous: (): void => {
+      momentous = true;
+    },
+    telegraphs,
   };
 
   const streakGlow: TailwindGlow = createTailwindGlow({ scene, ring, mark, spray, flashLight, colorOf, trauma: (amount: number): void => camera.addTrauma(amount), soft: streakSoft });
@@ -309,19 +328,19 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const onSkillStart = (event: Extract<WorldEvent, { type: 'skill_start' }>, world: World): void => {
     const gathered: VfxGather | null = event.skill.vfx.gather;
     if (gathered !== null) {
-      const caster: { readonly pos: { readonly x: number; readonly z: number } } | undefined = event.actorId === world.player.id ? world.player : world.monsters.find((candidate: MonsterState): boolean => candidate.id === event.actorId);
-      if (caster !== undefined) orbs.start(event.actorId, launchPoint(caster.pos, event.direction), PROJECTILE_VIEWS.height, gathered, event.windup, colorOf(event.skill.vfx.color));
+      const caster = findActor(world, event.actorId);
+      if (caster !== null) orbs.start(event.actorId, launchPoint(caster.pos, event.direction), PROJECTILE_VIEWS.height, gathered, event.windup, colorOf(event.skill.vfx.color));
     }
     if (event.skill.vfx.style === 'roll') {
-      const roller: { readonly pos: { readonly x: number; readonly z: number } } | undefined = event.actorId === world.player.id ? world.player : world.monsters.find((candidate: MonsterState): boolean => candidate.id === event.actorId);
-      if (roller !== undefined) dashTrails.start(event.actorId, roller.pos, event.direction, colorOf(event.skill.vfx.shadow?.color ?? event.skill.vfx.color), foamOf(event.skill.vfx));
+      const roller = findActor(world, event.actorId);
+      if (roller !== null) dashTrails.start(event.actorId, roller.pos, event.direction, colorOf(event.skill.vfx.shadow?.color ?? event.skill.vfx.color), foamOf(event.skill.vfx));
     }
-    if (event.skill.press?.type === 'travel') {
-      const flyer: { readonly pos: { readonly x: number; readonly z: number } } | undefined = world.heroes.find((candidate: PlayerState): boolean => candidate.id === event.actorId);
-      if (flyer !== undefined) flightFx.takeoff(event.actorId, flyer.pos, colorOf(event.skill.vfx.color), event.skill.vfx.light);
+    const hero: PlayerState | undefined = world.heroes.find((candidate: PlayerState): boolean => candidate.id === event.actorId);
+    if (event.skill.press?.type === 'travel' && hero !== undefined) {
+      flightFx.takeoff(event.actorId, hero.pos, colorOf(event.skill.vfx.color), event.skill.vfx.light);
     }
-    if (event.actorId === world.player.id) {
-      if (event.skill.press?.type !== 'charge') cues.windup(event.actorId, world.player.pos, event.direction, event.skill, event.windup, colorOf(event.skill.vfx.color));
+    if (hero !== undefined) {
+      if (event.skill.press?.type !== 'charge') cues.windup(event.actorId, hero.pos, event.direction, event.skill, event.windup, colorOf(event.skill.vfx.color));
       return;
     }
     const monster: MonsterState | undefined = world.monsters.find((candidate: MonsterState): boolean => candidate.id === event.actorId);
@@ -329,16 +348,21 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
     const delivery: Delivery = event.skill.delivery;
     const type: Delivery['type'] = delivery.type;
     const casts: boolean = type === 'projectile' || type === 'mark' || type === 'field' || type === 'revive';
-    const lands: { readonly x: number; readonly z: number } = landsAhead(event.skill) || type === 'field' ? (monster.action?.target ?? monster.pos) : monster.pos;
+    const rows: boolean = delivery.type === 'mark' && delivery.count > 1;
+    const lands: { readonly x: number; readonly z: number } = landsAhead(event.skill) || type === 'field' || rows ? (monster.action?.target ?? monster.pos) : monster.pos;
     const warning: Color = delivery.type === 'nova' && delivery.side === 'allies' ? colorOf(event.skill.vfx.color) : TELEGRAPH;
-    if (!casts || type === 'projectile' || type === 'field') telegraphs.start(monster.id, 'actor', lands, event.direction, event.skill, event.windup, warning, event.skill.leap?.lane === true ? Math.hypot(lands.x - monster.pos.x, lands.z - monster.pos.z) : 0);
+    fightLight.windup(monster, event.skill, event.windup, world);
+    if (type === 'revive') tethers.start(monster, event.skill, world);
+    if (!casts || type === 'projectile' || type === 'field' || rows) telegraphs.start(monster.id, 'actor', lands, event.direction, event.skill, event.windup, warning, event.skill.leap?.lane === true ? Math.hypot(lands.x - monster.pos.x, lands.z - monster.pos.z) : 0);
     if (casts) spray(monster.pos.x + event.direction.x * 0.6, 1.7, monster.pos.z + event.direction.z * 0.6, colorOf(event.skill.vfx.color), 16, { speed: { min: 0.3, max: 1.6 }, lift: { min: 0.3, max: 2.2 }, life: { min: 0.3, max: event.windup + 0.1 }, gravity: -1, size: { min: 0.25, max: 0.55 } });
   };
 
-  const onImpact = (event: Extract<WorldEvent, { type: 'skill_impact' }>): void => {
+  const onImpact = (event: Extract<WorldEvent, { type: 'skill_impact' }>, world: World): void => {
     const color: Color = colorOf(event.skill.vfx.color);
     const delivery = event.skill.delivery;
-    cancelOwned(event.actorId);
+    if (!event.echo) cancelOwned(event.actorId);
+    if (event.echo) handleEchoBurst(burstKit, event);
+    fightLight.release(event, world);
     if (event.skill.vfx.gather !== null) orbs.release(launchPoint(event.origin, event.direction), PROJECTILE_VIEWS.height, event.direction, event.skill.vfx.gather, color);
     switch (delivery.type) {
       case 'arc': {
@@ -373,7 +397,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       case 'blink':
         break;
     }
-    if (event.team !== 'player') return;
+    if (event.actorId !== world.player.id) return;
     const landed: boolean = event.hits > 0 || delivery.type === 'nova';
     camera.addTrauma(event.skill.shake * (landed ? 1 : 0.2));
   };
@@ -381,6 +405,8 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
   const onDamage = (event: Extract<WorldEvent, { type: 'damage' }>, world: World): void => {
     const skillColor: Color = colorOf(event.skill.vfx.color);
     if (event.targetTeam === 'player') {
+      const struck = event.skill.vfx.impact;
+      if (struck !== null && strikesAround(event.skill.delivery)) kit.impact(event.pos.x, event.pos.z, skillColor, struck, event.skill.vfx.light, 0);
       if (event.targetId === world.player.id) {
         wash = washHit(wash);
         camera.addTrauma(Math.max(EFFECTS.hurtShake, event.skill.shake));
@@ -393,8 +419,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       return;
     }
     const impact = event.skill.vfx.impact;
-    const delivery = event.skill.delivery;
-    if (impact !== null && (delivery.type === 'arc' || (delivery.type === 'area' && delivery.pushForward))) kit.impact(event.pos.x, event.pos.z, skillColor, impact, event.skill.vfx.light, 0);
+    if (impact !== null && strikesAround(event.skill.delivery)) kit.impact(event.pos.x, event.pos.z, skillColor, impact, event.skill.vfx.light, 0);
     const count: number = event.crit ? 22 : 11;
     spray(event.pos.x, 1.25, event.pos.z, BONE, count, { dirX: event.direction.x, dirZ: event.direction.z, spread: 1.1, speed: { min: 4, max: event.crit ? 15 : 10 }, lift: { min: 0.5, max: 6 } });
     spray(event.pos.x, 1.25, event.pos.z, skillColor, Math.ceil(count / 2), { dirX: event.direction.x, dirZ: event.direction.z, spread: 1.8, speed: { min: 2, max: 8 }, size: { min: 0.3, max: 0.8 }, life: { min: 0.15, max: 0.4 } });
@@ -409,35 +434,10 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
     if (monster !== undefined && momentousKill(monster.def, { crit: event.crit, amount: event.amount, maxLife: monster.maxLife })) momentous = true;
   };
 
-  const kickOnce = (events: readonly WorldEvent[]): void => {
+  const kickOnce = (events: readonly WorldEvent[], world: World): void => {
     const hits: VolleyHit[] = [];
-    for (const event of events) if (event.type === 'damage' && !event.burn && event.targetTeam !== 'player') hits.push({ key: `${event.sourceId}:${event.skill.id}`, dirX: event.direction.x, dirZ: event.direction.z, crit: event.crit, shake: event.skill.shake });
+    for (const event of events) if (event.type === 'damage' && !event.burn && event.targetTeam !== 'player' && event.sourceId === world.player.id) hits.push({ key: `${event.sourceId}:${event.skill.id}`, dirX: event.direction.x, dirZ: event.direction.z, crit: event.crit, shake: event.skill.shake });
     for (const kick of volleyKicks(hits)) camera.punch(kick.dirX, kick.dirZ, kick.amount);
-  };
-
-  const onHazard = (event: Extract<WorldEvent, { type: 'hazard' }>): void => {
-    const hazard = event.hazard;
-    const color: Color = colorOf(hazard.skill.vfx.color);
-    if (!event.burst) {
-      if (hazard.skill.delivery.type === 'field') telegraphs.field(hazard.id, hazard.pos, hazard.radius, color);
-      else telegraphs.start(hazard.id, 'hazard', hazard.pos, { x: 0, z: 1 }, hazard.skill, hazard.delay, TELEGRAPH, 0);
-      spray(hazard.pos.x, 0.2, hazard.pos.z, color, 10, { speed: { min: 0.2, max: 1 }, lift: { min: 0.5, max: 2 }, life: { min: EFFECTS.markRise, max: hazard.delay }, gravity: -0.5, jitter: hazard.radius * 0.5 });
-      return;
-    }
-    cancelOwned(hazard.id);
-    if (hazard.skill.delivery.type === 'field') return;
-    burst(hazard.pos.x, hazard.pos.z, hazard.radius, hazard.skill);
-    if (event.hits > 0) camera.addTrauma(hazard.skill.shake);
-  };
-
-  const onGuarded = (event: Extract<WorldEvent, { type: 'guarded' }>): void => {
-    const lift: number = EFFECTS.guardHeight;
-    const backX: number = event.pos.x - event.direction.x * EFFECTS.guardBack;
-    const backZ: number = event.pos.z - event.direction.z * EFFECTS.guardBack;
-    spray(backX, lift, backZ, SPARK, event.broken ? EFFECTS.breakSparks : EFFECTS.guardSparks, { dirX: -event.direction.x, dirZ: -event.direction.z, spread: 1.2, speed: { min: 3, max: 10 }, lift: { min: 0.5, max: 5 }, life: { min: 0.12, max: 0.35 }, size: { min: 0.15, max: 0.35 }, gravity: 6 });
-    flashLight(backX, lift, backZ, SPARK, event.broken ? 60 : 25);
-    camera.addTrauma(event.broken ? EFFECTS.breakShake : EFFECTS.guardShake);
-    if (event.broken) ring(event.pos.x, event.pos.z, EFFECTS.breakRing, SPARK, EFFECTS.ringTime);
   };
 
   const torches: TorchFlames = createTorchFlames(scene, EMBER, spray);
@@ -470,7 +470,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
     },
     handle(events: readonly WorldEvent[], world: World): void {
       falls.handle(events, world);
-      kickOnce(events);
+      kickOnce(events, world);
       for (const event of events) {
         fires.take(event);
         storm.handle(event);
@@ -479,19 +479,21 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
             onSkillStart(event, world);
             break;
           case 'skill_impact':
-            onImpact(event);
+            onImpact(event, world);
             break;
           case 'heal':
             mends.touch(event.pos.x, event.pos.z, colorOf(event.skill.vfx.color));
             break;
           case 'skill_interrupt':
             cancelOwned(event.actorId);
+            fightLight.cancel(event.actorId);
             break;
           case 'hazard':
-            onHazard(event);
+            handleHazardBurst(burstKit, event);
             break;
           case 'guarded':
-            onGuarded(event);
+            handleGuardedBurst(burstKit, event);
+            shimmers.shatter(event, world);
             break;
           case 'damage':
             noteMoment(event, world);
@@ -499,6 +501,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
             break;
           case 'death':
             cancelOwned(event.actorId);
+            fightLight.fall(event, world);
             streakGlow.handle(event, world);
             break;
           case 'tailwind_rise':
@@ -511,68 +514,37 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
           case 'projectile_end':
             shots.end(event);
             break;
-          case 'level_up': {
-            const hero: PlayerState | undefined = world.heroes.find((candidate: PlayerState): boolean => candidate.id === event.hero);
-            if (hero !== undefined) levelUp(hero.pos.x, hero.pos.z);
-            break;
-          }
-          case 'monster_spawn': {
-            const monster: MonsterState | undefined = world.monsters.find((candidate: MonsterState): boolean => candidate.id === event.monsterId);
-            if (monster !== undefined) spray(monster.pos.x, 0.2, monster.pos.z, colorOf(monster.def.color), 16, { speed: { min: 0.5, max: 2.5 }, lift: { min: 2, max: 8 }, life: { min: 0.4, max: 1 }, gravity: 2, jitter: 0.8 });
-            break;
-          }
           case 'minion_rise':
           case 'minion_fade':
             minionBurst(world, event, spray, colorOf);
-            break;
-          case 'pickup':
-            spray(event.ground.pos.x, 0.5, event.ground.pos.z, GOLD, event.ground.content.kind === 'gold' ? 12 : 20, { speed: { min: 0.5, max: 3 }, lift: { min: 2, max: 7 }, life: { min: 0.3, max: 0.7 }, gravity: 4 });
             break;
           case 'surge':
             onFlash(1);
             camera.addTrauma(0.35);
             break;
-          case 'player_respawn': {
-            const risen: PlayerState | undefined = world.heroes.find((candidate: PlayerState): boolean => candidate.id === event.hero);
-            if (risen !== undefined) ring(risen.pos.x, risen.pos.z, 5, MOVE_MARK, 0.6);
+          case 'level_up':
+            if (event.hero === world.player.id) camera.levelUp();
+            handleWorldBurst(burstKit, event, world);
             break;
-          }
+          case 'monster_spawn':
+          case 'pickup':
+          case 'player_respawn':
           case 'checkpoint':
-            ring(event.pos.x, event.pos.z, 4, EMBER, 0.7);
-            spray(event.pos.x, 0.3, event.pos.z, EMBER, 26, { speed: { min: 0.5, max: 2.6 }, lift: { min: 2, max: 7 }, life: { min: 0.5, max: 1.1 }, gravity: 2, jitter: 0.6 });
-            break;
-          case 'boss_defeated': {
-            const boss: MonsterState | undefined = world.monsters.find((candidate: MonsterState): boolean => candidate.id === event.monsterId);
-            if (boss === undefined) break;
-            ring(boss.pos.x, boss.pos.z, EFFECTS.defeatRing, colorOf(boss.def.color), EFFECTS.waveTime);
-            spray(boss.pos.x, 1.4, boss.pos.z, colorOf(boss.def.color), EFFECTS.defeatSparks, { speed: { min: 2, max: 11 }, lift: { min: 2, max: 10 }, life: { min: 0.6, max: 1.6 }, gravity: 2.5, jitter: 0.9 });
-            camera.addTrauma(EFFECTS.defeatShake);
-            momentous = true;
-            break;
-          }
-          case 'boss_phase': {
-            const boss: MonsterState | undefined = world.monsters.find((candidate: MonsterState): boolean => candidate.id === event.monsterId);
-            if (boss === undefined) break;
-            ring(boss.pos.x, boss.pos.z, EFFECTS.phaseRing, colorOf(boss.def.color), EFFECTS.waveTime);
-            spray(boss.pos.x, 1.4, boss.pos.z, colorOf(boss.def.color), 40, { speed: { min: 2, max: 9 }, lift: { min: 1, max: 8 }, life: { min: 0.4, max: 1.1 }, gravity: 3, jitter: 0.8 });
-            camera.addTrauma(EFFECTS.phaseShake);
-            break;
-          }
+          case 'boss_defeated':
+          case 'boss_phase':
           case 'chest_opened':
           case 'cache_opened':
-            spray(event.pos.x, CHEST_BURST.height, event.pos.z, GOLD, CHEST_BURST.count, CHEST_SPRAY);
-            ring(event.pos.x, event.pos.z, CHEST_BURST.ring, GOLD, CHEST_BURST.ringTime);
-            camera.addTrauma(CHEST_BURST.shake);
-            break;
           case 'flask_used':
-            spray(event.pos.x, FLASK_BURST.height, event.pos.z, FLASK_GLOW[event.resource], FLASK_BURST.count, FLASK_SPRAY);
-            ring(event.pos.x, event.pos.z, FLASK_BURST.ring, FLASK_GLOW[event.resource], FLASK_BURST.ringTime);
+            handleWorldBurst(burstKit, event, world);
             break;
           case 'aggro': {
             const alerted: MonsterState | undefined = world.monsters.find((candidate: MonsterState): boolean => candidate.id === event.monsterId);
             if (alerted !== undefined) monsterFx.onAggro(alerted, world);
             break;
           }
+          case 'revive':
+            handleReviveBurst(burstKit, event, world);
+            break;
           case 'bark':
           case 'minion_strike':
           case 'scene_lead':
@@ -586,7 +558,6 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
           case 'monster_remove':
           case 'drop':
           case 'area':
-          case 'revive':
           case 'burn':
           case 'soak':
           case 'stun':
@@ -617,6 +588,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
           case 'moment_gone':
           case 'moment_chest':
           case 'run_set':
+          case 'descent_warden':
           case 'run_ended':
           case 'path_marked':
           case 'character_changed':
@@ -641,7 +613,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
         }
       }
     },
-    setTorches(points: readonly Vector3[]): void {
+    setTorches(points: readonly FlameSite[]): void {
       torches.place(points);
     },
     clear(): void {
@@ -658,7 +630,11 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       fires.clear();
       flightFx.clear();
       monsterFx.clear();
+      fightLight.clear();
+      tethers.clear();
+      shimmers.clear();
       telegraphs.clear();
+      clearSkillLights();
     },
     showKeepers(): () => void {
       lit = lightCensus(scene);
@@ -670,6 +646,9 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
       fires.update(dt, world);
       flightFx.update(dt, world);
       monsterFx.update(dt, world);
+      fightLight.update(dt, world);
+      tethers.update(dt, world);
+      shimmers.update(dt, world);
       storm.update(dt, world);
       telegraphs.update(dt, world);
       for (const transient of transients) {
@@ -691,6 +670,7 @@ export function createEffects(scene: Scene, particles: ParticleSystem, camera: I
         warming = warming.filter((keeper: Mesh): boolean => awaitsDecalDraw(keeper));
       }
       flashes.update(dt);
+      syncSkillLights(world, colorOf, renderBudget().name === 'mobile' ? SKILL_LIGHTS.mobileSlots : SKILL_LIGHTS.slots);
       streakGlow.update(dt, world);
       wash = stepWash(wash, world.player.maxLife > 0 ? world.player.life / world.player.maxLife : 1, dt);
       torches.update(dt, world.time);

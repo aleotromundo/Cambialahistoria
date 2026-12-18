@@ -39,6 +39,12 @@ export function shiftWorld(world: World, by: Vec2): void {
     ground.pos = moved(ground.pos, by);
     ground.from = moved(ground.from, by);
   }
+  for (const monster of world.monsters) {
+    monster.pos.x += by.x;
+    monster.pos.z += by.z;
+    monster.home.x += by.x;
+    monster.home.z += by.z;
+  }
   for (const state of world.encounters) if (state.pos !== null) state.pos = moved(state.pos, by);
   lowerShore(world);
   if (world.shore !== null) world.shore = { at: moved(world.shore.at, by), facing: world.shore.facing, returned: world.shore.returned };

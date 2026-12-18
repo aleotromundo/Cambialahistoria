@@ -5,7 +5,7 @@ import type { Content } from '../../sim/content/types.ts';
 import type { PurseEntry } from '../../sim/world/ledger.ts';
 import type { Command, ItemInstance, World } from '../../sim/world/types.ts';
 import { worldIn } from '../../test/support.ts';
-import type { AuctionAnswer, AuctionFilters, Listed, Listing, ListingPage, MyAuction, PriceSuggestion, PublicSale, Sale } from '../backend/auction-api.ts';
+import type { AuctionAnswer, AuctionFilters, Listed, Listing, ListingPage, MyAuction, Offer, PriceSuggestion, PublicSale, Sale } from '../backend/auction-api.ts';
 import type { AuctionHouse } from '../backend/auction.ts';
 import { createAuctionFlow } from './auction-flow.ts';
 import type { AuctionFlow } from './auction-flow.ts';
@@ -15,7 +15,7 @@ const content: Content = loadContent();
 const LEDGER: string = 'itm_AAAAAAAAAAAAAAAAAAAAAA';
 const ITEM = { id: LEDGER, base: 'rusted_blade', rarity: 'magic', level: 3, affixes: [] };
 const LISTING: Listing = { id: 'lst_BBBBBBBBBBBBBBBBBBBBBB', item: { ...ITEM, id: 'itm_CCCCCCCCCCCCCCCCCCCCCC' }, price: 40, seller: 'Ash', listedAt: '2026-11-14T10:00:00.000Z', endsAt: '2026-11-16T10:00:00.000Z', yours: false };
-const RULES = { minPrice: 1, maxPrice: 1000, maxListings: 10, cut: 0.1, lifeHours: 48, sellLevel: 3 };
+const RULES = { minPrice: 1, maxPrice: 1000, maxListings: 10, cut: 0.1, lifeHours: 48, sellLevel: 3, unidentified: false };
 const SALE: Sale = { id: 'lst_DDDDDDDDDDDDDDDDDDDDDD', item: LISTING.item, price: 40, cut: 4, proceeds: 36, outcome: 'sold', closedAt: '2026-11-14T12:00:00.000Z', collected: false };
 const PUBLIC: PublicSale = { id: SALE.id, item: SALE.item, price: 40, seller: 'Ash', buyer: 'Grey Heron', soldAt: SALE.closedAt, you: null };
 const BOUGHT: PurseEntry = { id: 9, kind: 'buy', gold: -40, item: LISTING.item, direction: 'in' };
@@ -86,8 +86,9 @@ function rig(): Rig {
       note('mine', [purse]);
       return Promise.resolve(answers.mine);
     },
-    list: (ledger: string, price: number, purse: number): Promise<AuctionAnswer<Listed>> => {
-      note('list', [ledger, price, purse]);
+    list: (sale: Offer, purse: number): Promise<AuctionAnswer<Listed>> => {
+      note('list', [sale.ledger, sale.price, purse]);
+      if (sale.unidentified) note('unidentified', [sale.ledger]);
       return Promise.resolve(answers.list);
     },
     buy: (listing: string, price: number, purse: number): Promise<AuctionAnswer<readonly PurseEntry[]>> => {

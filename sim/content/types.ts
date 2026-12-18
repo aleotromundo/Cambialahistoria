@@ -17,6 +17,7 @@ export type { ZoneAmbience } from './ambience-types.ts';
 import type { ActEnd, RetiredZones } from './road-types.ts';
 import type { Condition } from './condition-types.ts';
 import type { MomentLibrary } from './moment-types.ts';
+import type { WardDef } from './scene-types.ts';
 import type { ChartDef, SkillTarget, SkillVariant } from './chart-types.ts';
 import type { SkillVfx } from './vfx-types.ts';
 import type { XpCurve } from './xp-types.ts';
@@ -28,8 +29,8 @@ export type { BossAffinity, BossAnchor, BossBarks, BossDef, BossDrop, BossFirstK
 export type { XpAfter, XpCurve, XpGap, XpReduction } from './xp-types.ts';
 export { VFX_CUES, VFX_MAX_FORKS, VFX_STYLES } from './vfx-types.ts';
 export type { SkillVfx, VfxCue, VfxImpact, VfxLightning, VfxStyle } from './vfx-types.ts';
-export type { ExitLook, NpcRoutine, NpcStop, PackMember, PackReturn, PackWait, SurgeRules, ZoneCheckpoint, DuelGear, ZoneDef, ZoneDuel, ZoneEdge, ZoneExit, ZoneKind, ZoneNpc, ZoneOutside, ZonePack, ZonePoint, ZoneProp, ZoneReturn, ZoneSize, ZoneVoice, ZoneWalls, ZoneWaypoint } from './zone-types.ts';
-export { DUEL_GEAR, ZONE_KINDS } from './zone-types.ts';
+export type { ExitLook, NpcRoutine, NpcStop, PackMember, PackReturn, PackWait, SurgeRules, ZoneCheckpoint, DuelGear, ZoneDef, ZoneDuel, ZoneEdge, ZoneExit, ZoneKind, ZoneNpc, ZoneOutside, ZonePack, ZonePoint, ZoneProp, ZonePropAnimation, ZoneReturn, ZoneSize, ZoneVoice, ZoneWalls, ZoneWaypoint } from './zone-types.ts';
+export { DUEL_GEAR, ZONE_KINDS, ZONE_PROP_ANIMATIONS } from './zone-types.ts';
 export type { ZoneFall } from './fall-types.ts';
 export type { DefeatObjective, EitherObjective, LineDef, ObjectiveGift, MomentObjective, NpcDef, ObjectiveBase, ObjectiveDef, PathObjective, QuestDef, ReachObjective, TalkDef, TalkObjective } from './quest-types.ts';
 import type { ZoneDef } from './zone-types.ts';
@@ -256,6 +257,7 @@ export interface MonsterDef {
   readonly rank: MonsterRank | null;
   readonly heatproof: boolean;
   readonly crust: BodyCrust | null;
+  readonly shed: number;
 }
 
 export const ITEM_SLOTS = ['weapon', 'head', 'chest', 'hands', 'legs', 'feet', 'charm'] as const;
@@ -284,6 +286,7 @@ export interface WearableDef {
   readonly pieces: readonly string[];
   readonly region: WearRegion;
   readonly covers: readonly WearRegion[];
+  readonly frames?: readonly string[];
   readonly fit: string | null;
   readonly fits: Readonly<Record<string, string>>;
   readonly surfaces: Readonly<Record<string, string>>;
@@ -336,7 +339,7 @@ export type { ChartCommon, ChartDef, CommonPlace, SpecialtyDef, ChartGroup, Char
 
 export type { FlameLight, GlowLight, GlowLit, PropCache, PropClimb, PropDef, PropLid, PropLight, PropSeat, SurfaceDef, SurfaceGlow, SurfaceHeat } from './prop-types.ts';
 
-export type { AttachmentDef, PictureView, RigActionClip, RigChain, RigClips, RigCollider, RigPrivateClip, RigContact, RigDef, RigDynamics, RigGait, RigSocket, RigStanceClips, Triple } from './rig-types.ts';
+export type { AttachmentDef, PictureView, RigActionClip, RigChain, RigClips, RigCollider, RigPrivateBody, RigPrivateClip, RigPrivateClips, RigContact, RigDef, RigDynamics, RigGait, RigSocket, RigStanceClips, Triple } from './rig-types.ts';
 export { PICTURE_VIEWS } from './rig-types.ts';
 
 export type { AroundScatter, CliffScatter, OpenScatter, ScatterSize, ZoneScatter } from './scatter-types.ts';
@@ -398,6 +401,7 @@ export interface WorldDef {
   readonly scaling: MonsterScaling;
   readonly party: PartyRules;
   readonly recovery: RecoveryDef;
+  readonly storyWard: WardDef;
   readonly acts: readonly ActDef[];
   readonly retired: RetiredZones | null;
   readonly withheld: readonly string[];

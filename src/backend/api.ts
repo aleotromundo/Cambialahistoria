@@ -66,10 +66,17 @@ export type EmailVerifyAnswer =
   | { readonly kind: 'refused'; readonly status: number; readonly code: string; readonly retryAfterMs: number | null }
   | { readonly kind: 'unreachable' };
 
+export type SupporterTier = 'wayfarer' | 'stormkeeper' | 'warden';
+
+export function parseSupporterTier(value: unknown): SupporterTier | null {
+  return value === 'wayfarer' || value === 'stormkeeper' || value === 'warden' ? value : null;
+}
+
 export interface Profile {
   readonly accountId: string;
   readonly kind: AccountKind;
   readonly name: string | null;
+  readonly supporterTier?: SupporterTier | null;
 }
 
 export type SignInOutcome = 'linked' | 'existing';
@@ -193,6 +200,7 @@ export interface BoardRow {
   readonly furthest: string;
   readonly online: boolean;
   readonly account: string | null;
+  readonly test: boolean;
 }
 
 export interface YourRow extends BoardRow {
@@ -251,6 +259,7 @@ export interface ProfileStats {
 export interface ProfileBuild {
   readonly bar: readonly (string | null)[];
   readonly places: number;
+  readonly allocated?: readonly string[];
 }
 
 export interface CharacterProfile {
@@ -259,6 +268,7 @@ export interface CharacterProfile {
   readonly level: number;
   readonly furthest: string;
   readonly online: boolean;
+  readonly supporterTier?: SupporterTier | null;
   readonly stats: ProfileStats;
   readonly worn: readonly WornItem[];
   readonly build: ProfileBuild | null;
@@ -288,6 +298,8 @@ export type FriendResult = { readonly kind: 'ok'; readonly state: FriendState } 
 export interface FriendEntry {
   readonly name: string;
   readonly here: boolean;
+  readonly online?: boolean;
+  readonly zone?: string | null;
 }
 
 export interface FriendsList {
@@ -426,7 +438,8 @@ export function readProfile(value: unknown): Profile | null {
   const kind: unknown = value['kind'];
   const name: string | null | undefined = nameOf(value);
   if (accountId === null || name === undefined || (kind !== 'guest' && kind !== 'google' && kind !== 'email')) return null;
-  return { accountId, kind, name };
+  const supporterTier: SupporterTier | null = parseSupporterTier(value['supporterTier']);
+  return supporterTier === null ? { accountId, kind, name } : { accountId, kind, name, supporterTier };
 }
 
 export function readSession(value: unknown): Session | null {
@@ -469,6 +482,51 @@ export function succeeded(answer: Answer | null): answer is Answer {
 
 export function headers(token: string): Record<string, string> {
   return { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+}
+
+export interface SiteGitHubStatsPayload {
+  readonly repo: string;
+  readonly url: string;
+  readonly stars: number;
+  readonly forks: number;
+  readonly openIssues: number;
+  readonly license: string;
+  readonly live: boolean;
+}
+
+function nonNegInt(value: unknown): number | null {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null;
+}
+
+export function readSiteGitHubStatsPayload(raw: unknown, fallback: SiteGitHubStatsPayload): SiteGitHubStatsPayload | null {
+  if (!isFields(raw)) return null;
+  const stars: number | null = nonNegInt(raw['stars']);
+  const forks: number | null = nonNegInt(raw['forks']);
+  if (stars === null || forks === null) return null;
+  const openIssues: number = nonNegInt(raw['openIssues']) ?? fallback.openIssues;
+  const url: unknown = raw['url'];
+  const license: unknown = raw['license'];
+  const repo: unknown = raw['repo'];
+  return {
+    repo: typeof repo === 'string' && repo !== '' ? repo : fallback.repo,
+    url: typeof url === 'string' && url.startsWith('https://github.com/') ? url : fallback.url,
+    stars,
+    forks,
+    openIssues,
+    license: typeof license === 'string' && license !== '' ? license : fallback.license,
+    live: raw['live'] === true,
+  };
+}
+
+export async function fetchSiteGitHubEndpoint(
+  baseUrl: string,
+  fallback: SiteGitHubStatsPayload,
+  fetchFn: FetchFn,
+  signal: AbortSignal,
+): Promise<SiteGitHubStatsPayload | null> {
+  const answer: Answer | null = await exchange(fetchFn, `${baseUrl}/v1/site/github`, { method: 'GET', signal });
+  if (!succeeded(answer)) return null;
+  return readSiteGitHubStatsPayload(answer.body, fallback);
 }
 
 export function createApi(baseUrl: string, fetchFn: FetchFn, content: Content): Api {

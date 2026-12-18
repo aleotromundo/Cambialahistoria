@@ -11,18 +11,25 @@ import { lifeCount, spawnGroup, stepCreature } from './life-motion.ts';
 export const LIFE_VIEW = {
   phoneShare: 0.5,
   longestStep: 1 / 20,
-  bird: { swing: 0.75, rest: 0.12, roughness: 0.42, pitch: 0.18 },
+  bird: { swing: 0.84, rest: 0.06, roughness: 0.62, pitch: 0.18 },
   crawler: { stride: 0.16, lift: 0.08, roughness: 0.3, ride: 0.07 },
   moth: { swing: 1.1, rest: 0.3, opacity: 0.9 },
   bat: { rest: 0.02, roughness: 0.8, fold: 0.3, hangPitch: Math.PI / 2, pitch: 0.08 },
 } as const;
 
 const BIRD_SHAPE = {
-  nose: [0, 0.02, 0.5],
+  nose: [0, 0.035, 0.41],
   tail: [0, 0, -0.32],
-  waist: { z: 0.05, half: 0.08, top: 0.07, belly: -0.05 },
-  fan: [[-0.12, 0, -0.52], [0.12, 0, -0.52], [0, 0.01, -0.24]],
-  wing: { root: [[0.06, 0.01, 0.16], [0.06, 0.01, -0.1]], mid: [[0.42, 0.02, 0.12], [0.4, 0.02, -0.17]], tip: [0.84, 0, -0.14], outer: 1.45 },
+  waist: { z: 0.05, half: 0.085, top: 0.095, belly: -0.06 },
+  bill: [[-0.034, 0.05, 0.39], [0.034, 0.05, 0.39], [0, 0.022, 0.56]],
+  fan: [[-0.13, 0, -0.49], [0, -0.01, -0.58], [0.13, 0, -0.49]],
+  wing: { root: [[0.06, 0.01, 0.16], [0.06, 0.01, -0.12]], mid: [[0.45, 0.045, 0.15], [0.38, 0.02, -0.19]], outer: 1.26 },
+  feathers: [
+    [[0.53, 0.04, 0.11], [0.85, 0.012, -0.04], [0.72, 0.018, -0.065]],
+    [[0.51, 0.035, 0.05], [0.88, 0.005, -0.14], [0.71, 0.012, -0.13]],
+    [[0.47, 0.03, -0.015], [0.82, 0, -0.23], [0.65, 0.007, -0.195]],
+    [[0.44, 0.022, -0.065], [0.73, -0.004, -0.285], [0.57, 0.006, -0.235]],
+  ],
 } as const;
 
 const MOTH_SHAPE = {
@@ -85,15 +92,20 @@ function birdGeometry(): BufferGeometry {
     shape.triangle(BIRD_SHAPE.nose, next, point);
     shape.triangle(BIRD_SHAPE.tail, point, next);
   });
-  shape.triangle(BIRD_SHAPE.fan[0], BIRD_SHAPE.fan[1], BIRD_SHAPE.fan[2]);
+  const [left, middle, right] = BIRD_SHAPE.fan;
+  shape.triangle(BIRD_SHAPE.tail, left, middle);
+  shape.triangle(BIRD_SHAPE.tail, middle, right);
+  shape.triangle(...BIRD_SHAPE.bill);
   for (const side of [-1, 1]) {
     const [rootFront, rootBack] = BIRD_SHAPE.wing.root.map((point: Triple): Triple => mirror(point, side));
     const [midFront, midBack] = BIRD_SHAPE.wing.mid.map((point: Triple): Triple => mirror(point, side));
-    const tip: Triple = mirror(BIRD_SHAPE.wing.tip, side);
     if (rootFront === undefined || rootBack === undefined || midFront === undefined || midBack === undefined) continue;
     shape.triangle(rootFront, rootBack, midBack, [1, 1, 1]);
     shape.triangle(rootFront, midBack, midFront, [1, 1, 1]);
-    shape.triangle(midFront, midBack, tip, [1, 1, BIRD_SHAPE.wing.outer]);
+    shape.triangle(midFront, midBack, mirror([0.67, 0.025, -0.16], side), [1, 1, BIRD_SHAPE.wing.outer]);
+    for (const [base, tip, edge] of BIRD_SHAPE.feathers) {
+      shape.triangle(mirror(base, side), mirror(tip, side), mirror(edge, side), [1, BIRD_SHAPE.wing.outer, BIRD_SHAPE.wing.outer]);
+    }
   }
   return shape.geometry();
 }
@@ -248,7 +260,7 @@ function place(herd: Herd, creature: Creature, index: number, groundAt: (x: numb
   const lift: number = kind.form === 'crawler' ? ground : ground + creature.pos.y;
   const pitch: number = kind.form === 'bird' ? -Math.atan2(creature.velocity.y, Math.max(kind.size, Math.hypot(creature.velocity.x, creature.velocity.z))) * LIFE_VIEW.bird.pitch : 0;
   scratch.position.set(creature.pos.x, lift, creature.pos.z);
-  scratch.euler.set(pitch, creature.yaw, 0);
+  scratch.euler.set(pitch, creature.yaw, creature.flyby?.bank ?? 0);
   scratch.turn.setFromEuler(scratch.euler);
   scratch.scale.setScalar(kind.size);
   scratch.matrix.compose(scratch.position, scratch.turn, scratch.scale);
@@ -326,11 +338,15 @@ export function createLifeView(rules: LifeRules, groups: readonly LifeGroup[], d
           herd.pose.needsUpdate = colony.bats.length > 0;
           continue;
         }
-        herd.creatures.forEach((creature: Creature, index: number): void => {
+        let visible: number = 0;
+        for (const creature of herd.creatures) {
           stepCreature(creature, hero, time, step);
-          place(herd, creature, index, groundAt);
-        });
-        if (herd.creatures.length === 0) continue;
+          if (creature.flyby?.visible === false) continue;
+          place(herd, creature, visible, groundAt);
+          visible += 1;
+        }
+        herd.mesh.count = visible;
+        if (visible === 0) continue;
         herd.mesh.instanceMatrix.needsUpdate = true;
         herd.pose.needsUpdate = true;
       }

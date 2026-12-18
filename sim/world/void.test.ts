@@ -8,6 +8,7 @@ import { distance } from '../math.ts';
 import { stepWorld } from './step.ts';
 import type { Command, World } from './types.ts';
 import { shiftWorld } from './void.ts';
+import { spawnPacks } from './monsters.ts';
 import { acceptsCommand, beginVoid, wakeLength, wakeProgress } from './wake.ts';
 
 const content: Content = loadContent();
@@ -104,6 +105,17 @@ void test('a shift moves the hero, his path, his order and what lies on the grou
   assert.deepEqual(world.player.path, [{ x: 75, z: 84 }]);
   assert.deepEqual(must(world.ground[0], 'ground').pos, { x: 72, z: 86 });
   assert.deepEqual(world.shift, { x: -10, z: 4 });
+});
+
+void test('a shift moves monsters with the hero so a void fight stays together', (): void => {
+  const world: World = worldIn(content, 'hall_of_time', 5);
+  spawnPacks(world);
+  const monster = must(world.monsters[0], 'monster');
+  const before = { ...monster.pos };
+  const home = { ...monster.home };
+  shiftWorld(world, { x: -10, z: 4 });
+  assert.deepEqual(monster.pos, { x: before.x - 10, z: before.z + 4 });
+  assert.deepEqual(monster.home, { x: home.x - 10, z: home.z + 4 });
 });
 
 void test('a held key let go while the hero wakes is still released, and a new void forgets held keys', (): void => {

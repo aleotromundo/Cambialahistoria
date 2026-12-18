@@ -6,7 +6,7 @@ import { springTo, stepSpring } from '../hud/character-spring.ts';
 import { shareWearGeometry } from './wearables.ts';
 
 const SECONDARY = {
-  runSpeed: 7.6,
+  runSpeed: 6.4,
   turnRate: 5,
   headGain: 0.65,
   pitchGain: 0.9,

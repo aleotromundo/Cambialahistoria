@@ -34,5 +34,5 @@ export function pickLocale(saved: string | null, languages: readonly string[]): 
     const found: LocaleId | null = readLocaleId(language);
     if (found !== null) return found;
   }
-  return 'en';
+  return 'es';
 }

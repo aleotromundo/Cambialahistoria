@@ -45,3 +45,23 @@ void test('hero walk and jog keep the same foot cycle when switching at speed', 
   assert.equal(jogging.time, 0);
   view.dispose();
 });
+
+void test('Satan keeps the walk phase when cross-fading into idle', (): void => {
+  const content: Content = loadContent();
+  const source: RigDef = must(content.rigs.get(content.player.hero.rig), 'hero rig');
+  const def: RigDef = { ...source, id: 'satan' };
+  const walk: AnimationClip = new AnimationClip('Walk1', 1.4, []);
+  const idle: AnimationClip = new AnimationClip('Idle1', 2.5, []);
+  const clips: RigClipSet = { idle, run: walk, gaits: [{ clip: walk, groundSpeed: 1 }], hit: [], death: [], rise: null, actions: new Map(), unarmed: null, stances: new Map() };
+  const loaded: LoadedRig = { def, template: new Group(), clips, bodyParts: [], bodyMasks: new Map(), fitted: new Map() };
+  const library: CharacterLibrary = { rigs: new Map([[def.id, loaded]]), attachments: new Map(), wearables: new Map() };
+  const view: ActorView = createActorView(instantiateRig(loaded, library, { tint: '#ffffff', glow: '#ffffff', ghost: null, feather: false }), 1, 0);
+  const stride: ActorPose = { pos: { x: 0, z: 0 }, facing: 0, motion: 'stride', gait: 1, knockTime: 0, busy: false, held: false, beat: null, deadTime: 0 };
+  view.sync(0, stride, SYNC);
+  view.sync(0.37, stride, SYNC);
+  const walkTime: number = must(view.rig.mixer.existingAction(walk), 'walking').time;
+  view.sync(0.01, { ...stride, motion: 'still', gait: 0 }, SYNC);
+  const idleTime: number = must(view.rig.mixer.existingAction(idle), 'idle').time;
+  assert.ok(Math.abs(idleTime / idle.duration - walkTime / walk.duration) < 1e-6);
+  view.dispose();
+});

@@ -64,6 +64,7 @@ export interface PortalChannelIntent {
   readonly uid: number;
   readonly life: number;
   readonly reach: number;
+  readonly at: Vec2;
   left: number;
 }
 

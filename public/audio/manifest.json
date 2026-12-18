@@ -67,11 +67,26 @@
     "ambience_mist_wind": [
       "assets/opengameart/dark_rainy_night.ogg"
     ],
+    "ambience_still_mist": [
+      "assets/opengameart/dark_rainy_night.ogg"
+    ],
+    "ambience_storm_ridge": [
+      "assets/opengameart/dark_rainy_night.ogg"
+    ],
     "ambience_wind_low": [
       "assets/opengameart/dungeon_ambience.ogg"
     ],
     "ambience_wind_storm": [
       "assets/opengameart/dark_rainy_night.ogg"
+    ],
+    "banked_fire_rise": [
+      "assets/opengameart/rpg/spell_fire_01.ogg",
+      "assets/opengameart/rpg/spell_fire_02.ogg",
+      "assets/opengameart/rpg/spell_fire_03.ogg",
+      "assets/opengameart/rpg/spell_fire_04.ogg",
+      "assets/opengameart/rpg/spell_fire_05.ogg",
+      "assets/opengameart/rpg/spell_fire_06.ogg",
+      "assets/opengameart/rpg/spell_fire_07.ogg"
     ],
     "bat_flutter": [
       "assets/opengameart/creature/bug_01.ogg",
@@ -91,6 +106,30 @@
       "assets/kenney/impact/impactBell_heavy_002.ogg",
       "assets/kenney/impact/impactBell_heavy_003.ogg",
       "assets/kenney/impact/impactBell_heavy_004.ogg"
+    ],
+    "bellows_flare": [
+      "assets/opengameart/combat/fire_spell_impact_01.wav",
+      "assets/opengameart/combat/fire_spell_impact_02.wav",
+      "assets/opengameart/combat/fire_spell_impact_03.wav"
+    ],
+    "bellows_gust": [
+      "assets/opengameart/combat/wind_spell_impact_01.wav",
+      "assets/opengameart/combat/wind_spell_impact_02.wav",
+      "assets/opengameart/combat/wind_spell_impact_03.wav"
+    ],
+    "bellows_inhale": [
+      "assets/opengameart/creature/monster_01.ogg",
+      "assets/opengameart/creature/monster_02.ogg",
+      "assets/opengameart/creature/monster_03.ogg",
+      "assets/opengameart/creature/monster_04.ogg",
+      "assets/opengameart/creature/monster_05.ogg",
+      "assets/opengameart/creature/monster_06.ogg",
+      "assets/opengameart/creature/monster_07.ogg",
+      "assets/opengameart/creature/weird_01.ogg",
+      "assets/opengameart/creature/weird_02.ogg",
+      "assets/opengameart/creature/weird_03.ogg",
+      "assets/opengameart/creature/weird_04.ogg",
+      "assets/opengameart/creature/weird_05.ogg"
     ],
     "body_fall": [
       "assets/kenney/impact/impactPunch_heavy_000.ogg",
@@ -158,6 +197,24 @@
       "assets/kenney/sci-fi/forceField_003.ogg",
       "assets/kenney/sci-fi/forceField_004.ogg"
     ],
+    "breaker_whirl": [
+      "assets/kenney/rpg/knifeSlice.ogg",
+      "assets/kenney/rpg/knifeSlice2.ogg"
+    ],
+    "breath_whisper": [
+      "assets/opengameart/creature/monster_01.ogg",
+      "assets/opengameart/creature/monster_02.ogg",
+      "assets/opengameart/creature/monster_03.ogg",
+      "assets/opengameart/creature/monster_04.ogg",
+      "assets/opengameart/creature/monster_05.ogg",
+      "assets/opengameart/creature/monster_06.ogg",
+      "assets/opengameart/creature/monster_07.ogg",
+      "assets/opengameart/creature/weird_01.ogg",
+      "assets/opengameart/creature/weird_02.ogg",
+      "assets/opengameart/creature/weird_03.ogg",
+      "assets/opengameart/creature/weird_04.ogg",
+      "assets/opengameart/creature/weird_05.ogg"
+    ],
     "brood_death": [
       "assets/opengameart/creature/bug_01.ogg",
       "assets/opengameart/creature/bug_02.ogg",
@@ -215,6 +272,9 @@
     "chest_open": [
       "assets/kenney/rpg/doorOpen_1.ogg",
       "assets/kenney/rpg/doorOpen_2.ogg"
+    ],
+    "cinder_imp_death": [
+      "assets/opengameart/rpg/creature_die_01.ogg"
     ],
     "clock_strike": [
       "assets/kenney/impact/impactBell_heavy_000.ogg",
@@ -304,6 +364,11 @@
       "assets/kenney/rpg/clothBelt.ogg",
       "assets/kenney/rpg/clothBelt2.ogg"
     ],
+    "door_metal": [
+      "assets/opengameart/breaking/bfh1_metal_hit_01.ogg",
+      "assets/opengameart/breaking/bfh1_metal_hit_02.ogg",
+      "assets/opengameart/breaking/bfh1_metal_hit_03.ogg"
+    ],
     "electric_crackle": [
       "assets/kenney/sci-fi/forceField_000.ogg",
       "assets/kenney/sci-fi/forceField_001.ogg",
@@ -313,6 +378,23 @@
     ],
     "ember_bed": [
       "assets/opengameart/fire_crackling.ogg"
+    ],
+    "ember_swift_landing": [
+      "assets/opengameart/combat/fire_spell_impact_01.wav",
+      "assets/opengameart/combat/fire_spell_impact_02.wav",
+      "assets/opengameart/combat/fire_spell_impact_03.wav"
+    ],
+    "ember_swift_takeoff": [
+      "assets/kenney/rpg/cloth1.ogg",
+      "assets/kenney/rpg/cloth2.ogg",
+      "assets/kenney/rpg/cloth3.ogg",
+      "assets/kenney/rpg/cloth4.ogg",
+      "assets/kenney/rpg/clothBelt.ogg",
+      "assets/kenney/rpg/clothBelt2.ogg"
+    ],
+    "far_horn": [
+      "assets/opengameart/horn/their_coming.ogg",
+      "assets/opengameart/horn/their_coming_03.ogg"
     ],
     "fire_blast": [
       "assets/kenney/sci-fi/explosionCrunch_000.ogg",
@@ -325,6 +407,29 @@
       "assets/kenney/impact/impactPunch_heavy_002.ogg",
       "assets/kenney/impact/impactPunch_heavy_003.ogg",
       "assets/kenney/impact/impactPunch_heavy_004.ogg"
+    ],
+    "fire_burst_bloom": [
+      "assets/opengameart/combat/fire_spell_impact_01.wav",
+      "assets/opengameart/combat/fire_spell_impact_02.wav",
+      "assets/opengameart/combat/fire_spell_impact_03.wav"
+    ],
+    "fire_burst_ignite": [
+      "assets/opengameart/rpg/spell_fire_01.ogg",
+      "assets/opengameart/rpg/spell_fire_02.ogg",
+      "assets/opengameart/rpg/spell_fire_03.ogg",
+      "assets/opengameart/rpg/spell_fire_04.ogg",
+      "assets/opengameart/rpg/spell_fire_05.ogg",
+      "assets/opengameart/rpg/spell_fire_06.ogg",
+      "assets/opengameart/rpg/spell_fire_07.ogg"
+    ],
+    "fire_crack": [
+      "assets/opengameart/rpg/spell_fire_01.ogg",
+      "assets/opengameart/rpg/spell_fire_02.ogg",
+      "assets/opengameart/rpg/spell_fire_03.ogg",
+      "assets/opengameart/rpg/spell_fire_04.ogg",
+      "assets/opengameart/rpg/spell_fire_05.ogg",
+      "assets/opengameart/rpg/spell_fire_06.ogg",
+      "assets/opengameart/rpg/spell_fire_07.ogg"
     ],
     "fire_extinguish": [
       "assets/kenney/sci-fi/thrusterFire_000.ogg",
@@ -340,12 +445,60 @@
       "assets/kenney/sci-fi/thrusterFire_003.ogg",
       "assets/kenney/sci-fi/thrusterFire_004.ogg"
     ],
+    "fire_slam_split": [
+      "assets/opengameart/combat/fire_spell_impact_01.wav",
+      "assets/opengameart/combat/fire_spell_impact_02.wav",
+      "assets/opengameart/combat/fire_spell_impact_03.wav"
+    ],
+    "fire_slam_swing": [
+      "assets/kenney/rpg/knifeSlice.ogg",
+      "assets/kenney/rpg/knifeSlice2.ogg"
+    ],
+    "fire_strike": [
+      "assets/opengameart/combat/fire_spell_impact_01.wav",
+      "assets/opengameart/combat/fire_spell_impact_02.wav",
+      "assets/opengameart/combat/fire_spell_impact_03.wav"
+    ],
+    "firebird_cry": [
+      "assets/opengameart/rpg/creature_roar_01.ogg",
+      "assets/opengameart/rpg/creature_roar_02.ogg",
+      "assets/opengameart/rpg/creature_roar_03.ogg"
+    ],
+    "firebird_wings": [
+      "assets/opengameart/creature/bug_01.ogg",
+      "assets/opengameart/creature/bug_02.ogg",
+      "assets/opengameart/creature/bug_03.ogg",
+      "assets/opengameart/creature/bug_04.ogg"
+    ],
+    "firewall_flare": [
+      "assets/opengameart/combat/fire_spell_impact_01.wav",
+      "assets/opengameart/combat/fire_spell_impact_02.wav",
+      "assets/opengameart/combat/fire_spell_impact_03.wav"
+    ],
+    "firewall_rise": [
+      "assets/opengameart/rpg/spell_fire_01.ogg",
+      "assets/opengameart/rpg/spell_fire_02.ogg",
+      "assets/opengameart/rpg/spell_fire_03.ogg",
+      "assets/opengameart/rpg/spell_fire_04.ogg",
+      "assets/opengameart/rpg/spell_fire_05.ogg",
+      "assets/opengameart/rpg/spell_fire_06.ogg",
+      "assets/opengameart/rpg/spell_fire_07.ogg"
+    ],
+    "firewheel_turn": [
+      "assets/kenney/rpg/knifeSlice.ogg",
+      "assets/kenney/rpg/knifeSlice2.ogg"
+    ],
     "flare_crackle": [
       "assets/kenney/sci-fi/thrusterFire_000.ogg",
       "assets/kenney/sci-fi/thrusterFire_001.ogg",
       "assets/kenney/sci-fi/thrusterFire_002.ogg",
       "assets/kenney/sci-fi/thrusterFire_003.ogg",
       "assets/kenney/sci-fi/thrusterFire_004.ogg"
+    ],
+    "flashover_burst": [
+      "assets/opengameart/combat/fire_spell_impact_01.wav",
+      "assets/opengameart/combat/fire_spell_impact_02.wav",
+      "assets/opengameart/combat/fire_spell_impact_03.wav"
     ],
     "flask_drink": [
       "assets/opengameart/creature/burble_01.ogg",
@@ -373,6 +526,10 @@
       "assets/opengameart/creature/weird_03.ogg",
       "assets/opengameart/creature/weird_04.ogg",
       "assets/opengameart/creature/weird_05.ogg"
+    ],
+    "ghost_wave_horn": [
+      "assets/opengameart/horn/their_coming.ogg",
+      "assets/opengameart/horn/their_coming_03.ogg"
     ],
     "glass_clink": [
       "assets/kenney/interface/glass_001.ogg",
@@ -608,6 +765,11 @@
       "assets/kenney/sci-fi/forceField_003.ogg",
       "assets/kenney/sci-fi/forceField_004.ogg"
     ],
+    "millwheel_gale": [
+      "assets/opengameart/combat/wind_spell_impact_01.wav",
+      "assets/opengameart/combat/wind_spell_impact_02.wav",
+      "assets/opengameart/combat/wind_spell_impact_03.wav"
+    ],
     "millwheel_whoosh": [
       "assets/kenney/impact/impactMining_000.ogg",
       "assets/kenney/impact/impactMining_001.ogg",
@@ -629,6 +791,9 @@
       "assets/opengameart/creature/weird_04.ogg",
       "assets/opengameart/creature/weird_05.ogg"
     ],
+    "music_exploration": [
+      "assets/opengameart/aspecty_dark_ambience.mp3"
+    ],
     "music_pad_am": [
       "assets/opengameart/aspecty_dark_ambience.mp3"
     ],
@@ -649,6 +814,12 @@
     ],
     "music_pad_high": [
       "assets/opengameart/aspecty_dark_ambience.mp3"
+    ],
+    "music_maljut": [
+      "assets/maljut/musica-fondo.mp3"
+    ],
+    "music_psychedelic": [
+      "generated/psychedelic_exploration.mp3"
     ],
     "ooze_death": [
       "assets/opengameart/creature/burble_01.ogg",
@@ -732,6 +903,12 @@
       "assets/kenney/impact/impactPunch_heavy_002.ogg",
       "assets/kenney/impact/impactPunch_heavy_003.ogg",
       "assets/kenney/impact/impactPunch_heavy_004.ogg"
+    ],
+    "serpent_hiss": [
+      "assets/opengameart/creature/bug_01.ogg",
+      "assets/opengameart/creature/bug_02.ogg",
+      "assets/opengameart/creature/bug_03.ogg",
+      "assets/opengameart/creature/bug_04.ogg"
     ],
     "shade_breath": [
       "assets/opengameart/creature/monster_01.ogg",
@@ -876,6 +1053,13 @@
       "assets/kenney/rpg/footstep08.ogg",
       "assets/kenney/rpg/footstep09.ogg"
     ],
+    "still_chime_far": [
+      "assets/kenney/impact/impactBell_heavy_000.ogg",
+      "assets/kenney/impact/impactBell_heavy_001.ogg",
+      "assets/kenney/impact/impactBell_heavy_002.ogg",
+      "assets/kenney/impact/impactBell_heavy_003.ogg",
+      "assets/kenney/impact/impactBell_heavy_004.ogg"
+    ],
     "still_creak": [
       "assets/kenney/sci-fi/explosionCrunch_000.ogg",
       "assets/kenney/sci-fi/explosionCrunch_001.ogg",
@@ -900,6 +1084,16 @@
       "assets/kenney/impact/impactPunch_heavy_003.ogg",
       "assets/kenney/impact/impactPunch_heavy_004.ogg"
     ],
+    "stoneling_grind": [
+      "assets/opengameart/breaking/bfh1_rock_falling_01.ogg",
+      "assets/opengameart/breaking/bfh1_rock_falling_02.ogg",
+      "assets/opengameart/breaking/bfh1_rock_falling_03.ogg"
+    ],
+    "stoneling_shatter": [
+      "assets/opengameart/breaking/bfh1_rock_breaking_01.ogg",
+      "assets/opengameart/breaking/bfh1_rock_breaking_02.ogg",
+      "assets/opengameart/breaking/bfh1_rock_breaking_03.ogg"
+    ],
     "storm_bolt_cast": [
       "assets/kenney/sci-fi/forceField_000.ogg",
       "assets/kenney/sci-fi/forceField_001.ogg",
@@ -914,6 +1108,11 @@
       "assets/kenney/sci-fi/forceField_003.ogg",
       "assets/kenney/sci-fi/forceField_004.ogg"
     ],
+    "storm_crackle": [
+      "assets/opengameart/combat/lightning_spell_impact_01.wav",
+      "assets/opengameart/combat/lightning_spell_impact_02.wav",
+      "assets/opengameart/combat/lightning_spell_impact_03.wav"
+    ],
     "storm_fade": [
       "assets/kenney/sci-fi/forceField_000.ogg",
       "assets/kenney/sci-fi/forceField_001.ogg",
@@ -927,6 +1126,23 @@
       "assets/kenney/sci-fi/forceField_002.ogg",
       "assets/kenney/sci-fi/forceField_003.ogg",
       "assets/kenney/sci-fi/forceField_004.ogg"
+    ],
+    "storm_rumble": [
+      "assets/kenney/sci-fi/explosionCrunch_000.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_001.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_002.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_003.ogg",
+      "assets/kenney/sci-fi/explosionCrunch_004.ogg",
+      "assets/kenney/impact/impactPunch_heavy_000.ogg",
+      "assets/kenney/impact/impactPunch_heavy_001.ogg",
+      "assets/kenney/impact/impactPunch_heavy_002.ogg",
+      "assets/kenney/impact/impactPunch_heavy_003.ogg",
+      "assets/kenney/impact/impactPunch_heavy_004.ogg"
+    ],
+    "storm_snap": [
+      "assets/opengameart/combat/lightning_spell_impact_01.wav",
+      "assets/opengameart/combat/lightning_spell_impact_02.wav",
+      "assets/opengameart/combat/lightning_spell_impact_03.wav"
     ],
     "swell_slow": [
       "assets/opengameart/aspecty_dark_ambience.mp3"
@@ -1028,6 +1244,9 @@
       "assets/kenney/impact/impactPunch_heavy_002.ogg",
       "assets/kenney/impact/impactPunch_heavy_003.ogg",
       "assets/kenney/impact/impactPunch_heavy_004.ogg"
+    ],
+    "time_slow": [
+      "assets/opengameart/aspecty_dark_ambience.mp3"
     ],
     "ui_error": [
       "assets/kenney/interface/error_001.ogg",
@@ -1132,6 +1351,14 @@
       "assets/kenney/sci-fi/spaceEngineSmall_003.ogg",
       "assets/kenney/sci-fi/spaceEngineSmall_004.ogg"
     ],
+    "wasp_buzz": [
+      "assets/opengameart/insect/insect0.ogg",
+      "assets/opengameart/insect/insect1.ogg",
+      "assets/opengameart/insect/insect2.ogg",
+      "assets/opengameart/insect/insect3.ogg",
+      "assets/opengameart/insect/insect4.ogg",
+      "assets/opengameart/insect/insect5.ogg"
+    ],
     "water_cast": [
       "assets/kenney/impact/impactSoft_medium_000.ogg",
       "assets/kenney/impact/impactSoft_medium_001.ogg",
@@ -1164,6 +1391,11 @@
       "assets/kenney/impact/impactSoft_medium_002.ogg",
       "assets/kenney/impact/impactSoft_medium_003.ogg",
       "assets/kenney/impact/impactSoft_medium_004.ogg"
+    ],
+    "water_splash": [
+      "assets/opengameart/combat/water_spell_impact_01.wav",
+      "assets/opengameart/combat/water_spell_impact_02.wav",
+      "assets/opengameart/combat/water_spell_impact_03.wav"
     ],
     "water_surge": [
       "assets/kenney/impact/impactSoft_medium_000.ogg",
@@ -1206,12 +1438,6 @@
       "assets/opengameart/creature/barking_01.ogg",
       "assets/opengameart/creature/barking_02.ogg",
       "assets/opengameart/creature/howl.ogg"
-    ],
-    "music_exploration": [
-      "assets/opengameart/aspecty_dark_ambience.mp3"
-    ],
-    "music_psychedelic": [
-      "generated/psychedelic_exploration.mp3"
     ]
   },
   "voice": {}

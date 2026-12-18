@@ -1,0 +1,76 @@
+{
+  "date": "2026-12-16",
+  "version": "1.0",
+  "stage": "beta",
+  "title": "The beta begins",
+  "summary": "The Lost Storm leaves alpha with stronger legendaries, every zone relit, forums on the website and new monsters for Act II.",
+  "highlights": [
+    {
+      "title": "Legendaries worth chasing",
+      "text": "Legendary items now roll at least a rare's base stats and four affixes, and the ones already in your stash get the stronger base too.",
+      "image": {
+        "src": "/changelog/beta-1-0/legendary.webp",
+        "alt": "Legendary drops Groundbreaker and Crown of the Struck Hour lie in pillars of light on the cracked lava of the Lava Depths."
+      }
+    },
+    {
+      "title": "Every zone, relit",
+      "text": "Coloured mist, wet stone and real firelight from the Hourfall Caves to the Storm Rim, and lava that glows, cracks and pours.",
+      "image": {
+        "src": "/changelog/beta-1-0/zone-look.webp",
+        "alt": "The hero fights slag beasts on glowing, cracked lava in the Lava Depths."
+      }
+    },
+    {
+      "title": "Forums and a Heroes page",
+      "text": "Talk with other players on the new community forums, browse heroes and their skill trees, and sign in from any page of the site.",
+      "image": {
+        "src": "/changelog/beta-1-0/heroes.webp",
+        "alt": "The Heroes page: the live ladder, a hero lookup and the skill tree planner."
+      }
+    },
+    {
+      "title": "New monsters in Act II",
+      "text": "The Stilled Reach and the Mended Ways get creatures of their own: frost harts, wraiths, monoliths, wasps, drakes and more, each with its own tricks.",
+      "image": null
+    }
+  ],
+  "sections": [
+    {
+      "heading": "New",
+      "lines": [
+        "Trade unidentified items with other players: they arrive still unidentified, and a notice tells you the moment an auction listing sells.",
+        "The Mage wears her own fitted version of every armour piece, and keeps her outfit on while you change gear.",
+        "In co-op the party frame shows each teammate's life, when they are down and a quick teleport, and teammates show on the minimap.",
+        "Search the stash, filter it by rarity, sort your bag and stash with one button, and pick out every Common or Magic item to sell.",
+        "Your aura grows with your Tailwind kill streak.",
+        "When an update goes live, a notice counts down to it and a Reload button brings you onto it."
+      ]
+    },
+    {
+      "heading": "Balance",
+      "lines": [
+        "The hero moves a little slower and fights are tuned to match, and the Reckoner at the Last Gate warns much longer before its slam and its leap.",
+        "A spin's pull stops when an enemy reaches you, and big enemies and bosses are no longer pulled at all."
+      ]
+    },
+    {
+      "heading": "Quality of life",
+      "lines": [
+        "Camera shake is gone: a heavy hit gives a light nudge and a level-up a gentle push-in.",
+        "The Warden Porter stays well behind you in a fight instead of at your shoulder.",
+        "The chat can be minimized, scrolled and copied, shift-click an item to link it there, !discord shows the Discord invite, and in the Hideout you see other players move and cast and can use the emote bar.",
+        "With the FPS counter on, you see your damage per second over the last 5 seconds, the last 30 and the whole map."
+      ]
+    }
+  ],
+  "tech": [
+    "Hero run speed is 6.4 metres a second, down from 7.6.",
+    "A spin no longer pulls bosses or any enemy at least 0.8 metres wide.",
+    "A legendary takes, stat by stat, the stronger of its own base stats and those of the newest plain base of its slot at or below its level.",
+    "Every tiled zone's floor light is baked ahead of time in Blender Cycles.",
+    "Fires are drawn as instanced shader flames, at most two draw calls per zone.",
+    "The website shows live GitHub stats for the open-source code.",
+    "Patch notes are numbered from Beta 1.0 on."
+  ]
+}

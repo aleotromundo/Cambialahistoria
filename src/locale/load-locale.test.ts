@@ -76,4 +76,6 @@ void test('starting a language sets its interface text and the page language', a
   await startLocale(memoryStore(), ['en-US'], root);
   assert.equal(root.lang, 'en');
   assert.equal(t('Back'), 'Back');
+  await startLocale(memoryStore(), [], root);
+  assert.equal(root.lang, 'es');
 });

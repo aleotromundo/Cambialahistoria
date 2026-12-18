@@ -11,19 +11,23 @@ export const LOUDNESS = {
   passHz: 38.13547087602444,
   passQ: 0.5003270373238773,
   voicedFloorDb: -45,
+  leadFloorDb: -38,
 } as const;
 
 export const VOICE_LEVEL = {
   targetLufs: -22,
   ceilingDb: -1,
   mostBoostDb: 6,
-  settleSeconds: 0.25,
+  settleSeconds: 0.1,
+  preRollSeconds: 0.012,
+  attackSeconds: 0.005,
 } as const;
 
 export interface VoiceMeasure {
   readonly loudness: number;
   readonly peak: number;
   readonly seconds: number;
+  readonly leadSeconds: number;
   readonly voicedSeconds: number;
 }
 
@@ -117,17 +121,22 @@ export function integratedLoudness(channels: readonly Float32Array[], rate: numb
 
 export function measureVoice(channels: readonly Float32Array[], rate: number): VoiceMeasure {
   const floor: number = 10 ** (LOUDNESS.voicedFloorDb / 20);
+  const leadFloor: number = 10 ** (LOUDNESS.leadFloorDb / 20);
+  const length: number = channels[0]?.length ?? 0;
   let peak: number = 0;
+  let first: number = length;
   let last: number = -1;
   for (const channel of channels) {
     for (let index: number = 0; index < channel.length; index += 1) {
       const level: number = Math.abs(channel[index] ?? 0);
       if (level > peak) peak = level;
+      if (level >= leadFloor && index < first) first = index;
       if (level >= floor && index > last) last = index;
     }
   }
-  const length: number = channels[0]?.length ?? 0;
-  return { loudness: integratedLoudness(channels, rate), peak, seconds: length / rate, voicedSeconds: (last + 1) / rate };
+  const leadSeconds: number = first < length && rate > 0 ? Math.max(0, first / rate - VOICE_LEVEL.preRollSeconds) : 0;
+  const voicedSeconds: number = rate > 0 ? (last + 1) / rate : 0;
+  return { loudness: integratedLoudness(channels, rate), peak, seconds: rate > 0 ? length / rate : 0, leadSeconds, voicedSeconds };
 }
 
 export function voiceGain(measure: VoiceMeasure): number {
@@ -138,5 +147,7 @@ export function voiceGain(measure: VoiceMeasure): number {
 }
 
 export function spokenSeconds(measure: VoiceMeasure): number {
-  return Math.min(measure.seconds, measure.voicedSeconds + VOICE_LEVEL.settleSeconds);
+  const start: number = Math.min(measure.seconds, Math.max(0, measure.leadSeconds));
+  const end: number = Math.min(measure.seconds, Math.max(start, measure.voicedSeconds + VOICE_LEVEL.settleSeconds));
+  return Math.max(0, end - start);
 }

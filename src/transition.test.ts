@@ -11,15 +11,15 @@ const content: Content = loadContent();
 const BUILT: BuiltZone = { ready: Promise.resolve() };
 
 void test('entering the Hall from the white In-Between fades through the Hall night, never through white', (): void => {
-  assert.equal(veilColour(content.zones, [{ type: 'zone_changed', from: 'between', to: 'hall_of_time' }]), '#0a0e16');
+  assert.equal(veilColour(content.zones, [{ type: 'zone_changed', from: 'between', to: 'hall_of_time' }]), '#1c2534');
 });
 
 void test('leaving a dark zone for a light one fades through the dark side', (): void => {
-  assert.equal(veilColour(content.zones, [{ type: 'zone_changed', from: 'hall_of_time', to: 'between' }]), '#0a0e16');
+  assert.equal(veilColour(content.zones, [{ type: 'zone_changed', from: 'hall_of_time', to: 'between' }]), '#1c2534');
 });
 
 void test('between two dark zones the fade takes the colour of the zone being entered', (): void => {
-  assert.equal(veilColour(content.zones, [{ type: 'zone_changed', from: 'hideout', to: 'hall_of_time' }]), '#0a0e16');
+  assert.equal(veilColour(content.zones, [{ type: 'zone_changed', from: 'hideout', to: 'hall_of_time' }]), '#1c2534');
 });
 
 void test('with no zone change, or an unknown zone on either side, the fade keeps its own dark', (): void => {
@@ -149,9 +149,9 @@ void test('the new zone is built only once the veil fully covers the old one', a
   run.transition.begin((): Promise<BuiltZone> => {
     built.push('built');
     return Promise.resolve(BUILT);
-  }, '#0a0e16', revealOf(run));
+  }, '#1c2534', revealOf(run));
   await settle();
-  assert.deepEqual(run.veil.log, ['cover #0a0e16']);
+  assert.deepEqual(run.veil.log, ['cover #1c2534']);
   assert.deepEqual(built, []);
   assert.equal(run.transition.blocking, true);
   assert.equal(run.transition.presenting, false);
@@ -305,7 +305,7 @@ void test('a second zone change while one is under way is ignored', async (): Pr
 
 void test('light zone colours are told from dark ones by their luminance', (): void => {
   assert.equal(isLight('#d9dcdf'), true);
-  assert.equal(isLight('#0a0e16'), false);
+  assert.equal(isLight('#1c2534'), false);
   assert.equal(isLight(null), false);
   assert.equal(isLight('steelblue'), false);
 });

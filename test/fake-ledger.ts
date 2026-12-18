@@ -1,7 +1,7 @@
-import type { Content, MonsterDef } from '../sim/content/types.ts';
+import type { Content, ItemBaseDef, MonsterDef, RarityDef } from '../sim/content/types.ts';
 import type { MomentDef } from '../sim/content/moment-types.ts';
 import { isFields } from '../sim/content/read.ts';
-import { rollItem } from '../sim/items.ts';
+import { rollLeaned } from '../sim/items.ts';
 import { createRng } from '../sim/rng.ts';
 import type { ItemInstance } from '../sim/world/types.ts';
 
@@ -55,9 +55,12 @@ function text(source: unknown, key: string): string | null {
   return typeof value === 'string' && value !== '' ? value : null;
 }
 
-function planFor(content: Content, source: unknown, level: number): Plan | null {
+function rankOf(content: Content, rarity: string | null): number {
+  return rarity === null ? -1 : content.rarities.findIndex((candidate: RarityDef): boolean => candidate.id === rarity);
+}
+
+function fightPlanFor(content: Content, source: unknown, level: number): Plan | null {
   const kind: string | null = text(source, 'kind');
-  const common: string | null = content.rarities[0]?.id ?? null;
   const monster: MonsterDef | undefined = content.monsters.get(text(source, 'monster') ?? '');
   const moment: MomentDef | undefined = content.moments.defs.get(text(source, 'moment') ?? '');
   const zone: string | null = text(source, 'zone');
@@ -68,6 +71,28 @@ function planFor(content: Content, source: unknown, level: number): Plan | null 
       return monster?.boss === undefined || monster.boss === null || monster.boss.drop.items <= 0 ? null : content.leaning ? { level, base: null, rarity: null, floor: monster.boss.drop.floor, zone } : { level, base: null, rarity: monster.boss.drop.floor, floor: null, zone };
     case 'moment':
       return moment === undefined ? null : { level, base: null, rarity: moment.reward.rarity, floor: null, zone };
+    default:
+      return null;
+  }
+}
+
+function planFor(content: Content, source: unknown, level: number): Plan | null {
+  const fight: Plan | null = fightPlanFor(content, source, level);
+  if (fight !== null) return fight;
+  const kind: string | null = text(source, 'kind');
+  const common: string | null = content.rarities[0]?.id ?? null;
+  const zone: string | null = text(source, 'zone');
+  switch (kind ?? '') {
+    case 'first': {
+      const inner: Plan | null = fightPlanFor(content, isFields(source) ? source['from'] : null, level);
+      if (inner === null || inner.floor !== null) return null;
+      const baseId: string | null = text(source, 'base');
+      const base: ItemBaseDef | undefined = baseId === null ? undefined : content.itemBases.get(baseId);
+      if (base === undefined || base.dropWeight <= 0 || base.power !== null || base.slot === null || base.minLevel > inner.level) return null;
+      const floor: string = content.player.firstDrop.rarity;
+      const rarity: string = inner.rarity !== null && rankOf(content, inner.rarity) > rankOf(content, floor) ? inner.rarity : floor;
+      return { ...inner, base: base.id, rarity, floor: null };
+    }
     case 'find': {
       const find: string | null = text(source, 'find');
       const place = content.zones.get(zone ?? '');
@@ -88,6 +113,7 @@ function planFor(content: Content, source: unknown, level: number): Plan | null 
 export function createFakeLedger(content: Content): FakeLedger {
   const tickets: FakeTicket[] = [];
   const items: FakeLedgerItem[] = [];
+  const firstTaken: Set<string> = new Set<string>();
   let nextTicket: number = 1;
   let nextItem: number = 1;
   const view = (item: FakeLedgerItem): unknown => ({ id: item.id, base: item.base, rarity: item.rarity, level: item.level, affixes: item.affixes });
@@ -103,17 +129,26 @@ export function createFakeLedger(content: Content): FakeLedger {
   const mint = (accountId: string, body: unknown, now: number): FakeLedgerAnswer => {
     const ticketId: unknown = isFields(body) ? body['ticket'] : null;
     const level: unknown = isFields(body) ? body['level'] : null;
+    const boostRaw: unknown = isFields(body) && body['boost'] !== undefined ? body['boost'] : 1;
+    const boost: number = typeof boostRaw === 'number' && Number.isFinite(boostRaw) && boostRaw >= 1 ? boostRaw : 1;
     if (typeof ticketId !== 'number' || typeof level !== 'number' || !Number.isSafeInteger(level) || level < 1) return refused(400, 'bad_request');
     const ticket: FakeTicket | undefined = tickets.find((entry: FakeTicket): boolean => entry.id === ticketId && entry.accountId === accountId);
     const earlier: FakeLedgerItem | undefined = items.find((item: FakeLedgerItem): boolean => item.id === ticket?.itemId);
     if (ticket !== undefined && ticket.state === 'minted' && earlier !== undefined) return { status: 200, body: { item: view(earlier), ticket: ticket.id } };
     if (ticket === undefined || ticket.state !== 'open' || ticket.issuedAt <= now - FAKE_TICKETS.lifeMs) return refused(410, 'ticket_gone');
-    const plan: Plan | null = planFor(content, isFields(body) ? body['source'] : null, level);
-    const rolled: ItemInstance | null = plan === null ? null : rollItem(content, createRng(ticket.seed), 0, plan.level, plan);
+    const source: unknown = isFields(body) ? body['source'] : null;
+    const isFirst: boolean = isFields(source) && source['kind'] === 'first';
+    if (isFirst && firstTaken.has(accountId)) {
+      ticket.state = 'refused';
+      return refused(422, 'implausible_source');
+    }
+    const plan: Plan | null = planFor(content, source, level);
+    const rolled: ItemInstance | null = plan === null ? null : rollLeaned(content, createRng(ticket.seed), 0, plan.level, plan, boost);
     if (rolled === null) {
       ticket.state = 'refused';
       return refused(422, 'implausible_source');
     }
+    if (isFirst) firstTaken.add(accountId);
     const item: FakeLedgerItem = { id: `itm_${String(nextItem).padStart(ID_CHARS, '0')}`, accountId, base: rolled.base, rarity: rolled.rarity, level: rolled.level, affixes: rolled.affixes };
     nextItem += 1;
     items.push(item);

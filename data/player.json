@@ -17,7 +17,7 @@
     "attackSpeed": 1,
     "critChance": 0.06,
     "critMultiplier": 1.6,
-    "moveSpeed": 7.6,
+    "moveSpeed": 6.4,
     "armour": 0,
     "goldFind": 0,
     "stormResist": 0,
@@ -48,7 +48,7 @@
   "levelCooldown": {
     "recoveryPerLevel": 0.025,
     "requiresAny": ["stone_thunderclap", "stone_banked_fire", "stone_fire_burst"],
-    "skills": ["thunderclap", "thunderclap_gathered", "thunderclap_standing", "bellows", "held_breath", "banked_fire", "flashover", "fire_burst", "firewall", "ember_swift"]
+    "skills": ["thunderclap", "thunderclap_gathered", "thunderclap_standing", "bellows", "held_breath", "banked_fire", "flashover", "fire_burst", "firewall", "ember_swift", "dodge_roll_flicker"]
   },
   "skillBook": [
     {"skill": "cleave", "level": 1},
@@ -64,7 +64,7 @@
     { "skill": "ember_swift", "bindings": ["KeyG"], "label": "G", "whenLearned": true }
   ],
   "xp": {
-    "base": 105,
+    "base": 135,
     "growth": 1.332,
     "after": { "from": 9, "growth": 1.17 },
     "maxLevel": 60,
@@ -92,7 +92,7 @@
   "caps": [
     {"stat": "attackSpeed", "max": 2},
     {"stat": "critChance", "max": 0.5},
-    {"stat": "moveSpeed", "max": 10.64},
+    {"stat": "moveSpeed", "max": 8.96},
     {"stat": "damagePercent", "max": 3}
   ],
   "skillCaps": [

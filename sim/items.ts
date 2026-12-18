@@ -1,6 +1,6 @@
 import type { AffixDef, Content, DropLean, ItemBaseDef, ItemSlot, ItemStat, RarityDef, StatId, StatMod } from './content/types.ts';
 import { leanOf } from './content/lean-rules.ts';
-import { ITEM_STATS } from './content/types.ts';
+import { ITEM_SLOTS, ITEM_STATS } from './content/types.ts';
 import { linesFor } from './content/item-rules.ts';
 import { isUnidentified } from './identify.ts';
 import type { Rng } from './rng.ts';
@@ -14,7 +14,7 @@ export interface ItemLine {
   readonly source: 'implicit' | 'affix';
 }
 
-const FALLBACK_RARITY: RarityDef = { id: 'unknown', name: key('Unknown'), color: '#9aa3ad', marker: 'none', weight: 0, affixMin: 0, affixMax: 0, powers: false, wornLimit: null };
+const FALLBACK_RARITY: RarityDef = { id: 'unknown', name: key('Unknown'), color: '#9aa3ad', marker: 'none', weight: 0, affixMin: 0, affixMax: 0, powers: false, implicitFloor: false, wornLimit: null };
 
 export function emptyEquipment(): Equipment {
   return { weapon: null, head: null, chest: null, hands: null, legs: null, feet: null, charm: null };
@@ -43,13 +43,42 @@ function ratioImplicitFactor(content: Content, steps: number): number {
   return 1 + (linear * headroom) / (headroom + linear);
 }
 
-function implicitMods(content: Content, item: ItemInstance): StatMod[] {
+const PLAIN_PEERS: WeakMap<Content, Map<string, ItemBaseDef | null>> = new WeakMap();
+
+function plainPeer(content: Content, base: ItemBaseDef, level: number): ItemBaseDef | null {
+  const known: Map<string, ItemBaseDef | null> = PLAIN_PEERS.get(content) ?? new Map<string, ItemBaseDef | null>();
+  PLAIN_PEERS.set(content, known);
+  const id: string = `${base.id}@${level}`;
+  const held: ItemBaseDef | null | undefined = known.get(id);
+  if (held !== undefined) return held;
+  let best: ItemBaseDef | null = null;
+  for (const candidate of content.itemBases.values()) {
+    const peer: boolean = candidate.power === null && candidate.dropWeight > 0 && candidate.slot === base.slot && candidate.weaponKind === base.weaponKind && candidate.minLevel <= level;
+    if (peer && (best === null || candidate.minLevel > best.minLevel)) best = candidate;
+  }
+  known.set(id, best);
+  return best;
+}
+
+function implicitOf(content: Content, item: ItemInstance): readonly StatMod[] {
   const base: ItemBaseDef | null = baseOf(content, item);
   if (base === null) return [];
+  const peer: ItemBaseDef | null = rarityOf(content, item).implicitFloor ? plainPeer(content, base, item.level) : null;
+  if (peer === null) return base.implicit;
+  const strongest: Map<string, StatMod> = new Map();
+  for (const mod of [...base.implicit, ...peer.implicit]) {
+    const slot: string = `${mod.stat}:${mod.op}`;
+    const held: StatMod | undefined = strongest.get(slot);
+    if (held === undefined || mod.value > held.value) strongest.set(slot, mod);
+  }
+  return [...strongest.values()];
+}
+
+function implicitMods(content: Content, item: ItemInstance): StatMod[] {
   const steps: number = item.level - 1;
   const flatFactor: number = 1 + content.itemScaling.implicitPerLevel * steps;
   const ratioFactor: number = ratioImplicitFactor(content, steps);
-  return base.implicit.map((mod: StatMod): StatMod => ({
+  return implicitOf(content, item).map((mod: StatMod): StatMod => ({
     stat: mod.stat,
     op: mod.op,
     value: roundStat(mod.stat, mod.op, mod.value * (isRatio(mod.stat, mod.op) ? ratioFactor : flatFactor)),
@@ -253,4 +282,39 @@ export function rollLeaned(content: Content, rng: Rng, uid: number, level: numbe
 
 export function rollItem(content: Content, rng: Rng, uid: number, level: number, plan: ItemPlan): ItemInstance | null {
   return rollLeaned(content, rng, uid, level, plan, 1);
+}
+
+export function rarityRank(content: Content, rarityId: string): number {
+  return content.rarities.findIndex((rarity: RarityDef): boolean => rarity.id === rarityId);
+}
+
+function itemCategoryOrder(content: Content, item: ItemInstance): number {
+  const base: ItemBaseDef | null = baseOf(content, item);
+  if (base === null) return ITEM_SLOTS.length + 2;
+  if (base.slot !== null) {
+    const slotIndex: number = ITEM_SLOTS.indexOf(base.slot);
+    if (slotIndex >= 0) return slotIndex;
+  }
+  if (base.story) return ITEM_SLOTS.length + 1;
+  if (base.use !== null) return ITEM_SLOTS.length;
+  return ITEM_SLOTS.length + 2;
+}
+
+export function compareItems(content: Content, first: ItemInstance, second: ItemInstance): number {
+  const rankDiff: number = rarityRank(content, second.rarity) - rarityRank(content, first.rarity);
+  if (rankDiff !== 0) return rankDiff;
+  const categoryDiff: number = itemCategoryOrder(content, first) - itemCategoryOrder(content, second);
+  if (categoryDiff !== 0) return categoryDiff;
+  const levelDiff: number = second.level - first.level;
+  if (levelDiff !== 0) return levelDiff;
+  const firstName: string = baseOf(content, first)?.name ?? first.base;
+  const secondName: string = baseOf(content, second)?.name ?? second.base;
+  if (firstName !== secondName) return firstName < secondName ? -1 : 1;
+  return first.uid - second.uid;
+}
+
+export function sortItemSlots(content: Content, slots: readonly (ItemInstance | null)[]): (ItemInstance | null)[] {
+  const filled: ItemInstance[] = slots.filter((item: ItemInstance | null): item is ItemInstance => item !== null).toSorted((a: ItemInstance, b: ItemInstance): number => compareItems(content, a, b));
+  const result: (ItemInstance | null)[] = Array.from({ length: slots.length }, (_: unknown, index: number): ItemInstance | null => filled[index] ?? null);
+  return result;
 }

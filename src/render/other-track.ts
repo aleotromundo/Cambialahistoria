@@ -13,7 +13,7 @@ export const TRACK = {
   resyncBehindMs: 6000,
   speedSmoothMs: 120,
   restingSpeed: 0.01,
-  fastest: 12,
+  fastest: 24,
   walkFrom: 0.2,
   stillBelow: 0.1,
   millisecondsPerSecond: 1000,
@@ -26,6 +26,7 @@ export interface TrackSample {
   readonly x: number;
   readonly z: number;
   readonly facing: number;
+  readonly snap?: true;
 }
 
 export interface Track {
@@ -96,10 +97,24 @@ export function pushSample(track: Track, sample: TrackSample): void {
   const last: TrackSample | undefined = track.samples[track.samples.length - 1];
   if (last !== undefined && sample.at <= last.at) return;
   const idle: boolean = last === undefined || track.head >= last.at;
+  if (sample.snap === true) {
+    if (last !== undefined && idle && sample.at - last.at > 1) {
+      const holdAt: number = sample.at - 1;
+      track.head = holdAt;
+      track.samples.push({ at: holdAt, x: last.x, z: last.z, facing: last.facing });
+    }
+    track.samples.push(sample);
+    if (idle) {
+      track.wait = 0;
+      track.lag = 0;
+    }
+    while (track.samples.length > 2 && (track.samples[1]?.at ?? Number.POSITIVE_INFINITY) <= track.head) track.samples.shift();
+    return;
+  }
   const from: number = last === undefined ? sample.at : standUntil(track.samples, last, sample);
   if (last !== undefined && from > last.at) {
     if (idle) track.head = from;
-    track.samples.push({ ...last, at: from });
+    track.samples.push({ at: from, x: last.x, z: last.z, facing: last.facing });
   } else if (idle && track.samples.length > 1) track.lead = Math.min(TRACK.longestLeadMs, track.lead + Math.max(TRACK.leadGrowMs, track.idle));
   track.samples.push(sample);
   if (idle) {
@@ -129,6 +144,7 @@ export function placeAt(track: Track, at: number): Place | null {
     const from: TrackSample | undefined = samples[index - 1];
     const to: TrackSample | undefined = samples[index];
     if (from === undefined || to === undefined || at > to.at) continue;
+    if (to.snap === true) return at < to.at ? still(from) : still(to);
     const span: number = to.at - from.at;
     const share: number = span <= 0 ? 1 : (at - from.at) / span;
     const dx: number = to.x - from.x;
@@ -160,7 +176,8 @@ export function stepTrack(track: Track, dt: number, held: boolean): TrackPose | 
   const last: TrackSample | undefined = track.samples[track.samples.length - 1];
   if (last === undefined) return null;
   if (last.at - track.head > TRACK.resyncBehindMs) placeTrack(track, last);
-  const before: Place | null = placeAt(track, track.head);
+  const beforeHead: number = track.head;
+  const before: Place | null = placeAt(track, beforeHead);
   const dtMs: number = Math.max(0, dt) * TRACK.millisecondsPerSecond;
   const lag: number = Math.max(0, last.at - track.head);
   track.lag += (lag - track.lag) * eased(dtMs, TRACK.leadSmoothMs);
@@ -169,8 +186,9 @@ export function stepTrack(track: Track, dt: number, held: boolean): TrackPose | 
   track.idle = track.head >= last.at ? track.idle + dtMs : 0;
   const place: Place | null = placeAt(track, track.head);
   if (place === null || before === null) return null;
+  const snapped: boolean = track.samples.some((sample: TrackSample): boolean => sample.snap === true && sample.at > beforeHead && sample.at <= track.head);
   if (dtMs > 0) {
-    const drawn: number = Math.hypot(place.x - before.x, place.z - before.z) / dt;
+    const drawn: number = snapped ? 0 : Math.hypot(place.x - before.x, place.z - before.z) / dt;
     track.speed += (drawn - track.speed) * eased(dtMs, TRACK.speedSmoothMs);
     if (drawn === 0 && track.speed < TRACK.restingSpeed) track.speed = 0;
   }

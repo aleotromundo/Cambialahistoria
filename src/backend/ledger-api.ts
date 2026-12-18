@@ -13,9 +13,9 @@ export interface TicketHand {
   readonly lifeMs: number;
 }
 
-export type TicketAnswer = { readonly kind: 'ok'; readonly hand: TicketHand } | { readonly kind: 'limit' } | { readonly kind: 'refused' } | { readonly kind: 'failed' };
+export type TicketAnswer = { readonly kind: 'ok'; readonly hand: TicketHand } | { readonly kind: 'limit' } | { readonly kind: 'auth' } | { readonly kind: 'refused' } | { readonly kind: 'failed' };
 
-export type MintAnswer = { readonly kind: 'minted'; readonly item: LedgerItem } | { readonly kind: 'refused' } | { readonly kind: 'failed' };
+export type MintAnswer = { readonly kind: 'minted'; readonly item: LedgerItem } | { readonly kind: 'auth' } | { readonly kind: 'refused' } | { readonly kind: 'failed' };
 
 export interface LedgerApi {
   tickets(token: string, signal: AbortSignal): Promise<TicketAnswer>;
@@ -54,8 +54,8 @@ export function readTicketHand(value: unknown): TicketHand | null {
   return { tickets: tickets.filter((ticket: LootTicket | null): ticket is LootTicket => ticket !== null), lifeMs };
 }
 
-function sourceBody(source: ItemSource): Readonly<Record<string, string>> {
-  return { ...source };
+function sourceBody(source: ItemSource): unknown {
+  return source.kind === 'first' ? { kind: 'first', base: source.base, from: { ...source.from } } : { ...source };
 }
 
 function errorCode(body: unknown): string | null {
@@ -64,8 +64,9 @@ function errorCode(body: unknown): string | null {
   return typeof code === 'string' ? code : null;
 }
 
-function settledKind(answer: Answer | null): 'refused' | 'failed' {
+function settledKind(answer: Answer | null): 'auth' | 'refused' | 'failed' {
   if (answer === null || answer.status === 408 || answer.status >= 500) return 'failed';
+  if (answer.status === 401) return 'auth';
   if (answer.status === 429 && errorCode(answer.body) === LEDGER_API.busyCode) return 'failed';
   return 'refused';
 }

@@ -17,7 +17,7 @@ export interface ItemSpot {
 
 export type ListRefusal = 'empty' | 'unverified' | 'story' | 'unidentified';
 
-export type Listable = { readonly kind: 'ok'; readonly ledger: string; readonly item: ItemInstance } | { readonly kind: 'refused'; readonly reason: ListRefusal };
+export type Listable = { readonly kind: 'ok'; readonly ledger: string; readonly item: ItemInstance; readonly unidentified: boolean } | { readonly kind: 'refused'; readonly reason: ListRefusal };
 
 function holder(world: World, place: ItemPlace): (ItemInstance | null)[] {
   return place === 'bag' ? world.player.inventory : world.stash;
@@ -27,13 +27,13 @@ export function itemAt(world: World, spot: ItemSpot): ItemInstance | null {
   return holder(world, spot.place)[spot.index] ?? null;
 }
 
-export function listable(world: World, spot: ItemSpot): Listable {
+export function listable(world: World, spot: ItemSpot, takesUnidentified: boolean): Listable {
   const item: ItemInstance | null = itemAt(world, spot);
   if (item === null) return { kind: 'refused', reason: 'empty' };
   if (isStoryItem(world.content, item)) return { kind: 'refused', reason: 'story' };
-  if (isUnidentified(item)) return { kind: 'refused', reason: 'unidentified' };
+  if (isUnidentified(item) && !takesUnidentified) return { kind: 'refused', reason: 'unidentified' };
   if (item.ledger === null) return { kind: 'refused', reason: 'unverified' };
-  return { kind: 'ok', ledger: item.ledger, item };
+  return { kind: 'ok', ledger: item.ledger, item, unidentified: isUnidentified(item) };
 }
 
 export function findLedger(world: World, ledger: string): ItemSpot | null {
@@ -162,7 +162,7 @@ export function unverifyLedger(world: World, ids: readonly string[]): boolean {
 function fromLedger(world: World, item: LedgerItem): ItemInstance {
   const made: ItemInstance = { uid: world.nextItemUid, base: item.base, rarity: item.rarity, level: item.level, affixes: [...item.affixes], ledger: item.id };
   world.nextItemUid += 1;
-  return made;
+  return item.unidentified === true ? { ...made, unidentified: true } : made;
 }
 
 function receive(world: World, item: ItemInstance): void {

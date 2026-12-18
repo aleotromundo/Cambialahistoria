@@ -2,6 +2,7 @@ export interface AssetManifest {
   readonly sfx: ReadonlyMap<string, readonly string[]>;
   readonly voice: ReadonlyMap<string, string>;
   readonly clips: ReadonlyMap<string, string>;
+  readonly models: ReadonlyMap<string, string>;
 }
 
 const RELATIVE_PATH: RegExp = /^[A-Za-z0-9_\-./]+$/;
@@ -19,6 +20,19 @@ export function readAssetBase(raw: unknown): string | null {
   } catch {
     return null;
   }
+}
+
+export function bundledAssetBase(baseUrl: string, pageUrl: string): string | null {
+  if (!baseUrl.startsWith('/') || baseUrl.startsWith('//')) return null;
+  const page: URL = new URL(pageUrl);
+  const site: URL = new URL(baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`, page);
+  if (site.origin !== page.origin) return null;
+  return new URL('audio/', site).href;
+}
+
+export function resolveAssetBase(configured: unknown, baseUrl: string, pageUrl: string): string | null {
+  if (configured !== undefined && configured !== '') return readAssetBase(configured);
+  return bundledAssetBase(baseUrl, pageUrl);
 }
 
 export function assetUrl(base: string, path: string): string | null {
@@ -64,5 +78,5 @@ export function parseManifest(value: unknown): AssetManifest | null {
     const paths: string[] | null = pathsOf(list);
     if (paths !== null) sfx.set(id, paths);
   }
-  return { sfx, voice: namedPaths(fieldOf(value, 'voice')), clips: namedPaths(fieldOf(value, 'clips')) };
+  return { sfx, voice: namedPaths(fieldOf(value, 'voice')), clips: namedPaths(fieldOf(value, 'clips')), models: namedPaths(fieldOf(value, 'models')) };
 }

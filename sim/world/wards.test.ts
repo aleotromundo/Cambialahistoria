@@ -16,7 +16,8 @@ import { keepOutOfWards, lowerWard, raiseWard, stepWards, strikeCrosses, wardStr
 
 const content: Content = loadContent();
 const DT: number = 1 / 30;
-const WARD: WardDef = { radius: 4, rise: 0.5, fall: 0.5, lifetime: 10, admits: ['player'], stopsStrikes: true, grace: 2 };
+const LIFETIME: number = 10;
+const WARD: WardDef = { radius: 4, rise: 0.5, fall: 0.5, lifetime: LIFETIME, admits: ['player'], stopsStrikes: true, grace: 2 };
 
 function world(): World {
   const made: World = withoutGlitches(worldIn(content, 'hideout', 3));
@@ -63,7 +64,7 @@ void test('a ward rises over its rise time, stands, and once lowered fades over 
 void test('a ward cannot outlast its lifetime or its owner', (): void => {
   const at: World = world();
   const timed: WardState = raiseWard(at, WARD, owner(at), at.player.pos);
-  steps(at, WARD.lifetime - DT);
+  steps(at, LIFETIME - DT);
   assert.equal(timed.lowering, null);
   steps(at, DT * 2);
   assert.notEqual(timed.lowering, null);

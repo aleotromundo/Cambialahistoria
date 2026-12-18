@@ -21,7 +21,7 @@ interface Mount {
 
 const FAINT_LIMIT: number = 0.5;
 
-const ALLOWED_IN_A_HIDDEN_HUD: readonly string[] = ['ctx-notice', 'elsewhere-card', 'fb', 'hud-bottom', 'hud-fps', 'hud-hint', 'name-echo', 'pause', 'reader-veil', 'stall-notice', 'tc-stick'];
+const ALLOWED_IN_A_HIDDEN_HUD: readonly string[] = ['ctx-notice', 'elsewhere-card', 'fb', 'hud-bottom', 'hud-fps', 'hud-hint', 'name-echo', 'pause', 'reader-veil', 'save-notice', 'stall-notice', 'tc-stick', 'update-notice'];
 
 const MOUNT_SITES: Readonly<Record<string, string>> = {
   'src/mobile/touch-ui.ts:canvas.after(layer)': '.tc',
@@ -36,13 +36,13 @@ function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name: string): string[] => {
     const path: string = join(dir, name);
     if (statSync(path).isDirectory()) return sourceFiles(path);
-    return name.endsWith('.ts') && !name.endsWith('.test.ts') ? [path] : [];
+    return name.endsWith('.ts') && !name.endsWith('.test.ts') ? [path.replaceAll('\\', '/')] : [];
   });
 }
 
 function escapingMounts(): Mount[] {
   return sourceFiles('src')
-    .filter((path: string): boolean => !path.startsWith(join('src', 'landing')))
+    .filter((path: string): boolean => !path.startsWith('src/landing') && !path.startsWith('src/site'))
     .flatMap((path: string): Mount[] =>
       readFileSync(path, 'utf8')
         .split('\n')

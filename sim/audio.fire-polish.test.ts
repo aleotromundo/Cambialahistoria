@@ -58,6 +58,6 @@ void test('early Act I, cave and lava monsters have distinct aggro and death aud
   assert.deepEqual(soundsOf(audio.death.get('cinder_imp')), ['cinder_imp_death']);
   assert.deepEqual(soundsOf(audio.aggro.get('stoneling')), ['stoneling_grind']);
   assert.deepEqual(soundsOf(audio.death.get('stoneling')), ['stoneling_shatter']);
-  assert.deepEqual(soundsOf(audio.aggro.get('cave_wasp')), ['wasp_buzz']);
+  assert.deepEqual(soundsOf(audio.aggro.get('cave_wasp')), ['wasp_chitter']);
   assert.deepEqual(soundsOf(audio.aggro.get('cave_serpent')), ['serpent_hiss']);
 });

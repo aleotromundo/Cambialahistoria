@@ -23,8 +23,8 @@ function server(): FakeServer {
 void test('a well-formed answer reads into a leaderboard and keeps only the known fields', (): void => {
   const board: Leaderboard | null = readLeaderboard({ ...BOARD, top: [{ ...ROW, accountId: 'secret' }], extra: 1 });
   assert.ok(board !== null);
-  assert.deepEqual(board.top, [{ ...ROW, playedMs: 0, kills: 0, deaths: 0 }]);
-  assert.deepEqual(board.you, { ...ROW, playedMs: 0, kills: 0, deaths: 0, chosen: true });
+  assert.deepEqual(board.top, [{ ...ROW, playedMs: 0, kills: 0, deaths: 0, test: false }]);
+  assert.deepEqual(board.you, { ...ROW, playedMs: 0, kills: 0, deaths: 0, test: false, chosen: true });
   assert.equal(board.online, 3);
   assert.equal(board.characters, 40);
   assert.deepEqual(board.levelUps, [{ name: 'Grey Heron', level: 7, minutesAgo: 2 }]);

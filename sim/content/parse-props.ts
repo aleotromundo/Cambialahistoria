@@ -39,6 +39,7 @@ export function prop(value: unknown, where: string): PropDef {
     climb,
     rises: source['rises'] === undefined ? null : choice(source, 'rises', RISE_SIDES, where),
     shadow: source['shadow'] === undefined ? true : flag(source, 'shadow', where),
+    occluder: source['occluder'] === undefined ? false : flag(source, 'occluder', where),
     ...(source['float'] === undefined ? {} : { float: flag(source, 'float', where) }),
     footprints: [],
     height: 0,

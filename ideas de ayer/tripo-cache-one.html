@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Satanás Tripo3D</title>
+<style>html,body{margin:0;height:100%;background:#17171c;color:#eee;font:16px system-ui}#app{position:fixed;inset:0}#bar{position:fixed;z-index:2;top:12px;left:12px;background:#000c;padding:12px;border-radius:6px}button{margin:4px;padding:8px 12px}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head>
+<body><div id="app"></div><div id="bar"><button data-file="satan-tripo-cache-1815.glb">Mostrar 18:15</button><button data-file="satan-tripo-cache-1821.glb">Mostrar 18:21</button><span id="status">Elegí un archivo</span></div>
+<script type="module">
+import * as THREE from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x17171c);const camera=new THREE.PerspectiveCamera(35,innerWidth/innerHeight,.01,100);camera.position.set(0,0,3);const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));document.querySelector('#app').append(renderer.domElement);scene.add(new THREE.HemisphereLight(0xffeee0,0x302038,2));const light=new THREE.DirectionalLight(0xffffff,3);light.position.set(2,4,3);scene.add(light);const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,0,0);controls.autoRotate=true;controls.autoRotateSpeed=.7;const loader=new GLTFLoader();let current=null;const status=document.querySelector('#status');
+async function show(file){status.textContent='cargando '+file+'…';if(current!==null)scene.remove(current);const gltf=await loader.loadAsync(file);current=gltf.scene;const box=new THREE.Box3().setFromObject(current);const size=box.getSize(new THREE.Vector3());const center=box.getCenter(new THREE.Vector3());current.position.sub(center);current.scale.setScalar(1.6/Math.max(size.x,size.y,size.z));scene.add(current);status.textContent=file+' — arrastrá para girar';}
+for(const button of document.querySelectorAll('button'))button.addEventListener('click',()=>void show(button.dataset.file));addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera)});
+</script></body></html>

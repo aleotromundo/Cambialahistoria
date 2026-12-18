@@ -1,26 +1,32 @@
 import type { WardDef, WardSide } from '../content/scene-types.ts';
 import type { Vec2 } from '../math.ts';
-import { distance } from '../math.ts';
+import { distance, normalize } from '../math.ts';
+import type { NavGrid } from '../nav/grid.ts';
+import { isWalkable, nearestWalkable, routedGrid } from '../nav/grid.ts';
 import type { Side } from './factions.ts';
 import { findHero } from './heroes.ts';
 import type { Actor, MonsterState, NpcState, PlayerState, World } from './types.ts';
 
 export const WARDS = {
   rest: 1e-6,
+  pushSearch: 2,
 } as const;
+
+export type WardOrigin = 'scene' | 'story';
 
 export interface WardState {
   readonly id: number;
   readonly def: WardDef;
   readonly ownerId: number;
+  readonly origin: WardOrigin;
   readonly pos: Vec2;
   age: number;
   lowering: number | null;
   calmed: readonly number[] | null;
 }
 
-export function raiseWard(world: World, def: WardDef, owner: NpcState, pos: Vec2): WardState {
-  const ward: WardState = { id: world.nextId, def, ownerId: owner.id, pos: { x: pos.x, z: pos.z }, age: 0, lowering: null, calmed: null };
+export function raiseWard(world: World, def: WardDef, owner: NpcState, pos: Vec2, origin: WardOrigin = 'scene'): WardState {
+  const ward: WardState = { id: world.nextId, def, ownerId: owner.id, origin, pos: { x: pos.x, z: pos.z }, age: 0, lowering: null, calmed: null };
   world.nextId += 1;
   world.wards = [...world.wards, ward];
   return ward;
@@ -103,28 +109,32 @@ export function wardStops(world: World, side: Side, target: Actor): boolean {
 }
 
 function heldOut(world: World, ward: WardState): number[] {
-  return world.monsters.filter((monster: MonsterState): boolean => monster.alive && !admits(ward, monster) && distance(monster.pos, ward.pos) - ward.def.radius <= monster.def.aggroRadius).map((monster: MonsterState): number => monster.id);
+  return world.monsters.filter((monster: MonsterState): boolean => monster.alive && monster.spawnTime <= 0 && !admits(ward, monster) && distance(monster.pos, ward.pos) - ward.def.radius <= monster.def.aggroRadius).map((monster: MonsterState): number => monster.id);
 }
 
-function pushOut(ward: WardState, body: Actor): void {
+function pushOut(world: World, ward: WardState, body: Actor): void {
   const shell: number = ward.def.radius + body.radius;
   const dx: number = body.pos.x - ward.pos.x;
   const dz: number = body.pos.z - ward.pos.z;
   const reach: number = Math.hypot(dx, dz);
   if (reach >= shell) return;
   const out: Vec2 = reach < WARDS.rest ? { x: 1, z: 0 } : { x: dx / reach, z: dz / reach };
-  body.pos.x = ward.pos.x + out.x * shell;
-  body.pos.z = ward.pos.z + out.z * shell;
-  const inward: number = -(body.knock.x * out.x + body.knock.z * out.z);
+  const radial: Vec2 = { x: ward.pos.x + out.x * shell, z: ward.pos.z + out.z * shell };
+  const grid: NavGrid = routedGrid(world.grid);
+  const placed: Vec2 = isWalkable(grid, radial.x, radial.z) ? radial : (nearestWalkable(grid, radial, shell * WARDS.pushSearch, (at: Vec2): boolean => distance(at, ward.pos) >= shell) ?? radial);
+  body.pos.x = placed.x;
+  body.pos.z = placed.z;
+  const away: Vec2 = normalize({ x: placed.x - ward.pos.x, z: placed.z - ward.pos.z }, out);
+  const inward: number = -(body.knock.x * away.x + body.knock.z * away.z);
   if (inward <= 0) return;
-  body.knock.x += out.x * inward;
-  body.knock.z += out.z * inward;
+  body.knock.x += away.x * inward;
+  body.knock.z += away.z * inward;
 }
 
 export function keepOutOfWards(world: World): void {
   for (const ward of world.wards.filter(standing)) {
     for (const body of [...world.heroes, ...world.monsters]) {
-      if (body.alive && !admits(ward, body)) pushOut(ward, body);
+      if (body.alive && !admits(ward, body)) pushOut(world, ward, body);
     }
   }
 }
@@ -134,7 +144,8 @@ export function stepWards(world: World, dt: number): void {
   for (const ward of world.wards) {
     ward.age += dt;
     const owned: boolean = world.npcs.some((npc: NpcState): boolean => npc.id === ward.ownerId);
-    if (!owned || ward.age >= ward.def.lifetime) lowerWard(ward);
+    const expired: boolean = ward.def.lifetime !== null && ward.age >= ward.def.lifetime;
+    if (!owned || expired) lowerWard(ward);
     if (ward.lowering === null) continue;
     ward.calmed ??= heldOut(world, ward);
     ward.lowering += dt;

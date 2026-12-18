@@ -186,6 +186,7 @@ export interface MonsterTraits {
   readonly rank: MonsterRank | null;
   readonly heatproof: boolean;
   readonly crust: BodyCrust | null;
+  readonly shed: number;
 }
 
 export function monsterTraits(source: Fields, where: string): MonsterTraits {
@@ -206,6 +207,7 @@ export function monsterTraits(source: Fields, where: string): MonsterTraits {
     rank: null,
     heatproof: source['heatproof'] === undefined ? false : flag(source, 'heatproof', where),
     crust: source['crust'] === undefined || source['crust'] === null ? null : bodyCrust(source['crust'], `${where}.crust`),
+    shed: zeroOrMore(source, 'shed', where),
   };
 }
 
@@ -317,7 +319,7 @@ export function combatProblems(content: Content): string[] {
     }
     if (used.trail !== null) {
       const left: SkillDef | undefined = content.skills.get(used.trail.skill);
-      need(used.press?.type === 'channel', `skill ${used.id} leaves a trail, but only a held channel lays one`);
+      need(used.press?.type === 'channel' || used.press?.type === 'travel', `skill ${used.id} leaves a trail, but only a held channel or travel skill lays one`);
       need(left !== undefined, `skill ${used.id} leaves a trail of unknown skill ${used.trail.skill}`);
       if (left !== undefined) need(left.delivery.type === 'area' && left.delivery.anchor === 'ground' && left.leaves === null && left.trail === null, `skill ${used.id} leaves a trail of ${used.trail.skill}, which is not a lasting area on the ground that leaves nothing itself`);
       if (left !== undefined && used.trail.from === 'aim') need(left.delivery.type === 'area' && left.delivery.length > 0, `skill ${used.id} draws a trail of ${used.trail.skill} where it aims, which is not a lane`);

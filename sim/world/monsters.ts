@@ -47,6 +47,7 @@ const MONSTERS = {
   roomBand: 1.5,
   engageBand: 0.6,
   blindGrace: 0.6,
+  sightFlicker: 0.1,
   stuckFraction: 0.3,
   stuckLimit: 0.3,
   restTime: 0.6,
@@ -165,6 +166,10 @@ function keepRange(world: World, monster: MonsterState, behaviour: RangedBehavio
   monster.blindTime = sight ? 0 : monster.blindTime + dt;
   const reach: number = skill.engageRange + foe.radius;
   if (sight && gap <= reach && attack(world, monster, skill, foe, dt)) return;
+  if (!sight && gap <= reach && monster.blindTime <= MONSTERS.sightFlicker && (monster.stance === 'approach' || monster.stance === 'engage')) {
+    face(monster, foe.pos, dt);
+    return;
+  }
   const probe: number = MONSTERS.retreatProbe + (monster.stance === 'retreat' ? 0 : MONSTERS.roomBand);
   const behind: Vec2 = { x: monster.pos.x - toward.x * probe, z: monster.pos.z - toward.z * probe };
   monster.stance = rangeStance(monster, behaviour, gap, sight, lineWalkable(routedGrid(world.grid), monster.pos, behind) && insideShell(world, monster, behind), reach);

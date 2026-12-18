@@ -70,12 +70,12 @@ export interface SiteFacts {
 }
 
 export const SITE: SiteFacts = {
-  origin: 'https://theloststorm.com',
-  name: 'The Lost Storm',
-  alternateNames: ['Lost Storm', 'theloststorm.com'],
-  language: 'en',
-  description: 'The Lost Storm is a free 3D hack-and-slash action RPG that runs in your browser: three voiced acts, a deep skill tree, and loot. No download, no account required.',
-  genres: ['Action role-playing game', 'Hack and slash'],
+  origin: 'https://cambialahistoria.vercel.app',
+  name: 'Tormenta Perdida',
+  alternateNames: ['Tormenta Perdida', 'Cambia la Historia'],
+  language: 'es-419',
+  description: 'Tormenta Perdida es un RPG de acción gratuito en tu navegador: pelea bajo una tormenta nocturna, encuentra botín y sube de nivel. Alfa, sin descargas.',
+  genres: ['RPG de acción', 'Hack and slash'],
   platform: 'Web browser',
   devices: ['Desktop computer', 'Mobile phone'],
   operatingSystem: 'Any',
@@ -83,23 +83,23 @@ export const SITE: SiteFacts = {
   category: 'GameApplication',
   currency: 'USD',
   playPath: '/play/',
-  image: { path: '/og.jpg', width: 1200, height: 630, alt: 'The hero stands with a sword in a shaft of pale light in the mist, beside the words The Lost Storm.' },
+  image: { path: '/og.jpg', width: 1200, height: 630, alt: 'El héroe de Tormenta Perdida sostiene una espada bajo un haz de luz pálida en la niebla.' },
   logo: { path: '/icon-512.png', width: 512, height: 512 },
   manifestPath: '/site.webmanifest',
-  publisher: { name: 'Mergestorm', url: 'https://mergestorm.ai' },
+  publisher: { name: 'Tormenta Perdida', url: 'https://cambialahistoria.vercel.app' },
   screenshots: [
-    { path: '/landing/tree-1200.webp', width: 1200, height: 675, caption: 'The Skill Tree: five paths spiral out from the centre, and a lightning build lights up the Gathering Storm.' },
-    { path: '/landing/hideout-1200.webp', width: 1200, height: 675, caption: 'The Hideout at night: a fire, lamps, and the Wardens who keep the trade, the auction and the waypoint.' },
+    { path: '/landing/tree-1200.webp', width: 1200, height: 675, caption: 'El árbol de habilidades: cinco caminos se despliegan en espiral desde el centro.' },
+    { path: '/landing/hideout-1200.webp', width: 1200, height: 675, caption: 'El Refugio de noche: una fogata, lámparas cálidas y los Guardianes.' },
   ],
   trailer: {
     path: '/landing/fight.mp4',
     poster: '/landing/fight-poster.webp',
     width: 1280,
     height: 720,
-    duration: 'PT6.6S',
-    uploaded: '2026-11-14T23:50:53Z',
-    name: 'The Lost Storm gameplay: a fight in the Hall of Time',
-    description: 'In the rain on the black shore of the Hall of Time, the hero cuts down a pack of pale echoes; damage numbers rise and gear drops where they fall.',
+    duration: 'PT5S',
+    uploaded: '2026-12-16T21:15:00Z',
+    name: 'Tormenta Perdida: combate en el Salón del Tiempo',
+    description: 'Bajo la lluvia del Salón del Tiempo, la Maga lanza Tormenta persistente y Rayo de tormenta contra un grupo de ecos.',
   },
 };
 
@@ -191,7 +191,28 @@ function video(entry: SiteVideo): JsonObject {
 }
 
 export function webSite(): JsonObject {
-  return { ...siteRef(), '@id': absolute('/#website'), alternateName: [...SITE.alternateNames], description: SITE.description, inLanguage: SITE.language, publisher: organization() };
+  return {
+    ...siteRef(),
+    '@id': absolute('/#website'),
+    alternateName: [...SITE.alternateNames],
+    description: SITE.description,
+    inLanguage: SITE.language,
+    publisher: organization(),
+  };
+}
+
+export function sourceCode(): JsonObject {
+  return {
+    '@type': 'SoftwareSourceCode',
+    '@id': absolute('/#source'),
+    name: SITE.name,
+    description: SITE.description,
+    codeRepository: SITE_LINKS.github,
+    license: SITE.license,
+    programmingLanguage: ['TypeScript', 'GLSL'],
+    runtimePlatform: SITE.platform,
+    author: organization(),
+  };
 }
 
 export function brand(): JsonObject {
@@ -268,5 +289,5 @@ export function ldScript(nodes: readonly JsonObject[]): string {
 
 export function fillHome(html: string, hasServer: boolean = false): string {
   const answers: readonly Answer[] = answersFor(hasServer);
-  return html.replace(HOME_LD_MARK, ldScript([webSite(), brand(), videoGame(hasServer), faqPage(answers, absolute('/'))])).replace(FAQ_MARK, answersHtml(answers));
+  return html.replace(HOME_LD_MARK, ldScript([webSite(), brand(), videoGame(hasServer), sourceCode(), faqPage(answers, absolute('/'))])).replace(FAQ_MARK, answersHtml(answers));
 }

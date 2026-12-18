@@ -6,6 +6,7 @@ const TITLE_SYNC: { readonly swapMs: number } = { swapMs: 280 };
 const LABELS: Readonly<Record<BackendState, string>> = {
   offline: key('Offline'),
   cloud: key('Cloud save on'),
+  stopped: key('Cloud save paused'),
 };
 
 export interface TitleLine {

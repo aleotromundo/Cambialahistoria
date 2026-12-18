@@ -7,7 +7,7 @@ import type { PurseCommand } from './ledger.ts';
 import type { ItemPlace } from './service-types.ts';
 import type { BenchCommand, SpawnCommand } from './dev-commands.ts';
 import type { EnterPortalCommand, UseItemCommand } from './portal-types.ts';
-import type { SetOutCommand } from './run-types.ts';
+import type { SetOutCommand, TemperCommand, TemperResetCommand } from './run-types.ts';
 
 export interface MoveCommand {
   readonly type: 'move';
@@ -60,6 +60,10 @@ export interface ArrangeCommand {
   readonly type: 'arrange';
   readonly from: number;
   readonly to: number;
+}
+
+export interface SortInventoryCommand {
+  readonly type: 'sort_inventory';
 }
 
 export interface SlotCommand {
@@ -119,6 +123,13 @@ export interface TeleportCommand {
   readonly zone: string;
 }
 
+export interface TeleportSpotCommand {
+  readonly type: 'teleport_spot';
+  readonly zone: string;
+  readonly x: number;
+  readonly z: number;
+}
+
 export interface LeaveDuelCommand { readonly type: 'leave_duel' }
 
 export type RespawnChoice = 'checkpoint' | 'town';
@@ -156,6 +167,10 @@ export type TradeAction =
   | { readonly type: 'take_satchel'; readonly uid: number }
   | { readonly type: 'sell_many'; readonly uids: readonly number[] }
   | { readonly type: 'unstash'; readonly index: number }
+  | { readonly type: 'stash_at'; readonly inventoryIndex: number; readonly index: number }
+  | { readonly type: 'unstash_at'; readonly index: number; readonly inventoryIndex: number }
+  | { readonly type: 'arrange_stash'; readonly from: number; readonly to: number }
+  | { readonly type: 'sort_stash' }
   | { readonly type: 'identify'; readonly place: ItemPlace; readonly index: number }
   | { readonly type: 'identify_all' }
   | { readonly type: 'close' };
@@ -185,4 +200,4 @@ export interface Routed {
   readonly by?: number;
 }
 
-export type Command = (HeroCommand | StrikeCommand | SpawnCommand | BenchCommand | SlotCommand | HoldCommand | SteerCommand | GlitchCommand | GlitchSettingCommand | ReadCommand | MoveCommand | WalkCommand | SkillCommand | PickupCommand | StopCommand | EquipCommand | UnequipCommand | DropCommand | ArrangeCommand | AllocateCommand | RefundCommand | RespecCommand | ChooseChangeCommand | TravelCommand | TalkCommand | AdvanceCommand | ReplayCommand | JumpDialogueCommand | CloseDialogueCommand | TeleportCommand | RespawnCommand | LeaveDuelCommand | FlaskCommand | UseCommand | OpenChest | TradeCommand | PurseCommand | UseItemCommand | EnterPortalCommand | SetOutCommand) & Routed;
+export type Command = (HeroCommand | StrikeCommand | SpawnCommand | BenchCommand | SlotCommand | HoldCommand | SteerCommand | GlitchCommand | GlitchSettingCommand | ReadCommand | MoveCommand | WalkCommand | SkillCommand | PickupCommand | StopCommand | EquipCommand | UnequipCommand | DropCommand | ArrangeCommand | SortInventoryCommand | AllocateCommand | RefundCommand | RespecCommand | ChooseChangeCommand | TravelCommand | TalkCommand | AdvanceCommand | ReplayCommand | JumpDialogueCommand | CloseDialogueCommand | TeleportCommand | TeleportSpotCommand | RespawnCommand | LeaveDuelCommand | FlaskCommand | UseCommand | OpenChest | TradeCommand | PurseCommand | UseItemCommand | EnterPortalCommand | SetOutCommand | TemperCommand | TemperResetCommand) & Routed;

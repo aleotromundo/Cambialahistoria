@@ -3,6 +3,8 @@ import type { Accessor, Animation, AnimationChannel, Document, Material, Node, T
 export const CREATURE_MODEL = {
   restEpsilon: 1e-4,
   stillSeconds: 1,
+  recolourRoughness: 0.8,
+  resampleTolerance: 0.008,
 } as const;
 
 export interface MaterialFix {
@@ -52,6 +54,41 @@ export function flattenMaterials(document: Document, colour: readonly [number, n
   const textures: Texture[] = document.getRoot().listTextures();
   for (const texture of textures) texture.dispose();
   return textures.length;
+}
+
+export type MaterialPalette = ReadonlyMap<string, readonly [number, number, number]>;
+
+export function parsePalette(spec: string): MaterialPalette | null {
+  if (spec.trim() === '') return null;
+  const entries: Map<string, readonly [number, number, number]> = new Map<string, readonly [number, number, number]>();
+  for (const part of spec.split(',')) {
+    const split: number = part.indexOf('=');
+    if (split <= 0) return null;
+    const name: string = part.slice(0, split).trim();
+    const colour: readonly [number, number, number] | null = flatColour(part.slice(split + 1).trim());
+    if (name === '' || colour === null) return null;
+    entries.set(name, colour);
+  }
+  return entries.size === 0 ? null : entries;
+}
+
+export function missingPaletteMaterials(document: Document, palette: MaterialPalette): readonly string[] {
+  const present: ReadonlySet<string> = new Set<string>(document.getRoot().listMaterials().map((material: Material): string => material.getName()));
+  return [...palette.keys()].filter((name: string): boolean => !present.has(name));
+}
+
+export function recolourMaterials(document: Document, palette: MaterialPalette): number {
+  let changed: number = 0;
+  for (const material of document.getRoot().listMaterials()) {
+    const colour: readonly [number, number, number] | undefined = palette.get(material.getName());
+    if (colour === undefined) continue;
+    material.setBaseColorTexture(null).setNormalTexture(null).setMetallicRoughnessTexture(null).setOcclusionTexture(null).setEmissiveTexture(null);
+    material.setBaseColorFactor([colour[0], colour[1], colour[2], 1]);
+    material.setMetallicFactor(0);
+    material.setRoughnessFactor(CREATURE_MODEL.recolourRoughness);
+    changed += 1;
+  }
+  return changed;
 }
 
 export function clipNamesOf(document: Document): readonly string[] {

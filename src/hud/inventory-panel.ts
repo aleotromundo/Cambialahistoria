@@ -5,7 +5,7 @@ import { baseOf, isStoryItem, rarityOf, slotOf } from '../../sim/items.ts';
 import { countOf } from '../../sim/stacks.ts';
 import type { ItemInstance, PlayerState } from '../../sim/world/types.ts';
 import { attachBagDrag } from './bag-drag.ts';
-import type { BagDragHandle } from './bag-drag.ts';
+import type { BagDragHandle, BagHandOff } from './bag-drag.ts';
 import { setCount } from './cell-count.ts';
 import type { HudContext, PanelView } from './context.ts';
 import { el, label, replay, retrigger } from './dom.ts';
@@ -16,8 +16,8 @@ import { attachTooltip } from './tooltip.ts';
 import { PRESS_GESTURE, createPressTracker } from './press-gesture.ts';
 import type { PressTimers, PressTracker } from './press-gesture.ts';
 import { promptText, use } from './prompts.ts';
-import type { BagAction } from './trade-actions.ts';
-import { bagAction, inventoryHint } from './trade-actions.ts';
+import type { BagAction, BagReceiver } from './trade-actions.ts';
+import { RECEIVER_WORDS, bagAction, handOff, inventoryHint, readReceiver, readSlot } from './trade-actions.ts';
 import { key, t } from '../../sim/text/translate.ts';
 
 const INVENTORY = {
@@ -58,12 +58,27 @@ function buildCell(cellParent: HTMLElement, className: string): CellView {
   return { cell, item, current: null, image: null };
 }
 
+function landingIn(holder: HTMLElement, receiver: BagReceiver): HTMLElement {
+  const spot: Element | null = receiver === 'auction' ? holder.querySelector('.auction-picked .cell') : null;
+  return spot instanceof HTMLElement && spot.getBoundingClientRect().width > 0 ? spot : holder;
+}
+
 export function createInventoryPanel(parent: HTMLElement, context: HudContext): PanelView {
   const element: HTMLDivElement = el('div', 'hud-panel right inventory-panel', parent);
+  element.dataset['pack'] = '';
   element.addEventListener('contextmenu', (event: MouseEvent): void => {
     event.preventDefault();
   });
-  label('panel-title', t('Inventory'), element);
+  const head: HTMLDivElement = el('div', 'inv-head', element);
+  label('panel-title', t('Inventory'), head);
+  const sortButton: HTMLButtonElement = el('button', 'trade-sort', head);
+  sortButton.type = 'button';
+  sortButton.textContent = t('Sort');
+  sortButton.addEventListener('click', (): void => {
+    disarm();
+    context.tooltip.hide();
+    context.api.send({ type: 'sort_inventory' });
+  });
 
   const equipRow: HTMLDivElement = el('div', 'equip-row', element);
   const grid: HTMLDivElement = el('div', 'inv-grid', element);
@@ -101,9 +116,13 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
     attachTooltip(context.tooltip, view.cell, (): HTMLElement | null =>
       view.current === null ? null : itemTooltip(context.api, view.current, null, promptText(context.api.touch, use(t(INVENTORY.hintEquipped)))),
     );
-    view.cell.addEventListener('click', (): void => {
+    view.cell.addEventListener('click', (event: MouseEvent): void => {
       if (view.current === null) return;
       context.tooltip.hide();
+      if (event.shiftKey && context.api.linkItem !== undefined) {
+        if (!context.api.linkItem(view.current)) retrigger(view.cell, 'deny');
+        return;
+      }
       context.api.send({ type: 'unequip', slot });
     });
   }
@@ -139,6 +158,20 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
         return;
     }
   };
+  const receiverAt = (index: number, view: CellView, x: number, y: number): BagHandOff | null => {
+    for (const node of document.elementsFromPoint(x, y)) {
+      const holder: Element | null = node.closest('[data-bag-receiver]');
+      if (!(holder instanceof HTMLElement)) continue;
+      const receiver: BagReceiver | null = readReceiver(holder.dataset['bagReceiver']);
+      if (receiver === null) continue;
+      const spot: Element | null = receiver === 'stash' ? node.closest('[data-stash-slot]') : null;
+      const slot: HTMLElement | null = spot instanceof HTMLElement && holder.contains(spot) ? spot : null;
+      const action: BagAction | null = handOff(context.api.world, index, receiver, slot === null ? null : readSlot(slot.dataset['stashSlot']));
+      if (action === null) return null;
+      return { target: slot ?? landingIn(holder, receiver), word: t(RECEIVER_WORDS[receiver]), take: (): void => act(index, view, action) };
+    }
+    return null;
+  };
   const alternate = (index: number, view: CellView): void => {
     const item: ItemInstance | null = view.current;
     if (item === null) return;
@@ -151,8 +184,9 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
     disarm();
     act(index, view, action);
   };
-  for (let index: number = 0; index < context.api.world.content.player.inventorySize; index += 1) {
+  const createInventoryCell = (index: number): void => {
     const view: CellView = buildCell(grid, 'cell');
+    view.cell.dataset['packSlot'] = String(index);
     label('cell-drop', t(INVENTORY.dropAsk), view.cell);
     inventoryCells.push(view);
     inventoryPlaces.push(view.cell);
@@ -182,6 +216,7 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
       moved: (to: number): void => {
         if (view.current !== null) context.api.send({ type: 'arrange', from: index, to });
       },
+      receiver: (x: number, y: number): BagHandOff | null => receiverAt(index, view, x, y),
     });
     el('div', 'cell-hold', view.cell);
     view.cell.style.setProperty('--hold-ms', `${String(PRESS_GESTURE.holdMs)}ms`);
@@ -223,6 +258,10 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
         act(index, view, bagAction(context.api.world, index, 'right'));
         return;
       }
+      if (event.shiftKey && context.api.linkItem !== undefined) {
+        if (!context.api.linkItem(view.current)) retrigger(view.cell, 'deny');
+        return;
+      }
       if (bookOf(context.api.world.content, baseOf(context.api.world.content, view.current)) !== null) {
         context.api.readBook(view.current);
         return;
@@ -233,7 +272,11 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
       if (press.ownsMenu()) return;
       alternate(index, view);
     });
-  }
+  };
+  const ensureInventoryCells = (length: number): void => {
+    while (inventoryCells.length < length) createInventoryCell(inventoryCells.length);
+  };
+  ensureInventoryCells(context.api.world.player.inventory.length);
 
   const markOffered = (): void => {
     for (const view of inventoryCells) view.cell.classList.toggle('offered', view.current !== null && context.sale.uids().includes(view.current.uid));
@@ -243,6 +286,7 @@ export function createInventoryPanel(parent: HTMLElement, context: HudContext): 
     element,
     refresh(): void {
       const player: PlayerState = context.api.world.player;
+      ensureInventoryCells(player.inventory.length);
       let changed: boolean = false;
       for (const slot of ITEM_SLOTS) {
         const view: CellView | undefined = equipCells.get(slot);

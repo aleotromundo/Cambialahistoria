@@ -13,6 +13,7 @@ const NOTHING: RunReward = { xp: 0, gold: 0, items: 0, rarity: 0 };
 
 function table(): World {
   const world: World = worldIn(content, content.world.town, 3);
+  world.player.level = 60;
   world.player.waypoints.push('under_hall');
   world.player.gold = 100000;
   world.service = { kind: 'descent', owner: 'descent_table', anchor: { x: 0, z: 0 } };
@@ -21,8 +22,8 @@ function table(): World {
 
 void test('the reward line names a lean beside the gains, and alone when there are none', (): void => {
   assert.equal(rewardText(NOTHING), '');
-  assert.equal(rewardText(NOTHING, 1), "+100% lean toward this level's gear");
-  assert.equal(rewardText({ xp: 0.2, gold: 0.2, items: 0.2, rarity: 0.08 }, 0.5), "+20% experience, gold and items, 8% of drops at least magic, +50% lean toward this level's gear");
+  assert.equal(rewardText(NOTHING, 1), "+100% lean toward this ground's gear");
+  assert.equal(rewardText({ xp: 0.2, gold: 0.2, items: 0.2, rarity: 0.08 }, 0.5), "+20% experience, gold and items, 8% of drops at least magic, +50% lean toward this ground's gear");
   assert.equal(rewardText({ xp: 0.2, gold: 0.2, items: 0.2, rarity: 0 }, 0), '+20% experience, gold and items');
 });
 
@@ -31,9 +32,9 @@ void test('favoured spoils shows its lean on its row and in the total once pinne
   const start: TablePick = firstPick(world);
   const plain: TableView = tableView(world, start);
   const row: ConditionRow = must(plain.conditions.find((entry: ConditionRow): boolean => entry.id === 'favoured'), 'favoured');
-  assert.equal(row.reward, "+100% lean toward this level's gear");
-  assert.equal(row.danger, 'No added danger');
-  assert.equal(plain.reward, '');
+  assert.equal(row.reward, "+100% lean toward this ground's gear");
+  assert.equal(row.danger, 'Baseline danger');
+  assert.equal(plain.reward, '5% of drops at least magic');
   const pinned: TableView = tableView(world, togglePin(world, start, 'favoured'));
-  assert.equal(pinned.reward, "+100% lean toward this level's gear");
+  assert.equal(pinned.reward, "5% of drops at least magic, +100% lean toward this ground's gear");
 });

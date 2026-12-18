@@ -41,7 +41,9 @@
     "palette": {
       "tints": [
         "#c4c8ca",
-        "#b2b6b8"
+        "#b2b6b8",
+        "#8e9aa6",
+        "#6e7b86"
       ],
       "glow": "#c8d4dc"
     },
@@ -49,7 +51,9 @@
       "still_shroud",
       "still_tunic",
       "still_trousers",
-      "still_hood"
+      "still_hood",
+      "slit_mask",
+      "great_helm"
     ],
     "weapons": [
       "iron_maul"
@@ -66,7 +70,9 @@
         "#fff4e6",
         "#d8ccc0",
         "#e6dccb",
-        "#cbbfae"
+        "#cbbfae",
+        "#b8aa98",
+        "#8a7c6c"
       ],
       "glow": "#d9cfb0"
     },
@@ -83,7 +89,10 @@
       "still_hood",
       "iron_vambraces",
       "iron_sabatons",
-      "cast_off_boots"
+      "cast_off_boots",
+      "spiked_war_helm",
+      "slit_mask",
+      "keeper_loupe"
     ],
     "weapons": [
       "mender_knife",
@@ -176,7 +185,9 @@
       "tints": [
         "#f4eedd",
         "#dce8f4",
-        "#c8d6e6"
+        "#c8d6e6",
+        "#9ab0c8",
+        "#7a90a8"
       ],
       "glow": "#8fdcff"
     },
@@ -195,7 +206,10 @@
       "salvaged_mail",
       "leather_leggings",
       "iron_vambraces",
-      "iron_sabatons"
+      "iron_sabatons",
+      "circlet",
+      "slit_mask",
+      "horned_helm"
     ],
     "weapons": [
       "sword_1h",

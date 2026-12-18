@@ -1,14 +1,17 @@
 import type { Clock, Timers } from './backend.ts';
 import { chatRefusal, enterFrame, helloFrame, leaveFrame, LIVE_ZONE, liveUrl, moveFrame, mutesFrame, nextAct, readServerFrame, sameAct, sayable, sayFrame, whisperFrame } from './live-protocol.ts';
-import type { ChatLine, ChatRefusal, LiveAct, LiveMove, LivePlayer, Place, ServerFrame, WhisperDirection, WhisperRefusal, Worn } from './live-protocol.ts';
+import type { ChatItemRef, ChatLine, ChatRefusal, FriendEvent, LiveAct, LiveMove, LivePlayer, Place, ServerFrame, WhisperDirection, WhisperRefusal, Worn } from './live-protocol.ts';
 import type { CopyServerFrame } from '../../sim/copy/protocol.ts';
+import type { HideoutDropsFrame } from '../hideout/drops-protocol.ts';
+import type { HideoutFxFrame } from '../hideout/fx-protocol.ts';
 import type { PartyFrame } from '../party/party-protocol.ts';
-import type { TradeFrame } from '../player-trade/trade-protocol.ts';
+import type { TeleportFrame } from '../party/teleport-protocol.ts';
+import type { TradeFrame, TradeItem } from '../player-trade/trade-protocol.ts';
 import type { VoiceFrame } from './voice-protocol.ts';
 import type { Play } from './play.ts';
 
 export const LIVE = {
-  moveEveryMs: 100,
+  moveEveryMs: 60,
   firstRetryMs: 1000,
   longestRetryMs: 30000,
   jitterFloor: 0.5,
@@ -40,11 +43,17 @@ export type LiveEvent =
   | { readonly type: 'left'; readonly id: string }
   | { readonly type: 'look'; readonly id: string; readonly name: string | null; readonly hero: string | null; readonly worn: Worn }
   | { readonly type: 'moves'; readonly moves: readonly LiveMove[]; readonly at: number }
-  | { readonly type: 'friends' }
+  | { readonly type: 'friends'; readonly event?: FriendEvent }
+  | { readonly type: 'auction_sold'; readonly item: TradeItem; readonly price: number; readonly proceeds: number }
   | { readonly type: 'trade'; readonly frame: TradeFrame }
   | { readonly type: 'party'; readonly frame: PartyFrame }
   | { readonly type: 'copy'; readonly frame: CopyServerFrame }
   | { readonly type: 'voice'; readonly frame: VoiceFrame }
+  | { readonly type: 'teleport'; readonly frame: TeleportFrame }
+  | { readonly type: 'drops'; readonly frame: HideoutDropsFrame }
+  | { readonly type: 'fx'; readonly frame: HideoutFxFrame; readonly at: number }
+  | { readonly type: 'release'; readonly clientBuild: string; readonly updateNote: string | null }
+  | { readonly type: 'update_notice'; readonly inSeconds: number; readonly note: string | null }
   | { readonly type: 'away' }
   | { readonly type: 'gone' };
 
@@ -62,10 +71,11 @@ export interface Stand {
 
 export interface Live {
   update(stand: Stand): void;
-  say(text: string, to?: string): boolean;
-  whisper(to: string, text: string): boolean;
+  say(text: string, to?: string, item?: ChatItemRef | null): boolean;
+  whisper(to: string, text: string, item?: ChatItemRef | null): boolean;
   mute(names: readonly string[]): void;
   canTrade(): boolean;
+  canTradeUnidentified?(): boolean;
   trade(frame: string): boolean;
   canParty(): boolean;
   canFind(): boolean;
@@ -73,6 +83,12 @@ export interface Live {
   party(frame: string): boolean;
   canCopy(): boolean;
   copy(frame: string): boolean;
+  canTeleport(): boolean;
+  teleport(frame: string): boolean;
+  canDrop(): boolean;
+  drop(frame: string): boolean;
+  canFx(): boolean;
+  fx(frame: string): boolean;
   subscribe(listener: LiveListener): () => void;
 }
 
@@ -123,17 +139,23 @@ export function createLive(options: LiveOptions): Live {
   let roaming: boolean | null = null;
   let muted: readonly string[] = [];
   let trading: boolean = false;
+  let tradingUnidentified: boolean = false;
   let wayfarer: boolean = false;
   let partying: boolean = false;
   let finding: boolean = false;
   let copying: boolean = false;
+  let teleporting: boolean = false;
+  let dropping: boolean = false;
+  let fxing: boolean = false;
   let elsewhere: boolean = false;
 
   const emit = (event: LiveEvent): void => {
     if (event.type === 'gone') {
       if (!shown) return;
       shown = false;
-    } else shown = true;
+    } else if (event.type !== 'release' && event.type !== 'update_notice') {
+      shown = true;
+    }
     for (const listener of listeners) {
       try {
         listener(event);
@@ -161,6 +183,9 @@ export function createLive(options: LiveOptions): Live {
     partying = false;
     finding = false;
     copying = false;
+    teleporting = false;
+    dropping = false;
+    fxing = false;
     entered = false;
     present = false;
     sent = null;
@@ -185,16 +210,24 @@ export function createLive(options: LiveOptions): Live {
       case 'welcome':
         welcomed = true;
         trading = frame.trade;
+        tradingUnidentified = frame.tradeUnidentified === true;
         partying = frame.party;
         finding = frame.finder;
         wayfarer = frame.wayfarer === true;
         copying = frame.copy;
+        teleporting = frame.teleport === true;
+        dropping = frame.drops === true;
+        fxing = frame.fx === true;
         if (frame.claimed) options.play?.claimed();
         failures = 0;
         roaming = frame.roaming !== null;
+        if (frame.clientBuild !== undefined) emit({ type: 'release', clientBuild: frame.clientBuild, updateNote: frame.updateNote ?? null });
         if (frame.roaming === null) return;
         send(mutesFrame(muted));
         emit({ type: 'welcome', you: frame.roaming.you, chat: frame.roaming.chat });
+        return;
+      case 'update_notice':
+        emit({ type: 'update_notice', inSeconds: frame.inSeconds, note: frame.note });
         return;
       case 'present':
         refusals = 0;
@@ -211,7 +244,10 @@ export function createLive(options: LiveOptions): Live {
         emit({ type: 'unsent', reason: frame.reason, to: frame.to });
         return;
       case 'friends':
-        emit({ type: 'friends' });
+        emit(frame.event === undefined ? { type: 'friends' } : { type: 'friends', event: frame.event });
+        return;
+      case 'auction_sold':
+        emit({ type: 'auction_sold', item: frame.item, price: frame.price, proceeds: frame.proceeds });
         return;
       case 'trade':
         emit({ type: 'trade', frame: frame.frame });
@@ -224,6 +260,15 @@ export function createLive(options: LiveOptions): Live {
         return;
       case 'voice':
         emit({ type: 'voice', frame: frame.frame });
+        return;
+      case 'teleport':
+        emit({ type: 'teleport', frame: frame.frame });
+        return;
+      case 'drops':
+        emit({ type: 'drops', frame: frame.frame });
+        return;
+      case 'fx':
+        emit({ type: 'fx', frame: frame.frame, at: clock() });
         return;
       case 'joined':
         emit({ type: 'joined', player: frame.player });
@@ -361,16 +406,16 @@ export function createLive(options: LiveOptions): Live {
       if (inside || (stand.zone !== null && roaming !== false)) stay(inside);
       else if (socket !== null || retry !== null || standDown) leave();
     },
-    say(text: string, to?: string): boolean {
+    say(text: string, to?: string, item: ChatItemRef | null = null): boolean {
       const line: string | null = sayable(text);
       if (line === null || !(present || (welcomed && roaming === true))) return false;
-      send(sayFrame(line, to === undefined || to === '' ? null : to));
+      send(sayFrame(line, to === undefined || to === '' ? null : to, item));
       return true;
     },
-    whisper(to: string, text: string): boolean {
+    whisper(to: string, text: string, item: ChatItemRef | null = null): boolean {
       const line: string | null = sayable(text);
       if (line === null || to === '' || !welcomed || roaming !== true) return false;
-      send(whisperFrame(to, line));
+      send(whisperFrame(to, line, item));
       return true;
     },
     mute(names: readonly string[]): void {
@@ -378,6 +423,7 @@ export function createLive(options: LiveOptions): Live {
       if (welcomed && roaming === true) send(mutesFrame(muted));
     },
     canTrade: (): boolean => trading && present,
+    canTradeUnidentified: (): boolean => trading && tradingUnidentified,
     trade(frame: string): boolean {
       if (!trading || !present) return false;
       send(frame);
@@ -393,6 +439,21 @@ export function createLive(options: LiveOptions): Live {
     canCopy: (): boolean => welcomed && copying,
     copy(frame: string): boolean {
       if (!welcomed || !copying) return false;
+      return send(frame);
+    },
+    canTeleport: (): boolean => welcomed && teleporting,
+    teleport(frame: string): boolean {
+      if (!welcomed || !teleporting) return false;
+      return send(frame);
+    },
+    canDrop: (): boolean => dropping && present,
+    drop(frame: string): boolean {
+      if (!dropping || !present) return false;
+      return send(frame);
+    },
+    canFx: (): boolean => fxing && present,
+    fx(frame: string): boolean {
+      if (!fxing || !present) return false;
       return send(frame);
     },
     subscribe(listener: LiveListener): () => void {

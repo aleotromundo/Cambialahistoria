@@ -142,6 +142,7 @@ void test('a save from a stash another window has moved on from stops saving, an
   await harness.timers.advance(60_000);
   assert.equal(login.refused, 1);
   assert.deepEqual(uids(readStashRecord(content, harness.store.read(STASH_KEY))?.items), [9]);
+  assert.equal(first.state(), 'stopped');
   first.close();
   const next: Backend = open(harness, login.fetch);
   assert.equal((await next.load())?.gold, 321);

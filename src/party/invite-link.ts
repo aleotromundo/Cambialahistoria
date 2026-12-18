@@ -26,8 +26,10 @@ export function sanitizeInviteName(raw: string | null): string | null {
 }
 
 export function buildInviteUrl(site: string | null, heroName: string | null): string | null {
-  if (site === null) return null;
-  const base: string = site.replace(/\/+$/, '');
+  const current: string | null = typeof window === 'undefined' ? null : window.location.origin;
+  const origin: string | null = current ?? site;
+  if (origin === null) return null;
+  const base: string = origin.replace(/\/+$/, '');
   const url: URL = new URL(`${base}/play/`);
   const safeName: string | null = sanitizeInviteName(heroName);
   if (safeName !== null) url.searchParams.set(INVITE_LINK.param, safeName);

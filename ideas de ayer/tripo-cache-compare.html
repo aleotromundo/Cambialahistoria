@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Comparación de Satanás Tripo3D</title>
+<style>html,body{margin:0;height:100%;background:#17171c;color:#eee;font:16px system-ui}#app{position:fixed;inset:0}#labels{position:fixed;inset:16px;display:flex;justify-content:space-around;pointer-events:none}span{background:#000b;padding:8px 12px;border-radius:6px;height:max-content}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head>
+<body><div id="app"></div><div id="labels"><span>18:15 — f_00d6d9</span><span>18:21 — f_00d6ff</span></div>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x17171c);
+const camera=new THREE.PerspectiveCamera(35,innerWidth/innerHeight,.01,100);camera.position.set(0,1.2,4.5);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));document.querySelector('#app').append(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffeee0,0x302038,2));const light=new THREE.DirectionalLight(0xffffff,3);light.position.set(2,4,3);scene.add(light);
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,.5,0);controls.autoRotate=true;controls.autoRotateSpeed=.6;
+const loader=new GLTFLoader();const files=['satan-tripo-cache-1815.glb','satan-tripo-cache-1821.glb'];
+for(let i=0;i<files.length;i++){const gltf=await loader.loadAsync(files[i]);const model=gltf.scene;const box=new THREE.Box3().setFromObject(model);const size=box.getSize(new THREE.Vector3());const center=box.getCenter(new THREE.Vector3());model.position.sub(center);model.position.x+=(i-.5)*1.35;model.scale.setScalar(.95/Math.max(size.x,size.y,size.z));scene.add(model)}
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera)});
+</script></body></html>

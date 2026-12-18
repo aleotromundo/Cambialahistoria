@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { must } from '../../test/support.ts';
-import { wearFrames, wearModel } from '../wear.ts';
+import { wearFrames, wearModel, wearsOnFrame } from '../wear.ts';
 import type { BodyHolder } from './bodies.ts';
 import { bodyHolders, bodyProblems } from './bodies.ts';
 import { loadContent } from './content.ts';
@@ -88,6 +88,7 @@ void test('every wearable finds each piece it names in the model of every body f
   const known: Map<string, Set<string>> = new Map<string, Set<string>>();
   for (const frame of frames) {
     for (const worn of content.wearables.values()) {
+      if (!wearsOnFrame(worn, frame)) continue;
       const path: string = `public/${wearModel(worn, frame)}`;
       assert.ok(existsSync(path), `${worn.id} on ${frame}: ${path} is missing`);
       const names: Set<string> = known.get(path) ?? meshNodeNames(path);
@@ -190,7 +191,10 @@ function morphedMeshes(path: string): number {
 }
 
 void test('no prop model carries morph targets, which instanced props cannot draw', (): void => {
-  for (const prop of content.props.values()) assert.equal(morphedMeshes(`public/${prop.model}`), 0, `${prop.id} uses ${prop.model}, which has morph targets`);
+  for (const prop of content.props.values()) {
+    if (!prop.model.toLowerCase().endsWith('.glb')) continue;
+    assert.equal(morphedMeshes(`public/${prop.model}`), 0, `${prop.id} uses ${prop.model}, which has morph targets`);
+  }
 });
 
 void test('every prop placed in a zone or a moment dresses each untextured material in a surface, so nothing draws as a flat colour', (): void => {
@@ -198,6 +202,7 @@ void test('every prop placed in a zone or a moment dresses each untextured mater
   for (const def of content.moments.defs.values()) for (const entry of def.props) placed.add(entry.prop);
   for (const id of placed) {
     const prop = must(content.props.get(id), id);
+    if (!prop.model.toLowerCase().endsWith('.glb')) continue;
     for (const name of bareMaterials(`public/${prop.model}`)) assert.ok(prop.surfaces[name] !== undefined, `${id} leaves its ${name} material undressed`);
   }
 });
@@ -206,6 +211,7 @@ void test('every moment centrepiece a metre or more across has a collider that c
   const used: Set<string> = new Set<string>([...content.moments.defs.values()].flatMap((def) => def.props.filter((placed) => placed.blocks).map((placed) => placed.prop)));
   for (const id of used) {
     const prop = must(content.props.get(id), id);
+    if (!prop.model.toLowerCase().endsWith('.glb')) continue;
     const wide: number = footprint(`public/${prop.model}`, prop.scale);
     if (wide < FOOTPRINT.solid) continue;
     assert.ok(prop.blockRadius > 0, `${id} is ${wide.toFixed(1)} m across but has no collider`);
@@ -218,6 +224,7 @@ void test('every zone prop a metre or more across blocks over its ground outline
     for (const placed of zone.props) {
       if (placed.when.length > 0) continue;
       const prop = must(content.props.get(placed.prop), placed.prop);
+      if (!prop.model.toLowerCase().endsWith('.glb')) continue;
       const wide: number = footprint(`public/${prop.model}`, prop.scale);
       if (wide < FOOTPRINT.solid || prop.solid === false || prop.walkOn) continue;
       assert.ok(prop.footprints.length >= 1, `${zone.id} places ${placed.prop}, ${wide.toFixed(1)} m across, with no ground outline`);

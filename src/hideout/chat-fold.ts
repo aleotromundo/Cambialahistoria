@@ -31,6 +31,7 @@ export function foldStep(state: FoldState, event: FoldEvent): FoldState {
 export function heard(entry: ChatEntry, muted: (name: string) => boolean): boolean {
   switch (entry.kind) {
     case 'line':
+      return entry.line.system === true || (!entry.own && !muted(entry.line.name));
     case 'party':
       return !entry.own && !muted(entry.line.name);
     case 'whisper':
@@ -43,12 +44,17 @@ export function heard(entry: ChatEntry, muted: (name: string) => boolean): boole
 
 export interface Arrival {
   readonly backlog: boolean;
-  readonly docked: boolean;
+  readonly counted: boolean;
 }
 
 export function freshLines(added: readonly ChatEntry[], arrival: Arrival, muted: (name: string) => boolean): number {
-  if (arrival.backlog || !arrival.docked) return 0;
+  if (arrival.backlog || !arrival.counted) return 0;
   return added.filter((entry: ChatEntry): boolean => heard(entry, muted)).length;
+}
+
+export function freshWhispers(added: readonly ChatEntry[], arrival: Arrival, muted: (name: string) => boolean): number {
+  if (arrival.backlog || !arrival.counted) return 0;
+  return added.filter((entry: ChatEntry): boolean => entry.kind === 'whisper' && entry.dir === 'from' && !muted(entry.with)).length;
 }
 
 export function bringsBacklog(event: LiveEvent): boolean {
@@ -67,6 +73,7 @@ export function chipText(entries: readonly ChatEntry[], muted: (name: string) =>
     if (entry === undefined) continue;
     switch (entry.kind) {
       case 'line':
+        if (entry.line.system === true) return entry.line.text;
         if (entry.own || !muted(entry.line.name)) return t('{name}: {text}', { name: entry.line.name, text: entry.line.text });
         break;
       case 'party':

@@ -56,6 +56,7 @@ export interface AuctionFlow {
   revision(): number;
   rules(): AuctionRules | null;
   open(): void;
+  refresh(): void;
   setTab(tab: AuctionTab): void;
   filter(next: Partial<AuctionFilters>): void;
   turn(delta: number): void;
@@ -100,6 +101,7 @@ export function createAuctionFlow(options: AuctionFlowOptions): AuctionFlow {
     touch();
   };
   const rules = (): AuctionRules | null => state.mine?.rules ?? null;
+  const takesUnidentified = (): boolean => rules()?.unidentified === true;
   const purse = (): number => options.world().purse;
   const apply = (entries: readonly PurseEntry[]): void => {
     if (entries.length > 0) options.send({ type: 'purse', entries, stripped: [], unverified: [] });
@@ -237,6 +239,11 @@ export function createAuctionFlow(options: AuctionFlowOptions): AuctionFlow {
       void browse();
       if (state.tab === 'history') void refreshSales();
     },
+    refresh(): void {
+      if (state.closed) return;
+      void refreshMine();
+      if (state.tab === 'history') void refreshSales();
+    },
     setTab(tab: AuctionTab): void {
       if (state.tab === tab) return;
       state.tab = tab;
@@ -260,7 +267,7 @@ export function createAuctionFlow(options: AuctionFlowOptions): AuctionFlow {
       void browse();
     },
     pick(spot: ItemSpot): void {
-      const found: Listable = listable(options.world(), spot);
+      const found: Listable = listable(options.world(), spot, takesUnidentified());
       state.tab = 'sell';
       state.confirm = null;
       if (found.kind === 'refused') {
@@ -297,7 +304,7 @@ export function createAuctionFlow(options: AuctionFlowOptions): AuctionFlow {
         say(auctionLine('pick'));
         return;
       }
-      const found: Listable = listable(world, spot);
+      const found: Listable = listable(world, spot, takesUnidentified());
       if (found.kind === 'refused') {
         say(refusedLine(found.reason, spot));
         return;
@@ -317,7 +324,7 @@ export function createAuctionFlow(options: AuctionFlowOptions): AuctionFlow {
       }
       await working(
         'list',
-        (): Promise<AuctionAnswer<Listed>> => house.list(found.ledger, price, purse()),
+        (): Promise<AuctionAnswer<Listed>> => house.list({ ledger: found.ledger, price, unidentified: found.unidentified }, purse()),
         (listed: Listed): void => {
           apply(listed.entries);
           state.picked = null;

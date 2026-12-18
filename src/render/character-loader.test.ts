@@ -57,8 +57,18 @@ function scaleOf(holder: Object3D): number {
 }
 
 function settle(rig: RigInstance): void {
-  for (let frame: number = 0; frame < 240; frame += 1) rig.stepWear(FRAME);
+  for (let frame = 0; frame < 240; frame += 1) rig.stepWear(FRAME);
 }
+
+void test('the priestess yaw lives on the model rotation below the root', (): void => {
+  const def: RigDef = { ...must(content.rigs.get('priestess'), 'priestess rig'), yawOffsetDegrees: 90 };
+  const loaded: LoadedRig = { def, template: new Group(), clips, bodyParts: [], bodyMasks: new Map(), fitted: new Map() };
+  const rig: RigInstance = instantiateRig(loaded, { rigs: new Map([[def.id, loaded]]), attachments: new Map(), wearables: new Map() }, { tint: '#ffffff', glow: '#ffffff', ghost: null, feather: false });
+  assert.equal(rig.model.parent, rig.root);
+  assert.equal(rig.model.rotation.x, 0);
+  assert.equal(rig.model.rotation.z, 0);
+  assert.ok(Math.abs(rig.model.rotation.y - Math.PI / 2) < 1e-9);
+});
 
 void test('a character\'s shading never takes pow of an unclamped facing term', (): void => {
   assert.deepEqual(unsafeGlsl(CHARACTER_SHADE), []);
@@ -78,6 +88,7 @@ void test('a weapon put away shrinks out and leaves the hand, and one taken up g
   const size: number = must(rigDef.sockets[bladeDef.socket], 'socket').scale;
   const first: Object3D = must(hand.children[0], 'first holder');
   assert.equal(scaleOf(first), size);
+  assert.equal(first.visible, true);
   rig.setGear([]);
   rig.stepWear(FRAME);
   assert.ok(scaleOf(first) < size);
@@ -87,8 +98,10 @@ void test('a weapon put away shrinks out and leaves the hand, and one taken up g
   rig.setGear([visual]);
   const second: Object3D = must(hand.children[0], 'second holder');
   assert.equal(scaleOf(second), 0);
+  assert.equal(second.visible, false);
   rig.stepWear(FRAME);
   assert.ok(scaleOf(second) > 0);
+  assert.equal(second.visible, true);
   settle(rig);
   assert.equal(scaleOf(second), size);
   rig.setGear([visual]);
@@ -181,4 +194,3 @@ void test('the hero\'s ghost is copied without the shadow caster, so it never sh
   });
   assert.equal(meshes, 1);
 });
-

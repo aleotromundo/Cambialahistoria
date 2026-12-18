@@ -4,6 +4,8 @@ import { nearestWalkable, routedGrid } from '../nav/grid.ts';
 import type { MonsterScale } from './monster-scale.ts';
 import { monsterScale } from './monster-scale.ts';
 import { partyLifeTimes } from './party.ts';
+import { depthLevel, shapedHere } from './run-state.ts';
+import type { RunSetup } from './run-types.ts';
 import type { MonsterState, World } from './types.ts';
 
 export const SPAWN = {
@@ -27,6 +29,8 @@ export interface LevelSpan {
 }
 
 export function areaLevel(world: World): number {
+  const active: RunSetup | null = shapedHere(world);
+  if (active !== null) return depthLevel(world.content.runTable.depths, active.depth);
   return Math.max(world.zone.level, Math.min(world.zone.levelUpTo, world.player.level));
 }
 
@@ -35,6 +39,8 @@ export function monsterLevel(world: World): number {
 }
 
 export function packLevel(world: World, pack: ZonePack): number {
+  const active: RunSetup | null = shapedHere(world);
+  if (active !== null) return depthLevel(world.content.runTable.depths, active.depth);
   return pack.level ?? monsterLevel(world);
 }
 

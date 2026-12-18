@@ -1,3 +1,5 @@
+import type { Content } from '../content/types.ts';
+import type { SaveData } from '../save.ts';
 import { restack } from '../stacks.ts';
 import { dropOnGround } from './ground.ts';
 import type { ItemInstance, World } from './types.ts';
@@ -36,4 +38,18 @@ export function shelveStash(world: World, items: readonly (ItemInstance | null)[
   for (const item of items.slice(size)) {
     if (item !== null) dropOnGround(world, world.player.pos, { kind: 'item', item: renumbered(world, item) }).kept = true;
   }
+}
+
+export function shelvedSave(content: Content, save: SaveData, items: readonly (ItemInstance | null)[]): SaveData {
+  const size: number = content.trade.stashSize;
+  const numbered: (ItemInstance | null)[] = [];
+  let uid: number = save.nextItemUid;
+  for (const item of items) {
+    numbered.push(item === null ? null : { ...item, uid });
+    if (item !== null) uid += 1;
+  }
+  const stash: (ItemInstance | null)[] = Array.from({ length: size }, (_: unknown, index: number): ItemInstance | null => numbered[index] ?? null);
+  restack(content, stash);
+  const spilled: readonly ItemInstance[] = numbered.slice(size).filter((item: ItemInstance | null): item is ItemInstance => item !== null);
+  return { ...save, stash, spilled: [...save.spilled, ...spilled], nextItemUid: uid };
 }

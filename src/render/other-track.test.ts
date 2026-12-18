@@ -214,3 +214,15 @@ void test('a player fades in over many frames and settles exactly, never in one 
   assert.equal(shown, 1);
   assert.equal(fadeToward(0.5, 0, 0), 0.5);
 });
+
+void test('a snap sample jumps cleanly to the landing spot without spiking drawn speed', (): void => {
+  const track: Track = createTrack({ at: 0, x: 10, z: 10, facing: 0 });
+  pushSample(track, { at: 5000, x: 18, z: 10, facing: 1.2, snap: true });
+  assert.equal(placeAt(track, 4999)?.x, 10);
+  assert.equal(placeAt(track, 5000)?.x, 18);
+  const landed: TrackPose = step(track, FRAME);
+  assert.equal(landed.x, 18);
+  assert.equal(landed.facing, 1.2);
+  assert.equal(landed.speed, 0);
+  assert.equal(landed.moving, false);
+});

@@ -51,7 +51,10 @@
   "outside": {"surface":"black_rock","reach":1.6},
   "walls": null,
   "scatter": [
-    {"type":"open","props":["still_pebble_bed","still_ash_bed","rubble_chip","rubble_shard"],"count":38,"clump":2,"spread":1.3,"size":{"least":0.8,"most":1.15},"clear":2.3}
+    {"type":"open","props":["still_pebble_bed","still_ash_bed","rubble_chip","rubble_shard"],"count":38,"clump":2,"spread":1.3,"size":{"least":0.8,"most":1.15},"clear":2.3},
+    {"type":"open","props":["hideout_moss_a","rubble_shard"],"count":46,"clump":2,"spread":1.6,"size":{"least":0.6,"most":1.0},"clear":1.6},
+    {"type":"around","props":["rubble_chip","still_pebble_bed"],"anchors":["post_lantern_lit","gate_lantern_lit","still_lamp_post","wick_lantern_lit"],"each":2,"spread":1.7,"size":{"least":0.6,"most":0.9}},
+    {"type":"around","props":["hideout_moss_b","rubble_chip"],"anchors":["house_a","house_b","dry_drystone_low","dry_drystone_a","dry_drystone_b"],"each":3,"spread":1.4,"size":{"least":0.7,"most":1.1}}
   ],
   "playerStart": {"x":46.5,"z":100.5},
   "props": [
@@ -79,7 +82,28 @@
     {"prop":"still_lamp_post","x":57,"z":12.5,"y":0,"rotationDegrees":-40},
     {"prop":"lampbreak_barrel_wreck","x":54.1,"z":89.5,"y":0,"rotationDegrees":109},
     {"prop":"cave_sacks","x":53,"z":91.05,"y":0,"rotationDegrees":253},
-    {"prop":"cave_sack_open","x":51.4,"z":91.6,"y":0,"rotationDegrees":155}
+    {"prop":"cave_sack_open","x":51.4,"z":91.6,"y":0,"rotationDegrees":155},
+    {"prop":"post_lantern_lit","x":57.84,"z":10.5,"y":0,"rotationDegrees":93},
+    {"prop":"post_lantern_lit","x":54.84,"z":49.5,"y":0,"rotationDegrees":98},
+    {"prop":"post_lantern_lit","x":89.16,"z":40.5,"y":0,"rotationDegrees":267},
+    {"prop":"post_lantern_lit","x":40.5,"z":110.16,"y":0,"rotationDegrees":150},
+    {"prop":"post_lantern_lit","x":71.16,"z":73.5,"y":0,"rotationDegrees":266},
+    {"prop":"still_lamp_post","x":54.84,"z":43.5,"y":0,"rotationDegrees":115},
+    {"prop":"still_lamp_post","x":89.16,"z":34.5,"y":0,"rotationDegrees":259},
+    {"prop":"still_lamp_post","x":52.5,"z":110.16,"y":0,"rotationDegrees":199},
+    {"prop":"crate_tall","x":64.5,"z":98.16,"y":0,"rotationDegrees":177},
+    {"prop":"cave_sacks","x":43.5,"z":45.84,"y":0,"rotationDegrees":345},
+    {"prop":"cave_sacks","x":15.84,"z":76.5,"y":0,"rotationDegrees":106},
+    {"prop":"barrel","x":86.16,"z":46.5,"y":0,"rotationDegrees":250},
+    {"prop":"cave_sacks","x":22.5,"z":45.84,"y":0,"rotationDegrees":354},
+    {"prop":"hideout_plank_pile","x":86.16,"z":25.5,"y":0,"rotationDegrees":259},
+    {"prop":"barrel","x":71.16,"z":76.5,"y":0,"rotationDegrees":241},
+    {"prop":"hideout_plank_pile","x":15.84,"z":97.5,"y":0,"rotationDegrees":63},
+    {"prop":"barrel","x":54.84,"z":46.5,"y":0,"rotationDegrees":62},
+    {"prop":"crate_tall","x":79.5,"z":15.84,"y":0,"rotationDegrees":355},
+    {"prop":"hideout_plank_pile","x":71.16,"z":10.5,"y":0,"rotationDegrees":242},
+    {"prop":"hideout_plank_pile","x":79.5,"z":62.16,"y":0,"rotationDegrees":207},
+    {"prop":"tree_dead_small","x":50.4,"z":49.5,"y":0,"rotationDegrees":256}
   ],
   "packs": [
     {"x":39,"z":86,"members":[{"monster":"lamp_wasp","count":5},{"monster":"gutter_hound","count":2}],"when":[]},
@@ -108,9 +132,9 @@
   "waypoint": {"x":43.5,"z":95.5,"radius":1.8,"marker":"waypoint_cairn"},
   "npcs": [],
   "markerSurfaces": {"stone":"cobble"},
-  "ambience": {"background":"#31404b","abyss":"#10171d","fogNear":19,"fogFar":73,"skyColor":"#9bafbb","groundColor":"#44382c","skyIntensity":4.3,"keyColor":"#ffdea2","keyIntensity":3.2},
-  "weather": {"rain":0.22,"wet":0.38,"lightning":null,"mistWall":null},
-  "heroLight": {"strength":13,"radius":20,"height":7,"falloff":1,"rim":0.42},
+  "ambience": {"background":"#3b4650","abyss":"#10171d","fogNear":0,"fogFar":51,"skyColor":"#8ea2ae","groundColor":"#3e3428","skyIntensity":3.8,"keyColor":"#ffd89a","keyIntensity":2.7},
+  "weather": {"rain":0.3,"wet":0.65,"lightning":null,"mistWall":null},
+  "heroLight": {"strength":17,"radius":11.5,"height":2.4,"falloff":1.4,"rim":0.32},
   "moments": {
     "combat": false,
     "areas": [{"x":25.5,"z":101.5,"radius":4},{"x":41,"z":79,"radius":6},{"x":34,"z":60,"radius":5},{"x":68,"z":36,"radius":5}],

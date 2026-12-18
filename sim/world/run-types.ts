@@ -1,16 +1,34 @@
+import type { TemperPillar } from '../content/run-table-types.ts';
+
 export interface RunPin {
   readonly condition: string;
   readonly pick: string | null;
 }
 
+export type TemperRanks = Record<TemperPillar, number>;
+
 export interface RunSetup {
   readonly zone: string;
+  readonly depth: number;
   readonly pins: readonly RunPin[];
 }
 
 export interface RunState {
   active: RunSetup | null;
   last: RunSetup | null;
+  bestDepth: number;
+  clears: number;
+  temper: TemperRanks;
+}
+
+export interface RunTrialState {
+  readonly zone: string;
+  readonly depth: number;
+  progress: number;
+  readonly goal: number;
+  wardenId: number | null;
+  wardenName: string | null;
+  cleared: boolean;
 }
 
 export type RunEnd = 'left' | 'cleared';
@@ -18,4 +36,15 @@ export type RunEnd = 'left' | 'cleared';
 export interface SetOutCommand {
   readonly type: 'set_out';
   readonly setup: RunSetup;
+  readonly again?: boolean;
+}
+
+export interface TemperCommand {
+  readonly type: 'temper';
+  readonly pillar: TemperPillar;
+  readonly delta: 1 | -1;
+}
+
+export interface TemperResetCommand {
+  readonly type: 'temper_reset';
 }

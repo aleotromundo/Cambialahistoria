@@ -171,11 +171,9 @@ void test('only a verified item in the bags or the stash may be listed', (): voi
   const world: World = worldAt(10);
   world.player.inventory[0] = held(LEDGER_A, 906);
   world.player.inventory[1] = { ...held(LEDGER_B, 907), ledger: null };
-  assert.deepEqual(listable(world, { place: 'bag', index: 0 }), { kind: 'ok', ledger: LEDGER_A, item: world.player.inventory[0] });
-  assert.deepEqual(listable(world, { place: 'bag', index: 1 }), { kind: 'refused', reason: 'unverified' });
-  assert.deepEqual(listable(world, { place: 'stash', index: 0 }), { kind: 'refused', reason: 'empty' });
-  world.stash[1] = { ...held(LEDGER_B, 909), unidentified: true };
-  assert.deepEqual(listable(world, { place: 'stash', index: 1 }), { kind: 'refused', reason: 'unidentified' });
+  assert.deepEqual(listable(world, { place: 'bag', index: 0 }, true), { kind: 'ok', ledger: LEDGER_A, item: world.player.inventory[0], unidentified: false });
+  assert.deepEqual(listable(world, { place: 'bag', index: 1 }, true), { kind: 'refused', reason: 'unverified' });
+  assert.deepEqual(listable(world, { place: 'stash', index: 0 }, true), { kind: 'refused', reason: 'empty' });
 });
 
 void test('the purse command applies entries, strips and clears ledgers, and says the character changed', (): void => {

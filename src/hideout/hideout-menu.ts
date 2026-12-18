@@ -35,6 +35,12 @@ export interface HideoutMenuOptions {
   readonly openProfile: ((name: string) => void) | null;
   readonly trade: TradeStarter | null;
   readonly party: PartyInviter | null;
+  readonly teleport?: TeleportRequester | null;
+}
+
+export interface TeleportRequester {
+  available(): boolean;
+  ask(name: string): void;
 }
 
 export interface PartyInviter {
@@ -149,19 +155,22 @@ export function startHideoutMenu(options: HideoutMenuOptions): HideoutMenu {
 
   const facts = (from: MenuOrigin): MenuFacts => {
     const name: string = originName(from);
+    const friend = friendStanding(chat.friends().list, name);
+    const teleportReady: boolean = options.teleport?.available() === true;
     return {
-    friend: friendStanding(chat.friends().list, name),
-    friendsAvailable: chat.friends().available,
-    muted: mutes.has(name),
-    blocked: isBlocked(blocks, name),
-    blocksAvailable: blocks.available,
-    reportAvailable,
-    canMessage: options.openDirect !== null,
-    canProfile: options.openProfile !== null,
-    trade: tradeOf(from, options.trade, others, where),
-    party: options.party?.standing(name) ?? 'unsupported',
-    reported: reported.has(reportKey(from)),
-    busy,
+      friend,
+      friendsAvailable: chat.friends().available,
+      muted: mutes.has(name),
+      blocked: isBlocked(blocks, name),
+      blocksAvailable: blocks.available,
+      reportAvailable,
+      canMessage: options.openDirect !== null,
+      canProfile: options.openProfile !== null,
+      trade: tradeOf(from, options.trade, others, where),
+      party: options.party?.standing(name) ?? 'unsupported',
+      teleport: !teleportReady ? 'unsupported' : friend === 'friends' ? 'ready' : 'not_friends',
+      reported: reported.has(reportKey(from)),
+      busy,
     };
   };
 
@@ -198,7 +207,7 @@ export function startHideoutMenu(options: HideoutMenuOptions): HideoutMenu {
   const befriend = (name: string, accept: boolean): void => {
     void work('friend', async (): Promise<string | null> => {
       const result: FriendResult = accept ? await chat.accept(name) : await chat.befriend(name);
-      return friendText(result, name);
+      return result.kind === 'ok' ? null : friendText(result, name);
     });
   };
 
@@ -249,6 +258,10 @@ export function startHideoutMenu(options: HideoutMenuOptions): HideoutMenu {
       }
       case 'invite':
         options.party?.invite(name);
+        view.close('outside');
+        return;
+      case 'teleport':
+        options.teleport?.ask(name);
         view.close('outside');
         return;
       case 'befriend':

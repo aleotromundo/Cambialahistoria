@@ -27,6 +27,7 @@ export interface QualityTier {
   readonly mistLayers: number;
   readonly maxTextureSize: number;
   readonly maxModelTextureSize: number;
+  readonly modelAnisotropy: number;
   readonly preloadNearZones: boolean;
   readonly halfTextures: boolean;
   readonly releaseOtherZones: boolean;
@@ -54,6 +55,7 @@ export const QUALITY_TIERS: Readonly<Record<QualityName, QualityTier>> = {
     mistLayers: 5,
     maxTextureSize: 4096,
     maxModelTextureSize: 4096,
+    modelAnisotropy: 8,
     preloadNearZones: true,
     rain: { near: 140, mid: 9000, far: 7000, splashes: 2600, sprays: 3, mist: 14, lens: true },
     halfTextures: false,
@@ -79,6 +81,7 @@ export const QUALITY_TIERS: Readonly<Record<QualityName, QualityTier>> = {
     mistLayers: 2,
     maxTextureSize: 512,
     maxModelTextureSize: 256,
+    modelAnisotropy: 4,
     preloadNearZones: false,
     rain: { near: 24, mid: 2600, far: 1400, splashes: 700, sprays: 1, mist: 6, lens: false },
     halfTextures: true,
@@ -88,6 +91,10 @@ export const QUALITY_TIERS: Readonly<Record<QualityName, QualityTier>> = {
     backgroundInPlay: false,
   },
 };
+
+export function modelTextureSizeFor(tier: QualityTier, minimum: number | undefined): number {
+  return Math.max(tier.maxModelTextureSize, minimum ?? 0);
+}
 
 export const DEVICE_LIMITS = {
   lowMemoryGigabytes: 4,

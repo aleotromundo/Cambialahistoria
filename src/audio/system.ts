@@ -1,41 +1,26 @@
-import { createEcho } from './echo.ts';
-import type { EchoChain } from './echo.ts';
+import { createEcho, type EchoChain } from './echo.ts';
 import type { SoundCue } from '../../sim/audio.ts';
 import type { AmbienceLoop, AmbienceStinger, Score, StingerNear, ZoneAmbience } from '../../sim/content/audio.ts';
-import type { AmbienceTracker } from './ambience.ts';
-import { createAmbienceTracker, runBatch } from './ambience.ts';
-import type { BufferLoader, LoadOptions } from './buffers.ts';
-import { createBufferLoader, LOOP_LOAD, PLAY_LOAD, WARM_LOAD } from './buffers.ts';
-import type { BufferCache } from './cache.ts';
-import { createBufferCache } from './cache.ts';
-import type { SoundTicket } from './held.ts';
-import { createTicket } from './held.ts';
-import type { Fade } from './fade.ts';
-import { fadeTo, heldAt } from './fade.ts';
-import type { LoadHealth } from './load-health.ts';
-import { createLoadHealth } from './load-health.ts';
-import { createManifestLoader } from './manifest-loader.ts';
-import type { ManifestLoader } from './manifest-loader.ts';
+import { ambienceStartOffset, createAmbienceTracker, runBatch, type AmbienceTracker } from './ambience.ts';
+import { createBufferLoader, LOOP_LOAD, PLAY_LOAD, WARM_LOAD, type BufferLoader, type LoadOptions } from './buffers.ts';
+import { createBufferCache, type BufferCache } from './cache.ts';
+import { createTicket, type SoundTicket } from './held.ts';
+import { fadeTo, heldAt, type Fade } from './fade.ts';
+import { createLoadHealth, type LoadHealth } from './load-health.ts';
+import { createManifestLoader, type ManifestLoader } from './manifest-loader.ts';
 import type { AssetManifest } from './manifest.ts';
 import { playPlaced } from './spoken.ts';
 import { CENTRE, MIX, type Placement } from './mix.ts';
 import type { AudioControls, AudioSettings } from './settings.ts';
-import type { DueNote } from './score.ts';
-import { notesBetween, scoreSounds } from './score.ts';
-import type { ReadyPath, VariantBag } from './variation.ts';
-import { createVariantBag, delayBetween, pickReadyPath, pitchRate, volumeScale } from './variation.ts';
-import type { SpokenClip, VoiceLines } from './voice-lines.ts';
-import { createVoiceLines } from './voice-lines.ts';
-import type { VoiceHold } from './voice-hold.ts';
-import { createVoiceHold } from './voice-hold.ts';
-import type { VoiceLimiter } from './voices.ts';
-import { createVoiceLimiter } from './voices.ts';
-import type { VoiceMeasure } from './loudness.ts';
-import { measureVoice, spokenSeconds, voiceGain } from './loudness.ts';
-import type { AssetWarmer } from './warm-queue.ts';
-import { createAssetWarmer } from './warm-queue.ts';
-import type { IdleQueue } from './idle-queue.ts';
-import { createIdleQueue } from './idle-queue.ts';
+import { notesBetween, scoreSounds, type DueNote } from './score.ts';
+import { createVariantBag, delayBetween, pickReadyPath, pitchRate, volumeScale, type ReadyPath, type VariantBag } from './variation.ts';
+import { createVoiceLines, type SpokenClip, type VoiceLines } from './voice-lines.ts';
+import { createVoiceHold, type VoiceHold } from './voice-hold.ts';
+import { createVoiceLimiter, type VoiceLimiter } from './voices.ts';
+import { measureVoice, spokenSeconds, VOICE_LEVEL, voiceGain, type VoiceMeasure } from './loudness.ts';
+import { createAssetWarmer, type AssetWarmer } from './warm-queue.ts';
+import { createIdleQueue, type IdleQueue } from './idle-queue.ts';
+import { createDuckHold, createVoiceBus, VOICE_BUS, type DuckHold } from './voice-bus.ts';
 
 const SYSTEM = {
   cacheBytes: 64 * 1024 * 1024,
@@ -89,6 +74,7 @@ export interface AudioSystem {
   playSpoken(audio: ArrayBuffer, place: Placement): Promise<void>;
   warm(ids: readonly string[], voices: readonly string[]): void;
   warmFirst(ids: readonly string[]): void;
+  warmVoicesFirst(ids: readonly string[]): void;
   stopVoice(): void;
   speaking(): readonly string[];
   startAmbience(zone: ZoneAmbience, locate: StingerLocator, fadeIn: number, fadeOut: number): void;
@@ -203,7 +189,7 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
     const action: Promise<void> = document.hidden || pageHeld ? context.suspend() : context.resume();
     action.catch((): void => undefined);
   };
-  let voicesPlaying: number = 0;
+  const duckHold: DuckHold = createDuckHold(VOICE_BUS.duckHoldSeconds);
   let echoes: number = 0;
   const zoneLoops: AmbienceTracker<AmbienceLoop> = createAmbienceTracker<AmbienceLoop>();
   let loopRetryLeft: number = 0;
@@ -216,10 +202,10 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
   const applySettings = (settings: AudioSettings): void => {
     if (graph === null) return;
     const now: number = graph.context.currentTime;
-    const ducked: number = voicesPlaying > 0 ? SYSTEM.duckLevel : 1;
+    const ducked: number = duckHold.ducked ? SYSTEM.duckLevel : 1;
     graph.master.gain.setTargetAtTime(settings.muted ? 0 : settings.volumes.master, now, SYSTEM.settingsSmoothing);
-    graph.effects.gain.setTargetAtTime(settings.volumes.effects * ducked, now, voicesPlaying > 0 ? SYSTEM.duckAttack : SYSTEM.duckRelease);
-    graph.ambience.gain.setTargetAtTime(settings.volumes.ambience * ducked, now, voicesPlaying > 0 ? SYSTEM.duckAttack : SYSTEM.duckRelease);
+    graph.effects.gain.setTargetAtTime(settings.volumes.effects * ducked, now, duckHold.ducked ? SYSTEM.duckAttack : SYSTEM.duckRelease);
+    graph.ambience.gain.setTargetAtTime(settings.volumes.ambience * ducked, now, duckHold.ducked ? SYSTEM.duckAttack : SYSTEM.duckRelease);
     graph.voice.gain.setTargetAtTime(settings.volumes.voice, now, SYSTEM.settingsSmoothing);
   };
 
@@ -314,8 +300,7 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
   };
 
   const duck = (delta: number): void => {
-    voicesPlaying = Math.max(0, voicesPlaying + delta);
-    applySettings(controls.get());
+    if (duckHold.change(delta)) applySettings(controls.get());
   };
 
   const startLoop = async (loop: AmbienceLoop, generation: number): Promise<boolean> => {
@@ -338,7 +323,7 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
     gain.gain.setTargetAtTime(loop.volume, current.context.currentTime, SYSTEM.ambienceFade / 3);
     source.connect(gain);
     gain.connect(target.output);
-    source.start(0, random() * buffer.duration);
+    source.start(0, ambienceStartOffset(loop, buffer.duration, random));
     target.running.push({ source, gain });
     return true;
   };
@@ -471,7 +456,15 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
     const source: AudioBufferSourceNode = current.context.createBufferSource();
     source.buffer = buffer;
     const gain: GainNode = current.context.createGain();
-    gain.gain.value = voiceGain(measure);
+    const targetGain: number = voiceGain(measure);
+    const offset: number = measure.leadSeconds;
+    if (offset > 0) {
+      const now: number = current.context.currentTime;
+      gain.gain.setValueAtTime(0, now);
+      gain.gain.linearRampToValueAtTime(targetGain, now + VOICE_LEVEL.attackSeconds);
+    } else {
+      gain.gain.value = targetGain;
+    }
     source.connect(gain);
     gain.connect(current.voice);
     duck(1);
@@ -498,11 +491,13 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
       finishSpeech();
       if (file !== null) file();
     });
-    source.start();
+    source.start(0, offset);
     return {
       spoken,
       ended,
       fadeOut(seconds: number): void {
+        window.clearTimeout(lastSound);
+        finishSpeech();
         const now: number = current.context.currentTime;
         gain.gain.cancelScheduledValues(now);
         gain.gain.setValueAtTime(gain.gain.value, now);
@@ -564,7 +559,8 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
         const muffle: BiquadFilterNode = context.createBiquadFilter();
         muffle.type = 'lowpass';
         muffle.frequency.value = muffled ? SYSTEM.muffleClosedHz : SYSTEM.muffleOpenHz;
-        for (const bus of [effects, voice]) bus.connect(master);
+        effects.connect(master);
+        voice.connect(createVoiceBus(context, master).input);
         ambience.connect(muffle);
         muffle.connect(master);
         master.connect(context.destination);
@@ -631,8 +627,12 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
     warmFirst(ids: readonly string[]): void {
       warmer.first(ids);
     },
+    warmVoicesFirst(ids: readonly string[]): void {
+      warmer.voicesFirst(ids);
+    },
     stopVoice(): void {
       lines.hush();
+      if (duckHold.releaseNow()) applySettings(controls.get());
     },
     speaking(): readonly string[] {
       return echoes > 0 ? [...lines.speaking(), SYSTEM.echoSpeaker] : lines.speaking();
@@ -664,6 +664,7 @@ export function createAudioSystem(options: AudioOptions): AudioSystem {
     },
     update(dt: number): void {
       ensureManifest();
+      if (duckHold.step(dt)) applySettings(controls.get());
       if (hold.waiting() > 0) {
         for (const held of hold.release(clock(), echoes > 0 || lines.anySpeaking())) trigger('effects', held.cue, held.place);
       }

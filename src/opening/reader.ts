@@ -76,7 +76,12 @@ export function createReader(root: HTMLElement, touch: boolean, overlays: Overla
     if (book.id !== 'malhut_welcome') line(sheet, 'reader-title', book.title);
     const addresses: HTMLParagraphElement[] = [];
     for (const entry of pages) {
-      for (const text of entry.page.lines) line(sheet, 'reader-line', text);
+      const longest: number = entry.page.lines.reduce((max: number, text: string): number => Math.max(max, text.length), 0);
+      const size: string = entry.page.lines.length > 3 || longest > 30 ? '21px' : longest > 18 ? '30px' : '';
+      for (const text of entry.page.lines) {
+        const element: HTMLParagraphElement = line(sheet, 'reader-line', text);
+        if (size !== '') element.style.fontSize = size;
+      }
       const address: string = addressLine(entry.page, entry.name);
       if (address !== '') addresses.push(line(sheet, 'reader-address', address));
     }

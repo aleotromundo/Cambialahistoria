@@ -6,6 +6,8 @@ import { armourReduction, computeStats, damagePerSecond, skillCycle } from './st
 import { listText, t } from './text/translate.ts';
 import { xpToNextLevel } from './progression.ts';
 import { heldGroup, heldPlace } from './weapons.ts';
+import { temperMods } from './world/run-temper.ts';
+import type { TemperRanks } from './world/run-types.ts';
 import type { Equipment, PlayerState } from './world/types.ts';
 
 export interface Figure {
@@ -106,13 +108,22 @@ export function skillOffence(stats: StatBlock, skill: SkillDef): SkillOffence {
   };
 }
 
-export function characterSheet(content: Content, subject: SheetSubject): CharacterSheet {
+export function characterSheet(content: Content, subject: SheetSubject, temper?: TemperRanks): CharacterSheet {
   const bare: Equipment = emptyEquipment();
-  const total: StatBlock = computeStats(content, subject.level, subject.equipped, subject.allocated);
+  const extra = temper === undefined ? [] : temperMods(content.runTable.temper, temper);
+  const total: StatBlock = computeStats(content, subject.level, subject.equipped, subject.allocated, extra);
   const base: StatBlock = computeStats(content, subject.level, bare, []);
   const held: string | null = heldGroup(content, subject.equipped);
-  const treeOnly: StatBlock = computeStats(content, subject.level, bare, subject.allocated, [], held);
+  const treeOnly: StatBlock = computeStats(content, subject.level, bare, subject.allocated, extra, held);
   const curve = content.player.xp;
+  const temperBonuses: SheetBonus[] = temper === undefined
+    ? []
+    : content.runTable.temper.pillars.flatMap((pillar): SheetBonus[] => {
+        const rank: number = temper[pillar.id];
+        if (rank <= 0) return [];
+        const parts: string[] = pillar.mods.map((mod: StatMod): string => describeMod({ ...mod, value: mod.value * rank }));
+        return [{ source: 'tree', text: t('{name} ({rank}): {bonuses}', { name: pillar.name, rank, bonuses: listText(parts) }) }];
+      });
   return {
     level: subject.level,
     xp: subject.xp,
@@ -121,6 +132,6 @@ export function characterSheet(content: Content, subject: SheetSubject): Charact
     figures: figures(total, base, treeOnly),
     armourReduction: armourReduction(total.armour, content.player.resistance.armourCap),
     skills: subject.skills.filter((skill: SkillDef | null): skill is SkillDef => skill !== null && skill.delivery.type !== 'dash').map((skill: SkillDef): SkillOffence => skillOffence(total, skill)),
-    bonuses: [...gearBonuses(content, subject.equipped), ...treeBonuses(content, subject.allocated, held)],
+    bonuses: [...gearBonuses(content, subject.equipped), ...treeBonuses(content, subject.allocated, held), ...temperBonuses],
   };
 }

@@ -38,7 +38,7 @@ void test('two bodies split a push evenly unless one is immune to knockback, whi
 
 const LOCK = {
   dt: 1 / 30,
-  seconds: 10,
+  seconds: 20,
   gap: 1.6,
   life: 1e9,
   pooledShare: 2 / 3,
@@ -82,7 +82,7 @@ function bout(skill: string, kind: string, attacking: boolean): Bout {
 }
 
 for (const skill of LOCK.skills) {
-  void test(`a monster beside a hero who keeps using ${skill} for ten seconds gets most of its attacks off`, (): void => {
+  void test(`a monster beside a hero who keeps using ${skill} for twenty seconds gets most of its attacks off`, (): void => {
     const rows: BoutRow[] = LOCK.monsters.map((kind: string): BoutRow => ({ kind, fought: bout(skill, kind, true), idle: bout(skill, kind, false) }));
     const fought: number = rows.reduce((sum: number, row: BoutRow): number => sum + row.fought.hits, 0);
     const idle: number = rows.reduce((sum: number, row: BoutRow): number => sum + row.idle.hits, 0);

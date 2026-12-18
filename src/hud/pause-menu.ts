@@ -47,6 +47,8 @@ export interface PauseHooks {
   onTitle(): void;
   life(): number;
   readonly feedback: (() => void) | null;
+  saveState(): string;
+  importCode(code: string): boolean;
   readonly overlays: OverlayManager;
   readonly language: LanguageSwitch | null;
 }
@@ -65,6 +67,17 @@ function button(parent: HTMLElement, className: string, text: string, onClick: (
   node.textContent = text;
   node.addEventListener('click', onClick);
   return node;
+}
+
+async function copyText(text: HTMLTextAreaElement, note: HTMLElement): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text.value);
+    note.textContent = 'Código copiado. Guardalo para poder recuperar esta partida.';
+  } catch {
+    note.textContent = 'Seleccioná el código y copialo manualmente.';
+    text.focus({ preventScroll: true });
+    text.select();
+  }
 }
 
 export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu {
@@ -152,9 +165,36 @@ export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu
 
   const resume = (): void => api.close();
 
+  const transfer: HTMLDivElement = el('div', 'pause-transfer', card);
+  label('pause-transfer-title', 'Guardar estado', transfer);
+  const transferNote: HTMLDivElement = label('pause-transfer-note', 'Guardá este código. Podés pegarlo en el chat del juego para continuar desde este estado.', transfer);
+  const transferText: HTMLTextAreaElement = el('textarea', 'pause-transfer-text', transfer);
+  transferText.readOnly = true;
+  transferText.spellcheck = false;
+  transferText.setAttribute('aria-label', 'Código hexadecimal del estado');
+  const transferActions: HTMLDivElement = el('div', 'pause-transfer-actions', transfer);
+  const closeTransfer = (): void => {
+    transfer.classList.remove('open');
+    transferText.value = '';
+    transferNote.textContent = 'Guardá este código. Podés pegarlo en el chat del juego para continuar desde este estado.';
+    main.inert = false;
+  };
+  button(transferActions, 'set-text-btn', 'Cerrar', closeTransfer);
+  button(transferActions, 'pause-btn', 'Copiar código', (): void => {
+    void copyText(transferText, transferNote);
+  });
+  const saveState = (): void => {
+    transferText.value = hooks.saveState();
+    transfer.classList.add('open');
+    main.inert = true;
+    transferText.focus({ preventScroll: true });
+    transferText.select();
+  };
+
   button(main, 'pause-btn', t('Back to the game'), resume);
   button(main, 'pause-btn', t('Settings'), (): void => setView('settings'));
-  let rows: number = PAUSE_ROWS.base;
+  button(main, 'pause-btn', 'Guardar estado', saveState);
+  let rows: number = PAUSE_ROWS.base + 1;
   if (LINK_SET.share !== null) {
     rows += 1;
     let inviteReset: number = 0;
@@ -256,6 +296,7 @@ export function createPauseMenu(root: HTMLElement, hooks: PauseHooks): PauseMenu
       hooks.onOpen();
     },
     hide(): void {
+      closeTransfer();
       controls.cancel();
       isOpen = false;
       wanted = null;

@@ -4,11 +4,14 @@ import { liftAt, useTerrain } from './terrain-lift.ts';
 import type { FigureSize } from './figure-gauge.ts';
 import { propCell } from './prop-cells.ts';
 import { claimCutaway, isTall, resetCutaway, withCutaway } from './prop-cutaway.ts';
-import type { Material, Object3D, Scene, WebGLRenderer } from 'three';
-import { BufferGeometry, Color, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, PlaneGeometry, PointLight, Quaternion, Vector3 } from 'three';
+import type { Camera, Material, Object3D, Scene, WebGLRenderer } from 'three';
+import type { FadeSet } from './prop-fade.ts';
+import { claimFade, createFadeSet, fadeGeometry, fadeTargets, resetFade, setFadeTargets, withFade } from './prop-fade.ts';
+import { BufferGeometry, Color, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, PlaneGeometry, PointLight, Quaternion, Vector2, Vector3 } from 'three';
 import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import type { Content, PropCache, PropDef, PropLight, ZoneDef, ZoneProp, ZoneScatter, ZoneWalls } from '../../sim/content/types.ts';
-import { wallCorners, wallEdges, zoneColumns, zoneRows } from '../../sim/nav/layout.ts';
+import type { Content, PropCache, PropDef, PropLight, ZoneDef, ZoneProp, ZoneScatter } from '../../sim/content/types.ts';
+import type { AwningWind, PropWind } from '../../sim/content/zone-types.ts';
+import { zoneColumns, zoneRows } from '../../sim/nav/layout.ts';
 import { allHold } from '../../sim/world/conditions.ts';
 import type { ShoreState, World } from '../../sim/world/types.ts';
 import { forgetModel, loadModel } from './character-loader.ts';
@@ -29,12 +32,9 @@ import type { PropDressing } from './surfaces.ts';
 import { dressedProp, looseDressing, preloadSurfaces, propDressing, releaseSurfaces } from './surfaces.ts';
 import type { PropLook } from './prop-surface.ts';
 import { lookOf, withPropLook } from './prop-surface.ts';
-import { edgeRocks } from './zone-edge.ts';
 import { tintProp } from './prop-tint.ts';
 import { browserPacer, workPaced } from './paced-work.ts';
-import { barrierPieces } from '../../sim/nav/barrier.ts';
-import { cliffRocks } from '../../sim/nav/cliff-rocks.ts';
-import { scatterStones } from './zone-scatter.ts';
+import { placeHash, staticPlacements } from './zone-placements.ts';
 import { momentSurfaces, zoneModels, zoneSurfaces } from './zone-assets.ts';
 import { renderBudget } from '../mobile/quality.ts';
 import type { GraphicsPreset } from '../settings/settings.ts';
@@ -51,10 +51,23 @@ import type { LavaFalls } from './lava-falls.ts';
 import { buildLavaFalls } from './lava-falls.ts';
 import type { Embers } from './embers.ts';
 import { createEmbers } from './embers.ts';
+import { createCampSmoke } from './camp-smoke.ts';
+import type { CampSmoke } from './camp-smoke.ts';
+import { createAwningFlutter } from './awning-flutter.ts';
+import type { AwningFlutter } from './awning-flutter.ts';
+import { windAt } from './rain.ts';
 import type { Hero } from './life-motion.ts';
 import type { LiddedPlacement, LiddedProps } from './lidded-props.ts';
 import { createLiddedProps } from './lidded-props.ts';
 import { flamePoint, lightLevel, lightPoint } from './prop-lights.ts';
+import { createZoneAnimatedProp, type ZoneAnimatedProp, type ZoneAnimatedPropPlacement } from './zone-animated-prop.ts';
+import type { MistCompanion } from './mist-field.ts';
+import { warnInConsole } from '../backend/console-log.ts';
+import { flameProfile, type FlameSite } from './torch-flames.ts';
+import type { ZoneBounce } from './zone-bounce.ts';
+import { createZoneBounce, patchZoneBounceMaterial } from './zone-bounce.ts';
+import type { ZoneLightBake } from './zone-light-bake.ts';
+import { createZoneLightBake } from './zone-light-bake.ts';
 
 export const ZONE_VIEW = {
   abyssDepth: -1.06,
@@ -72,8 +85,25 @@ interface Placement {
 interface Batch {
   readonly prop: string;
   readonly horizon?: Horizon;
+  readonly awning?: AwningPlacement;
   readonly castShadow: boolean;
   readonly list: Placement[];
+}
+
+interface PlacedWind {
+  readonly index: number;
+  readonly effect: PropWind;
+}
+
+interface AwningPlacement {
+  readonly def: AwningWind;
+  readonly yaw: number;
+}
+
+interface MovingAwning {
+  readonly flutter: AwningFlutter;
+  readonly windX: number;
+  readonly windZ: number;
 }
 
 interface Conditional {
@@ -89,6 +119,7 @@ interface Conditional {
 interface Source {
   readonly point: Vector3;
   readonly flame: Vector3 | null;
+  readonly flameSite: FlameSite | null;
   readonly color: Color;
   readonly intensity: number;
   readonly distance: number;
@@ -104,12 +135,15 @@ export interface ViewFocus {
   readonly figure: FigureSize;
   readonly flash: number;
   readonly wakeMist?: number;
+  readonly companions?: readonly MistCompanion[];
+  readonly wind?: Readonly<Vector2> | null;
 }
 
 export interface ZoneView {
   readonly zone: ZoneDef;
   readonly group: Group;
   readonly torches: readonly Vector3[];
+  readonly flames: readonly FlameSite[];
   readonly lightsVersion: number;
   readonly ready: Promise<void>;
   setGraphics(preset: GraphicsPreset): void;
@@ -121,16 +155,19 @@ export interface ZoneView {
 const DEGREES: number = Math.PI / 180;
 
 function loosePlacement(def: PropDef): boolean {
-  return def.footprints.length === 0 && def.blockRadius === 0 && !def.shadow && def.light === null && !isTall(def.height);
+  return def.footprints.length === 0 && def.blockRadius === 0 && !def.shadow && def.light === null && !isTall(def.height) && !def.occluder;
+}
+
+function meshParts(scene: Object3D): { readonly geometry: BufferGeometry; readonly matrix: Matrix4 }[] {
+  const parts: { readonly geometry: BufferGeometry; readonly matrix: Matrix4 }[] = [];
+  scene.traverse((object: Object3D): void => {
+    if (object instanceof Mesh && isGeometry(object.geometry)) parts.push({ geometry: object.geometry, matrix: object.matrixWorld });
+  });
+  return parts;
 }
 
 function isGeometry(value: unknown): value is BufferGeometry {
   return value instanceof BufferGeometry;
-}
-
-function hash(a: number, b: number, c: number): number {
-  const value: number = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;
-  return value - Math.floor(value);
 }
 
 function transform(x: number, y: number, z: number, yaw: number, scale: number): Matrix4 {
@@ -164,8 +201,14 @@ export function releaseOtherZones(content: Content, kept: ZoneDef): void {
   }
 }
 
-function lightSource(light: PropLight, x: number, y: number, z: number, yaw: number, conditional: Conditional | null): Source {
-  return { point: lightPoint(light, x, y, z, yaw), flame: flamePoint(light, x, y, z, yaw), color: new Color(light.color), intensity: light.intensity, distance: light.distance, decay: light.decay, form: light.form, phase: hash(x, z, 1) * 40, conditional, score: 0 };
+function lightSource(def: Pick<PropDef, 'model' | 'scale'>, light: PropLight, x: number, y: number, z: number, yaw: number, conditional: Conditional | null): Source {
+  const color: Color = new Color(light.color);
+  const flame: Vector3 | null = flamePoint(light, x, y, z, yaw);
+  const flameSite: FlameSite | null =
+    flame !== null && light.form === 'flame'
+      ? { point: flame, color, ...flameProfile(def, light), ...(conditional === null ? {} : { shown: (): number => conditional.shown }) }
+      : null;
+  return { point: lightPoint(light, x, y, z, yaw), flame, flameSite, color, intensity: light.intensity, distance: light.distance, decay: light.decay, form: light.form, phase: placeHash(x, z, 1) * 40, conditional, score: 0 };
 }
 
 function standardMaterials(value: unknown): MeshStandardMaterial[] {
@@ -176,7 +219,7 @@ function standardMaterials(value: unknown): MeshStandardMaterial[] {
 
 function carryLook(from: MeshStandardMaterial, to: MeshStandardMaterial): MeshStandardMaterial {
   const look: PropLook | undefined = lookOf(from);
-  return look === undefined ? to : withPropLook(to, look);
+  return patchZoneBounceMaterial(look === undefined ? to : withPropLook(to, look));
 }
 
 function propWidth(def: PropDef): number {
@@ -197,8 +240,10 @@ export function shoreLocal(at: ReadonlyVec2, facing: ReadonlyVec2, point: Readon
   return { x: dx * facing.z - dz * facing.x, z: dx * facing.x + dz * facing.z };
 }
 
-export async function buildZoneView(loader: GLTFLoader, content: Content, zone: ZoneDef, scene: Scene, quality: QualityName, renderer: WebGLRenderer | null = null): Promise<ZoneView> {
+export async function buildZoneView(loader: GLTFLoader, content: Content, zone: ZoneDef, scene: Scene, quality: QualityName, renderer: WebGLRenderer | null = null, camera: Camera | null = null): Promise<ZoneView> {
   if (zone.kind === 'void') {
+    useTerrain(zone, content.props);
+    const voidBounce: ZoneBounce = createZoneBounce(content, zone);
     const rockId: string | null = zone.void?.shore?.surface ?? null;
     const glimpses: VoidGlimpses = createVoidGlimpses(loader, content, zone.void?.glimpses ?? [], zone.floorHeight);
     const empty: ZoneView = buildVoidView(zone, quality, rockId === null ? null : (content.surfaces.get(rockId) ?? null), glimpses);
@@ -211,6 +256,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       zone: empty.zone,
       group: empty.group,
       torches: empty.torches,
+      flames: empty.flames,
       lightsVersion: empty.lightsVersion,
       ready: Promise.all([empty.ready, rocks.ready]).then((): void => undefined),
       setGraphics(preset: GraphicsPreset): void {
@@ -227,6 +273,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
         return shoreLife.takeEvents();
       },
       dispose(): void {
+        voidBounce.dispose();
         shoreLife.dispose();
         rocks.dispose();
         empty.dispose();
@@ -236,14 +283,25 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   const placements: Map<string, Batch> = new Map<string, Batch>();
   const latePlacements: Map<string, Batch> = new Map<string, Batch>();
   const group: Group = new Group();
+  const animatedPlacements: ZoneAnimatedPropPlacement[] = [];
   const sources: Source[] = [];
   const instances: InstancedMesh[] = [];
   const floating: PropFloatUpdate[] = [];
+  const smokeFires: Vector3[] = [];
+  const awnings: MovingAwning[] = [];
   const conditionals: Conditional[] = [];
   const tintedMaterials: MeshStandardMaterial[] = [];
   const occluders: Object3D[] = [];
+  const fadeSets: FadeSet[] = [];
+  const fadeGeometries: BufferGeometry[] = [];
+  const fadeFor = (material: Material): Material => {
+    if (!(material instanceof MeshStandardMaterial)) return material;
+    const own: MeshStandardMaterial = carryLook(material, material.clone());
+    tintedMaterials.push(own);
+    return withFade(own);
+  };
   const cutFor = (def: PropDef | undefined, material: Material): Material => {
-    if (def === undefined || !isTall(def.height) || !(material instanceof MeshStandardMaterial)) return material;
+    if (def === undefined || !isTall(def.height) || def.occluder || !(material instanceof MeshStandardMaterial)) return material;
     const own: MeshStandardMaterial = carryLook(material, material.clone());
     tintedMaterials.push(own);
     return withCutaway(own, propWidth(def));
@@ -260,18 +318,21 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     return own;
   };
 
-  const place = (propId: string, x: number, y: number, z: number, yaw: number, castShadow: boolean, size: number = 1): void => {
+  const place = (propId: string, x: number, y: number, z: number, yaw: number, castShadow: boolean, size: number = 1, wind?: PlacedWind): void => {
     const def: PropDef | undefined = content.props.get(propId);
     if (def === undefined) return;
     const casts: boolean = castShadow && def.shadow;
     const target: Map<string, Batch> = loosePlacement(def) ? latePlacements : placements;
-    const key: string = `${propId}:${String(casts)}:${propCell(x, z)}`;
-    const batch: Batch = target.get(key) ?? { prop: propId, castShadow: casts, list: [] };
+    const awning: AwningPlacement | undefined = wind?.effect.form === 'awning' ? { def: wind.effect, yaw } : undefined;
+    const key: string = wind?.effect.form === 'awning' ? `awning:${wind.index}` : `${propId}:${String(casts)}:${propCell(x, z)}`;
+    const batch: Batch = target.get(key) ?? { prop: propId, castShadow: casts, list: [], ...(awning === undefined ? {} : { awning }) };
     const lifted: number = y + liftAt(zone, x, z);
     batch.list.push({ matrix: transform(x, lifted, z, yaw, def.scale * size) });
     target.set(key, batch);
     if (def.light === null) return;
-    sources.push(lightSource(def.light, x, lifted, z, yaw, null));
+    const source: Source = lightSource({ model: def.model, scale: def.scale * size }, def.light, x, lifted, z, yaw, null);
+    sources.push(source);
+    if (wind?.effect.form === 'smoke' && source.flame !== null) smokeFires.push(source.flame);
   };
 
   useTerrain(zone, content.props);
@@ -287,35 +348,29 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   group.add(falls.group);
   const terrainSight: TerrainSight | null = createTerrainSight(zone);
   if (terrainSight !== null) for (const mesh of ground.meshes) for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) withCutaway(material);
-  const walls: ZoneWalls | null = zone.walls;
-  for (const edge of walls === null ? [] : wallEdges(zone)) {
-    const alongZ: boolean = edge.side === 'west' || edge.side === 'east';
-    const variant: string | undefined = walls === null ? undefined : edge.tall ? walls.tall[Math.floor(hash(edge.column, edge.row, alongZ ? 7 : 9) * walls.tall.length)] : walls.low;
-    if (variant !== undefined) place(variant, edge.x, 0, edge.z, alongZ ? Math.PI / 2 : 0, true);
-  }
-  if (walls !== null) for (const corner of wallCorners(zone)) place(walls.corner, corner.x, 0, corner.z, 0, true);
-  for (const rock of edgeRocks(content, zone)) place(rock.prop, rock.x, 0, rock.z, rock.yaw, true);
-  for (const piece of barrierPieces(zone, content.props)) if (piece.collide || piece.row < renderBudget().barrierRows) place(piece.prop, piece.x, 0, piece.z, piece.rotationDegrees * DEGREES, piece.shadow, piece.size);
-  for (const rock of cliffRocks(zone, content.props)) place(rock.prop, rock.x, 0, rock.z, rock.rotationDegrees * DEGREES, true, rock.size);
-  for (const stone of scatterStones(content, zone)) place(stone.prop, stone.x, 0, stone.z, stone.yaw, false, stone.size);
+  for (const piece of staticPlacements(content, zone, renderBudget().barrierRows)) place(piece.prop, piece.x, 0, piece.z, piece.yaw, piece.castShadow, piece.size);
   const showWhen = (prop: ZoneProp, def: PropDef, wanted: (world: World) => boolean): void => {
     const conditional: Conditional = { placed: prop, wanted, def, materials: [], object: null, shown: 0, on: null };
     conditionals.push(conditional);
-    if (def.light !== null) sources.push(lightSource(def.light, prop.x, prop.y + liftAt(zone, prop.x, prop.z), prop.z, prop.rotationDegrees * DEGREES, conditional));
+    if (def.light !== null) sources.push(lightSource(def, def.light, prop.x, prop.y + liftAt(zone, prop.x, prop.z), prop.z, prop.rotationDegrees * DEGREES, conditional));
   };
   const lidded: LiddedPlacement[] = [];
   zone.props.forEach((prop: ZoneProp, index: number): void => {
     const def: PropDef | undefined = content.props.get(prop.prop);
     if (def === undefined) return;
+    if (prop.animation !== undefined) {
+      animatedPlacements.push({ model: def.model, animation: prop.animation, x: prop.x, y: prop.y + liftAt(zone, prop.x, prop.z), z: prop.z, rotationDegrees: prop.rotationDegrees, scale: def.scale, castShadow: def.shadow });
+      return;
+    }
     const cache: PropCache | null = def.cache;
     if (prop.when.length === 0 && cache === null && def.lid !== null) {
       const lifted: number = prop.y + liftAt(zone, prop.x, prop.z);
       lidded.push({ def, lid: def.lid, x: prop.x, y: lifted, z: prop.z, yaw: prop.rotationDegrees * DEGREES });
-      if (def.light !== null) sources.push(lightSource(def.light, prop.x, lifted, prop.z, prop.rotationDegrees * DEGREES, null));
+      if (def.light !== null) sources.push(lightSource(def, def.light, prop.x, lifted, prop.z, prop.rotationDegrees * DEGREES, null));
       return;
     }
     if (prop.when.length === 0 && cache === null) {
-      place(prop.prop, prop.x, prop.y, prop.z, prop.rotationDegrees * DEGREES, true);
+      place(prop.prop, prop.x, prop.y, prop.z, prop.rotationDegrees * DEGREES, true, 1, prop.wind === undefined ? undefined : { index, effect: prop.wind });
       return;
     }
     showWhen(prop, def, (world: World): boolean => allHold(world, prop.when) && !world.cachesOpened.includes(index));
@@ -352,8 +407,11 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     const def: PropDef | undefined = content.props.get(propId);
     const dress: Readonly<Record<string, string>> = batch.horizon?.surfaces ?? def?.surfaces ?? {};
     gltf.scene.updateMatrixWorld(true);
+    const fades: FadeSet | null = batch.horizon === undefined && def?.occluder === true ? createFadeSet(list.map((placement: Placement): Matrix4 => placement.matrix), meshParts(gltf.scene)) : null;
+    if (fades !== null) fadeSets.push(fades);
     gltf.scene.traverse((object: Object3D): void => {
       if (!(object instanceof Mesh)) return;
+      if (def?.light?.form === 'flame' && object.name === 'brazier_flame') return;
       const geometry: unknown = object.geometry;
       const material: unknown = object.material;
       if (!(material instanceof MeshStandardMaterial) || !isGeometry(geometry)) return;
@@ -366,11 +424,16 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
           tintedMaterials.push(own);
           look = withCutaway(own);
         } else {
-          look = cutFor(def, finish(def, surface));
+          look = fades === null ? cutFor(def, finish(def, surface)) : fadeFor(finish(def, surface));
         }
       }
       looks.set(lookKey, look);
-      const instanced: InstancedMesh = new InstancedMesh(geometry, look, list.length);
+      const awning: AwningPlacement | undefined = batch.awning;
+      const flutter: AwningFlutter | null = awning !== undefined && material.name === awning.def.material ? createAwningFlutter(geometry, awning.def) : null;
+      if (flutter !== null && awning !== undefined) awnings.push({ flutter, windX: Math.sin(awning.yaw), windZ: Math.cos(awning.yaw) });
+      const shape: BufferGeometry = flutter?.geometry ?? (fades === null ? geometry : fadeGeometry(geometry, fades));
+      if (fades !== null) fadeGeometries.push(shape);
+      const instanced: InstancedMesh = new InstancedMesh(shape, look, list.length);
       list.forEach((placement: Placement, index: number): void => {
         instanced.setMatrixAt(index, new Matrix4().multiplyMatrices(placement.matrix, object.matrixWorld));
       });
@@ -383,13 +446,28 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
         update(GLOW_CLOCK.value);
         floating.push(update);
       }
-      if (batch.horizon?.foreground === true || isTall(def?.height ?? 0)) occluders.push(instanced);
+      if (batch.horizon?.foreground === true || (isTall(def?.height ?? 0) && def?.occluder !== true)) occluders.push(instanced);
       instances.push(instanced);
       group.add(instanced);
     });
   };
-  for (const [batch, gltf] of loaded) addBatch(batch, gltf);
   let live: boolean = true;
+  const animatedProps: ZoneAnimatedProp[] = [];
+  const loadAnimatedProps = async (): Promise<void> => {
+    try {
+      const loadedAnimated: ZoneAnimatedProp[] = await Promise.all(animatedPlacements.map((placement: ZoneAnimatedPropPlacement): Promise<ZoneAnimatedProp> => createZoneAnimatedProp(loader, placement, renderer?.domElement ?? null, camera)));
+      if (live) {
+        animatedProps.push(...loadedAnimated);
+        for (const animated of loadedAnimated) group.add(animated.object);
+      } else {
+        for (const animated of loadedAnimated) animated.dispose();
+      }
+    } catch (error: unknown) {
+      warnInConsole(`Loading an animated prop in ${zone.id} failed: ${String(error)}`);
+    }
+  };
+  void loadAnimatedProps();
+  for (const [batch, gltf] of loaded) addBatch(batch, gltf);
   const dressLate = async (): Promise<void> => {
     const batches: Batch[] = [...latePlacements.values()];
     const surfaceIds: Set<string> = new Set<string>(batches.flatMap((batch: Batch): string[] => Object.values(content.props.get(batch.prop)?.surfaces ?? {})));
@@ -415,7 +493,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
         child.castShadow = true;
         child.receiveShadow = true;
         const shared: unknown = child.material;
-        const own: MeshStandardMaterial[] = standardMaterials(shared).map((material: MeshStandardMaterial): MeshStandardMaterial => standardMaterials(dressedProp(content, conditional.def.surfaces, material, dressing)).map((worn: MeshStandardMaterial): MeshStandardMaterial => tintProp(carryLook(worn, worn.clone()), conditional.def.tint))[0] ?? tintProp(material.clone(), conditional.def.tint));
+        const own: MeshStandardMaterial[] = standardMaterials(shared).map((material: MeshStandardMaterial): MeshStandardMaterial => standardMaterials(dressedProp(content, conditional.def.surfaces, material, dressing)).map((worn: MeshStandardMaterial): MeshStandardMaterial => tintProp(carryLook(worn, worn.clone()), conditional.def.tint))[0] ?? patchZoneBounceMaterial(tintProp(material.clone(), conditional.def.tint)));
         const first: MeshStandardMaterial | undefined = own[0];
         if (Array.isArray(shared)) {
           if (own.length !== shared.length) return;
@@ -457,10 +535,17 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
   if (mistWall !== null) group.add(mistWall.group);
   const embers: Embers = createEmbers(zone.weather.embers);
   if (embers.points !== null) group.add(embers.points);
+  const smoke: CampSmoke | null = createCampSmoke(smokeFires);
+  if (smoke !== null) group.add(smoke.mesh);
+  const localWind: Vector2 = new Vector2();
+  let effectsDensity: number = 1;
   scene.add(group);
   void dressLate().catch((): void => undefined);
 
   const cutaway: symbol = claimCutaway(occluders, terrainSight);
+  const fadeClaim: symbol = claimFade(fadeSets);
+  const zoneBounce: ZoneBounce = createZoneBounce(content, zone);
+  const zoneLight: ZoneLightBake = createZoneLightBake(zone.id);
   const life: LifeView = createLifeView(LIFE, placesFor(LIFE, zone.id, 'zone'), lifeDensity(1, quality === 'mobile'));
   const fights: Vec2[] = [];
   group.add(life.group);
@@ -471,11 +556,15 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     ready: Promise.resolve(),
     setGraphics(preset: GraphicsPreset): void {
       activeLights = Math.min(pool.length, Math.max(0, preset.lights));
+      effectsDensity = preset.effectsDensity;
       verges?.setDensity(preset.effectsDensity);
       life.setDensity(lifeDensity(preset.effectsDensity, quality === 'mobile'));
     },
     get torches(): readonly Vector3[] {
       return sources.flatMap((source: Source): Vector3[] => (source.flame !== null && (source.conditional === null || source.conditional.on === true) ? [source.flame] : []));
+    },
+    get flames(): readonly FlameSite[] {
+      return sources.flatMap((source: Source): FlameSite[] => (source.flameSite !== null && (source.conditional === null || source.conditional.on === true || source.conditional.shown > 0) ? [source.flameSite] : []));
     },
     get lightsVersion(): number {
       return lightsVersion;
@@ -485,7 +574,12 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
     },
     dispose(): void {
       live = false;
+      zoneBounce.dispose();
+      zoneLight.dispose();
       resetCutaway(cutaway);
+      for (const animated of animatedProps) animated.dispose();
+      resetFade(fadeClaim);
+      for (const geometry of fadeGeometries) geometry.dispose();
       lids.dispose();
       roofs.dispose();
       life.dispose();
@@ -494,6 +588,7 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       ground.dispose();
       falls.dispose();
       for (const instanced of instances) instanced.dispose();
+      for (const awning of awnings) awning.flutter.dispose();
       for (const material of tintedMaterials) material.dispose();
       for (const light of pool) light.dispose();
       for (const conditional of conditionals) {
@@ -503,16 +598,26 @@ export async function buildZoneView(loader: GLTFLoader, content: Content, zone: 
       if (abyss.material instanceof MeshStandardMaterial) abyss.material.dispose();
       mistWall?.dispose();
       embers.dispose();
+      smoke?.dispose();
     },
     update(time: number, dt: number, world: World, focus: ViewFocus): void {
+      for (const animated of animatedProps) animated.update(dt);
+      zoneBounce.update(time);
+      zoneLight.update(time);
       verges?.update(time);
       ground.update(world.time);
       tickGlow(time);
       for (const update of floating) update(GLOW_CLOCK.value);
       embers.update(time, world.player.pos.x, groundAt(world.player.pos.x, world.player.pos.z), world.player.pos.z);
+      if (smoke !== null || awnings.length > 0) {
+        const wind: Readonly<Vector2> = focus.wind ?? windAt(time, localWind);
+        smoke?.update(time, wind, effectsDensity);
+        for (const awning of awnings) awning.flutter.update(time, wind.x * awning.windX + wind.y * awning.windZ, effectsDensity);
+      }
       mistWall?.update(time, focus.flash);
       life.update(time, dt, world.player.pos, groundAt, fightsInto(world, fights));
       roofs.update(world.player.pos.x, world.player.pos.z, dt);
+      if (fadeSets.length > 0) setFadeTargets(fadeTargets(world.player.pos, world.monsters, world.ground, groundAt));
       lids.update(world.service, time, dt);
       for (const conditional of conditionals) {
         const wanted: boolean = conditional.wanted(world);

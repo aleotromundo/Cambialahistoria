@@ -75,6 +75,13 @@ export interface BatKind {
 
 export type LifeKind = BirdKind | CrawlerKind | MothKind | BatKind;
 
+export interface FlybyRoute {
+  readonly x: number;
+  readonly z: number;
+  readonly delay: number;
+  readonly rest: number;
+}
+
 export interface LifeGroup {
   readonly kind: string;
   readonly x: number;
@@ -83,6 +90,7 @@ export interface LifeGroup {
   readonly count: number;
   readonly spread: number;
   readonly habit: FlockHabit;
+  readonly flyby?: FlybyRoute;
 }
 
 export interface LifePlace {
@@ -123,14 +131,21 @@ function readGroup(value: unknown, where: string): LifeGroup {
   const source: Fields = fields(value, where);
   const count: number = positive(source, 'count', where);
   if (!Number.isInteger(count)) throw new ContentError(`${where}.count`, 'expected a whole number');
+  const x: number = numeric(source, 'x', where);
+  const z: number = numeric(source, 'z', where);
+  const flight: string = `${where}.flyby`;
+  const end: Fields | undefined = source['flyby'] === undefined ? undefined : fields(source['flyby'], flight);
+  const flyby: FlybyRoute | undefined = end === undefined ? undefined : { x: numeric(end, 'x', flight), z: numeric(end, 'z', flight), delay: nonNegative(end, 'delay', flight), rest: positive(end, 'rest', flight) };
+  if (flyby !== undefined && x === flyby.x && z === flyby.z) throw new ContentError(flight, 'expected a different endpoint');
   return {
     kind: text(source, 'kind', where),
-    x: numeric(source, 'x', where),
+    x,
     y: optional(source, 'y', 0, where),
-    z: numeric(source, 'z', where),
+    z,
     count,
     spread: optional(source, 'spread', 0, where),
     habit: source['habit'] === undefined ? 'perch' : choice(source, 'habit', FLOCK_HABITS, where),
+    ...(flyby === undefined ? {} : { flyby }),
   };
 }
 
@@ -145,7 +160,11 @@ export function readLife(value: unknown): LifeRules {
   const kinds: Map<string, LifeKind> = byId(each(source['kinds'], `${where}.kinds`, readKind), `${where}.kinds`);
   const places: LifePlace[] = each(source['places'], `${where}.places`, readPlace);
   for (const place of places) {
-    for (const group of place.groups) if (!kinds.has(group.kind)) throw new ContentError(`${where}.places.${place.zone}`, `unknown kind ${group.kind}`);
+    for (const group of place.groups) {
+      const kind: LifeKind | undefined = kinds.get(group.kind);
+      if (kind === undefined) throw new ContentError(`${where}.places.${place.zone}`, `unknown kind ${group.kind}`);
+      if (group.flyby !== undefined && kind.form !== 'bird') throw new ContentError(`${where}.places.${place.zone}`, 'flyby requires a bird');
+    }
   }
   return { kinds, places };
 }

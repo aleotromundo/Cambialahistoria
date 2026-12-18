@@ -189,6 +189,14 @@ void test('a long saved backpack survives reading, world creation and another sa
   assert.deepEqual(world.player.inventory, inventory);
   assert.equal(world.stash.length, 96);
   assert.deepEqual(roundTrip(world).inventory, inventory);
+
+  const sword: ItemInstance = made('stormsteel_sword', 'rare', 51);
+  const spare: ItemInstance = made('rusted_blade', 'common', 52);
+  const packed: SaveData = must(readSave(content, versionOne({ weapon: sword, armour: spare }, full(60))), 'packed');
+  const packedWorld: World = createWorld(content, { seed: 5, save: packed });
+  assert.equal(packedWorld.ground.length, 0);
+  assert.deepEqual(roundTrip(packedWorld).inventory, packed.inventory);
+  assert.equal(roundTrip(packedWorld).spilled.length, 0);
 });
 
 void test('loot that was never part of a save is not carried by it', (): void => {

@@ -159,7 +159,7 @@ void test('Ember Swift replaces the dressed rig with a beating firebird, then re
   stepWorld(world, [{ type: 'hold', slot: 0, down: true }, { type: 'skill', slot: 0, aim: world.player.pos, targetId: null }], DT);
   view.sync(DT, poseOf(world.player, null), OPTIONS);
   assert.equal(view.rig.model.visible, false);
-  const bird = view.rig.root.children.find((child): boolean => child !== view.rig.model);
+  const bird = view.rig.root.children.find((child): boolean => child instanceof Mesh);
   assert.ok(bird instanceof Mesh);
   assert.ok(bird.position.y > 0);
   const wing = bird.morphTargetInfluences?.[0];

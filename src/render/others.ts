@@ -1,6 +1,7 @@
 import type { AnimationClip, Scene } from 'three';
 import { Color, Vector2 } from 'three';
 import type { Content } from '../../sim/content/types.ts';
+import type { PlayerState, World } from '../../sim/world/types.ts';
 import { heroRig } from '../../sim/hero.ts';
 import type { CharacterNeeds, Look } from '../../sim/wear.ts';
 import { frameOf, heroBase, lookOf, wearKey, wornBasesOf } from '../../sim/wear.ts';
@@ -28,6 +29,15 @@ import { SEES_ALL } from './sight.ts';
 import type { GestureClips } from './gesture-clips.ts';
 import type { ClipTimes, GestureCue, GestureState } from './other-gesture.ts';
 import { createGestureState, gestureNeeds, holdsPlace, placeAct, plantedBy, queueAct, shownPose, stepGesture } from './other-gesture.ts';
+import type { ActionCue, OtherActionState, SteppedOtherAction } from './other-action.ts';
+import { actionCueOf, createOtherActionState, queueOtherFx, resetOtherAction, stepOtherAction } from './other-action.ts';
+import type { OtherFx } from './other-fx.ts';
+import type { ParticleSystem } from './particles.ts';
+import type { ShadeMotion } from './shadow-shade.ts';
+import { stepShade } from './shadow-shade.ts';
+import { spinStyleFrom } from './spin-style.ts';
+import type { SpinPose, SpinView } from './spin-view.ts';
+import { createSpinView } from './spin-view.ts';
 
 export const OTHERS = {
   hiddenBelow: 0.01,
@@ -89,11 +99,14 @@ export interface OthersOptions {
   readonly clock: () => number;
   readonly sight?: Sight;
   readonly gestures?: GestureClips;
+  readonly fx?: OtherFx;
+  readonly particles?: ParticleSystem;
+  readonly reducedMotion?: () => boolean;
 }
 
 export interface Others {
   handle(event: LiveEvent): void;
-  update(dt: number, floorAt: FloorAt): void;
+  update(dt: number, floorAt: FloorAt, world?: World): void;
   clear(): void;
   count(): number;
   playerAt(point: ScreenPoint): string | null;
@@ -131,6 +144,7 @@ interface Figure {
   readonly presence: Fade;
   readonly loaded: LoadedRig;
   cued: number;
+  actionCued: number;
   bare: boolean;
 }
 
@@ -156,6 +170,11 @@ interface Other {
   figure: Figure | null;
   plate: ElementSize | null;
   readonly gesture: GestureState;
+  readonly action: OtherActionState;
+  readonly shade: ShadeMotion;
+  readonly shadeColor: Color;
+  spin: SpinView | null;
+  spinIdle: number;
   readonly tag: OtherTag;
 }
 
@@ -166,6 +185,16 @@ interface Dressed {
 }
 
 const WHITE: Color = new Color(0xffffff);
+const NO_SPIN: SpinPose = { animation: null, turn: 0, lean: 0, leanAt: 0, cycle: null, clips: null };
+
+function stopSpin(other: Other): void {
+  if (other.spin === null) return;
+  other.figure?.view.spin(NO_SPIN);
+  for (const figure of other.old) figure.view.spin(NO_SPIN);
+  other.spin.dispose();
+  other.spin = null;
+  other.spinIdle = 0;
+}
 
 function dressedFor(content: Content, hero: string | null, worn: Worn): Dressed {
   const rig: string = heroRig(content, hero);
@@ -178,8 +207,29 @@ function needsOf(content: Content, dressed: Dressed): CharacterNeeds {
   return { rigs: new Set<string>([dressed.rig]), wearables: new Set<string>(dressed.look.wearables.map((id: string): string => wearKey(frame, id))), attachments: new Set<string>(dressed.look.held) };
 }
 
-function poseFrom(pose: TrackPose): ActorPose {
-  return { pos: { x: pose.x, z: pose.z }, facing: pose.facing, motion: pose.moving ? 'stride' : 'still', gait: pose.speed, knockTime: 0, busy: false, held: false, beat: null, deadTime: 0 };
+function poseFrom(pose: TrackPose, acted: SteppedOtherAction | null): ActorPose {
+  return {
+    ...(acted?.flightTime === undefined ? {} : { flightTime: acted.flightTime }),
+    pos: { x: pose.x, z: pose.z },
+    facing: acted === null ? pose.facing : acted.facing,
+    motion: acted === null ? (pose.moving ? 'stride' : 'still') : acted.motion,
+    gait: pose.speed,
+    knockTime: 0,
+    busy: acted?.busy ?? false,
+    held: false,
+    beat: null,
+    deadTime: 0,
+  };
+}
+
+function applyCue(view: ActorView, cue: ActionCue): void {
+  if (cue.kind === 'start') view.startAction(cue.animation, cue.windup, cue.recovery);
+  else if (cue.kind === 'stand_down') view.standDown();
+  else view.interrupt();
+}
+
+function spinStyleSearch(): string {
+  return typeof window === 'undefined' ? '' : window.location.search;
 }
 
 function disposeFigure(figure: Figure): void {
@@ -196,6 +246,7 @@ export function createOthers(options: OthersOptions): Others {
   const point: Vector2 = new Vector2();
   const foot: Vector2 = new Vector2();
   let lit: string | null = null;
+  let lastWorld: World | null = null;
   const screen: ElementSize = watchSize(options.labels);
   const plateOf = (other: Other): ElementSize => {
     if (other.plate !== null) return other.plate;
@@ -218,7 +269,7 @@ export function createOthers(options: OthersOptions): Others {
     scene.add(view.rig.root);
     const presence: Fade = { value: 0, target: other.here ? 1 : 0 };
     const blink: Blink | null = other.resident && other.called === 'Wayfarer' ? createWayfarerBlink(view.rig.root) : null;
-    return { view, ghost, blink, key: dressed.key, presence, loaded, cued: -1, bare: true };
+    return { view, ghost, blink, key: dressed.key, presence, loaded, cued: -1, actionCued: 0, bare: true };
   };
 
   const request = (dressed: Dressed): void => {
@@ -295,7 +346,7 @@ export function createOthers(options: OthersOptions): Others {
     label.append(holder);
     label.style.opacity = '0';
     options.labels.append(label);
-    others.set(player.id, { id: player.id, track: createTrack(sample), label, holder, name, called: player.name, username: player.username, resident: player.resident === true, shown: { value: 0, target: 1 }, box: { minX: 0, minY: 0, maxX: 0, maxY: 0, depth: 0 }, pickable: false, anchor: new Vector2(), feet: 0, ground: null, old: [], hero: player.hero, worn: player.worn, here: true, figure: null, plate: null, gesture: createGestureState(), tag: { element: label, x: 0, y: 0, z: 0, shown: false } });
+    others.set(player.id, { id: player.id, track: createTrack(sample), label, holder, name, called: player.name, username: player.username, resident: player.resident === true, shown: { value: 0, target: 1 }, box: { minX: 0, minY: 0, maxX: 0, maxY: 0, depth: 0 }, pickable: false, anchor: new Vector2(), feet: 0, ground: null, old: [], hero: player.hero, worn: player.worn, here: true, figure: null, plate: null, gesture: createGestureState(), action: createOtherActionState(), shade: { value: 0, speed: 0 }, shadeColor: new Color(), spin: null, spinIdle: 0, tag: { element: label, x: 0, y: 0, z: 0, shown: false } });
     const added: Other | undefined = others.get(player.id);
     if (added !== undefined) placeAct(added.gesture, player.act ?? null);
   };
@@ -304,6 +355,9 @@ export function createOthers(options: OthersOptions): Others {
     other.here = false;
     other.pickable = false;
     other.shown.target = 0;
+    resetOtherAction(other.action);
+    stopSpin(other);
+    options.fx?.forget(other.id, lastWorld);
     if (other.figure !== null) other.figure.presence.target = 0;
   };
 
@@ -346,6 +400,9 @@ export function createOthers(options: OthersOptions): Others {
 
   const forget = (other: Other): void => {
     if (lit === other.id) lit = null;
+    resetOtherAction(other.action);
+    stopSpin(other);
+    options.fx?.forget(other.id, lastWorld);
     if (other.figure !== null) disposeFigure(other.figure);
     for (const figure of other.old.splice(0, other.old.length)) disposeFigure(figure);
     other.label.remove();
@@ -387,6 +444,16 @@ export function createOthers(options: OthersOptions): Others {
         case 'moves':
           for (const step of event.moves) move(step, event.at);
           return;
+        case 'fx': {
+          const other: Other | undefined = others.get(event.frame.from);
+          if (other === undefined || !other.here || other.resident) return;
+          const at: number = trackTime(other.track, event.at, event.frame.at);
+          const payload = event.frame.fx;
+          if (payload.kind === 'blink') pushSample(other.track, { at, x: payload.toX, z: payload.toZ, facing: payload.facing, snap: true });
+          else if (payload.kind === 'portal') pushSample(other.track, { at, x: payload.x, z: payload.z, facing: other.track.samples.at(-1)?.facing ?? 0, snap: true });
+          queueOtherFx(other.action, at, event.at, payload);
+          return;
+        }
         case 'gone':
         case 'away':
           for (const other of others.values()) depart(other);
@@ -398,40 +465,88 @@ export function createOthers(options: OthersOptions): Others {
         case 'refused':
         case 'friends':
         case 'trade':
+        case 'auction_sold':
         case 'party':
         case 'copy':
         case 'voice':
+        case 'teleport':
+        case 'drops':
+        case 'release':
+        case 'update_notice':
           return;
       }
     },
-    update(dt: number, floorAt: FloorAt): void {
+    update(dt: number, floorAt: FloorAt, world?: World): void {
+      lastWorld = world ?? null;
       sight.refresh();
       const now: number = options.clock();
-      const show = (figure: Figure, pose: TrackPose, floor: number): number => {
+      const reduced: boolean = options.reducedMotion?.() ?? false;
+      const show = (other: Other, figure: Figure, pose: TrackPose, acted: SteppedOtherAction | null, floor: number): number => {
         figure.presence.value = fadeToward(figure.presence.value, figure.presence.target, dt);
         const presence: number = figure.presence.value;
         figure.ghost.dissolve.value = 1 - presence;
         figure.view.setShadowOpacity(presence);
         figure.blink?.update(now);
         figure.view.rig.root.visible = presence > OTHERS.hiddenBelow;
-        figure.view.sync(dt, poseFrom(pose), { rise: 1, floor, turnRate: ACTOR.npcTurnRate, seen: sight.sees(pose.x, floor + figure.view.height / 2, pose.z, figure.view.height) });
+        if (!other.resident) figure.view.rig.setShade(other.shadeColor, other.shade.value, true, 0);
+        figure.view.sync(dt, poseFrom(pose, acted), {
+          rise: 1,
+          floor,
+          turnRate: other.resident ? ACTOR.npcTurnRate : ACTOR.turnRate,
+          seen: sight.sees(pose.x, floor + figure.view.height / 2, pose.z, figure.view.height),
+          runningLean: !other.resident && !reduced && acted?.action === null,
+          reducePhysiqueMotion: reduced,
+        });
         return presence;
       };
       for (const other of others.values()) {
         const tracked: TrackPose | null = stepTrack(other.track, dt, holdsPlace(other.gesture));
         if (tracked === null) continue;
         if (other.here) redress(other, tracked.facing);
-        const pose: TrackPose = gesture(other, other.track.head, dt, tracked);
+        const tail: TrackSample | undefined = other.track.samples.at(-1);
+        const idle: boolean = tail === undefined || (other.track.head >= tail.at && other.track.wait <= 0);
+        const acted: SteppedOtherAction | null = other.resident ? null : stepOtherAction(other.action, content, dt, other.track.head, idle, now, tracked);
+        const pose: TrackPose = acted?.action !== null && acted !== null ? tracked : gesture(other, other.track.head, dt, tracked);
+        const remoteHero: PlayerState | null =
+          world !== undefined && options.fx !== undefined && acted !== null && other.here
+            ? options.fx.syncPose(other.id, { x: pose.x, z: pose.z, facing: acted.facing, moving: pose.moving, speed: pose.speed, action: acted.action, charging: acted.charging }, world)
+            : null;
+        if (world !== undefined && options.fx !== undefined && acted !== null && other.here) {
+          for (const fx of acted.due) options.fx.apply(other.id, fx, world);
+        }
+        if (other.figure !== null && acted !== null) {
+          if (acted.cues.length > 0) {
+            for (const cue of acted.cues) applyCue(other.figure.view, cue);
+            other.figure.actionCued = other.action.serial;
+          } else if (other.figure.actionCued !== other.action.serial) {
+            const replay: ActionCue | null = actionCueOf(other.action);
+            if (replay !== null) applyCue(other.figure.view, replay);
+            other.figure.actionCued = other.action.serial;
+          }
+          if (acted.spinning && remoteHero !== null) {
+            other.spin ??= createSpinView(scene, options.particles ?? null, spinStyleFrom(spinStyleSearch()));
+            other.spinIdle = 0;
+            other.figure.view.spin(other.spin.step(dt, world?.time ?? now / 1000, remoteHero));
+          } else if (other.spin !== null) {
+            if (remoteHero !== null) other.figure.view.spin(other.spin.step(dt, world?.time ?? now / 1000, remoteHero));
+            other.spinIdle += dt;
+            if (other.spinIdle >= 1) stopSpin(other);
+          }
+        }
         const floor: number = floorAt(pose.x, pose.z);
+        if (!other.resident) {
+          if (acted?.shadow !== undefined && acted.shadow !== null) other.shadeColor.set(acted.shadow.color);
+          stepShade(other.shade, acted?.shadow?.strength ?? 0, dt);
+        }
         other.shown.value = fadeToward(other.shown.value, other.shown.target, dt);
         for (let index: number = other.old.length - 1; index >= 0; index -= 1) {
           const figure: Figure | undefined = other.old[index];
-          if (figure === undefined || show(figure, pose, floor) > OTHERS.hiddenBelow) continue;
+          if (figure === undefined || show(other, figure, pose, acted, floor) > OTHERS.hiddenBelow) continue;
           disposeFigure(figure);
           other.old.splice(index, 1);
         }
         const figure: Figure | null = other.figure;
-        const presence: number = figure === null ? 0 : show(figure, pose, floor);
+        const presence: number = figure === null ? 0 : show(other, figure, pose, acted, floor);
         other.ground = { x: pose.x, z: pose.z };
         const shown: number = Math.min(other.shown.value, presence);
         other.pickable = false;
@@ -465,9 +580,11 @@ export function createOthers(options: OthersOptions): Others {
         other.label.style.opacity = shown.toFixed(3);
         if (!other.here && other.shown.value <= OTHERS.hiddenBelow && presence <= OTHERS.hiddenBelow) forget(other);
       }
+      if (world !== undefined && options.fx !== undefined) options.fx.step(dt, world);
     },
     clear(): void {
       for (const other of others.values()) forget(other);
+      options.fx?.clear(lastWorld);
     },
     count(): number {
       return [...others.values()].filter((other: Other): boolean => other.here).length;

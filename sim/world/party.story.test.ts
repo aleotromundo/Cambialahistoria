@@ -21,6 +21,7 @@ import { exploredCells, shiftExplored } from './exploration.ts';
 import { writeFlags } from './flags.ts';
 import { dropOnGround } from './ground.ts';
 import { besideFirst } from './party.ts';
+import { giveTickets } from './ledger.ts';
 import { joinParty } from './party-join.ts';
 import { stepQuests } from './quests.ts';
 import { stepWorld } from './step.ts';
@@ -368,6 +369,8 @@ void test('an objective\'s own condition is read from the member working on it',
 void test('a monster\'s first drop for a member writes that member\'s flag', (): void => {
   const flag: string = SHAPE_CONTENT.player.firstDrop.flag;
   const world: World = story();
+  world.ledger.waiting = [];
+  giveTickets(world, [{ id: 1, seed: 11 }]);
   const second: PlayerState = joinParty(world, null, offset(-3, 0));
   world.player.pos = offset(world.content.world.party.range + 30, 0);
   delete world.player.flags[flag];

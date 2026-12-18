@@ -22,7 +22,19 @@ const BUILD = {
   headMesh: 'Head',
   eyesMesh: 'Eyes',
   headJoint: 'Head',
+  bodyMesh: 'body',
+  mageHeadJoint: 'DEF-spine.006',
+  mageEyeMaterial: 'eyes',
+  mageHeadWeight: 0.5,
+  mageHeadScale: 0.74,
+  mageDomeCenter: [0, 1.384, -0.004],
+  mageDomeRadii: [0.077, 0.088, 0.078],
+  mageDomeMinY: 1.39,
+  mageDomeMaxZ: 0.015,
+  mageDomeRings: 10,
+  mageDomeSegments: 24,
   every: 3,
+  maxHeadSamples: 220,
   influences: 4,
   texture: '512',
   webpQuality: '84',
@@ -33,6 +45,18 @@ const BUILD = {
 } as const;
 
 const ANCHORS: readonly Anchor[] = ['crown', 'base'];
+
+interface FrameOverride {
+  readonly clearance?: number;
+  readonly crown?: number;
+  readonly forward?: number;
+  readonly lift?: number;
+  readonly widen?: number;
+  readonly cut?: number;
+  readonly floor?: number | null;
+  readonly stretch?: readonly [number, number, number];
+  readonly shift?: readonly [number, number, number];
+}
 
 interface PartPlan {
   readonly file: string;
@@ -50,6 +74,7 @@ interface PartPlan {
   readonly shift: readonly [number, number, number];
   readonly finish: Finish | null;
   readonly face: FacePlan | null;
+  readonly frames: Readonly<Record<string, FrameOverride>>;
 }
 
 interface FacePlan {
@@ -70,6 +95,11 @@ interface PiecePlan {
   readonly parts: readonly PartPlan[];
 }
 
+interface FrameTarget {
+  readonly frame: string;
+  readonly body: string;
+}
+
 interface Body {
   readonly frame: string;
   readonly eye: number;
@@ -80,6 +110,7 @@ interface Body {
   readonly points: readonly Vector3[];
   readonly joint: number;
   readonly facing: number;
+  readonly scale: number;
 }
 
 function framed(path: string, frame: string): string {
@@ -124,6 +155,29 @@ function readFace(face: Fields, where: string): FacePlan {
   return { eyes: numeric(face, 'eyes', where), mouth: numeric(face, 'mouth', where), mouthBelowEyes: fields(face['mouthBelowEyes'], `${where}.mouthBelowEyes`) };
 }
 
+function readOverride(raw: Fields, where: string): FrameOverride {
+  const stretch: number[] | undefined = raw['stretch'] === undefined ? undefined : triple(raw, 'stretch', where);
+  const shift: number[] | undefined = raw['shift'] === undefined ? undefined : triple(raw, 'shift', where);
+  return {
+    ...(raw['clearance'] === undefined ? {} : { clearance: numeric(raw, 'clearance', where) }),
+    ...(raw['crown'] === undefined ? {} : { crown: numeric(raw, 'crown', where) }),
+    ...(raw['forward'] === undefined ? {} : { forward: numeric(raw, 'forward', where) }),
+    ...(raw['lift'] === undefined ? {} : { lift: numeric(raw, 'lift', where) }),
+    ...(raw['widen'] === undefined ? {} : { widen: numeric(raw, 'widen', where) }),
+    ...(raw['cut'] === undefined ? {} : { cut: numeric(raw, 'cut', where) }),
+    ...(raw['floor'] === undefined ? {} : { floor: raw['floor'] === null ? null : numeric(raw, 'floor', where) }),
+    ...(stretch === undefined ? {} : { stretch: [stretch[0] ?? 1, stretch[1] ?? 1, stretch[2] ?? 1] as const }),
+    ...(shift === undefined ? {} : { shift: [shift[0] ?? 0, shift[1] ?? 0, shift[2] ?? 0] as const }),
+  };
+}
+
+function readFrames(raw: unknown, where: string): Readonly<Record<string, FrameOverride>> {
+  if (raw === undefined) return {};
+  const map: Record<string, FrameOverride> = {};
+  for (const [key, value] of Object.entries(fields(raw, where))) map[key] = readOverride(fields(value, `${where}.${key}`), `${where}.${key}`);
+  return map;
+}
+
 function readPlan(): PiecePlan[] {
   const where: string = 'helmets';
   return each(JSON.parse(readFileSync(BUILD.plan, 'utf8')), where, (entry: unknown, at: string): PiecePlan => {
@@ -151,18 +205,25 @@ function readPlan(): PiecePlan[] {
           shift: [shift[0] ?? 0, shift[1] ?? 0, shift[2] ?? 0],
           finish: part['finish'] === null ? null : readFinish(fields(part['finish'], `${partAt}.finish`), `${partAt}.finish`),
           face: part['face'] === undefined ? null : readFace(fields(part['face'], `${partAt}.face`), `${partAt}.face`),
+          frames: readFrames(part['frames'], `${partAt}.frames`),
         };
       }),
     };
   });
 }
 
-function heroFrames(): string[] {
+function heroFrames(): FrameTarget[] {
   const where: string = 'helmets';
   const player: Fields = fields(JSON.parse(readFileSync('data/player.json', 'utf8')), 'player');
   const rigIds: string[] = each(player['heroes'], 'heroes', (entry: unknown, at: string): string => text(fields(entry, at), 'rig', at));
   const rigs: Fields[] = each(JSON.parse(readFileSync('data/rigs.json', 'utf8')), 'rigs', (entry: unknown, at: string): Fields => fields(entry, at));
-  return [...new Set(rigs.filter((rig: Fields): boolean => rigIds.includes(text(rig, 'id', where))).map((rig: Fields): string => text(rig, 'frame', where)))];
+  const byFrame: Map<string, string> = new Map<string, string>();
+  for (const rig of rigs) {
+    if (!rigIds.includes(text(rig, 'id', where))) continue;
+    const frame: string = text(rig, 'frame', where);
+    if (frame !== '' && !byFrame.has(frame)) byFrame.set(frame, frame === 'mage' ? `public/${text(rig, 'url', where)}` : framed(BUILD.body, frame));
+  }
+  return [...byFrame.entries()].map(([frame, body]: [string, string]): FrameTarget => ({ frame, body }));
 }
 
 function positionsOf(primitive: Primitive): Vector3[] {
@@ -171,11 +232,15 @@ function positionsOf(primitive: Primitive): Vector3[] {
   return Array.from({ length: accessor.getCount() }, (_: unknown, index: number): Vector3 => new Vector3().fromArray(accessor.getElement(index, [0, 0, 0])));
 }
 
-function meshNode(document: Document, name: string): Node {
-  const found: Node | undefined = document
+function findMeshNode(document: Document, name: string): Node | undefined {
+  return document
     .getRoot()
     .listNodes()
     .find((node: Node): boolean => node.getName() === name && node.getMesh() !== null);
+}
+
+function meshNode(document: Document, name: string): Node {
+  const found: Node | undefined = findMeshNode(document, name);
   if (found === undefined) throw new Error(`no mesh node ${name}`);
   return found;
 }
@@ -184,19 +249,55 @@ function pointsOf(node: Node): Vector3[] {
   return (node.getMesh()?.listPrimitives() ?? []).flatMap(positionsOf);
 }
 
-async function readBody(io: NodeIO, frame: string): Promise<Body> {
-  const document: Document = await io.read(framed(BUILD.body, frame));
-  const node: Node = meshNode(document, BUILD.headMesh);
+function weightedHeadPoints(node: Node, headIndex: number): Vector3[] {
+  const found: Vector3[] = [];
+  const joints: number[] = [0, 0, 0, 0];
+  const weights: number[] = [0, 0, 0, 0];
+  for (const primitive of node.getMesh()?.listPrimitives() ?? []) {
+    const positions: Accessor | null = primitive.getAttribute('POSITION');
+    const jointAttr: Accessor | null = primitive.getAttribute('JOINTS_0');
+    const weightAttr: Accessor | null = primitive.getAttribute('WEIGHTS_0');
+    if (positions === null || jointAttr === null || weightAttr === null) continue;
+    for (let index: number = 0; index < positions.getCount(); index += 1) {
+      jointAttr.getElement(index, joints);
+      weightAttr.getElement(index, weights);
+      let headWeight: number = 0;
+      for (let slot: number = 0; slot < BUILD.influences; slot += 1) if (joints[slot] === headIndex) headWeight += weights[slot] ?? 0;
+      if (headWeight >= BUILD.mageHeadWeight) found.push(new Vector3().fromArray(positions.getElement(index, [0, 0, 0])));
+    }
+  }
+  const [cx, cy, cz]: readonly [number, number, number] = BUILD.mageDomeCenter;
+  const [rx, ry, rz]: readonly [number, number, number] = BUILD.mageDomeRadii;
+  for (let ring: number = 1; ring <= BUILD.mageDomeRings; ring += 1) {
+    const phi: number = (ring / BUILD.mageDomeRings) * (Math.PI / 2);
+    for (let seg: number = 0; seg < BUILD.mageDomeSegments; seg += 1) {
+      const theta: number = (seg / BUILD.mageDomeSegments) * Math.PI * 2;
+      const point: Vector3 = new Vector3(cx + rx * Math.cos(phi) * Math.sin(theta), cy + ry * Math.sin(phi), cz + rz * Math.cos(phi) * Math.cos(theta));
+      if (point.y >= BUILD.mageDomeMinY && point.z <= BUILD.mageDomeMaxZ) found.push(point);
+    }
+  }
+  return found;
+}
+
+async function readBody(io: NodeIO, target: FrameTarget): Promise<Body> {
+  const { frame } = target;
+  const document: Document = await io.read(target.body);
+  const headNode: Node | undefined = findMeshNode(document, BUILD.headMesh);
+  const node: Node = headNode ?? meshNode(document, BUILD.bodyMesh);
   const skin: Skin | null = node.getSkin();
   if (skin === null) throw new Error(`${frame} head is not skinned`);
-  const headIndex: number = skin.listJoints().findIndex((joint: Node): boolean => joint.getName() === BUILD.headJoint);
+  const jointName: string = headNode === undefined ? BUILD.mageHeadJoint : BUILD.headJoint;
+  const headIndex: number = skin.listJoints().findIndex((joint: Node): boolean => joint.getName() === jointName);
   const binds: Accessor | null = skin.getInverseBindMatrices();
-  if (headIndex < 0 || binds === null) throw new Error(`${frame} skin has no ${BUILD.headJoint}`);
+  if (headIndex < 0 || binds === null) throw new Error(`${frame} skin has no ${jointName}`);
   const joint: Vector3 = new Vector3().setFromMatrixPosition(new Matrix4().fromArray(binds.getElement(headIndex, Array.from({ length: 16 }, (): number => 0))).invert());
-  const points: Vector3[] = pointsOf(node);
+  const points: Vector3[] = headNode === undefined ? weightedHeadPoints(node, headIndex) : pointsOf(node);
   const centre: Vector3 = new Box3().setFromPoints(points).getCenter(new Vector3());
-  const eyes: Vector3 = new Box3().setFromPoints(pointsOf(meshNode(document, BUILD.eyesMesh))).getCenter(new Vector3());
-  return { frame, eye: eyes.y, document, skin, parent: node.getParentNode(), headIndex, points, joint: joint.y, facing: eyes.z >= centre.z ? 1 : -1 };
+  const eyePoints: Vector3[] = headNode === undefined
+    ? (node.getMesh()?.listPrimitives() ?? []).filter((primitive: Primitive): boolean => primitive.getMaterial()?.getName() === BUILD.mageEyeMaterial).flatMap(positionsOf)
+    : pointsOf(meshNode(document, BUILD.eyesMesh));
+  const eyes: Vector3 = new Box3().setFromPoints(eyePoints).getCenter(new Vector3());
+  return { frame, eye: eyes.y, document, skin, parent: node.getParentNode(), headIndex, points, joint: joint.y, facing: eyes.z >= centre.z ? 1 : -1, scale: headNode === undefined ? BUILD.mageHeadScale : 1 };
 }
 
 function meshNodesOf(document: Document): Node[] {
@@ -354,43 +455,56 @@ function bendAll(primitives: readonly Primitive[], warp: Warp): void {
 }
 
 async function partFor(io: NodeIO, folder: string, part: PartPlan, body: Body, joint: number, report: string[], label: string): Promise<Document> {
+  const over: FrameOverride = part.frames[body.frame] ?? {};
+  const stretch: readonly [number, number, number] = over.stretch ?? part.stretch;
+  const shift: readonly [number, number, number] = over.shift ?? [part.shift[0] * body.scale, part.shift[1] * body.scale, part.shift[2] * body.scale];
+  const cut: number = over.cut ?? part.cut * body.scale;
+  const floor: number | null = over.floor !== undefined ? over.floor : part.floor === null ? null : part.floor * body.scale;
+  const clearance: number = over.clearance ?? part.clearance;
+  const crown: number = over.crown ?? part.crown;
+  const forward: number = over.forward ?? part.forward * body.scale;
+  const lift: number = over.lift ?? part.lift * body.scale;
+  const widen: number = over.widen ?? part.widen;
   const document: Document = await io.read(join(folder, part.file));
   const turn: Matrix4 = new Matrix4().makeRotationFromEuler(new Euler(MathUtils.degToRad(part.turn[0]), MathUtils.degToRad(part.turn[1] + (body.facing > 0 ? 0 : 180)), MathUtils.degToRad(part.turn[2])));
-  bakeInto(document, new Matrix4().makeScale(part.stretch[0], part.stretch[1], part.stretch[2]).multiply(turn));
+  bakeInto(document, new Matrix4().makeScale(stretch[0], stretch[1], stretch[2]).multiply(turn));
   desaturate(document, part.saturation);
   finished(document, part.finish);
   for (const node of meshNodesOf(document)) node.setMatrix(new Matrix4().toArray());
-  const goal: FitGoal = { anchor: part.anchor, clearance: part.clearance, crown: part.crown, forward: part.forward * body.facing, lift: part.lift, lowest: BUILD.lowest, highest: BUILD.highest * part.widen, steps: BUILD.steps };
-  const head: HeadShape = headShape(body.points, body.joint + part.cut, BUILD.every);
+  const goal: FitGoal = { anchor: part.anchor, clearance, crown, forward: forward * body.facing, lift, lowest: BUILD.lowest, highest: BUILD.highest * widen, steps: BUILD.steps };
+  const stride: number = Math.max(BUILD.every, Math.ceil(body.points.length / BUILD.maxHeadSamples));
+  const head: HeadShape = headShape(body.points, body.joint + cut, stride);
   const placed: Placement = fitHelmet(shapeOf(document), head, goal);
   report.push(`  ${label}: scale ${placed.scale.toFixed(4)}, ${(placed.clearance * 1000).toFixed(1)} mm clear over ${placed.covered} of ${head.points.length} head points`);
   if (placed.covered > 0 && placed.clearance < BUILD.leastClearance) throw new Error(`${label} is only ${(placed.clearance * 1000).toFixed(1)} mm off the head`);
-  const place: Matrix4 = new Matrix4().makeTranslation(placed.offset.x + part.shift[0], placed.offset.y + part.shift[1], placed.offset.z + part.shift[2] * body.facing).multiply(new Matrix4().makeScale(placed.scale, placed.scale, placed.scale));
+  const place: Matrix4 = new Matrix4().makeTranslation(placed.offset.x + shift[0], placed.offset.y + shift[1], placed.offset.z + shift[2] * body.facing).multiply(new Matrix4().makeScale(placed.scale, placed.scale, placed.scale));
   for (const node of meshNodesOf(document)) {
     const mesh: Mesh | null = node.getMesh();
     if (mesh === null) continue;
     transformMesh(mesh, place.toArray());
-    for (const primitive of mesh.listPrimitives()) if (part.floor !== null) trimBelow(document, primitive, body.joint + part.floor);
+    for (const primitive of mesh.listPrimitives()) if (floor !== null) trimBelow(document, primitive, body.joint + floor);
   }
   if (part.face !== null) reshapeFace(document, part.face, body);
   for (const node of meshNodesOf(document)) for (const primitive of node.getMesh()?.listPrimitives() ?? []) rigid(document, primitive, joint);
   return document;
 }
 
-async function buildPiece(io: NodeIO, frame: string, folder: string, piece: PiecePlan): Promise<string[]> {
-  const body: Body = await readBody(io, frame);
-  const target: Document = body.document;
+async function buildPiece(io: NodeIO, target: FrameTarget, folder: string, piece: PiecePlan): Promise<string[]> {
+  const { frame } = target;
+  const body: Body = await readBody(io, target);
+  const targetDoc: Document = body.document;
   const report: string[] = [];
-  for (const node of meshNodesOf(target)) node.dispose();
-  for (const extension of target.getRoot().listExtensionsUsed()) extension.dispose();
-  const mesh: Mesh = target.createMesh(piece.piece);
+  for (const node of meshNodesOf(targetDoc)) node.dispose();
+  for (const animation of targetDoc.getRoot().listAnimations()) animation.dispose();
+  for (const extension of targetDoc.getRoot().listExtensionsUsed()) extension.dispose();
+  const mesh: Mesh = targetDoc.createMesh(piece.piece);
   const sources: Document[] = await Promise.all(piece.parts.map(async (part: PartPlan, index: number): Promise<Document> => partFor(io, folder, part, body, body.headIndex, report, `${frame} ${piece.piece} ${index + 1}`)));
   for (const source of sources) {
     const sourceNodes: Node[] = meshNodesOf(source);
-    const merged: Map<Property, Property> = mergeDocuments(target, source);
+    const merged: Map<Property, Property> = mergeDocuments(targetDoc, source);
     for (const node of sourceNodes) {
       const copy: Property | undefined = merged.get(node);
-      const copied: Node | undefined = target
+      const copied: Node | undefined = targetDoc
         .getRoot()
         .listNodes()
         .find((candidate: Node): boolean => candidate === copy);
@@ -398,33 +512,47 @@ async function buildPiece(io: NodeIO, frame: string, folder: string, piece: Piec
       copied?.dispose();
     }
   }
-  const scene: Scene | null = target.getRoot().getDefaultScene();
-  for (const other of target.getRoot().listScenes()) if (other !== scene) other.dispose();
-  const node: Node = target.createNode(piece.piece).setMesh(mesh).setSkin(body.skin);
+  const scene: Scene | null = targetDoc.getRoot().getDefaultScene();
+  for (const other of targetDoc.getRoot().listScenes()) if (other !== scene) other.dispose();
+  const node: Node = targetDoc.createNode(piece.piece).setMesh(mesh).setSkin(body.skin);
   if (body.parent === null) scene?.addChild(node);
   else body.parent.addChild(node);
-  await target.transform(prune(), unpartition());
+  await targetDoc.transform(prune(), unpartition());
   const textures: string = mkdtempSync(join(tmpdir(), 'helmets-'));
-  target
+  targetDoc
     .getRoot()
     .listTextures()
     .forEach((texture: Texture, index: number): void => shrinkTexture(texture, textures, index));
-  await io.write(framed(BUILD.out, frame).replace('{piece}', piece.piece.toLowerCase()), target);
+  await io.write(framed(BUILD.out, frame).replace('{piece}', piece.piece.toLowerCase()), targetDoc);
   return report;
 }
 
 async function main(): Promise<void> {
-  const folder: string | undefined = process.argv[2];
+  const args: string[] = process.argv.slice(2);
+  const frameFlag: number = args.indexOf('--frame');
+  const onlyFrame: string | undefined = frameFlag >= 0 ? args[frameFlag + 1] : undefined;
+  if (frameFlag >= 0 && (onlyFrame === undefined || onlyFrame === '' || onlyFrame.startsWith('-'))) {
+    console.error('Expected a frame name after --frame');
+    process.exit(2);
+  }
+  const positional: string[] = args.filter((_: string, index: number): boolean => frameFlag < 0 || (index !== frameFlag && index !== frameFlag + 1));
+  const folder: string | undefined = positional[0];
   if (folder === undefined) {
-    console.error('usage: node tools/build-helmets.ts <folder with the source helmets> [Piece,Piece]');
+    console.error('usage: node tools/build-helmets.ts <folder with the source helmets> [Piece,Piece] [--frame name]');
+    process.exit(2);
+  }
+  const allTargets: FrameTarget[] = heroFrames();
+  const targets: FrameTarget[] = allTargets.filter((target: FrameTarget): boolean => onlyFrame === undefined || target.frame === onlyFrame);
+  if (onlyFrame !== undefined && targets.length === 0) {
+    console.error(`Unknown --frame "${onlyFrame}" (available: ${allTargets.map((target: FrameTarget): string => target.frame).join(', ')})`);
     process.exit(2);
   }
   await MeshoptDecoder.ready;
   const io: NodeIO = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
   const plan: PiecePlan[] = readPlan();
-  const only: string | undefined = process.argv[3];
+  const only: string | undefined = positional[1];
   const chosen: PiecePlan[] = plan.filter((piece: PiecePlan): boolean => only === undefined || only.split(',').includes(piece.piece));
-  const reports: string[][] = await Promise.all(heroFrames().flatMap((frame: string): Promise<string[]>[] => chosen.map(async (piece: PiecePlan): Promise<string[]> => buildPiece(io, frame, folder, piece))));
+  const reports: string[][] = await Promise.all(targets.flatMap((target: FrameTarget): Promise<string[]>[] => chosen.map(async (piece: PiecePlan): Promise<string[]> => buildPiece(io, target, folder, piece))));
   console.log(reports.flat().join('\n'));
 }
 

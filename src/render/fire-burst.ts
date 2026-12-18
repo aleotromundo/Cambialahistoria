@@ -141,7 +141,7 @@ export interface FireKit {
 export interface FireBursts {
   blast(area: AreaState): void;
   ignite(targetId: number, skill: SkillDef, duration: number): void;
-  tick(x: number, z: number): void;
+  tick(x: number, z: number, skill: SkillDef): void;
   take(event: WorldEvent): void;
   update(dt: number, world: World): void;
   clear(): void;
@@ -217,8 +217,8 @@ export function createFireBursts(kit: FireKit): FireBursts {
   };
 
 
-  const embers = (x: number, y: number, z: number, count: number): void => {
-    kit.spray(x, y, z, EMBER, count, { speed: { min: 0.2, max: 1.4 }, lift: { min: 1, max: 3 }, life: { min: FIRE.emberLifeMin, max: FIRE.emberLifeMax }, size: { min: FIRE.emberSizeMin, max: FIRE.emberSizeMax }, gravity: -0.6, drag: 0.8, jitter: 0.6 });
+  const embers = (x: number, y: number, z: number, count: number, color: Color = EMBER): void => {
+    kit.spray(x, y, z, color, count, { speed: { min: 0.2, max: 1.4 }, lift: { min: 1, max: 3 }, life: { min: FIRE.emberLifeMin, max: FIRE.emberLifeMax }, size: { min: FIRE.emberSizeMin, max: FIRE.emberSizeMax }, gravity: -0.6, drag: 0.8, jitter: 0.6 });
   };
 
   const dropPatch = (patch: Patch): void => {
@@ -264,7 +264,7 @@ export function createFireBursts(kit: FireKit): FireBursts {
         kit.flashLight(contact.x, FIRE.lightHeight, contact.z, FLASH, FIRE.blastLight * area.skill.vfx.light);
         flames(delivery.pushForward ? spot(x, z, delivery.radius) : bed, bed.reach > 0 ? FIRE.laneSpread : FIRE.blastSpread, color, FIRE.blastFlames, FIRE.blastLift);
       }
-      if (!delivery.pushForward) kit.trauma(area.skill.shake);
+      if (!delivery.pushForward && area.ownerId >= 0) kit.trauma(area.skill.shake);
       const punch = area.skill.vfx.punch;
       if (punch !== null) {
         for (const heading of dustHeadings(punch.dust, Math.random() * Math.PI * 2)) {
@@ -289,11 +289,11 @@ export function createFireBursts(kit: FireKit): FireBursts {
       }
       burning.set(targetId, { ...clock, look, color: kit.colorOf(skill.vfx.color), owed: 0 });
     },
-    tick(x: number, z: number): void {
-      embers(x, FIRE.actorHeight, z, FIRE.tickEmbers);
+    tick(x: number, z: number, skill: SkillDef): void {
+      embers(x, FIRE.actorHeight, z, FIRE.tickEmbers, skill.burn?.kind === 'venom' ? kit.colorOf(skill.vfx.color) : EMBER);
     },
     take(event: WorldEvent): void {
-      if (event.type === 'damage' && event.burn) bursts.tick(event.pos.x, event.pos.z);
+      if (event.type === 'damage' && event.burn) bursts.tick(event.pos.x, event.pos.z, event.skill);
       else if (event.type === 'area' && event.stage === 'start') bursts.blast(event.area);
       else if (event.type === 'area' && event.stage === 'end' && event.area.skill.vfx.burn !== null) {
         for (let index: number = patches.length - 1; index >= 0; index -= 1) {

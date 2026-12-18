@@ -16,7 +16,7 @@ void test('closing a talk on purpose fades the line, and a talk broken off by wa
 });
 
 void test('voiced lines pause briefly before advancing and silent lines wait for reading time', (): void => {
-  assert.equal(autoAdvanceDelayMs('Oh. Is it lit?', 1800), 450);
+  assert.equal(autoAdvanceDelayMs('Oh. Is it lit?', 1800), 180);
   const silentShort: number = autoAdvanceDelayMs('Short.', 0);
   const silentLong: number = autoAdvanceDelayMs('A much longer sentence that gives the player plenty of time to read before it advances.', 0);
   assert.ok(silentShort >= 2200);

@@ -49,3 +49,11 @@
 .hud-fps-tier::before {
   content: ' · ';
 }
+
+.hud-fps-dps:empty {
+  display: none;
+}
+
+.hud-fps-dps::before {
+  content: ' · ';
+}

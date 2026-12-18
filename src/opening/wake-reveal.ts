@@ -1,4 +1,5 @@
 import type { ZoneAmbience } from '../../sim/content/types.ts';
+import { DEFAULT_GRADE, DEFAULT_HAZE } from '../../sim/content/parse-look.ts';
 import { allHold } from '../../sim/world/conditions.ts';
 import type { World } from '../../sim/world/types.ts';
 import { shoreEase } from '../render/shore-look.ts';
@@ -15,6 +16,8 @@ export const WAKE_AMBIENCE: ZoneAmbience = {
   skyIntensity: 1.45,
   keyColor: '#e7c6a4',
   keyIntensity: 1.1,
+  grade: DEFAULT_GRADE,
+  haze: { ...DEFAULT_HAZE, color: '#8997ac' },
 };
 
 export const WAKE_MIST = {

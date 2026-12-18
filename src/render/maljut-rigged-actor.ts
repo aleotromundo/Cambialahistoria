@@ -14,6 +14,7 @@ export const MALJUT_RIGGED = {
   zone: 'portal_world',
   speed: 4.6,
   radius: 12,
+  visibilityLeash: 20,
   reach: 0.75,
   maxStep: 0.1,
   restBeat: [0.4, 2.4] as const,
@@ -33,6 +34,11 @@ export interface MaljutRiggedActorConfig {
 
 export interface MaljutRiggedActor {
   update(dt: number, hero: ReadonlyVec2): void;
+  face(at: ReadonlyVec2): void;
+  seek(at: ReadonlyVec2): void;
+  stay(at: ReadonlyVec2): void;
+  release(): void;
+  play(action: string): boolean;
   companion(): MistCompanion;
   dispose(): void;
 }
@@ -107,6 +113,9 @@ export function createMaljutRiggedActor(
   }
 
   let phase: number = 0;
+  let actLeft: number = 0;
+  let held: boolean = false;
+  let returning: boolean = false;
   let heroX: number = origin.x;
   let heroZ: number = origin.z;
 
@@ -125,9 +134,37 @@ export function createMaljutRiggedActor(
 
   return {
     update(dt: number, hero: ReadonlyVec2): void {
+      const jumpX: number = hero.x - heroX;
+      const jumpZ: number = hero.z - heroZ;
+      if (Math.hypot(jumpX, jumpZ) > 3) {
+        state.x += jumpX;
+        state.z += jumpZ;
+        state.targetX += jumpX;
+        state.targetZ += jumpZ;
+        center.x += jumpX;
+        center.z += jumpZ;
+      }
       heroX = hero.x;
       heroZ = hero.z;
+      const anchor: Vec2 = { x: hero.x + homeOffset.x, z: hero.z + homeOffset.z };
+      const distanceFromAnchor: number = Math.hypot(state.x - anchor.x, state.z - anchor.z);
+      if (returning && distanceFromAnchor <= MALJUT_RIGGED.reach) returning = false;
+      if (!held && !returning && distanceFromAnchor > MALJUT_RIGGED.visibilityLeash) {
+        center.x = anchor.x;
+        center.z = anchor.z;
+        state.targetX = anchor.x;
+        state.targetZ = anchor.z;
+        state.wait = 0;
+        returning = true;
+      }
       const step: number = Math.min(MALJUT_RIGGED.maxStep, Math.max(0, dt));
+      if (held) {
+        if (actLeft > 0) actLeft = Math.max(0, actLeft - step);
+        const still: ActorPose = { pos: { x: state.x, z: state.z }, facing: state.facing, motion: 'still', gait: 0, knockTime: 0, busy: actLeft > 0, held: false, beat: null, deadTime: 0 };
+        view.sync(step, still, { rise: 1, floor: 0, turnRate: ACTOR.turnRate, seen: true });
+        applyExtra(step, false);
+        return;
+      }
       let movedX: number = 0;
       let movedZ: number = 0;
       if (state.wait > 0) {
@@ -155,11 +192,35 @@ export function createMaljutRiggedActor(
           state.facing = Math.atan2(movedX, movedZ);
         }
       }
+      if (actLeft > 0) actLeft = Math.max(0, actLeft - step);
       const moving: boolean = step > 0 && Math.hypot(movedX, movedZ) > 1e-5;
-      const pose: ActorPose = { pos: { x: state.x, z: state.z }, facing: state.facing, motion: moving ? 'stride' : 'still', gait: moving ? Math.hypot(movedX, movedZ) / step : 0, knockTime: 0, busy: false, held: false, beat: null, deadTime: 0 };
+      const pose: ActorPose = { pos: { x: state.x, z: state.z }, facing: state.facing, motion: moving ? 'stride' : 'still', gait: moving ? Math.hypot(movedX, movedZ) / step : 0, knockTime: 0, busy: actLeft > 0, held: false, beat: null, deadTime: 0 };
       view.sync(step, pose, { rise: 1, floor: 0, turnRate: ACTOR.turnRate, seen: true });
       applyExtra(step, moving);
     },
+    face(at: ReadonlyVec2): void {
+      state.facing = Math.atan2(at.x - state.x, at.z - state.z);
+      view.face(state.facing);
+    },
+    seek(at: ReadonlyVec2): void {
+      state.targetX = at.x;
+      state.targetZ = at.z;
+      state.wait = 0;
+    },
+    stay(at: ReadonlyVec2): void {
+      held = true;
+      state.facing = Math.atan2(at.x - state.x, at.z - state.z);
+      view.face(state.facing);
+    },
+    release(): void {
+      held = false;
+      state.wait = 0;
+    },
+    play(action: string): boolean {
+      const started: boolean = view.startAction(action, 0, 0.45);
+      if (started) actLeft = 0.9;
+      return started;
+    }
     companion(): MistCompanion {
       const dir: Vec2 = { x: Math.sin(state.facing), z: Math.cos(state.facing) };
       return { at: { x: state.x - heroX, z: state.z - heroZ }, dir, momentum: 1 };

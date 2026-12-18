@@ -1,7 +1,7 @@
 import type { BufferGeometry, Object3D } from 'three';
 import { Box3, BufferAttribute, Color, CylinderGeometry, Group, Mesh, MeshStandardMaterial, SphereGeometry, Vector3 } from 'three';
 import type { Content, GroundKeep, GroundLook, ItemBaseDef, RigDef } from '../../sim/content/types.ts';
-import { frameOf, wearKey } from '../../sim/wear.ts';
+import { gearFrame, wearKey } from '../../sim/wear.ts';
 import type { CharacterLibrary, LoadedAttachment, LoadedWearable } from './character-loader.ts';
 
 export const GROUND_MODEL = {
@@ -145,7 +145,7 @@ function heldPiece(library: CharacterLibrary, base: ItemBaseDef): LoadedAttachme
 }
 
 function wornPiece(content: Content, library: CharacterLibrary, base: ItemBaseDef, hero: string): LoadedWearable | undefined {
-  return base.wear.map((id: string): LoadedWearable | undefined => library.wearables.get(wearKey(frameOf(content, hero), id))).find((entry: LoadedWearable | undefined): boolean => entry !== undefined);
+  return base.wear.map((id: string): LoadedWearable | undefined => library.wearables.get(wearKey(gearFrame(content, hero), id))).find((entry: LoadedWearable | undefined): boolean => entry !== undefined);
 }
 
 export function groundModelReady(content: Content, library: CharacterLibrary, base: ItemBaseDef, hero: string): boolean {

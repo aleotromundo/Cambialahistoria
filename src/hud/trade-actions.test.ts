@@ -8,7 +8,7 @@ import { createRng } from '../../sim/rng.ts';
 import { sellPrice } from '../../sim/world/trade.ts';
 import type { ItemInstance, World } from '../../sim/world/types.ts';
 import { UNSELLABLE_HINT } from '../auction/auction-model.ts';
-import { bagAction, inventoryHint, offeredItem, picksForSale, SALE_WORDS, saleCommand, saleEmptyText, unsellable } from './trade-actions.ts';
+import { bagAction, inventoryHint, junkUids, offeredItem, picksForSale, SALE_WORDS, saleCommand, saleEmptyText, unsellable } from './trade-actions.ts';
 
 const content: Content = loadContent();
 const CLICKS = ['click', 'ctrl', 'right'] as const;
@@ -93,7 +93,7 @@ void test('at the stash every bag click stores the item', (): void => {
   assert.equal(inventoryHint(world, item, false, false), 'Click to stash');
 });
 
-void test('at the auctioneer a bag click picks the item to sell instead of sending a command', (): void => {
+void test('at the auctioneer a bag click or right click picks the item to sell instead of sending a command', (): void => {
   const item: ItemInstance = { ...sword(4005), ledger: 'itm_AAAAAAAAAAAAAAAAAAAAAA' };
   const world: World = holding({ 1: item });
   assert.equal(picksForSale(world), false);
@@ -101,7 +101,7 @@ void test('at the auctioneer a bag click picks the item to sell instead of sendi
   assert.equal(picksForSale(world), true);
   assert.deepEqual(bagAction(world, 1, 'click'), { kind: 'pick' });
   assert.deepEqual(bagAction(world, 1, 'ctrl'), { kind: 'pick' });
-  assert.deepEqual(bagAction(world, 1, 'right'), { kind: 'deny' });
+  assert.deepEqual(bagAction(world, 1, 'right'), { kind: 'pick' });
   assert.equal(inventoryHint(world, item, false, false), 'Click to pick to sell');
   assert.equal(inventoryHint(world, { ...item, ledger: null }, false, true), UNSELLABLE_HINT);
   assert.equal(inventoryHint(world, { ...item, ledger: null }, false, false), '');
@@ -126,4 +126,20 @@ void test('a bag click uses a usable good, and the trader is never offered it', 
   assert.deepEqual(bagAction(world, 2, 'right'), { kind: 'deny' });
   assert.equal(offeredItem(world, good.uid), null);
   assert.equal(inventoryHint(world, good, false, false), 'Click to use');
+});
+
+void test('junkUids selects only identified sellable non-usable items of the requested rarity at a vendor', (): void => {
+  const common: ItemInstance = { ...must(generateItem(content, createRng(1), 301, 2, 'rusted_blade', 'common'), 'common'), uid: 301 };
+  const magic: ItemInstance = sword(302);
+  const rare: ItemInstance = { ...must(generateItem(content, createRng(3), 303, 2, 'stormsteel_sword', 'rare'), 'rare'), uid: 303 };
+  const hiddenMagic: ItemInstance = { ...sword(304), unidentified: true };
+  const journal: ItemInstance = { uid: 305, base: 'worn_journal', rarity: 'common', level: 1, affixes: [], ledger: null };
+  const thread: ItemInstance = { uid: 306, base: 'folded_hour', rarity: 'common', level: 1, affixes: [], ledger: null };
+  const world: World = holding({ 0: common, 1: magic, 2: rare, 3: hiddenMagic, 4: journal, 5: thread });
+
+  assert.deepEqual(junkUids(world, 'common'), []);
+  assert.deepEqual(junkUids(world, 'magic'), []);
+  atVendor(world);
+  assert.deepEqual(junkUids(world, 'common'), [301]);
+  assert.deepEqual(junkUids(world, 'magic'), [302]);
 });

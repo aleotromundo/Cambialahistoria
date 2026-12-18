@@ -32,7 +32,7 @@ import type { ClipSpin } from './spin-clips.ts';
 import { loopDue, SPIN_CLIPS, startClipSpin } from './spin-clips.ts';
 import { createRunningLean, RUNNING_LEAN, type RunningLean } from './running-lean.ts';
 
-const FLIGHT = { height: 0.8, lift: 0.45, takeoff: 0.16 } as const;
+const FLIGHT = { height: 0.86, lift: 0.48, takeoff: 0.16, scale: 1.28, bank: 0.55, bankCap: 0.42 } as const;
 
 export const ACTOR = {
   turnRate: 22,
@@ -65,9 +65,7 @@ export const ACTOR = {
   maxActionSpeed: 5,
   minFollowSpeed: 0.6,
   deathSpeed: 1.25,
-  sinkDelay: 3.4,
-  sinkSpeed: 1.1,
-  sinkLimit: 0.35,
+  settleTime: 3.4,
   riseDepth: 2.4,
   standFade: 0.45,
   chestJoints: 2,
@@ -122,6 +120,16 @@ export function liftAt(lift: number, scale: number, deadTime: number | null, clo
 
 export function fallAt(deadTime: number): number {
   return easeIn(deadTime / ACTOR.fallTime);
+}
+
+export function actorPaceTarget(dead: boolean, held: boolean, tempo: number): number {
+  if (dead) return 1;
+  if (held) return ACTOR.heldPace;
+  return clamped(tempo, ACTOR.heldPace, 1);
+}
+
+export function idleClipRate(rig: RigInstance, stand: AnimationClip | null): number {
+  return stand === null ? rig.def.idleRate : 1;
 }
 
 export function createActorView(rig: RigInstance, scale: number, facing: number, hoverTint: number = ACTOR.hostileHover, chance: Chance = Math.random, heroTiming: boolean = rig.def.id === MAGE_RIG): ActorView {
@@ -212,6 +220,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
   rig.root.rotation.y = yaw;
   const shadow: Mesh = contactShadow();
   let ownShadow: MeshBasicMaterial | null = null;
+  current.timeScale = rig.def.idleRate;
   current.play();
 
   const shade = (amount: number): void => {
@@ -334,7 +343,9 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
     recovering = false;
     acting = null;
     if (choice === null || gait === undefined) {
-      play(stand ?? idleClip(rig), fade, 1, false, false);
+      const idle: AnimationClip = stand ?? idleClip(rig);
+      const keepIdlePhase: boolean = rig.def.id === 'satan' && current.getClip() === playedGait;
+      play(idle, fade, idleClipRate(rig, stand), false, false, keepIdlePhase);
       return;
     }
     const next: AnimationClip = gaitClip(rig, gait);
@@ -358,9 +369,14 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       const beforeYaw: number = yaw;
       if (actor.flightTime !== undefined && !dead) {
         bird ??= firebirdMesh();
-        if (bird.parent === null) rig.root.add(bird);
+        if (bird.parent === null) {
+          bird.scale.setScalar(FLIGHT.scale);
+          rig.root.add(bird);
+        }
         rig.model.visible = false;
         bird.position.y = FLIGHT.height + Math.min(1, actor.flightTime / FLIGHT.takeoff) * FLIGHT.lift;
+        const turnDelta: number = angleBetween(beforeYaw, actor.facing);
+        bird.rotation.z = Math.max(-FLIGHT.bankCap, Math.min(FLIGHT.bankCap, -turnDelta * FLIGHT.bank));
         beatWings(bird, actor.flightTime, 0);
       } else if (bird?.parent === rig.root) {
         bird.removeFromParent();
@@ -379,9 +395,8 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
         shade(1 - fall);
         settled = fall >= 1;
       } else if (dead) {
-        const sunk: number = Math.min(ACTOR.sinkLimit, Math.max(0, actor.deadTime - ACTOR.sinkDelay) * ACTOR.sinkSpeed);
-        rig.root.position.y = options.floor + liftAt(rig.def.lift, scale, actor.deadTime, clock) - sunk;
-        settled = sunk >= ACTOR.sinkLimit && !current.isRunning();
+        rig.root.position.y = options.floor + liftAt(rig.def.lift, scale, actor.deadTime, clock);
+        settled = actor.deadTime >= ACTOR.settleTime && !current.isRunning();
       } else if (lying) {
         rig.root.position.y = options.floor;
         turnY = yaw;
@@ -430,7 +445,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       const sink: number = options.sink ?? 0;
       rig.root.position.y -= sink;
       turnRoot(rig.root, turnX, turnY, turnZ);
-      springTo(pace, actor.held && !dead ? ACTOR.heldPace : 1);
+      springTo(pace, actorPaceTarget(dead, actor.held, actor.tempo ?? 1));
       stepSpring(pace, dt);
       pace.value = clamped(pace.value, ACTOR.heldPace, 1);
       springTo(heldLevel, actor.held && !dead ? 1 : 0);
@@ -455,7 +470,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       unlayer();
       const posing: boolean = lying || woke !== null;
       const step: number | null = settled && !posing ? null : bank.take(dt * pace.value, posing || options.seen);
-      if (step !== null && actor.beat !== null && !actor.held && flinchLeft <= 0 && acting === null && current.getClip() === idleClip(rig)) {
+      if (step !== null && actor.beat !== null && !actor.held && rig.def.idleRate > 0 && flinchLeft <= 0 && acting === null && current.getClip() === idleClip(rig)) {
         const length: number = current.getClip().duration;
         if (length > 0) current.time = (((actor.beat - step) % length) + length) % length;
       }
@@ -603,7 +618,7 @@ export function createActorView(rig: RigInstance, scale: number, facing: number,
       resume = null;
       glance = null;
       acting = null;
-      play(idleClip(rig), ACTOR.standFade, 1, false, true);
+      play(idleClip(rig), ACTOR.standFade, rig.def.idleRate, false, true);
     },
     revive(): void {
       dead = false;

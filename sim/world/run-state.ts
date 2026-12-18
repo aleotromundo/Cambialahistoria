@@ -1,11 +1,11 @@
-import type { RunCondition, RunReward, RunRise } from '../content/run-table-types.ts';
+import type { RunCondition, RunDepthsDef, RunReward, RunRise } from '../content/run-table-types.ts';
 import type { Content, ZoneDef } from '../content/types.ts';
 import { pickChoices } from './run-picks.ts';
 import type { PickChoice } from './run-picks.ts';
 import type { ModPair, RankModChoice } from '../content/rank-types.ts';
-import { allHold } from './conditions.ts';
+import { copyTemper, emptyTemper } from './run-temper.ts';
 import type { RunEnd, RunPin, RunSetup, RunState } from './run-types.ts';
-import type { MonsterState, World } from './types.ts';
+import type { World } from './types.ts';
 
 export interface PinnedCondition {
   readonly condition: RunCondition;
@@ -22,18 +22,71 @@ export interface RunShaping {
   readonly rise: RunRise | null;
 }
 
+export interface DepthPressure {
+  readonly level: number;
+  readonly life: number;
+  readonly damage: number;
+  readonly rankChance: number;
+}
+
 export const NO_REWARD: RunReward = { xp: 0, gold: 0, items: 0, rarity: 0 };
 
+const DEPTH_DANGER_WEIGHT: number = 0.5;
+
+export function clampDepth(depths: RunDepthsDef, depth: number): number {
+  const whole: number = Number.isFinite(depth) ? Math.floor(depth) : 1;
+  return Math.max(1, Math.min(depths.max, whole));
+}
+
+export function depthLevel(depths: RunDepthsDef, depth: number): number {
+  return depths.baseLevel + (clampDepth(depths, depth) - 1) * depths.levelStep;
+}
+
+export function maxUnlockedDepth(content: Content, run: RunState): number {
+  return Math.min(content.runTable.depths.max, Math.max(0, run.bestDepth) + 1);
+}
+
+export function depthPressure(depths: RunDepthsDef, depth: number): DepthPressure {
+  const step: number = clampDepth(depths, depth) - 1;
+  return {
+    level: depthLevel(depths, depth),
+    life: step * depths.lifePerDepth,
+    damage: step * depths.damagePerDepth,
+    rankChance: step * depths.rankChancePerDepth,
+  };
+}
+
+export function depthReward(depths: RunDepthsDef, depth: number): RunReward {
+  const step: number = clampDepth(depths, depth) - 1;
+  return {
+    xp: step * depths.xpPerDepth,
+    gold: step * depths.goldPerDepth,
+    items: step * depths.itemsPerDepth,
+    rarity: Math.min(1, depths.baseRarity + step * depths.rarityPerDepth),
+  };
+}
+
+export function depthDanger(depths: RunDepthsDef, depth: number): number {
+  const step: number = clampDepth(depths, depth) - 1;
+  return step * (depths.lifePerDepth + depths.damagePerDepth) * DEPTH_DANGER_WEIGHT;
+}
+
 export function emptyRun(): RunState {
-  return { active: null, last: null };
+  return { active: null, last: null, bestDepth: 0, clears: 0, temper: emptyTemper() };
 }
 
 export function copySetup(setup: RunSetup): RunSetup {
-  return { zone: setup.zone, pins: setup.pins.map((pin: RunPin): RunPin => ({ condition: pin.condition, pick: pin.pick })) };
+  return { zone: setup.zone, depth: setup.depth, pins: setup.pins.map((pin: RunPin): RunPin => ({ condition: pin.condition, pick: pin.pick })) };
 }
 
 export function copyRun(run: RunState): RunState {
-  return { active: run.active === null ? null : copySetup(run.active), last: run.last === null ? null : copySetup(run.last) };
+  return {
+    active: run.active === null ? null : copySetup(run.active),
+    last: run.last === null ? null : copySetup(run.last),
+    bestDepth: run.bestDepth,
+    clears: run.clears,
+    temper: copyTemper(run.temper),
+  };
 }
 
 export function pinned(content: Content, pins: readonly RunPin[]): PinnedCondition[] {
@@ -57,12 +110,13 @@ export function shapingOf(content: Content, setup: RunSetup): RunShaping {
   const list: PinnedCondition[] = pinned(content, setup.pins);
   const sum = (read: (entry: PinnedCondition) => number): number => list.reduce((total: number, entry: PinnedCondition): number => total + read(entry), 0);
   const fill: PinnedCondition | undefined = list.find((entry: PinnedCondition): boolean => entry.condition.shape.fill && entry.pick !== null);
+  const pressure: DepthPressure = depthPressure(content.runTable.depths, setup.depth);
   return {
-    rankChance: sum((entry: PinnedCondition): number => entry.condition.shape.rankChance),
+    rankChance: pressure.rankChance + sum((entry: PinnedCondition): number => entry.condition.shape.rankChance),
     grow: sum((entry: PinnedCondition): number => entry.condition.shape.grow),
     mods: [...new Set<string>(list.flatMap((entry: PinnedCondition): readonly string[] => entry.condition.shape.mods))],
-    life: sum((entry: PinnedCondition): number => entry.condition.shape.life),
-    damage: sum((entry: PinnedCondition): number => entry.condition.shape.damage),
+    life: pressure.life + sum((entry: PinnedCondition): number => entry.condition.shape.life),
+    damage: pressure.damage + sum((entry: PinnedCondition): number => entry.condition.shape.damage),
     fill: fillOf(content, content.zones.get(setup.zone), fill),
     rise: list.reduce((best: RunRise | null, entry: PinnedCondition): RunRise | null => {
       const next: RunRise | null = entry.condition.shape.rise;
@@ -88,6 +142,17 @@ export function rewardOf(content: Content, pins: readonly RunPin[]): RunReward {
   );
 }
 
+export function setupReward(content: Content, setup: RunSetup): RunReward {
+  const base: RunReward = depthReward(content.runTable.depths, setup.depth);
+  const added: RunReward = rewardOf(content, setup.pins);
+  return {
+    xp: base.xp + added.xp,
+    gold: base.gold + added.gold,
+    items: base.items + added.items,
+    rarity: Math.min(1, base.rarity + added.rarity),
+  };
+}
+
 export function leanBoostOf(content: Content, pins: readonly RunPin[]): number {
   return pinned(content, pins).reduce((total: number, entry: PinnedCondition): number => total + entry.condition.shape.lean, 1);
 }
@@ -97,33 +162,28 @@ export function runLeanBoost(world: World): number {
   return setup === null ? 1 : leanBoostOf(world.content, setup.pins);
 }
 
-export function dangerOf(content: Content, pins: readonly RunPin[]): number {
-  return pinned(content, pins).reduce((total: number, entry: PinnedCondition): number => total + entry.condition.danger, 0);
+export function dangerOf(content: Content, pins: readonly RunPin[], depth: number = 1): number {
+  const pinDanger: number = pinned(content, pins).reduce((total: number, entry: PinnedCondition): number => total + entry.condition.danger, 0);
+  return depthDanger(content.runTable.depths, depth) + pinDanger;
 }
 
 export function runReward(world: World): RunReward {
   const setup: RunSetup | null = shapedHere(world);
-  return setup === null ? NO_REWARD : rewardOf(world.content, setup.pins);
+  return setup === null ? NO_REWARD : setupReward(world.content, setup);
 }
 
-function endRun(world: World, end: RunEnd): void {
+export function endRun(world: World, end: RunEnd, unlockedDepth: number | null = null, marksGained: number = 0): void {
   const active: RunSetup | null = world.run.active;
   if (active === null) return;
   world.run.active = null;
-  world.events.push({ type: 'run_ended', zone: active.zone, end });
+  if (end === 'left') world.runTrial = null;
+  world.events.push({ type: 'run_ended', zone: active.zone, depth: active.depth, end, unlockedDepth, marksGained });
 }
 
 export function settleRunZone(world: World, keepRun: boolean): void {
   const active: RunSetup | null = world.run.active;
   if (active === null || active.zone === world.zone.id || keepRun) return;
   endRun(world, 'left');
-}
-
-export function settleCleared(world: World): void {
-  if (shapedHere(world) === null) return;
-  if (world.monsters.some((monster: MonsterState): boolean => monster.alive)) return;
-  if (world.zone.packs.some((pack): boolean => !world.spawnedPacks.includes(pack) && allHold(world, pack.when))) return;
-  endRun(world, 'cleared');
 }
 
 function conditionNamed(content: Content, id: string): RunCondition | undefined {
@@ -149,9 +209,9 @@ export function conditionFrom(content: Content, condition: RunCondition): number
   return condition.shape.mods.reduce((least: number, mod: string): number => Math.max(least, content.packRanks.pool.find((choice: RankModChoice): boolean => choice.mod === mod)?.from ?? 0), 0);
 }
 
-export function tooEarly(content: Content, zone: ZoneDef, id: string): boolean {
+export function tooEarly(content: Content, zone: ZoneDef, id: string, level: number = zone.level): boolean {
   const condition: RunCondition | undefined = conditionNamed(content, id);
-  return condition !== undefined && conditionFrom(content, condition) > zone.level;
+  return condition !== undefined && conditionFrom(content, condition) > level;
 }
 
 export function clashIn(content: Content, pins: readonly RunPin[], id: string): string | null {

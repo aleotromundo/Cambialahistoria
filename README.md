@@ -2,7 +2,9 @@
 
 **[Play free in your browser](https://theloststorm.com/play/)** · [Download for offline play](#download-and-play-offline) · [Player guide](https://theloststorm.com/guide/) · [Discord](https://discord.gg/XTRePF4HJs)
 
-Fight through three acts of an isometric dark-fantasy action RPG, build around blade, crossbow, staff or heavy weapons, and bring up to three friends into co-op. It plays on desktop and touch devices without an install or account. The browser client is built with Three.js, TypeScript and Vite, and its code is [MIT-licensed](LICENSE). The game is in open alpha.
+Fight through three acts of an isometric dark-fantasy action RPG, build around blade, crossbow, staff or heavy weapons, and bring up to three friends into co-op. It plays on desktop and touch devices without an install or account. The browser client is built with Three.js, TypeScript and Vite, and its code is [MIT-licensed](LICENSE). The game is in open beta.
+
+For this Cambialahistoria copy, review the [customization register](PERSONALIZACIONES.md) before syncing upstream changes.
 
 ![A fight in the Hall of Time](docs/images/gameplay.webp)
 
@@ -10,7 +12,7 @@ Fight through three acts of an isometric dark-fantasy action RPG, build around b
 
 The [official build](https://theloststorm.com/play/) has sound, voiced dialogue, cloud saves and live co-op. From the pause menu, use **Invite a friend** to copy a party link. From the Skill Tree or Character Sheet, copy a build link to share your choices.
 
-Play the offline solo build on [itch.io](https://marginsystems.itch.io/the-lost-storm), [GamePix](https://www.gamepix.com/play/the-lost-storm), [Game Jolt](https://gamejolt.com/games/the-lost-storm/1118858) or [Open Web Arcade](https://openwebarcade.com/games/the-lost-storm). Portal builds save locally and play without sound or the shared world.
+[Open Web Arcade](https://openwebarcade.com/games/the-lost-storm) lists the game and sends players to the official build. Play the offline solo build on [itch.io](https://marginsystems.itch.io/the-lost-storm), [GamePix](https://www.gamepix.com/play/the-lost-storm) or [Game Jolt](https://gamejolt.com/games/the-lost-storm/1118858). Portal builds save locally and play without sound or the shared world.
 
 [![Listed on Open Web Arcade](https://openwebarcade.com/badge.svg)](https://openwebarcade.com/games/the-lost-storm)
 
@@ -47,7 +49,7 @@ After installing the dependencies, run `npm run build:portal`. Upload `the-lost-
 
 Run `node tools/pack-offline.ts` to make `the-lost-storm-double-click.zip` for distribution as a download. It packages the game and its assets in a single HTML file.
 
-For an independent fork, use your own name and branding and set the site and community links in [`data/links.json`](data/links.json). Keep the code licence and the credits and licence terms for the assets you ship. See [assets and licence](#assets-and-licence), the [portal build details](#portal-build-itchio-game-jolt-open-web-arcade) and the platform-specific builds below.
+For an independent fork, use your own name and branding and set the site and community links in [`data/links.json`](data/links.json). Keep the code licence and the credits and licence terms for the assets you ship. See [assets and licence](#assets-and-licence), the [portal build details](#portal-build-itchio-game-jolt) and the platform-specific builds below.
 
 If you enjoy the game or use the code, [star the repository](https://github.com/marginsystems/the-lost-storm) to help others find it.
 
@@ -82,7 +84,7 @@ To work on the game without installing Node, open the repository in a dev contai
 
 [The local home page](http://localhost:5193/) is a static page with its own entry (`index.html`, `src/landing/`) that loads no Three.js. The game entry is `play/index.html`. With `VITE_SERVER_URL` set, the landing page shows online players and the top of the ladder from `GET /v1/leaderboard`.
 
-The build writes `sitemap.xml` and `robots.txt` from the page list in `tools/site/crawl.ts`. Each page's title, description, canonical address, share tags and JSON-LD come from `tools/site/head.ts` (the guide's from the same step that renders it). `privacy.html` and `terms.html` are `noindex`. A file put at the root of `public/`, such as a search engine's verification page, is served as is.
+The build writes `sitemap.xml` and `robots.txt` from the page list in `tools/site/crawl.ts`. Each page's title, description, canonical address, share tags and JSON-LD come from `tools/site/head.ts` (the guide's from the same step that renders it). The changelog page (`/changelog/`), the home page's latest update and the version on the game's title screen are built from the versioned entries in `data/changelog/` (`tools/changelog/`). `privacy.html` and `terms.html` are `noindex`. A file put at the root of `public/`, such as a search engine's verification page, is served as is.
 
 ## Controls
 
@@ -150,7 +152,7 @@ npm run test:affected
 
 `npm run typecheck` is strict TypeScript, `npm run lint` is oxlint with type information (rules in `.oxlintrc.json`), and `npm run test:affected` runs only the tests a branch can affect with Node's test runner. `npm test` runs the whole suite split over a few processes, `npm run test:isolated` runs it with one process per file, and `npm run check` runs typecheck, lint and the whole suite. `npm run build` makes the production bundle in `dist/`. CI runs typecheck, lint and the affected tests on every pull request, and the whole suite in the merge queue and on `main`. [CONTRIBUTING.md](CONTRIBUTING.md) has the rest.
 
-### Portal build (itch.io, Game Jolt, Open Web Arcade)
+### Portal build (itch.io, Game Jolt)
 
 ```bash
 npm run build:portal
@@ -254,6 +256,7 @@ The overlay state machine (which panel, screen or card may be up, in what order,
 | `src/settings/` | Settings and the key bindings |
 | `src/mobile/` | The phone layout, touch controls and the lighter quality tier |
 | `src/launch/` | The landing page's links, the alpha's milestones and the feedback card |
+| `src/changelog/`, `src/whats-new/` | The checked changelog entry and its version label, shared with `tools/changelog/`, and the one-time "What's new" notice a returning player sees on the title screen after an update |
 | `sim/bot.ts` | A scripted player for tests: walks, travels between zones, talks, fights and steps out of telegraphed attacks. `sim/bot.test.ts` uses it to play the whole act from a fresh save and checks how long it takes |
 | `tools/simulate.ts` | The balance simulator: `npm run simulate -- <scenario>` runs many seeded bot players through `sim/` in worker threads and reports progression, deaths, loot and fight numbers. Bot skill and build policies are in `tools/simulate-policies.json`, the measurement stream it reads is `sim/measure.ts`. See [docs/simulate.md](docs/simulate.md) |
 | `src/audio/` | Web Audio: loads sounds from the asset server, plays them with variation, distance and panning, keeps volumes, plays one voice line at a time |
@@ -275,9 +278,9 @@ Content is data: a skill, a monster, an item, a skill-tree place, a quest, a zon
 
 ## Sound
 
-The game has sound, but this repository holds no sound file. The sound effects are licensed for use inside the game and may not be handed out as files, so they are served separately.
+The standard web build includes a redistributable replacement pack in [public/audio/](public/audio/). Its sources and licences are listed in [public/audio/README.md](public/audio/README.md). Private production recordings are not included.
 
-- The client reads `VITE_ASSET_BASE`. When it is not set, the game makes no request and plays nothing. **A fresh clone of this repository runs silent**; nothing is missing or broken.
+- Without `VITE_ASSET_BASE`, the standard web build loads the bundled `/audio/manifest.json` and its sound files. Builds that use a relative base, including portal builds, stay silent and make no audio request.
 - When it is set, for example `VITE_ASSET_BASE=http://localhost:5210/`, the game fetches `manifest.json` from that base after you press Enter (browsers only start audio after a click) and then the sounds it needs, one at a time as they are first used. The manifest maps sound ids to files: `{ "sfx": { "<sound id>": ["path.ogg", ...] }, "voice": { "<line id>": "path.mp3" } }`. A sound id that is not in the manifest, or a file that fails to load or decode, plays nothing and throws nothing.
 - A sound that has not started within 0.6 s of being wanted (`latePlaySeconds` in `src/audio/system.ts`; the window includes any wait for the manifest or for a warm-up of the same file) is dropped rather than played late. The manifest is fetched again, and ambience loops that could not start are tried again, while the game runs; once the manifest is loaded the one-shot sounds named in `data/audio.json` are decoded in the background so the first plays are ready.
 - `data/audio.json` only names sound ids; it never contains a path.
@@ -290,6 +293,6 @@ The game has sound, but this repository holds no sound file. The sound effects a
 
 The code, and the models made for this project, are under the MIT licence: see [LICENSE](LICENSE). Third-party assets keep their own licences; every shipped asset is listed with its source and licence in [ASSETS.md](ASSETS.md), and the licence texts are in `licenses/`.
 
-Sounds are not in this repository, because their licence does not allow redistributing the files. The game runs silent from a clone.
+The bundled replacement audio is redistributable under the licences documented in [public/audio/README.md](public/audio/README.md). Private production recordings are not included and remain separately served.
 
 The name "The Lost Storm" and its logo are not covered by the licence.

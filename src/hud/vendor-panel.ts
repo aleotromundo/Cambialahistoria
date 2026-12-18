@@ -14,7 +14,8 @@ import { iconSvg } from './icons.ts';
 import type { ItemCell } from './item-cell.ts';
 import { createItemCell, showItem } from './item-cell.ts';
 import { promptText, use } from './prompts.ts';
-import { offeredItem, SALE_WORDS, saleCommand, saleEmptyText } from './trade-actions.ts';
+import type { JunkRarity } from './trade-actions.ts';
+import { junkUids, offeredItem, SALE_WORDS, saleCommand, saleEmptyText } from './trade-actions.ts';
 import { key, t, tn } from '../../sim/text/translate.ts';
 
 const SALE_HINT: string = key('take back');
@@ -118,7 +119,34 @@ export function createVendorPanel(parent: HTMLElement, context: HudContext): Pan
   const stockGrid: HTMLDivElement = el('div', 'inv-grid', element);
   label('panel-subtitle', t('Buy back'), element);
   const backGrid: HTMLDivElement = el('div', 'inv-grid', element);
-  label('panel-subtitle', t('Sell'), element);
+  const sellHead: HTMLDivElement = el('div', 'trade-sell-head', element);
+  label('panel-subtitle', t('Sell'), sellHead);
+  const quickRow: HTMLDivElement = el('div', 'trade-quick-row', sellHead);
+  const quickCommon: HTMLButtonElement = el('button', 'trade-quick common', quickRow);
+  quickCommon.type = 'button';
+  quickCommon.textContent = t('+ Common');
+  const quickMagic: HTMLButtonElement = el('button', 'trade-quick magic', quickRow);
+  quickMagic.type = 'button';
+  quickMagic.textContent = t('+ Magic');
+  const toggleJunk = (rarity: JunkRarity, button: HTMLButtonElement): void => {
+    const uids: readonly number[] = junkUids(context.api.world, rarity);
+    if (uids.length === 0) {
+      retrigger(button, 'deny');
+      return;
+    }
+    const current: readonly number[] = context.sale.uids();
+    const missing: readonly number[] = uids.filter((uid: number): boolean => !current.includes(uid));
+    const toToggle: readonly number[] = missing.length > 0 ? missing : uids;
+    for (const uid of toToggle) context.sale.toggle(uid);
+  };
+  quickCommon.addEventListener('click', (event: MouseEvent): void => {
+    event.stopPropagation();
+    toggleJunk('common', quickCommon);
+  });
+  quickMagic.addEventListener('click', (event: MouseEvent): void => {
+    event.stopPropagation();
+    toggleJunk('magic', quickMagic);
+  });
   const sale: HTMLDivElement = el('div', 'trade-sale', element);
   const saleCell: ItemCell = createItemCell(context, sale, (): string => promptText(context.api.touch, use(t(SALE_HINT))));
   const saleSide: HTMLDivElement = el('div', 'trade-sale-side', sale);
@@ -186,6 +214,13 @@ export function createVendorPanel(parent: HTMLElement, context: HudContext): Pan
         if (item === null) context.sale.toggle(uid);
         else selected.push(item);
       }
+      const selectedUids: readonly number[] = context.sale.uids();
+      const commonJunk: readonly number[] = junkUids(world, 'common');
+      const magicJunk: readonly number[] = junkUids(world, 'magic');
+      quickCommon.classList.toggle('empty', commonJunk.length === 0);
+      quickCommon.classList.toggle('active', commonJunk.length > 0 && commonJunk.every((uid: number): boolean => selectedUids.includes(uid)));
+      quickMagic.classList.toggle('empty', magicJunk.length === 0);
+      quickMagic.classList.toggle('active', magicJunk.length > 0 && magicJunk.every((uid: number): boolean => selectedUids.includes(uid)));
       const offered: ItemInstance | null = selected.at(-1) ?? null;
       if (showItem(context, saleCell, offered)) changed = true;
       const wasShown: boolean = sellButton.classList.contains('shown');
