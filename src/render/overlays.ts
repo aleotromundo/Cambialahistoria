@@ -604,7 +604,7 @@ export function createOverlays(root: HTMLElement, camera: IsoCamera, hooks: Over
 
       floating.update(dt);
 
-      healthBars.update(dt, world, (actorId: number): number => hooks.heightOf(actorId));
+      healthBars.update(dt, world, (actorId: number): number => hooks.heightOf(actorId), hoveredId);
       targetBar.update(dt, world, hoveredId);
 
       seenZone = world.zone;
