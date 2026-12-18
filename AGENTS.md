@@ -26,19 +26,17 @@ All game and tool code is TypeScript with `strict` on and every extra strictness
 
 `npm run lint` runs oxlint with type information (`.oxlintrc.json`). It must report zero errors and zero warnings. Do not add a suppression comment and do not turn a rule off to get a change through.
 
-Before every PR run all three and get zero errors:
+Check only what your change touches and get zero errors:
 
 ```
-npm run typecheck
-npm run lint
 npm run test:affected
 ```
 
-`npm run test:affected` runs only the tests your branch can affect (its diff against `origin/main` plus uncommitted and untracked files), split over up to four processes, in a few seconds. Run it through the machine's test lane. `npm test` is the whole suite, split over up to four processes that each run their files together (a few seconds); the merge queue runs it. `npm run test:isolated` is the whole suite with one process per file; every push to `main` runs it.
+`npm run test:affected` runs only the tests your branch can affect (its diff against `origin/main` plus uncommitted and untracked files), split over up to four processes, in a few seconds. Run `npm run typecheck` too when you changed types or data files. Never run the whole suite (`npm test` or `npm run test:isolated`) on your own: it takes hours and burns tokens, and only the human asks for it, or CI runs it.
 
 ## Before you submit
 
-Run `npm run typecheck`, `npm run lint` and `npm run test:affected` through the machine's lanes (`~/Dev/ops/lanes/lane check --` for typecheck and lint, `~/Dev/ops/lanes/lane test --` for tests). `test:affected` runs only the tests your diff can reach, plus the rules test, in a few seconds. Run `npm test` (the whole suite) only after changing configuration, the lockfile or shared test support. Never start `node --test` over the whole tree yourself. Tests never start a server, a browser or a process, and never wait on real time: use the fake clock. A test that reads files from disk (imports `node:fs`) must match a rule in `tools/affected-rules.json` (`alwaysRun`, an `importers` rule's `alsoRun`, or an `only` run); importing a file or naming its path from the root does not satisfy `tools/affected.test.ts`. CI is informational until `CI_GATE` is `on`, but a warning on `CI result` means a real break: fix it in your own follow-up.
+Run `npm run test:affected` (and `npm run typecheck` when you changed types or data) through the machine's lanes (`~/Dev/ops/lanes/lane check --` for typecheck and lint, `~/Dev/ops/lanes/lane test --` for tests). `test:affected` runs only the tests your diff can reach, plus the rules test, in a few seconds. Never run the whole suite (`npm test`, `npm run test:isolated`) or `node --test` over the whole tree on your own. Tests never start a server, a browser or a process, and never wait on real time: use the fake clock. A test that reads files from disk (imports `node:fs`) must match a rule in `tools/affected-rules.json` (`alwaysRun`, an `importers` rule's `alsoRun`, or an `only` run); importing a file or naming its path from the root does not satisfy `tools/affected.test.ts`. CI is informational until `CI_GATE` is `on`, but a warning on `CI result` means a real break: fix it in your own follow-up.
 
 ## Logic and rendering are separate layers
 
@@ -109,7 +107,7 @@ The home page's "Latest update" shows the newest entry and `/changelog/` lists t
 
 ## Tests
 
-Name a test file exactly after the file it tests, in the same directory: `foo.ts` is tested by `foo.test.ts`. A feature that adds tests for a file that already has a test file puts them in a topic file beside it, `foo.<topic>.test.ts` (lowercase letters, digits and hyphens, such as `bot.flasks.test.ts`), instead of appending to `foo.test.ts`. A topic test file counts as named after `foo.ts` for `test/rules.test.ts` and `tools/affected.ts`. Run `npm run test:affected` while you work and `npm test` when you want everything.
+Name a test file exactly after the file it tests, in the same directory: `foo.ts` is tested by `foo.test.ts`. A feature that adds tests for a file that already has a test file puts them in a topic file beside it, `foo.<topic>.test.ts` (lowercase letters, digits and hyphens, such as `bot.flasks.test.ts`), instead of appending to `foo.test.ts`. A topic test file counts as named after `foo.ts` for `test/rules.test.ts` and `tools/affected.ts`. Run `npm run test:affected` while you work; never the whole suite on your own.
 
 `tools/affected.ts` picks the tests from the real import graph and the rules in `tools/affected-rules.json`. A changed file runs its own test and every test that imports it, directly or through other files; a test also reaches the file it is named after and any file in `sim/`, `src/`, `test/`, `tools/` or `data/` it names by its path from the root. `data/**` also runs the content cross-check, `src/hud/**` every HUD test, `src/backend/**` every backend test. `public/**` runs the content check, which reads the models' clips. Docs and Markdown run only `test/rules.test.ts`, which runs on every change. Configuration, the lockfile, shared test support, the tool itself and any path no rule names run everything. A test that reads files from disk instead of importing them must be named in a rule; `tools/affected.test.ts` fails until it is. Tests never start a server, a browser or another process, and never wait on real time: use the fake clock and timers in `test/`.
 
