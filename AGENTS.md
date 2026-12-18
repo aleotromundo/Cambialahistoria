@@ -130,6 +130,8 @@ Game balance lives in `data/`. Every other tuning number (camera, effects, timin
 
 This repository is meant to become public, so every file in it must be redistributable.
 
+Character and rig work follows [TRIPO-CHARACTERS.md](TRIPO-CHARACTERS.md): pulling a model out of a web viewer (Tripo) through Chrome's cache or DevTools, inspecting it headless in Blender, and the deform errors auto-rigs come with.
+
 - Humans use the Quaternius universal skeleton. A body is `public/models/characters/<frame>.glb` (head only). Any body with the same joint names plays the clips, because `src/render/clip-fit.ts` fits each clip to the body's rest pose at load. The skeleton monsters keep the older `DEF-*` rig and its clip folder. Never bake a weapon into a character file: held gear is an attachment in `data/attachments.json`.
 - Clothes are modular parts in `public/models/wear/<frame>/`, picked by `pieces` in `data/wearables.json` and bound to the wearer's skeleton by joint name. Never model clothes into a character file. Look at a new piece on its body in the browser, in every animation, before it ships.
 - Ship only CC0 assets, or CC BY with full attribution. Every file under `public/models` and `public/textures` has a row in [ASSETS.md](ASSETS.md) with its source and licence, and the pack's licence text is in `licenses/`. `test/rules.test.ts` fails on a model or texture with no row.
