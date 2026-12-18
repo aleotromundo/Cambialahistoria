@@ -360,11 +360,6 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
           { rig: 'loco', mode: 'loco', tint: '#ffffff', glow: '#f0c070', homeOffset: { x: 9, z: -7 }, radius: MALJUT_RIGGED.radius },
           hero,
         );
-          scene,
-          library,
-          { rig: 'loco', mode: 'loco', tint: '#ffffff', glow: '#f0c070', homeOffset: { x: 9, z: -7 }, radius: MALJUT_RIGGED.radius },
-          hero,
-        );
       satan ??= createMaljutRiggedActor(
           scene,
           library,
