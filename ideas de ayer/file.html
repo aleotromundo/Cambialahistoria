@@ -140,12 +140,26 @@
   function playClip(index) { if (!mixer || !clips[index]) return; action?.stop(); action = mixer.clipAction(clips[index]); action.reset().play(); els.play.textContent = 'Pausar'; }
   function applyWireframe() { current?.traverse(o => { if (!o.isMesh) return; (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m) m.wireframe = wire; }); }); }
 
+  function assetCandidates(path) {
+    const clean = String(path).replace(/^\/+/, '');
+    if (!served) return [new URL(clean, assetRoot).href];
+    return [new URL(clean, assetRoot).href, new URL(`public/${clean}`, assetRoot).href];
+  }
+
+  async function loadGltfFromCandidates(path) {
+    let lastError = null;
+    for (const url of assetCandidates(path)) {
+      try { return await new GLTFLoader().loadAsync(url); }
+      catch (error) { lastError = error; }
+    }
+    throw lastError ?? new Error(`No se encontró ${path}`);
+  }
+
   async function loadUrl(entry, row) {
     if (!served) { status('Este archivo está abierto como file://. Abre el visor desde el servidor del juego para cargar rutas directas, o usa Cargar GLB local.', true); return; }
     row?.querySelector('.dot')?.classList.remove('ok', 'bad'); status(`Cargando ${entry.url}…`); clear();
     try {
-      const loader = new GLTFLoader();
-      const gltf = await loader.loadAsync(new URL(entry.url, assetRoot).href);
+      const gltf = await loadGltfFromCandidates(entry.url);
       show(gltf.scene, gltf.animations, entry.label ?? entry.id); row?.querySelector('.dot')?.classList.add('ok');
     } catch (error) { row?.querySelector('.dot')?.classList.add('bad'); status(`No se pudo abrir ${entry.url}: ${error?.message ?? error}. Comprueba que estás usando el servidor del proyecto.`, true); console.error(error); }
   }
@@ -173,7 +187,12 @@
   async function loadCatalog() {
     const fallback = FALLBACK.map(e => ({ ...e, label:e.group === 'Héroe' ? e.id : e.group }));
     try {
-      const response = await fetch(new URL('data/rigs.json', assetRoot)); if (!response.ok) throw new Error(`${response.status} ${response.statusText}`); const rigs = await response.json();
+      let response = null;
+      for (const url of assetCandidates('data/rigs.json')) {
+        try { const candidate = await fetch(url); if (candidate.ok) { response = candidate; break; } } catch (_) { /* prueba la siguiente raíz */ }
+      }
+      if (!response) throw new Error('No se encontró data/rigs.json en las raíces disponibles');
+      const rigs = await response.json();
       const fromData = rigs.filter(r => typeof r.url === 'string' && /\.glb$/i.test(r.url)).map(r => ({ id:r.id, label:r.id, url:r.url, group:r.id === 'priestess' || ['loco','mago','satan','wolf','warden'].includes(r.id) ? 'Maljut' : r.id.startsWith('hero') ? 'Héroes' : 'Rigs del juego', source:'data' }));
       const byUrl = new Map(fromData.map(e => [e.url, e])); FALLBACK.forEach(e => { if (!byUrl.has(e.url)) byUrl.set(e.url, { ...e, label:e.group }); }); catalog = [...byUrl.values()];
       status(`Catálogo actualizado: ${catalog.length} modelos registrados.`);
