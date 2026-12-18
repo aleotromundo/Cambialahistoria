@@ -7921,6 +7921,7 @@
   {
     "id": "priestess",
     "url": "models/creatures/priestess-tripo-hd.glb",
+    "minModelTextureSize": 2048,
     "clipFolder": "models/animations/universal",
     "frame": "",
     "scale": 1.2,

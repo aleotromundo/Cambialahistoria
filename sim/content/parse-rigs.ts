@@ -133,6 +133,12 @@ function lift(source: Fields, where: string): number {
   return metres;
 }
 
+function modelTextureFloor(source: Fields, where: string): number {
+  const size: number = numeric(source, 'minModelTextureSize', where);
+  if (!Number.isSafeInteger(size) || size < 1) throw new ContentError(`${where}.minModelTextureSize`, 'expected a positive integer');
+  return size;
+}
+
 function checkedBody(body: RigPrivateBody, clips: RigClips, where: string): RigPrivateBody {
   const unknown: string | undefined = Object.keys(body.clips.actions).find((key: string): boolean => clips.actions[key] === undefined);
   if (unknown !== undefined) throw new ContentError(`${where}.clips.actions.${unknown}`, 'a private body can only replace an action its public rig has');
@@ -149,6 +155,7 @@ export function rig(value: unknown, where: string): RigDef {
   return {
     id: text(source, 'id', where),
     url: text(source, 'url', where),
+    ...(source['minModelTextureSize'] === undefined ? {} : { minModelTextureSize: modelTextureFloor(source, where) }),
     clipFolder: text(source, 'clipFolder', where),
     frame: source['frame'] === undefined ? '' : text(source, 'frame', where),
     ...(source['pictureFrame'] === undefined ? {} : { pictureFrame: text(source, 'pictureFrame', where) }),
