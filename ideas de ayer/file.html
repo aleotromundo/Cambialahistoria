@@ -1,470 +1,192 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Visor Universal 3D (GLB, FBX, OBJ, STL, PLY)</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Visor de personajes y GLB — Tormenta Perdida</title>
   <style>
-    * { box-sizing: border-box; }
-    body, html {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background-color: #1a1a1a;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      color: #fff;
-    }
-    #canvas-container {
-      width: 100%;
-      height: 100%;
-      position: absolute;
-      top: 0;
-      left: 0;
-    }
-    #drop-overlay {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      background: rgba(20, 20, 20, 0.7);
-      backdrop-filter: blur(4px);
-      pointer-events: none;
-      transition: opacity 0.3s ease;
-      z-index: 10;
-    }
-    #drop-overlay.hidden {
-      opacity: 0;
-      pointer-events: none;
-    }
-    .drop-box {
-      border: 2px dashed #666;
-      border-radius: 16px;
-      padding: 40px 60px;
-      text-align: center;
-      background: rgba(30, 30, 30, 0.85);
-      pointer-events: auto;
-    }
-    .drop-box h2 {
-      margin: 0 0 10px 0;
-      font-size: 24px;
-    }
-    .drop-box p {
-      margin: 0 0 20px 0;
-      color: #aaa;
-      font-size: 14px;
-    }
-    .btn-file {
-      background: #0070f3;
-      color: white;
-      padding: 10px 22px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-weight: 500;
-      display: inline-block;
-      transition: background 0.2s;
-    }
-    .btn-file:hover {
-      background: #005bb5;
-    }
-    input[type="file"] {
-      display: none;
-    }
-    #top-bar {
-      position: absolute;
-      top: 15px;
-      left: 15px;
-      display: flex;
-      gap: 10px;
-      z-index: 20;
-    }
-    .top-btn {
-      background: rgba(30, 30, 30, 0.8);
-      border: 1px solid #444;
-      color: #fff;
-      padding: 8px 14px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 13px;
-      backdrop-filter: blur(6px);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .top-btn:hover {
-      background: rgba(50, 50, 50, 0.9);
-    }
-    #animation-panel {
-      position: absolute;
-      bottom: 20px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(25, 25, 25, 0.85);
-      border: 1px solid #444;
-      border-radius: 10px;
-      padding: 10px 18px;
-      display: none;
-      align-items: center;
-      gap: 12px;
-      z-index: 20;
-      backdrop-filter: blur(8px);
-      box-shadow: 0 8px 30px rgba(0,0,0,0.5);
-    }
-    select, button {
-      background: #333;
-      color: #fff;
-      border: 1px solid #555;
-      padding: 6px 10px;
-      border-radius: 6px;
-      font-size: 13px;
-      cursor: pointer;
-    }
-    #loading-spinner {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      font-size: 16px;
-      background: rgba(0,0,0,0.8);
-      padding: 16px 24px;
-      border-radius: 8px;
-      display: none;
-      z-index: 30;
-    }
+    :root { color-scheme: dark; --bg:#101217; --panel:#191c24; --line:#343a49; --muted:#9aa3b4; --accent:#d8ad67; --danger:#ee817e; }
+    * { box-sizing:border-box; }
+    html, body { margin:0; width:100%; height:100%; overflow:hidden; background:var(--bg); color:#f4f1ea; font:14px system-ui, sans-serif; }
+    #app { display:grid; grid-template-columns:320px 1fr; width:100%; height:100%; }
+    aside { display:flex; flex-direction:column; min-width:0; background:var(--panel); border-right:1px solid var(--line); z-index:3; }
+    header { padding:16px; border-bottom:1px solid var(--line); }
+    h1 { margin:0 0 6px; font:700 19px Georgia, serif; color:var(--accent); }
+    p { margin:6px 0; color:var(--muted); line-height:1.4; }
+    .notice { margin:12px 16px 0; padding:10px; border:1px solid #6b5330; border-radius:8px; color:#ead9b7; background:#2a2115; font-size:12px; }
+    .notice.bad { border-color:#704044; color:#ffd0cd; background:#2d181b; }
+    .tools { display:flex; gap:8px; flex-wrap:wrap; padding:12px 16px; border-bottom:1px solid var(--line); }
+    button, .file-button { border:1px solid #555e70; border-radius:7px; padding:8px 10px; color:#fff; background:#2a2f3a; cursor:pointer; font:inherit; }
+    button:hover, .file-button:hover { border-color:var(--accent); background:#363c49; }
+    input[type=file] { display:none; }
+    #filter { width:100%; margin:0 16px 10px; width:calc(100% - 32px); padding:9px; border:1px solid var(--line); border-radius:7px; background:#101217; color:#fff; }
+    #catalog { overflow:auto; padding:0 10px 20px; }
+    .group-title { margin:14px 6px 6px; color:var(--accent); font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+    .model-row { display:flex; align-items:center; gap:8px; width:100%; margin:3px 0; padding:8px; border:1px solid transparent; border-radius:7px; text-align:left; color:#eee; background:transparent; cursor:pointer; }
+    .model-row:hover, .model-row.active { border-color:#625536; background:#2b261c; }
+    .model-row small { display:block; overflow:hidden; color:var(--muted); font-size:11px; text-overflow:ellipsis; white-space:nowrap; }
+    .dot { flex:0 0 8px; width:8px; height:8px; border-radius:50%; background:#667080; }
+    .dot.ok { background:#78c69b; } .dot.bad { background:var(--danger); }
+    #stage { position:relative; min-width:0; min-height:0; }
+    #canvas { width:100%; height:100%; }
+    #topbar { position:absolute; top:14px; left:14px; right:14px; display:flex; align-items:center; gap:8px; z-index:2; pointer-events:none; }
+    #topbar > * { pointer-events:auto; }
+    #model-title { flex:1; min-width:0; overflow:hidden; padding:9px 12px; border:1px solid #444b59; border-radius:7px; background:#161922dd; color:#ead9b7; text-overflow:ellipsis; white-space:nowrap; }
+    #status { position:absolute; left:14px; right:14px; bottom:14px; min-height:38px; padding:10px 12px; border:1px solid #414857; border-radius:8px; background:#161922e8; color:var(--muted); z-index:2; }
+    #status.error { border-color:#704044; color:#ffd0cd; }
+    #drop { position:absolute; inset:0; display:grid; place-items:center; pointer-events:none; background:#101217aa; opacity:0; transition:opacity .15s; z-index:4; }
+    #drop.show { opacity:1; }
+    #drop div { padding:28px 38px; border:2px dashed var(--accent); border-radius:14px; background:#191c24f2; text-align:center; }
+    #animation-bar { position:absolute; left:50%; bottom:62px; transform:translateX(-50%); display:none; align-items:center; gap:8px; padding:9px 12px; border:1px solid #444b59; border-radius:8px; background:#161922e8; z-index:2; }
+    select { max-width:330px; padding:7px; border:1px solid #555e70; border-radius:6px; color:#fff; background:#2a2f3a; }
+    @media (max-width:760px) { #app { grid-template-columns:1fr; grid-template-rows:42% 58%; } aside { border-right:0; border-bottom:1px solid var(--line); } #catalog { max-height:none; } }
   </style>
-
-  <!-- Librería Three.js y loaders oficiales vía CDN -->
   <script type="importmap">
-    {
-      "imports": {
-        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
-      }
-    }
+    { "imports": { "three": "https://unpkg.com/three@0.186.1/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.186.1/examples/jsm/" } }
   </script>
 </head>
 <body>
-
-  <div id="top-bar">
-    <label class="top-btn" for="file-input-top">📂 Cargar otro archivo</label>
-    <input type="file" id="file-input-top" multiple accept=".glb,.gltf,.fbx,.obj,.mtl,.stl,.ply">
-    <button class="top-btn" id="btn-wireframe">🌐 Wireframe</button>
-    <button class="top-btn" id="btn-reset-cam">🎯 Centrar cámara</button>
-  </div>
-
-  <div id="drop-overlay">
-    <div class="drop-box">
-      <h2>Arrastra tu modelo 3D aquí</h2>
-      <p>Soporta GLB, GLTF, FBX, OBJ (+MTL), STL y PLY</p>
-      <label class="btn-file" for="file-input-main">Seleccionar archivo</label>
-      <input type="file" id="file-input-main" multiple accept=".glb,.gltf,.fbx,.obj,.mtl,.stl,.ply">
+<div id="app">
+  <aside>
+    <header>
+      <h1>Visor de personajes</h1>
+      <p>Usa los mismos GLB que carga el juego. También puedes arrastrar un GLB nuevo al escenario.</p>
+    </header>
+    <div id="environment" class="notice"></div>
+    <div class="tools">
+      <label class="file-button" for="local-files">Cargar GLB local</label>
+      <input id="local-files" type="file" multiple accept=".glb,.gltf,.bin,.fbx,.obj,.mtl,.stl,.ply">
+      <button id="reload-catalog">Actualizar catálogo</button>
     </div>
-  </div>
+    <input id="filter" type="search" placeholder="Filtrar personajes…">
+    <div id="catalog"></div>
+  </aside>
+  <main id="stage">
+    <div id="canvas"></div>
+    <div id="topbar">
+      <div id="model-title">Selecciona un personaje del catálogo o carga un archivo</div>
+      <button id="wireframe">Wireframe</button>
+      <button id="center">Centrar</button>
+    </div>
+    <div id="animation-bar"><span>Animación</span><select id="clips"></select><button id="play">Pausar</button></div>
+    <div id="drop"><div><strong>Suelta aquí el GLB</strong><br><span>Se cargará solo en este visor; no modifica el juego.</span></div></div>
+    <div id="status">Listo.</div>
+  </main>
+</div>
+<script type="module">
+  import * as THREE from 'three';
+  import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+  import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+  import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+  import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+  import { MTLLoader } from 'three/addons/loaders/MTLLoader.js';
+  import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+  import { PLYLoader } from 'three/addons/loaders/PLYLoader.js';
 
-  <div id="loading-spinner">Cargando modelo...</div>
+  const FALLBACK = [
+    ['Héroe', 'hero_man', 'models/characters/man.glb'],
+    ['Héroe — Maga', 'hero_mage', 'models/characters/dawn-mage.glb'],
+    ['Héroe — Wight', 'hero_wight_man', 'models/characters/wight_man.glb'],
+    ['Héroe — Wight mujer', 'hero_wight_woman', 'models/characters/wight_woman.glb'],
+    ['Heraldo de Maljut', 'warden', 'models/characters/man.glb'],
+    ['Loco', 'loco', 'models/creatures/loco-rigged.glb'],
+    ['Mago de Maljut', 'mago', 'models/creatures/mago-rigged.glb'],
+    ['Sacerdotisa de Maljut — la que usa el juego', 'priestess', 'models/creatures/priestess-tripo-hd.glb'],
+    ['Sacerdotisa — rig anterior', 'priestess-old', 'models/creatures/priestess-rigged.glb'],
+    ['Sacerdotisa — azul y plata', 'priestess-blue', 'models/creatures/priestess-blue-silver-rigged.glb'],
+    ['Satán', 'satan', 'models/creatures/satan-full-rigged.glb'],
+    ['Lobo', 'wolf', 'models/creatures/wolf.glb'],
+    ['Esqueleto', 'skeleton_hero', 'models/characters/skeleton.glb']
+  ].map(([group, id, url]) => ({ group, id, url, source: 'fallback' }));
 
-  <div id="animation-panel">
-    <span>🎬 Animación:</span>
-    <select id="clip-select"></select>
-    <button id="btn-play-pause">Pausar</button>
-  </div>
+  const els = {
+    canvas: document.querySelector('#canvas'), catalog: document.querySelector('#catalog'), filter: document.querySelector('#filter'),
+    status: document.querySelector('#status'), title: document.querySelector('#model-title'), environment: document.querySelector('#environment'),
+    clips: document.querySelector('#clips'), animationBar: document.querySelector('#animation-bar'), play: document.querySelector('#play'), drop: document.querySelector('#drop')
+  };
+  const assetRoot = location.protocol === 'file:' ? new URL('../public/', location.href).href : new URL('/', location.href).href;
+  const served = location.protocol !== 'file:';
+  els.environment.textContent = served ? 'Servidor activo: las rutas apuntan a los assets reales del juego.' : 'Abierto como archivo local: el catálogo se muestra, pero el navegador puede bloquear fetch de los GLB. Para ver los assets del juego, abre esta carpeta con el servidor de desarrollo o carga el GLB desde el selector.';
+  els.environment.classList.toggle('bad', !served);
 
-  <div id="canvas-container"></div>
+  let scene, camera, renderer, controls, current = null, mixer = null, action = null, clips = [], wire = false, catalog = [];
+  const clock = new THREE.Clock();
+  const group = new THREE.Group();
+  scene = new THREE.Scene(); scene.background = new THREE.Color(0x101217); scene.add(group);
+  camera = new THREE.PerspectiveCamera(42, 1, .01, 2000); camera.position.set(0, 1.5, 4);
+  renderer = new THREE.WebGLRenderer({ antialias:true }); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; els.canvas.append(renderer.domElement);
+  controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true;
+  scene.add(new THREE.HemisphereLight(0xf4ead6, 0x303543, 1.8));
+  const key = new THREE.DirectionalLight(0xfff1d2, 2.6); key.position.set(4, 8, 6); key.castShadow = true; scene.add(key);
+  const fill = new THREE.DirectionalLight(0x9db9ff, 1.1); fill.position.set(-5, 4, -6); scene.add(fill);
+  const grid = new THREE.GridHelper(20, 40, 0x4b4f59, 0x252a34); scene.add(grid);
 
-  <script type="module">
-    import * as THREE from 'three';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-    import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
-    import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
-    import { MTLLoader } from 'three/addons/loaders/MTLLoader.js';
-    import { STLLoader } from 'three/addons/loaders/STLLoader.js';
-    import { PLYLoader } from 'three/addons/loaders/PLYLoader.js';
+  function status(text, error = false) { els.status.textContent = text; els.status.classList.toggle('error', error); }
+  function resize() { const w = els.canvas.clientWidth, h = els.canvas.clientHeight; camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix(); renderer.setSize(w, h, false); }
+  addEventListener('resize', resize); resize();
+  function animate() { requestAnimationFrame(animate); const dt = clock.getDelta(); if (mixer) mixer.update(dt); controls.update(); renderer.render(scene, camera); }
+  animate();
 
-    let scene, camera, renderer, controls;
-    let currentModel = null;
-    let mixer = null;
-    let activeAction = null;
-    let animations = [];
-    let isWireframe = false;
-    const clock = new THREE.Clock();
+  function clear() {
+    if (mixer) mixer.stopAllAction(); mixer = null; action = null; clips = []; els.clips.innerHTML = ''; els.animationBar.style.display = 'none';
+    if (!current) return; group.remove(current); current.traverse(o => { if (!o.isMesh) return; o.geometry?.dispose(); const mats = Array.isArray(o.material) ? o.material : [o.material]; mats.forEach(m => m?.dispose?.()); }); current = null;
+  }
+  function center() {
+    if (!current) return; const box = new THREE.Box3().setFromObject(current), size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3()); current.position.x -= mid.x; current.position.z -= mid.z; current.position.y -= box.min.y;
+    const max = Math.max(size.x, size.y, size.z, .01), distance = max / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) * 1.75; camera.position.set(0, size.y * .72, distance); controls.target.set(0, size.y * .45, 0); controls.update();
+  }
+  function setupAnimations(model, list) {
+    if (!list?.length) return; clips = list; mixer = new THREE.AnimationMixer(model); els.clips.innerHTML = ''; list.forEach((clip, i) => { const option = document.createElement('option'); option.value = i; option.textContent = `${i + 1}. ${clip.name || 'sin nombre'}`; els.clips.append(option); }); els.animationBar.style.display = 'flex'; playClip(0); }
+  function playClip(index) { if (!mixer || !clips[index]) return; action?.stop(); action = mixer.clipAction(clips[index]); action.reset().play(); els.play.textContent = 'Pausar'; }
+  function applyWireframe() { current?.traverse(o => { if (!o.isMesh) return; (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m) m.wireframe = wire; }); }); }
 
-    const container = document.getElementById('canvas-container');
-    const dropOverlay = document.getElementById('drop-overlay');
-    const loadingSpinner = document.getElementById('loading-spinner');
-    const animPanel = document.getElementById('animation-panel');
-    const clipSelect = document.getElementById('clip-select');
-    const btnPlayPause = document.getElementById('btn-play-pause');
+  async function loadUrl(entry, row) {
+    if (!served) { status('Este archivo está abierto como file://. Abre el visor desde el servidor del juego para cargar rutas directas, o usa Cargar GLB local.', true); return; }
+    row?.querySelector('.dot')?.classList.remove('ok', 'bad'); status(`Cargando ${entry.url}…`); clear();
+    try {
+      const loader = new GLTFLoader();
+      const gltf = await loader.loadAsync(new URL(entry.url, assetRoot).href);
+      show(gltf.scene, gltf.animations, entry.label ?? entry.id); row?.querySelector('.dot')?.classList.add('ok');
+    } catch (error) { row?.querySelector('.dot')?.classList.add('bad'); status(`No se pudo abrir ${entry.url}: ${error?.message ?? error}. Comprueba que estás usando el servidor del proyecto.`, true); console.error(error); }
+  }
+  function show(object, animations, label) { clear(); current = object; group.add(current); current.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); center(); setupAnimations(current, animations); els.title.textContent = `${label} — archivo directo del juego`; status(`Cargado: ${label}`); }
+  async function loadLocal(files) {
+    const list = [...files]; const file = list.find(f => /\.glb$/i.test(f.name)) ?? list.find(f => /\.gltf$/i.test(f.name)); if (!file) { status('Selecciona un archivo GLB o GLTF.', true); return; }
+    status(`Cargando archivo local ${file.name}…`); clear();
+    try {
+      let object, animations = [];
+      if (/\.glb$/i.test(file.name) || /\.gltf$/i.test(file.name)) { const loader = new GLTFLoader(); const gltf = await loader.parseAsync(await file.arrayBuffer(), ''); object = gltf.scene; animations = gltf.animations; }
+      else if (/\.fbx$/i.test(file.name)) { object = new FBXLoader().parse(await file.arrayBuffer(), ''); animations = object.animations; }
+      else if (/\.obj$/i.test(file.name)) { const obj = new OBJLoader().parse(await file.text()); object = obj; }
+      else if (/\.stl$/i.test(file.name)) { object = new THREE.Mesh(new STLLoader().parse(await file.arrayBuffer()), new THREE.MeshStandardMaterial({ color:0xb9c8df, roughness:.42 })); }
+      else if (/\.ply$/i.test(file.name)) { object = new THREE.Mesh(new PLYLoader().parse(await file.arrayBuffer()), new THREE.MeshStandardMaterial({ color:0xb8d6bd, roughness:.5 })); }
+      show(object, animations, `Local: ${file.name}`);
+    } catch (error) { status(`Error leyendo ${file.name}: ${error?.message ?? error}`, true); console.error(error); }
+  }
 
-    initScene();
-    setupEvents();
-    animate();
+  function renderCatalog() {
+    const query = els.filter.value.trim().toLowerCase(); els.catalog.innerHTML = ''; const visible = catalog.filter(e => `${e.id} ${e.label} ${e.url}`.toLowerCase().includes(query));
+    const groups = [...new Set(visible.map(e => e.group))];
+    for (const groupName of groups) { const title = document.createElement('div'); title.className = 'group-title'; title.textContent = groupName; els.catalog.append(title); for (const entry of visible.filter(e => e.group === groupName)) { const row = document.createElement('button'); row.className = 'model-row'; row.innerHTML = `<span class="dot"></span><span><strong>${entry.label}</strong><small>${entry.url}</small></span>`; row.addEventListener('click', () => loadUrl(entry, row)); els.catalog.append(row); } }
+    if (!visible.length) { const empty = document.createElement('p'); empty.textContent = 'No hay coincidencias.'; empty.style.padding = '0 6px'; els.catalog.append(empty); }
+  }
+  async function loadCatalog() {
+    const fallback = FALLBACK.map(e => ({ ...e, label:e.group === 'Héroe' ? e.id : e.group }));
+    try {
+      const response = await fetch(new URL('data/rigs.json', assetRoot)); if (!response.ok) throw new Error(`${response.status} ${response.statusText}`); const rigs = await response.json();
+      const fromData = rigs.filter(r => typeof r.url === 'string' && /\.glb$/i.test(r.url)).map(r => ({ id:r.id, label:r.id, url:r.url, group:r.id === 'priestess' || ['loco','mago','satan','wolf','warden'].includes(r.id) ? 'Maljut' : r.id.startsWith('hero') ? 'Héroes' : 'Rigs del juego', source:'data' }));
+      const byUrl = new Map(fromData.map(e => [e.url, e])); FALLBACK.forEach(e => { if (!byUrl.has(e.url)) byUrl.set(e.url, { ...e, label:e.group }); }); catalog = [...byUrl.values()];
+      status(`Catálogo actualizado: ${catalog.length} modelos registrados.`);
+    } catch (error) { catalog = fallback; status(`No se pudo leer data/rigs.json; se muestra el catálogo de respaldo. ${error?.message ?? error}`, !served); }
+    renderCatalog();
+  }
 
-    function initScene() {
-      scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x1a1a1a);
-
-      camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.05, 1000);
-      camera.position.set(0, 1.5, 3.5);
-
-      renderer = new THREE.WebGLRenderer({ antialias: true });
-      renderer.setPixelRatio(window.devicePixelRatio);
-      renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-      renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.0;
-      container.appendChild(renderer.domElement);
-
-      controls = new OrbitControls(camera, renderer.domElement);
-      controls.enableDamping = true;
-      controls.dampingFactor = 0.05;
-      controls.target.set(0, 1, 0);
-
-      // Iluminación estándar tipo estudio
-      const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 1.2);
-      hemiLight.position.set(0, 20, 0);
-      scene.add(hemiLight);
-
-      const dirLight = new THREE.DirectionalLight(0xffffff, 1.5);
-      dirLight.position.set(3, 10, 7);
-      dirLight.castShadow = true;
-      scene.add(dirLight);
-
-      const backLight = new THREE.DirectionalLight(0xffffff, 0.8);
-      backLight.position.set(-3, 6, -7);
-      scene.add(backLight);
-
-      // Cuadrícula en el suelo
-      const grid = new THREE.GridHelper(10, 20, 0x444444, 0x282828);
-      grid.position.y = 0;
-      scene.add(grid);
-    }
-
-    function animate() {
-      requestAnimationFrame(animate);
-      const delta = clock.getDelta();
-      if (mixer) mixer.update(delta);
-      controls.update();
-      renderer.render(scene, camera);
-    }
-
-    // Centrar automáticamente la cámara y escalar según el tamaño del modelo
-    function centerAndScaleModel(object) {
-      const box = new THREE.Box3().setFromObject(object);
-      const size = box.getSize(new THREE.Vector3());
-      const center = box.getCenter(new THREE.Vector3());
-
-      object.position.x -= center.x;
-      object.position.z -= center.z;
-      object.position.y -= box.min.y; // Apoyar sobre el suelo
-
-      const maxDim = Math.max(size.x, size.y, size.z);
-      const fov = camera.fov * (Math.PI / 180);
-      let cameraZ = Math.abs(maxDim / 2 / Math.tan(fov / 2)) * 1.8;
-
-      camera.position.set(0, size.y * 0.8, cameraZ);
-      camera.lookAt(0, size.y / 2, 0);
-      controls.target.set(0, size.y / 2, 0);
-      controls.update();
-    }
-
-    function clearCurrentModel() {
-      if (currentModel) {
-        scene.remove(currentModel);
-        currentModel.traverse(child => {
-          if (child.isMesh) {
-            child.geometry.dispose();
-            if (Array.isArray(child.material)) child.material.forEach(m => m.dispose());
-            else if (child.material) child.material.dispose();
-          }
-        });
-        currentModel = null;
-      }
-      if (mixer) {
-        mixer.stopAllAction();
-        mixer = null;
-      }
-      animations = [];
-      animPanel.style.display = 'none';
-      clipSelect.innerHTML = '';
-    }
-
-    function setupAnimations(model, clips) {
-      if (!clips || clips.length === 0) return;
-      animations = clips;
-      mixer = new THREE.AnimationMixer(model);
-
-      clipSelect.innerHTML = '';
-      clips.forEach((clip, index) => {
-        const opt = document.createElement('option');
-        opt.value = index;
-        opt.textContent = clip.name || `Animación ${index + 1}`;
-        clipSelect.appendChild(opt);
-      });
-
-      playAnimation(0);
-      animPanel.style.display = 'flex';
-      btnPlayPause.textContent = 'Pausar';
-    }
-
-    function playAnimation(index) {
-      if (!mixer || !animations[index]) return;
-      if (activeAction) activeAction.stop();
-      activeAction = mixer.clipAction(animations[index]);
-      activeAction.play();
-    }
-
-    // Despachador de formatos
-    async function loadFiles(fileList) {
-      if (!fileList || fileList.length === 0) return;
-      loadingSpinner.style.display = 'block';
-
-      const files = Array.from(fileList);
-      const getFile = ext => files.find(f => f.name.toLowerCase().endsWith(ext));
-
-      try {
-        clearCurrentModel();
-
-        const glbFile = getFile('.glb') || getFile('.gltf');
-        const fbxFile = getFile('.fbx');
-        const objFile = getFile('.obj');
-        const mtlFile = getFile('.mtl');
-        const stlFile = getFile('.stl');
-        const plyFile = getFile('.ply');
-
-        if (glbFile) {
-          const buffer = await glbFile.arrayBuffer();
-          const loader = new GLTFLoader();
-          loader.parse(buffer, '', (gltf) => {
-            currentModel = gltf.scene;
-            scene.add(currentModel);
-            centerAndScaleModel(currentModel);
-            setupAnimations(currentModel, gltf.animations);
-            onModelReady();
-          });
-        } else if (fbxFile) {
-          const buffer = await fbxFile.arrayBuffer();
-          const loader = new FBXLoader();
-          const obj = loader.parse(buffer, '');
-          currentModel = obj;
-          scene.add(currentModel);
-          centerAndScaleModel(currentModel);
-          setupAnimations(currentModel, obj.animations);
-          onModelReady();
-        } else if (objFile) {
-          const objText = await objFile.text();
-          if (mtlFile) {
-            const mtlText = await mtlFile.text();
-            const mtlLoader = new MTLLoader();
-            const materials = mtlLoader.parse(mtlText, '');
-            materials.preload();
-            const objLoader = new OBJLoader();
-            objLoader.setMaterials(materials);
-            currentModel = objLoader.parse(objText);
-          } else {
-            const objLoader = new OBJLoader();
-            currentModel = objLoader.parse(objText);
-            applyDefaultMaterial(currentModel);
-          }
-          scene.add(currentModel);
-          centerAndScaleModel(currentModel);
-          onModelReady();
-        } else if (stlFile) {
-          const buffer = await stlFile.arrayBuffer();
-          const loader = new STLLoader();
-          const geometry = loader.parse(buffer);
-          const material = new THREE.MeshStandardMaterial({ color: 0x90caf9, roughness: 0.4, metalness: 0.1 });
-          currentModel = new THREE.Mesh(geometry, material);
-          scene.add(currentModel);
-          centerAndScaleModel(currentModel);
-          onModelReady();
-        } else if (plyFile) {
-          const buffer = await plyFile.arrayBuffer();
-          const loader = new PLYLoader();
-          const geometry = loader.parse(buffer);
-          const material = new THREE.MeshStandardMaterial({ color: 0xa5d6a7, roughness: 0.5 });
-          currentModel = new THREE.Mesh(geometry, material);
-          scene.add(currentModel);
-          centerAndScaleModel(currentModel);
-          onModelReady();
-        } else {
-          alert('Formato no reconocido. Usa archivos .glb, .gltf, .fbx, .obj, .stl o .ply');
-          loadingSpinner.style.display = 'none';
-        }
-      } catch (err) {
-        console.error(err);
-        alert('Error al leer el archivo: ' + err.message);
-        loadingSpinner.style.display = 'none';
-      }
-    }
-
-    function applyDefaultMaterial(obj) {
-      obj.traverse(child => {
-        if (child.isMesh && (!child.material || child.material.name === '')) {
-          child.material = new THREE.MeshStandardMaterial({ color: 0xcccccc, roughness: 0.5 });
-        }
-      });
-    }
-
-    function onModelReady() {
-      loadingSpinner.style.display = 'none';
-      dropOverlay.classList.add('hidden');
-    }
-
-    function setupEvents() {
-      const mainInput = document.getElementById('file-input-main');
-      const topInput = document.getElementById('file-input-top');
-
-      mainInput.addEventListener('change', e => loadFiles(e.target.files));
-      topInput.addEventListener('change', e => loadFiles(e.target.files));
-
-      window.addEventListener('dragover', e => { e.preventDefault(); });
-      window.addEventListener('drop', e => {
-        e.preventDefault();
-        if (e.dataTransfer.files.length > 0) loadFiles(e.dataTransfer.files);
-      });
-
-      clipSelect.addEventListener('change', e => playAnimation(e.target.value));
-
-      btnPlayPause.addEventListener('click', () => {
-        if (!activeAction) return;
-        if (activeAction.paused) {
-          activeAction.paused = false;
-          btnPlayPause.textContent = 'Pausar';
-        } else {
-          activeAction.paused = true;
-          btnPlayPause.textContent = 'Reanudar';
-        }
-      });
-
-      document.getElementById('btn-wireframe').addEventListener('click', () => {
-        if (!currentModel) return;
-        isWireframe = !isWireframe;
-        currentModel.traverse(child => {
-          if (child.isMesh && child.material) {
-            if (Array.isArray(child.material)) child.material.forEach(m => m.wireframe = isWireframe);
-            else child.material.wireframe = isWireframe;
-          }
-        });
-      });
-
-      document.getElementById('btn-reset-cam').addEventListener('click', () => {
-        if (currentModel) centerAndScaleModel(currentModel);
-      });
-
-      window.addEventListener('resize', () => {
-        camera.aspect = window.innerWidth / window.innerHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(window.innerWidth, window.innerHeight);
-      });
-    }
-  </script>
+  document.querySelector('#local-files').addEventListener('change', e => loadLocal(e.target.files));
+  document.querySelector('#reload-catalog').addEventListener('click', loadCatalog); els.filter.addEventListener('input', renderCatalog);
+  document.querySelector('#center').addEventListener('click', center); document.querySelector('#wireframe').addEventListener('click', () => { wire = !wire; applyWireframe(); });
+  els.clips.addEventListener('change', e => playClip(Number(e.target.value))); els.play.addEventListener('click', () => { if (!action) return; action.paused = !action.paused; els.play.textContent = action.paused ? 'Reanudar' : 'Pausar'; });
+  addEventListener('dragenter', e => { e.preventDefault(); els.drop.classList.add('show'); }); addEventListener('dragover', e => e.preventDefault()); addEventListener('dragleave', e => { if (e.target === els.drop) els.drop.classList.remove('show'); }); addEventListener('drop', e => { e.preventDefault(); els.drop.classList.remove('show'); loadLocal(e.dataTransfer.files); });
+  loadCatalog();
+</script>
 </body>
 </html>
