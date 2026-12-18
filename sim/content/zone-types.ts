@@ -131,6 +131,7 @@ export interface ZoneDuel {
   readonly home: ZoneReturn;
   readonly gear: DuelGear;
   readonly heroDamage: number;
+  readonly look: string | null;
 }
 
 export interface ZoneWaypoint {

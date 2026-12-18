@@ -104,7 +104,7 @@ export function createMaljutRiggedActor(
   pickTarget(state, center, random, radius);
 
   const mode: ExtraBonesMode = config.mode;
-  const extraNames: readonly string[] = mode === 'loco' ? ['feather_01', 'feather_02'] : [];
+  const extraNames: readonly string[] = mode === 'loco' ? ['feather_01', 'feather_02'] : ['wing_01_l', 'wing_01_r', 'wing_02_l', 'wing_02_r', 'wing_03_l', 'wing_03_r', 'tail_01', 'tail_02', 'tail_03'];
   const restQuats: Map<string, Quaternion> = new Map<string, Quaternion>();
   for (const name of extraNames) {
     const bone = findNode(view.rig.root, name);
@@ -134,6 +134,16 @@ export function createMaljutRiggedActor(
 
   return {
     update(dt: number, hero: ReadonlyVec2): void {
+      const jumpX: number = hero.x - heroX;
+      const jumpZ: number = hero.z - heroZ;
+      if (Math.hypot(jumpX, jumpZ) > 3) {
+        state.x += jumpX;
+        state.z += jumpZ;
+        state.targetX += jumpX;
+        state.targetZ += jumpZ;
+        center.x += jumpX;
+        center.z += jumpZ;
+      }
       heroX = hero.x;
       heroZ = hero.z;
       const anchor: Vec2 = { x: hero.x + homeOffset.x, z: hero.z + homeOffset.z };
@@ -210,7 +220,7 @@ export function createMaljutRiggedActor(
       const started: boolean = view.startAction(action, 0, 0.45);
       if (started) actLeft = 0.9;
       return started;
-    },
+    }
     companion(): MistCompanion {
       const dir: Vec2 = { x: Math.sin(state.facing), z: Math.cos(state.facing) };
       return { at: { x: state.x - heroX, z: state.z - heroZ }, dir, momentum: 1 };

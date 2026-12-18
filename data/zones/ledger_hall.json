@@ -15,7 +15,7 @@
   "weather": {"lightning":null,"rain":0,"wet":0.3,"mistWall":null,"embers":0.1},
   "heroLight": {"strength":14,"radius":11,"height":2.4,"falloff":1.4,"rim":0.3},
   "id": "ledger_hall",
-  "name": "The Columned Hall",
+  "name": "El Salón de las Columnas",
   "level": 25,
   "levelUpTo": 27,
   "cellSize": 2,

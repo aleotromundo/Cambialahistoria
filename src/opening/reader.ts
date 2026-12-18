@@ -71,8 +71,9 @@ export function createReader(root: HTMLElement, touch: boolean, overlays: Overla
     veil.className = 'reader-veil';
     const sheet: HTMLDivElement = document.createElement('div');
     sheet.className = 'reader-sheet';
+    sheet.dataset['readerBook'] = book.id;
     veil.append(sheet);
-    line(sheet, 'reader-title', book.title);
+    if (book.id !== 'malhut_welcome') line(sheet, 'reader-title', book.title);
     const addresses: HTMLParagraphElement[] = [];
     for (const entry of pages) {
       const longest: number = entry.page.lines.reduce((max: number, text: string): number => Math.max(max, text.length), 0);
@@ -81,7 +82,8 @@ export function createReader(root: HTMLElement, touch: boolean, overlays: Overla
         const element: HTMLParagraphElement = line(sheet, 'reader-line', text);
         if (size !== '') element.style.fontSize = size;
       }
-      addresses.push(line(sheet, 'reader-address', addressLine(entry.page, entry.name)));
+      const address: string = addressLine(entry.page, entry.name);
+      if (address !== '') addresses.push(line(sheet, 'reader-address', address));
     }
     const hint: HTMLParagraphElement = line(sheet, 'reader-hint', promptText(touch, use(t(READER.hint), READER.hintKey)));
     veil.style.zIndex = surface.style.zIndex;

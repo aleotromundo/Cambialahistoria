@@ -1,6 +1,6 @@
 {
   "id": "proving_ground",
-  "name": "The Proving Ground",
+  "name": "El Campo de Pruebas",
   "kind": "wild",
   "level": 1,
   "cellSize": 4,
@@ -319,7 +319,8 @@
       "exit": "proving"
     },
     "gear": "standard",
-    "heroDamage": 0.3
+    "heroDamage": 0.3,
+    "look": "demon_blind"
   },
   "npcs": [],
   "ambience": {

@@ -10,7 +10,7 @@ void test('the game page moves to the root: parent and root-relative URLs become
 });
 
 void test('absolute and protocol-relative URLs are left alone when the page moves', (): void => {
-  const html: string = '<link rel="canonical" href="https://theloststorm.com/play/" /><script src="//cdn.example/x.js"></script>';
+  const html: string = '<link rel="canonical" href="https://cambialahistoria.vercel.app/play/" /><script src="//cdn.example/x.js"></script>';
   assert.equal(liftPage(html), html);
 });
 
@@ -24,7 +24,7 @@ void test('the files the page points at are listed without query or fragment', (
 
 void test('site pages linked from the title open on the site in a new tab', (): void => {
   const html: string = '<p><a href="/guide/">Guide</a><a class="l" href="/terms.html">Terms</a><a href="https://discord.gg/abc">D</a></p>';
-  assert.equal(siteAnchors(html, 'https://theloststorm.com/'), '<p><a href="https://theloststorm.com/guide/" target="_blank" rel="noopener">Guide</a><a class="l" href="https://theloststorm.com/terms.html" target="_blank" rel="noopener">Terms</a><a href="https://discord.gg/abc">D</a></p>');
+  assert.equal(siteAnchors(html, 'https://cambialahistoria.vercel.app/'), '<p><a href="https://cambialahistoria.vercel.app/guide/" target="_blank" rel="noopener">Guide</a><a class="l" href="https://cambialahistoria.vercel.app/terms.html" target="_blank" rel="noopener">Terms</a><a href="https://discord.gg/abc">D</a></p>');
 });
 
 void test('local-only assets and site-only pages stay out of the portal', (): void => {
@@ -43,7 +43,7 @@ void test('local-only assets and site-only pages stay out of the portal', (): vo
 void test('a server address or an asset base set for the build is reported', (): void => {
   assert.deepEqual(withheldSet({ VITE_SERVER_URL: 'https://api.example', VITE_ASSET_BASE: ' ', VITE_BUILD_ID: 'x' }), ['VITE_SERVER_URL']);
   assert.deepEqual(withheldSet({}), []);
-  assert.deepEqual(PORTAL.withheldEnv, ['VITE_SERVER_URL', 'VITE_ASSET_BASE']);
+  assert.deepEqual(PORTAL.withheldEnv, ['VITE_SERVER_URL', 'VITE_ASSET_BASE', 'VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY']);
 });
 
 void test('a build inside the limits passes with its count and size', (): void => {
@@ -101,8 +101,8 @@ void test('an address is outside unless it is a namespace or a citation that is 
 void test('a sealed page loses the elements that only lead out and every absolute meta and link, and holds the body still', (): void => {
   const html: string = [
     '<head><meta name="viewport" content="width=device-width, user-scalable=no" />',
-    '<link rel="canonical" href="https://theloststorm.com/play/" />',
-    '<meta property="og:image" content="https://theloststorm.com/og.jpg" />',
+    '<link rel="canonical" href="https://cambialahistoria.vercel.app/play/" />',
+    '<meta property="og:image" content="https://cambialahistoria.vercel.app/og.jpg" />',
     '<link rel="icon" href="./favicon.svg" /></head>',
     '<body class="hud-away"><footer><p class="title-foot-legal" data-outside><a href="/guide/">Guide</a><span>·</span><a href="/terms.html">Terms</a></p><p class="keep">Credits</p></footer></body>',
   ].join('\n');

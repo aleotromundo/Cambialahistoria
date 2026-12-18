@@ -103,6 +103,7 @@ function siteConfig(): UserConfig {
         input: {
           landing: resolve(ROOT, 'index.html'),
           play: resolve(ROOT, 'play/index.html'),
+          play3d: resolve(ROOT, 'play/3d.html'),
           link: resolve(ROOT, 'link/index.html'),
           ...guideInputs(ROOT),
         },

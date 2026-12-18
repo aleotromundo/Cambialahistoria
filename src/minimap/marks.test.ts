@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadContent } from '../../sim/content/content.ts';
+import { worldIn } from '../../test/support.ts';
 import { createWorld } from '../../sim/world/create.ts';
 import type { World } from '../../sim/world/types.ts';
 import type { LabelSize, LabelSpot, MarkOptions, MarkSurface } from './marks.ts';
-import { drawMarks, labelSpot, MARKS, placeShown } from './marks.ts';
+import { activatedReturnPortal, drawMarks, labelSpot, MARKS, placeShown } from './marks.ts';
 import type { MapMatrix } from './projection.ts';
 
 const CORNER: MarkOptions = { width: 200, height: 160, unit: 1, edgeArrows: true, labels: false };
@@ -77,6 +78,21 @@ void test('a place label slides and flips to stay whole on the canvas while its 
   assert.deepEqual(labelSpot({ x: 100, y: 150 }, size, 'below', PHONE_MAP), { x: 100, y: 144, side: 'above' });
   assert.deepEqual(labelSpot({ x: 100, y: 10 }, size, 'above', PHONE_MAP), { x: 100, y: 16, side: 'below' });
   assert.equal(labelSpot({ x: 100, y: 60 }, { ...size, width: 400 }, 'below', PHONE_MAP).x, PHONE_MAP.width / 2);
+});
+
+void test('the Malhut return portal is marked as soon as the five objects unlock it, even before its ground is explored', (): void => {
+  const world = worldIn(loadContent(), 'portal_world', 1);
+  const portal = world.zone.exits.find((exit): boolean => exit.to === 'hideout');
+  assert.ok(portal);
+  assert.equal(activatedReturnPortal(world, portal), false);
+  Object.assign(world.flags, {
+    portal_crown_found: 'yes',
+    portal_groundbreaker_found: 'yes',
+    portal_rainmaker_found: 'yes',
+    portal_quietshot_found: 'yes',
+    portal_mist_treader_found: 'yes',
+  });
+  assert.equal(activatedReturnPortal(world, portal), true);
 });
 
 void test('party teammates render through unexplored fog with alive/down colours, labels, and off-map edge arrows while visitors stay fog-gated', (): void => {

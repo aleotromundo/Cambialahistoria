@@ -1,15 +1,15 @@
 [
   {
     "id": "journal",
-    "title": "A worn journal",
+    "title": "Un diario desgastado",
     "pages": [
       {
         "id": "do_not",
         "lines": [
-          "Do not."
+          "No lo hagas."
         ],
-        "address": "For {name}.",
-        "unnamed": "For you.",
+        "address": "Para {name}.",
+        "unnamed": "Para vos.",
         "voice": "journal_do_not",
         "when": [],
         "sets": {
@@ -39,7 +39,7 @@
         ],
         "address": "",
         "unnamed": "",
-        "voice": "malhut_welcome_gate",
+        "voice": "malhut_welcome",
         "when": [],
         "sets": {}
       }

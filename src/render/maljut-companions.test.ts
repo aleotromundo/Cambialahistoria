@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import type { Object3D, Scene } from 'three';
-import { AnimationClip, Scene as ThreeScene } from 'three';
+import { AnimationClip, Bone, Scene as ThreeScene } from 'three';
 import type { Quaternion } from 'three';
-import { PropertyBinding } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer';
+import { PropertyBinding } from 'three';
 import { loadContent } from '../../sim/content/content.ts';
 import type { Content, RigDef } from '../../sim/content/types.ts';
 import type { CharacterLibrary, LoadedRig } from './character-loader.ts';
@@ -103,9 +103,9 @@ function loadedRig(def: RigDef, template: Object3D): LoadedRig {
   };
 }
 
-function findBone(root: Object3D, name: string): Object3D {
+function findBone(root: Object3D, name: string): Bone {
   const found = root.getObjectByName(PropertyBinding.sanitizeNodeName(name)) ?? root.getObjectByName(name);
-  if (found === undefined || found.type !== 'Bone') throw new Error(`bone ${name} missing`);
+  if (found === undefined || !(found instanceof Bone)) throw new Error(`bone ${name} missing`);
   return found;
 }
 
@@ -179,6 +179,20 @@ void test('Maljut (portal_world): sus acompañantes recorren sus parches sin tra
   for (const companion of companionsNow) {
     for (const value of [companion.at.x, companion.at.z, companion.dir.x, companion.dir.z, companion.momentum ?? 1]) assert.ok(Number.isFinite(value));
   }
+
+  const beforeRestore = companionsNow.map((companion) => ({ ...companion.at }));
+  hero.x += 100;
+  hero.z -= 80;
+  companions.sync(current, 1 / 60);
+  const afterRestore = companions.list();
+  assert.equal(afterRestore.length, companionsNow.length, 'restaurar la posición del mundo no elimina acompañantes');
+  for (let index = 0; index < afterRestore.length; index += 1) {
+    const before = beforeRestore[index];
+    const after = afterRestore[index];
+    if (before === undefined || after === undefined) continue;
+    assert.ok(Math.hypot(after.at.x - before.x, after.at.z - before.z) < 2, `acompañante ${index} conserva su parche tras restaurar el mundo`);
+  }
+
 
   for (const name of ['feather_01', 'feather_02']) {
     const bone = findBone(scene, name);

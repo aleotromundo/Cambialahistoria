@@ -9,10 +9,10 @@ void test('the shipped links lead to the Discord and the repository, and the sit
     LINK_SET.outbound.map((link: OutboundLink): readonly string[] => [link.id, link.href]),
     [
       ['discord', 'https://discord.gg/XTRePF4HJs'],
-      ['github', 'https://github.com/marginsystems/the-lost-storm'],
+      ['github', 'https://github.com/aleotromundo/Cambialahistoria'],
     ],
   );
-  assert.equal(LINK_SET.share, 'https://theloststorm.com');
+  assert.equal(LINK_SET.share, 'https://cambialahistoria.vercel.app');
 });
 
 void test('a build that links nowhere has no link out and no address to share', (): void => {

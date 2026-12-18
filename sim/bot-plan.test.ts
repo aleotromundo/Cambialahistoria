@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { BotPlan } from './bot-plan.ts';
-import { STAND_WEIGHTS, flaskCommands, junkIndex, nextPlace, planAttack, powerOf, releaseCommands, rollCommand, spinAim, upgradeIndex } from './bot-plan.ts';
+import { STAND_WEIGHTS, flaskCommands, nextPlace, planAttack, powerOf, releaseCommands, rollCommand, spinAim, upgradeIndex } from './bot-plan.ts';
 import { generateItem } from './items.ts';
 import { holdingParts } from './progression.ts';
 import { loadContent } from './content/content.ts';
@@ -70,15 +70,8 @@ void test('power rises with level and counts the equipped item levels', (): void
   assert.equal(low.itemLevels, Object.values(world.player.equipped).reduce((sum: number, item): number => sum + (item?.level ?? 0), 0));
 });
 
-void test('a full bag drops its weakest item, and a staggered hero does not try to roll', (): void => {
+void test('a staggered hero does not try to roll', (): void => {
   const world: World = createWorld(content, { seed: 6, save: null });
-  const weak: ItemInstance | null = generateItem(content, world.rng, 900, 1, 'rusted_blade', 'common');
-  const strong: ItemInstance | null = generateItem(content, world.rng, 901, 9, 'tempest_greatsword', 'stormtouched');
-  assert.ok(weak !== null && strong !== null);
-  world.player.inventory = world.player.inventory.map((_item: ItemInstance | null, index: number): ItemInstance => (index === 3 ? weak : { ...strong, uid: 1000 + index }));
-  assert.equal(junkIndex(world, PLAN), 3);
-  world.player.inventory[0] = null;
-  assert.equal(junkIndex(world, PLAN), null);
   world.player.bar = ['cleave', 'dodge_roll', null, null, null, null];
   world.player.skills = world.player.bar.map((id: string | null) => (id === null ? null : (content.skills.get(id) ?? null)));
   assert.notEqual(rollCommand(world, { x: 0, z: 0 }), null);

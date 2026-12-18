@@ -37,7 +37,7 @@ void test('the host script goes first in the head, before every other script, an
 });
 
 void test('a sealed page with its host script names only that one outside address, and only for Playgama', (): void => {
-  const page: string = withFirstScripts(sealPage('<head><link rel="canonical" href="https://theloststorm.com/play/" /></head><body class="a"></body>'), PLAYGAMA.firstScripts ?? []);
+  const page: string = withFirstScripts(sealPage('<head><link rel="canonical" href="https://cambialahistoria.vercel.app/play/" /></head><body class="a"></body>'), PLAYGAMA.firstScripts ?? []);
   assert.deepEqual(outsideAddresses(page, PLAYGAMA.hostAddresses), []);
   assert.deepEqual(outsideAddresses(page, GAMEPIX.hostAddresses), [BRIDGE.script]);
   assert.deepEqual(outsideAddresses(`${page}<script src="https://other.example/x.js"></script>`, PLAYGAMA.hostAddresses), ['https://other.example/x.js']);

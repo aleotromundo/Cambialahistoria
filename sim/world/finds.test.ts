@@ -120,7 +120,8 @@ void test('standing on a find with a full legacy-size pack still picks it up wit
   let notices: number = 0;
   for (let step: number = 0; step < 30; step += 1) notices += stepWorld(world, [], DT).filter((event): boolean => event.type === 'notice').length;
   assert.equal(notices, 0);
-  assert.notEqual(findOf(world, 'journal'), null);
+  assert.equal(findOf(world, 'journal'), null);
+  assert.ok(carries(world, 'worn_journal'));
 });
 
 function threadOf(uid: number, count: number): ItemInstance {

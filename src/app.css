@@ -1,6 +1,7 @@
 @import "@fontsource/alegreya-sans/latin-400.css";
 @import "@fontsource/alegreya-sans/latin-500.css";
 @import "@fontsource/alegreya-sans/latin-700.css";
+@import "@fontsource/unifrakturcook/latin-700.css";
 
 @import "./tokens.css";
 
@@ -93,10 +94,38 @@ body.still .pause-card {
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
-  background: url('/title-ambient-abstract.webp') center / cover no-repeat;
+  background:
+    url('/title-ambient-abstract.webp') center / cover no-repeat,
+    radial-gradient(ellipse at 50% 40%, rgb(22, 34, 52), rgb(13, 19, 29) 34%, rgb(4, 6, 10) 70%);
   transition:
     opacity var(--spring-smooth-ms) var(--spring-smooth),
     visibility 0s linear 0s;
+}
+
+#title::before,
+#title::after {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+#title::before {
+  z-index: 0;
+  content: '';
+  background:
+    linear-gradient(180deg, transparent 49.55%, rgba(136, 224, 255, 0.2) 49.78%, rgba(242, 252, 255, 0.98) 50%, rgba(136, 224, 255, 0.2) 50.22%, transparent 50.45%),
+    repeating-linear-gradient(180deg, rgba(220, 246, 255, 0.04) 0 1px, transparent 1px 5px);
+  opacity: 0;
+}
+
+#title::after {
+  z-index: 1;
+  content: '';
+  background:
+    linear-gradient(90deg, rgba(2, 5, 9, 0.18) 0%, rgba(2, 5, 9, 0.42) 52%, rgba(2, 5, 9, 0.2) 100%),
+    linear-gradient(180deg, rgba(2, 5, 9, 0.08), rgba(2, 5, 9, 0.46)),
+    url('/title-ambient-ai.webp') center / cover no-repeat;
+  opacity: 1;
 }
 
 #title.gone {
@@ -110,9 +139,21 @@ body.still .pause-card {
 
 .title-card {
   position: relative;
+  z-index: 2;
   width: min(440px, 86vw);
+  margin-left: 7vw;
   text-align: center;
   animation: title-rise var(--spring-smooth-ms) var(--spring-smooth) both;
+}
+
+@media (max-width: 700px), (max-height: 520px) {
+  #title::after {
+    background-position: center, center, 68% center;
+  }
+
+  .title-card {
+    margin-left: 0;
+  }
 }
 
 #title.gone .title-card {

@@ -105,6 +105,7 @@ export interface AttachmentDef {
 export interface RigDef {
   readonly id: string;
   readonly url: string;
+  readonly minModelTextureSize?: number;
   readonly clipFolder: string;
   readonly frame: string;
   readonly pictureFrame?: string;

@@ -37,7 +37,6 @@ const TALK = {
   seconds: 3.5,
   clickReach: 0.3,
   locoHeight: 2.7,
-  // Satán es más alto que los demás rigs; 4.4 dejaba el globo fuera del encuadre cercano.
   satanHeight: 3.8,
   magoHeight: 2.7,
   priestessHeight: 2.7,
@@ -364,7 +363,7 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
       satan ??= createMaljutRiggedActor(
           scene,
           library,
-          { rig: 'satan', mode: 'satan', tint: '#ffffff', glow: '#c870f0', homeOffset: { x: -11, z: 10 }, radius: MALJUT_RIGGED.radius },
+          { rig: 'satan', mode: 'satan', tint: '#ffffff', glow: '#c870f0', homeOffset: { x: -11, z: 10 }, radius: MALJUT_RIGGED.radius, speed: 2.4 },
           hero,
         );
       if (wolf === null) {

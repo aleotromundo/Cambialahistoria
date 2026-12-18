@@ -136,23 +136,23 @@ void test('buying takes the price in gold and puts the item in the first free sl
 
 void test('a purchase is refused when gold is short, and a full bag expands to receive it', (): void => {
   const poor: World = atVendor(6);
-  const item: ItemInstance = must(stockOf(poor).stock[0], 'stock item');
-  poor.player.gold = buyPrice(content, item) - 1;
-  const before: (ItemInstance | null)[] = [...poor.player.inventory];
+  const poorItem: ItemInstance = must(stockOf(poor).stock[0], 'stock item');
+  poor.player.gold = buyPrice(content, poorItem) - 1;
+  const inventoryBefore: (ItemInstance | null)[] = [...poor.player.inventory];
   assert.deepEqual(notices(trade(poor, { type: 'buy', index: 0 })), ['no_gold']);
-  assert.equal(poor.player.gold, buyPrice(content, item) - 1);
-  assert.deepEqual(poor.player.inventory, before);
-  assert.deepEqual(stockOf(poor).stock[0], item);
+  assert.equal(poor.player.gold, buyPrice(content, poorItem) - 1);
+  assert.deepEqual(poor.player.inventory, inventoryBefore);
+  assert.deepEqual(stockOf(poor).stock[0], poorItem);
 
   const full: World = atVendor(7);
   fillInventory(full);
   full.player.gold = 1e6;
   const purchased: ItemInstance = must(stockOf(full).stock[0], 'stock item');
-  const inventoryLength: number = full.player.inventory.length;
+  const before: number = full.player.inventory.length;
   assert.deepEqual(notices(trade(full, { type: 'buy', index: 0 })), []);
   assert.equal(full.player.gold, 1e6 - buyPrice(content, purchased));
-  assert.equal(full.player.inventory.length, inventoryLength + 1);
-  assert.equal(full.player.inventory[inventoryLength]?.uid, purchased.uid);
+  assert.equal(full.player.inventory.length, before + 1);
+  assert.equal(full.player.inventory[before]?.uid, purchased.uid);
   assert.equal(stockOf(full).stock[0], null);
 });
 
@@ -261,7 +261,7 @@ void test('clicking the stash chest walks the hero to it and opens the stash', (
   const station: Station = stashIn(world);
   assert.equal(stationNear(world, station.placed)?.index, station.index);
   assert.equal(world.stash.length, content.trade.stashSize);
-  assert.ok(content.trade.stashSize >= content.player.inventorySize * 3);
+  assert.equal(content.trade.stashSize, 96);
   stepWorld(world, [{ type: 'use', prop: station.index }], DT);
   for (let step: number = 0; step < 900 && world.service === null; step += 1) stepWorld(world, [], DT);
   assert.equal(world.service?.kind, 'stash');

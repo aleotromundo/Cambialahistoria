@@ -179,13 +179,24 @@ void test('an item whose slot is taken goes to the inventory even beyond its ori
 });
 
 void test('a long saved backpack survives reading, world creation and another save while the stash stays fixed', (): void => {
+  const base: SaveData = toSave(played());
+  const inventory: ItemInstance[] = Array.from({ length: content.player.inventorySize + 17 }, (_: unknown, index: number): ItemInstance => made('gale_charm', 'common', 10000 + index));
+  const save: SaveData = must(readSave(content, { ...base, inventory }), 'long save');
+  assert.equal(save.inventory.length, inventory.length);
+  assert.deepEqual(save.inventory, inventory);
+  assert.deepEqual(save.spilled, []);
+  const world: World = createWorld(content, { seed: 5, save });
+  assert.deepEqual(world.player.inventory, inventory);
+  assert.equal(world.stash.length, 96);
+  assert.deepEqual(roundTrip(world).inventory, inventory);
+
   const sword: ItemInstance = made('stormsteel_sword', 'rare', 51);
   const spare: ItemInstance = made('rusted_blade', 'common', 52);
   const packed: SaveData = must(readSave(content, versionOne({ weapon: sword, armour: spare }, full(60))), 'packed');
-  const world: World = createWorld(content, { seed: 5, save: packed });
-  assert.equal(world.ground.length, 0);
-  assert.deepEqual(roundTrip(world).inventory, packed.inventory);
-  assert.equal(roundTrip(world).spilled.length, 0);
+  const packedWorld: World = createWorld(content, { seed: 5, save: packed });
+  assert.equal(packedWorld.ground.length, 0);
+  assert.deepEqual(roundTrip(packedWorld).inventory, packed.inventory);
+  assert.equal(roundTrip(packedWorld).spilled.length, 0);
 });
 
 void test('loot that was never part of a save is not carried by it', (): void => {

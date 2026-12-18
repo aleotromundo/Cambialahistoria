@@ -43,6 +43,7 @@ export function blendHaze(from: ZoneHaze, to: ZoneHaze, t: number): ZoneHaze {
 }
 
 export function blendAmbience(from: ZoneAmbience, to: ZoneAmbience, t: number): ZoneAmbience {
+  const fogColor: string = mixColor(from.fogColor ?? from.background, to.fogColor ?? to.background, t);
   return {
     background: mixColor(from.background, to.background, t),
     abyss: mixColor(from.abyss, to.abyss, t),
@@ -53,6 +54,7 @@ export function blendAmbience(from: ZoneAmbience, to: ZoneAmbience, t: number): 
     skyIntensity: mixNumber(from.skyIntensity, to.skyIntensity, t),
     keyColor: mixColor(from.keyColor, to.keyColor, t),
     keyIntensity: mixNumber(from.keyIntensity, to.keyIntensity, t),
+    ...(from.fogColor === undefined && to.fogColor === undefined ? {} : { fogColor }),
     grade: blendGrade(from.grade, to.grade, t),
     haze: blendHaze(from.haze, to.haze, t),
   };

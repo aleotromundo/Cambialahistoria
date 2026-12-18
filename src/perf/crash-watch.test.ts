@@ -72,7 +72,7 @@ void test('a crash event fits what the server reads', (): void => {
 });
 
 void test('a script error is clipped to printable text and names only the file', (): void => {
-  const event: PlayerEventBody = errorEvent({ message: `x is undefined — ${'z'.repeat(100)}`, file: 'https://theloststorm.com/assets/main-abc.js?v=2#top', line: 12.4 }, 'hideout', NOW + 0.6);
+  const event: PlayerEventBody = errorEvent({ message: `x is undefined — ${'z'.repeat(100)}`, file: 'https://cambialahistoria.vercel.app/assets/main-abc.js?v=2#top', line: 12.4 }, 'hideout', NOW + 0.6);
   assert.equal(event.kind, 'error');
   assert.equal(event.at, NOW + 1);
   assert.equal(event.zone, 'hideout');

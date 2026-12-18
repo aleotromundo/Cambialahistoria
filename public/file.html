@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Visor de personajes y GLB — Tormenta Perdida</title>
+  <style>
+    :root { color-scheme: dark; --bg:#101217; --panel:#191c24; --line:#343a49; --muted:#9aa3b4; --accent:#d8ad67; --danger:#ee817e; }
+    * { box-sizing:border-box; }
+    html, body { margin:0; width:100%; height:100%; overflow:hidden; background:var(--bg); color:#f4f1ea; font:14px system-ui, sans-serif; }
+    #app { display:grid; grid-template-columns:320px 1fr; width:100%; height:100%; }
+    aside { display:flex; flex-direction:column; min-width:0; background:var(--panel); border-right:1px solid var(--line); z-index:3; }
+    header { padding:16px; border-bottom:1px solid var(--line); }
+    h1 { margin:0 0 6px; font:700 19px Georgia, serif; color:var(--accent); }
+    p { margin:6px 0; color:var(--muted); line-height:1.4; }
+    .notice { margin:12px 16px 0; padding:10px; border:1px solid #6b5330; border-radius:8px; color:#ead9b7; background:#2a2115; font-size:12px; }
+    .notice.bad { border-color:#704044; color:#ffd0cd; background:#2d181b; }
+    .tools { display:flex; gap:8px; flex-wrap:wrap; padding:12px 16px; border-bottom:1px solid var(--line); }
+    button, .file-button { border:1px solid #555e70; border-radius:7px; padding:8px 10px; color:#fff; background:#2a2f3a; cursor:pointer; font:inherit; }
+    button:hover, .file-button:hover { border-color:var(--accent); background:#363c49; }
+    input[type=file] { display:none; }
+    #filter { width:100%; margin:0 16px 10px; width:calc(100% - 32px); padding:9px; border:1px solid var(--line); border-radius:7px; background:#101217; color:#fff; }
+    #catalog { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); align-content:start; gap:6px; overflow:auto; padding:0 10px 20px; }
+    .group-title { margin:14px 6px 6px; color:var(--accent); font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+    .group-title, #catalog > p { grid-column:1 / -1; }
+    .model-row { display:flex; flex-direction:column; align-items:stretch; gap:5px; width:100%; min-width:0; margin:0; padding:5px; border:1px solid transparent; border-radius:7px; text-align:left; color:#eee; background:#13161d; cursor:pointer; }
+    .model-row:hover, .model-row.active { border-color:#625536; background:#2b261c; }
+    .model-row small { display:block; overflow:hidden; color:var(--muted); font-size:9px; text-overflow:ellipsis; white-space:nowrap; }
+    .model-row strong { display:block; overflow:hidden; font-size:11px; text-overflow:ellipsis; white-space:nowrap; }
+    .thumb { display:grid; place-items:center; width:100%; height:86px; overflow:hidden; border-radius:5px; background:radial-gradient(circle at 50% 35%, #39404e, #181b23 72%); color:var(--muted); font-size:10px; }
+    .thumb img { display:block; width:100%; height:100%; object-fit:contain; }
+    .model-meta { display:block; min-width:0; }
+    .dot { flex:0 0 8px; width:8px; height:8px; border-radius:50%; background:#667080; }
+    .dot.ok { background:#78c69b; } .dot.bad { background:var(--danger); }
+    #stage { position:relative; min-width:0; min-height:0; }
+    #canvas { width:100%; height:100%; }
+    #topbar { position:absolute; top:14px; left:14px; right:14px; display:flex; align-items:center; gap:8px; z-index:2; pointer-events:none; }
+    #topbar > * { pointer-events:auto; }
+    #model-title { flex:1; min-width:0; overflow:hidden; padding:9px 12px; border:1px solid #444b59; border-radius:7px; background:#161922dd; color:#ead9b7; text-overflow:ellipsis; white-space:nowrap; }
+    #status { position:absolute; left:14px; right:14px; bottom:14px; min-height:38px; padding:10px 12px; border:1px solid #414857; border-radius:8px; background:#161922e8; color:var(--muted); z-index:2; }
+    #status.error { border-color:#704044; color:#ffd0cd; }
+    #drop { position:absolute; inset:0; display:grid; place-items:center; pointer-events:none; background:#101217aa; opacity:0; transition:opacity .15s; z-index:4; }
+    #drop.show { opacity:1; }
+    #drop div { padding:28px 38px; border:2px dashed var(--accent); border-radius:14px; background:#191c24f2; text-align:center; }
+    #animation-bar { position:absolute; left:50%; bottom:62px; transform:translateX(-50%); display:none; align-items:center; gap:8px; padding:9px 12px; border:1px solid #444b59; border-radius:8px; background:#161922e8; z-index:2; }
+    select { max-width:330px; padding:7px; border:1px solid #555e70; border-radius:6px; color:#fff; background:#2a2f3a; }
+    @media (max-width:760px) { #app { grid-template-columns:1fr; grid-template-rows:42% 58%; } aside { border-right:0; border-bottom:1px solid var(--line); } #catalog { max-height:none; } }
+  </style>
+  <script type="importmap">
+    { "imports": { "three": "https://unpkg.com/three@0.186.1/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.186.1/examples/jsm/" } }
+  </script>
+</head>
+<body>
+<div id="app">
+  <aside>
+    <header>
+      <h1>Visor de personajes</h1>
+      <p>Usa los mismos GLB que carga el juego. También puedes arrastrar un GLB nuevo al escenario.</p>
+    </header>
+    <div id="environment" class="notice"></div>
+    <div class="tools">
+      <label class="file-button" for="local-files">Cargar GLB local</label>
+      <input id="local-files" type="file" multiple accept=".glb,.gltf,.bin,.fbx,.obj,.mtl,.stl,.ply">
+      <button id="reload-catalog">Actualizar catálogo</button>
+    </div>
+    <input id="filter" type="search" placeholder="Filtrar personajes…">
+    <div id="catalog"></div>
+  </aside>
+  <main id="stage">
+    <div id="canvas"></div>
+    <div id="topbar">
+      <div id="model-title">Selecciona un personaje del catálogo o carga un archivo</div>
+      <button id="wireframe">Wireframe</button>
+      <button id="center">Centrar</button>
+    </div>
+    <div id="animation-bar"><span>Animación</span><select id="clips"></select><button id="play">Pausar</button></div>
+    <div id="drop"><div><strong>Suelta aquí el GLB</strong><br><span>Se cargará solo en este visor; no modifica el juego.</span></div></div>
+    <div id="status">Listo.</div>
+  </main>
+</div>
+<script type="module">
+  import * as THREE from 'three';
+  import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+  import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+  import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+  import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+  import { MTLLoader } from 'three/addons/loaders/MTLLoader.js';
+  import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+  import { PLYLoader } from 'three/addons/loaders/PLYLoader.js';
+
+  const EMBEDDED_CATALOG = [{"group":"Criaturas y rigs del juego","id":"skeleton_hero","label":"skeleton hero","url":"models/characters/skeleton.glb","source":"embedded"},{"group":"Héroes y personajes","id":"hero_man","label":"hero man","url":"models/characters/man.glb","source":"embedded"},{"group":"Héroes y personajes","id":"hero_mage","label":"hero mage","url":"models/characters/dawn-mage.glb","source":"embedded"},{"group":"Héroes y personajes","id":"hero_wight_man","label":"hero wight man","url":"models/characters/wight_man.glb","source":"embedded"},{"group":"Héroes y personajes","id":"hero_wight_woman","label":"hero wight woman","url":"models/characters/wight_woman.glb","source":"embedded"},{"group":"Héroes y personajes","id":"human_man","label":"human man","url":"models/characters/man.glb","source":"embedded"},{"group":"Héroes y personajes","id":"human_woman","label":"human woman","url":"models/characters/woman.glb","source":"embedded"},{"group":"Héroes y personajes","id":"human_elder","label":"human elder","url":"models/characters/man.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"unfinished_heavy","label":"unfinished heavy","url":"models/characters/man.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"echo_colossus","label":"echo colossus","url":"models/characters/man.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"stitched_heavy","label":"stitched heavy","url":"models/characters/man.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"unfinished_taker","label":"unfinished taker","url":"models/characters/man.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"unfinished_thrower","label":"unfinished thrower","url":"models/characters/woman.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"still_figure","label":"still figure","url":"models/characters/man.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"lamplighter","label":"lamplighter","url":"models/characters/man.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"lamplighter_still","label":"lamplighter still","url":"models/characters/man.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"still_mist","label":"still mist","url":"models/characters/woman.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"still_wight","label":"still wight","url":"models/characters/wight_man.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"still_wight_woman","label":"still wight woman","url":"models/characters/wight_woman.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"still_heavy","label":"still heavy","url":"models/characters/man.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"first_to_stop","label":"first to stop","url":"models/characters/man.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"mender","label":"mender","url":"models/characters/man.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"mended","label":"mended","url":"models/characters/man.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"timekeeper","label":"timekeeper","url":"models/characters/man.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"timekeeper_figure","label":"timekeeper figure","url":"models/characters/man.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"reeve","label":"reeve","url":"models/characters/man.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"timekeeper_duelist","label":"timekeeper duelist","url":"models/characters/man.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"timekeeper_armoured","label":"timekeeper armoured","url":"models/characters/man.glb","source":"embedded"},{"group":"Maljut","id":"warden","label":"Heraldo de Maljut","url":"models/characters/man.glb","source":"embedded"},{"group":"Maljut","id":"wolf","label":"Lobo de Maljut","url":"models/creatures/wolf.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"rat","label":"rat","url":"models/creatures/rat.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"bat","label":"bat","url":"models/creatures/bat.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"spider","label":"spider","url":"models/creatures/spider.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"stegosaurus","label":"stegosaurus","url":"models/creatures/stegosaurus.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"crawler","label":"crawler","url":"models/creatures/crawler.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"silt_ooze","label":"silt ooze","url":"models/creatures/silt_ooze.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"spined_ooze","label":"spined ooze","url":"models/creatures/spined_ooze.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"sporecap","label":"sporecap","url":"models/creatures/sporecap.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"cave_shade","label":"cave shade","url":"models/creatures/cave_shade.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"drifter","label":"drifter","url":"models/creatures/drifter.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"skeleton_thrall","label":"skeleton thrall","url":"models/characters/skeleton.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"skeleton_caster","label":"skeleton caster","url":"models/characters/skeleton.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"serpent","label":"serpent","url":"models/creatures/serpent.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"sundercoil","label":"sundercoil","url":"models/creatures/sundercoil.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"imp","label":"imp","url":"models/creatures/imp.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"imp_trident","label":"imp trident","url":"models/creatures/imp.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"golem","label":"golem","url":"models/creatures/golem.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"beetle","label":"beetle","url":"models/creatures/beetle.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"rime_hart","label":"rime hart","url":"models/creatures/rime_hart.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"skull_wraith","label":"skull wraith","url":"models/creatures/skull_wraith.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"still_monolith","label":"still monolith","url":"models/creatures/still_monolith.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"loom_frame","label":"loom frame","url":"models/creatures/loom_frame.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"needle_wasp","label":"needle wasp","url":"models/creatures/needle_wasp.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"storm_drake","label":"storm drake","url":"models/creatures/storm_drake.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"gale_stalker","label":"gale stalker","url":"models/creatures/gale_stalker.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"thunder_horn","label":"thunder horn","url":"models/creatures/thunder_horn.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"standing_clock","label":"standing clock","url":"models/creatures/standing_clock.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"ledger_plinth","label":"ledger plinth","url":"models/creatures/ledger_plinth.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"appraiser","label":"appraiser","url":"models/characters/woman.glb","source":"embedded"},{"group":"Criaturas y rigs del juego","id":"demon_blind","label":"demon blind","url":"models/creatures/demon_blind.glb","source":"embedded"},{"group":"Maljut","id":"loco","label":"Loco de Maljut","url":"models/creatures/loco-rigged.glb","source":"embedded"},{"group":"Maljut","id":"mago","label":"Mago de Maljut","url":"models/creatures/mago-rigged.glb","source":"embedded"},{"group":"Maljut","id":"priestess","label":"Sacerdotisa de Maljut — archivo del juego","url":"models/creatures/priestess-tripo-hd.glb","source":"embedded"},{"group":"Maljut","id":"satan","label":"Satán de Maljut","url":"models/creatures/satan-full-rigged.glb","source":"embedded"},{"group":"Maljut / Sacerdotisa","id":"priestess-old","label":"Sacerdotisa — rig anterior","url":"models/creatures/priestess-rigged.glb","source":"embedded"},{"group":"Maljut / Sacerdotisa","id":"priestess-blue","label":"Sacerdotisa — azul y plata","url":"models/creatures/priestess-blue-silver-rigged.glb","source":"embedded"}];
+
+  const els = {
+    canvas: document.querySelector('#canvas'), catalog: document.querySelector('#catalog'), filter: document.querySelector('#filter'),
+    status: document.querySelector('#status'), title: document.querySelector('#model-title'), environment: document.querySelector('#environment'),
+    clips: document.querySelector('#clips'), animationBar: document.querySelector('#animation-bar'), play: document.querySelector('#play'), drop: document.querySelector('#drop')
+  };
+  const assetRoot = location.protocol === 'file:' ? new URL('../public/', location.href).href : new URL('/', location.href).href;
+  const served = location.protocol !== 'file:';
+  els.environment.textContent = served ? 'Servidor activo: las rutas apuntan a los assets reales del juego.' : 'Abierto como archivo local: el catálogo se muestra, pero el navegador puede bloquear fetch de los GLB. Para ver los assets del juego, abre esta carpeta con el servidor de desarrollo o carga el GLB desde el selector.';
+  els.environment.classList.toggle('bad', !served);
+
+  let scene, camera, renderer, controls, current = null, mixer = null, action = null, clips = [], wire = false, catalog = [];
+  const thumbnailRenderer = new THREE.WebGLRenderer({ antialias:true, alpha:true, preserveDrawingBuffer:true });
+  thumbnailRenderer.setPixelRatio(1); thumbnailRenderer.setSize(180, 100, false); thumbnailRenderer.outputColorSpace = THREE.SRGBColorSpace;
+  const thumbnailScene = new THREE.Scene(); thumbnailScene.background = new THREE.Color(0x1a1e27);
+  thumbnailScene.add(new THREE.HemisphereLight(0xf4ead6, 0x303543, 2.1));
+  const thumbnailKey = new THREE.DirectionalLight(0xfff1d2, 2.8); thumbnailKey.position.set(3, 5, 4); thumbnailScene.add(thumbnailKey);
+  const thumbnailCamera = new THREE.PerspectiveCamera(35, 1.8, .01, 2000);
+  const thumbnailCache = new Map();
+  const thumbnailQueue = [];
+  let thumbnailBusy = false;
+  const clock = new THREE.Clock();
+  const group = new THREE.Group();
+  scene = new THREE.Scene(); scene.background = new THREE.Color(0x101217); scene.add(group);
+  camera = new THREE.PerspectiveCamera(42, 1, .01, 2000); camera.position.set(0, 1.5, 4);
+  renderer = new THREE.WebGLRenderer({ antialias:true }); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; els.canvas.append(renderer.domElement);
+  controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true;
+  scene.add(new THREE.HemisphereLight(0xf4ead6, 0x303543, 1.8));
+  const key = new THREE.DirectionalLight(0xfff1d2, 2.6); key.position.set(4, 8, 6); key.castShadow = true; scene.add(key);
+  const fill = new THREE.DirectionalLight(0x9db9ff, 1.1); fill.position.set(-5, 4, -6); scene.add(fill);
+  const grid = new THREE.GridHelper(20, 40, 0x4b4f59, 0x252a34); scene.add(grid);
+
+  function status(text, error = false) { els.status.textContent = text; els.status.classList.toggle('error', error); }
+  function resize() { const w = els.canvas.clientWidth, h = els.canvas.clientHeight; camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix(); renderer.setSize(w, h, false); }
+  addEventListener('resize', resize); resize();
+  function animate() { requestAnimationFrame(animate); const dt = clock.getDelta(); if (mixer) mixer.update(dt); controls.update(); renderer.render(scene, camera); }
+  animate();
+
+  function clear() {
+    if (mixer) mixer.stopAllAction(); mixer = null; action = null; clips = []; els.clips.innerHTML = ''; els.animationBar.style.display = 'none';
+    if (!current) return; group.remove(current); current.traverse(o => { if (!o.isMesh) return; o.geometry?.dispose(); const mats = Array.isArray(o.material) ? o.material : [o.material]; mats.forEach(m => m?.dispose?.()); }); current = null;
+  }
+  function center() {
+    if (!current) return; const box = new THREE.Box3().setFromObject(current), size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3()); current.position.x -= mid.x; current.position.z -= mid.z; current.position.y -= box.min.y;
+    const max = Math.max(size.x, size.y, size.z, .01), distance = max / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) * 1.75; camera.position.set(0, size.y * .72, distance); controls.target.set(0, size.y * .45, 0); controls.update();
+  }
+  function setupAnimations(model, list) {
+    if (!list?.length) return; clips = list; mixer = new THREE.AnimationMixer(model); els.clips.innerHTML = ''; list.forEach((clip, i) => { const option = document.createElement('option'); option.value = i; option.textContent = `${i + 1}. ${clip.name || 'sin nombre'}`; els.clips.append(option); }); els.animationBar.style.display = 'flex'; playClip(0); }
+  function playClip(index) { if (!mixer || !clips[index]) return; action?.stop(); action = mixer.clipAction(clips[index]); action.reset().play(); els.play.textContent = 'Pausar'; }
+  function applyWireframe() { current?.traverse(o => { if (!o.isMesh) return; (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m) m.wireframe = wire; }); }); }
+
+  function assetCandidates(path) {
+    const clean = String(path).replace(/^\/+/, '');
+    if (!served) return [new URL(clean, assetRoot).href];
+    return [new URL(clean, assetRoot).href, new URL(`public/${clean}`, assetRoot).href];
+  }
+
+  async function loadGltfFromCandidates(path) {
+    let lastError = null;
+    for (const url of assetCandidates(path)) {
+      try { return await new GLTFLoader().loadAsync(url); }
+      catch (error) { lastError = error; }
+    }
+    throw lastError ?? new Error(`No se encontró ${path}`);
+  }
+
+  function disposeThumbnail(object) {
+    object.traverse(o => { if (!o.isMesh) return; o.geometry?.dispose(); const mats = Array.isArray(o.material) ? o.material : [o.material]; mats.forEach(m => m?.dispose?.()); });
+  }
+
+  async function makeThumbnail(entry, row) {
+    const target = row.querySelector('.thumb'); if (!target || target.dataset.ready === '1') return;
+    if (thumbnailCache.has(entry.url)) { target.innerHTML = `<img alt="Miniatura de ${entry.label}" src="${thumbnailCache.get(entry.url)}">`; target.dataset.ready = '1'; return; }
+    if (!served) { target.textContent = 'Abrí con servidor'; return; }
+    target.textContent = 'cargando…';
+    try {
+      const gltf = await loadGltfFromCandidates(entry.url); const object = gltf.scene; thumbnailScene.add(object);
+      const box = new THREE.Box3().setFromObject(object); const size = box.getSize(new THREE.Vector3()); const mid = box.getCenter(new THREE.Vector3());
+      object.position.sub(mid); object.position.y += size.y * .02;
+      const max = Math.max(size.x, size.y, size.z, .01); const distance = max / (2 * Math.tan(THREE.MathUtils.degToRad(thumbnailCamera.fov / 2))) * 1.35;
+      thumbnailCamera.position.set(0, size.y * .52, distance); thumbnailCamera.lookAt(0, size.y * .45, 0); thumbnailRenderer.render(thumbnailScene, thumbnailCamera);
+      const image = thumbnailRenderer.domElement.toDataURL('image/png'); thumbnailCache.set(entry.url, image); target.innerHTML = `<img alt="Miniatura de ${entry.label}" src="${image}">`; target.dataset.ready = '1';
+      thumbnailScene.remove(object); disposeThumbnail(object);
+    } catch (error) { target.textContent = 'no disponible'; target.title = error?.message ?? String(error); }
+  }
+
+  async function drainThumbnailQueue() {
+    if (thumbnailBusy) return; thumbnailBusy = true;
+    while (thumbnailQueue.length) { const item = thumbnailQueue.shift(); await makeThumbnail(item.entry, item.row); }
+    thumbnailBusy = false;
+  }
+
+  function queueThumbnail(entry, row) { thumbnailQueue.push({ entry, row }); drainThumbnailQueue(); }
+
+  async function loadUrl(entry, row) {
+    if (!served) { status('Este archivo está abierto como file://. Abre el visor desde el servidor del juego para cargar rutas directas, o usa Cargar GLB local.', true); return; }
+    row?.querySelector('.dot')?.classList.remove('ok', 'bad'); status(`Cargando ${entry.url}…`); clear();
+    try {
+      const gltf = await loadGltfFromCandidates(entry.url);
+      show(gltf.scene, gltf.animations, entry.label ?? entry.id); row?.querySelector('.dot')?.classList.add('ok');
+    } catch (error) { row?.querySelector('.dot')?.classList.add('bad'); status(`No se pudo abrir ${entry.url}: ${error?.message ?? error}. Comprueba que estás usando el servidor del proyecto.`, true); console.error(error); }
+  }
+  function show(object, animations, label) { clear(); current = object; group.add(current); current.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); center(); setupAnimations(current, animations); els.title.textContent = `${label} — archivo directo del juego`; status(`Cargado: ${label}`); }
+  async function loadLocal(files) {
+    const list = [...files]; const file = list.find(f => /\.glb$/i.test(f.name)) ?? list.find(f => /\.gltf$/i.test(f.name)); if (!file) { status('Selecciona un archivo GLB o GLTF.', true); return; }
+    status(`Cargando archivo local ${file.name}…`); clear();
+    try {
+      let object, animations = [];
+      if (/\.glb$/i.test(file.name) || /\.gltf$/i.test(file.name)) { const loader = new GLTFLoader(); const gltf = await loader.parseAsync(await file.arrayBuffer(), ''); object = gltf.scene; animations = gltf.animations; }
+      else if (/\.fbx$/i.test(file.name)) { object = new FBXLoader().parse(await file.arrayBuffer(), ''); animations = object.animations; }
+      else if (/\.obj$/i.test(file.name)) { const obj = new OBJLoader().parse(await file.text()); object = obj; }
+      else if (/\.stl$/i.test(file.name)) { object = new THREE.Mesh(new STLLoader().parse(await file.arrayBuffer()), new THREE.MeshStandardMaterial({ color:0xb9c8df, roughness:.42 })); }
+      else if (/\.ply$/i.test(file.name)) { object = new THREE.Mesh(new PLYLoader().parse(await file.arrayBuffer()), new THREE.MeshStandardMaterial({ color:0xb8d6bd, roughness:.5 })); }
+      show(object, animations, `Local: ${file.name}`);
+    } catch (error) { status(`Error leyendo ${file.name}: ${error?.message ?? error}`, true); console.error(error); }
+  }
+
+  function renderCatalog() {
+    const query = els.filter.value.trim().toLowerCase(); els.catalog.innerHTML = ''; const visible = catalog.filter(e => `${e.id} ${e.label} ${e.url}`.toLowerCase().includes(query));
+    const groups = [...new Set(visible.map(e => e.group))];
+    thumbnailQueue.length = 0;
+    for (const groupName of groups) { const title = document.createElement('div'); title.className = 'group-title'; title.textContent = groupName; els.catalog.append(title); for (const entry of visible.filter(e => e.group === groupName)) { const row = document.createElement('button'); row.className = 'model-row'; row.innerHTML = `<span class="thumb"><span>3D</span></span><span class="model-meta"><span class="dot"></span><strong>${entry.label}</strong><small>${entry.url}</small></span>`; row.addEventListener('click', () => loadUrl(entry, row)); els.catalog.append(row); queueThumbnail(entry, row); } }
+    if (!visible.length) { const empty = document.createElement('p'); empty.textContent = 'No hay coincidencias.'; empty.style.padding = '0 6px'; els.catalog.append(empty); }
+  }
+  async function loadCatalog() {
+    const fallback = EMBEDDED_CATALOG;
+    try {
+      let response = null;
+      for (const url of assetCandidates('data/rigs.json')) {
+        try { const candidate = await fetch(url); if (candidate.ok) { response = candidate; break; } } catch (_) { /* prueba la siguiente raíz */ }
+      }
+      if (!response) throw new Error('No se encontró data/rigs.json en las raíces disponibles');
+      const rigs = await response.json();
+      const fromData = rigs.filter(r => typeof r.url === 'string' && /\.glb$/i.test(r.url)).map(r => ({ id:r.id, label:r.id, url:r.url, group:r.id === 'priestess' || ['loco','mago','satan','wolf','warden'].includes(r.id) ? 'Maljut' : r.id.startsWith('hero') ? 'Héroes' : 'Rigs del juego', source:'data' }));
+      const byUrl = new Map(EMBEDDED_CATALOG.map(e => [e.id, e])); fromData.forEach(e => { byUrl.set(e.id, e); }); catalog = [...byUrl.values()];
+      status(`Catálogo actualizado: ${catalog.length} modelos registrados.`);
+    } catch (error) { catalog = fallback; status(`No se pudo leer data/rigs.json; se muestra el catálogo de respaldo. ${error?.message ?? error}`, !served); }
+    renderCatalog();
+  }
+
+  document.querySelector('#local-files').addEventListener('change', e => loadLocal(e.target.files));
+  document.querySelector('#reload-catalog').addEventListener('click', loadCatalog); els.filter.addEventListener('input', renderCatalog);
+  document.querySelector('#center').addEventListener('click', center); document.querySelector('#wireframe').addEventListener('click', () => { wire = !wire; applyWireframe(); });
+  els.clips.addEventListener('change', e => playClip(Number(e.target.value))); els.play.addEventListener('click', () => { if (!action) return; action.paused = !action.paused; els.play.textContent = action.paused ? 'Reanudar' : 'Pausar'; });
+  addEventListener('dragenter', e => { e.preventDefault(); els.drop.classList.add('show'); }); addEventListener('dragover', e => e.preventDefault()); addEventListener('dragleave', e => { if (e.target === els.drop) els.drop.classList.remove('show'); }); addEventListener('drop', e => { e.preventDefault(); els.drop.classList.remove('show'); loadLocal(e.dataTransfer.files); });
+  loadCatalog();
+</script>
+</body>
+</html>

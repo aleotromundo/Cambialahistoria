@@ -39,3 +39,14 @@ void test('both pages opt in to cross-document view transitions and share the le
   assert.match(title, /@import "\.\/page-transition\.css";/);
   assert.match(title, /body\s*\{\s*animation:\s*page-in /);
 });
+
+void test('the abstract hero tunes in and out with blue CRT bands, while reduced motion disables the effect', (): void => {
+  const css: string = readFileSync(new URL('./landing.css', import.meta.url), 'utf8');
+  assert.match(css, /\.hero::before\s*,\s*\.hero::after/);
+  assert.match(css, /@keyframes hero-sync-in/);
+  assert.match(css, /@keyframes hero-sync-out/);
+  assert.match(css, /body\.leaving \.hero::before/);
+  assert.match(css, /prefers-reduced-motion:\s*reduce/);
+  assert.match(css, /--page-leave-ms:\s*560ms/);
+  assert.match(LEAVE.durationToken, /page-leave-ms/);
+});

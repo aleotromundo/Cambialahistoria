@@ -29,6 +29,13 @@ void test('a rig with no frame wears nothing framed, and one with a frame names 
   assert.equal(rig({ ...source(), frame: 'man' }, 'rig').frame, 'man');
 });
 
+void test('a rig may set a minimum model texture size and rejects non-positive or fractional values', (): void => {
+  assert.equal(rig(source(), 'rig').minModelTextureSize, undefined);
+  assert.equal(rig({ ...source(), minModelTextureSize: 2048 }, 'rig').minModelTextureSize, 2048);
+  assert.throws((): unknown => rig({ ...source(), minModelTextureSize: 0 }, 'rig'), ContentError);
+  assert.throws((): unknown => rig({ ...source(), minModelTextureSize: 2048.5 }, 'rig'), ContentError);
+});
+
 void test('a socket offset that is not three numbers is refused', (): void => {
   assert.throws((): void => {
     rig({ ...source(), sockets: { hand_r: { bone: 'hand_r', position: [0, 0], rotationDegrees: [0, 0, 0], scale: 1 } } }, 'rig');

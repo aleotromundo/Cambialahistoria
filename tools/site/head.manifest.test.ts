@@ -86,7 +86,8 @@ function nodeWithId(nodes: readonly Fields[], id: string): Fields {
 void test('the web manifest names the game, opens the game and matches the page colours', (): void => {
   const fields: Fields = manifest();
   assert.equal(text(fields, 'name'), SITE.name);
-  assert.ok(text(fields, 'short_name').length <= 12);
+  assert.equal(text(fields, 'name'), 'Tormenta Perdida');
+  assert.equal(text(fields, 'short_name'), 'Tormenta Perdida');
   assert.equal(text(fields, 'start_url'), SITE.playPath);
   assert.equal(text(fields, 'scope'), '/');
   assert.equal(text(fields, 'lang'), SITE.language);

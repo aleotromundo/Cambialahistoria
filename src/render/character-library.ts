@@ -8,7 +8,7 @@ import { wearFrames, wearKey, wearModel, wearsOnFrame } from '../../sim/wear.ts'
 import { heroRig } from '../../sim/hero.ts';
 import type { PlayerState } from '../../sim/world/types.ts';
 import { clipUrl, rigClipNames } from '../../sim/content/clips.ts';
-import { renderBudget } from '../mobile/quality.ts';
+import { modelTextureSizeFor, renderBudget } from '../mobile/quality.ts';
 import { disposeMaterialTextures, shrinkModelTextures } from '../mobile/textures.ts';
 import { groupBodies, skinnedMeshes } from './wearables.ts';
 import type { BodyGroupings } from './wearables.ts';
@@ -136,7 +136,7 @@ export function wornOn(rig: Pick<LoadedRig, 'privateBody'>, wear: readonly strin
 
 const lanes: FetchLanes = createFetchLanes(FETCH_LANES.backgroundAtOnce);
 
-export function loadModel(loader: GLTFLoader, path: string, gate: TurnGate = OPEN_GATE, receiving?: () => void, lane: FetchLane = 'foreground'): Promise<GLTF> {
+export function loadModel(loader: GLTFLoader, path: string, gate: TurnGate = OPEN_GATE, receiving?: () => void, lane: FetchLane = 'foreground', minModelTextureSize?: number): Promise<GLTF> {
   const cached: Promise<GLTF> | undefined = pending.get(path);
   if (cached !== undefined) {
     if (lane === 'foreground') lanes.promote(path);
@@ -145,7 +145,7 @@ export function loadModel(loader: GLTFLoader, path: string, gate: TurnGate = OPE
   const fetched: Promise<GLTF> = lanes.run(lane, path, async (): Promise<GLTF> => loader.parseAsync(await downloadModel(loader, path, receiving), LoaderUtils.extractUrlBase(assetUrl(path))));
   const started: Promise<GLTF> = fetched.then(async (gltf: GLTF): Promise<GLTF> => {
     await gate.turn();
-    return shrinkModel(gltf);
+    return shrinkModel(gltf, minModelTextureSize);
   });
   pending.set(path, started);
   started.catch((): void => {
@@ -165,17 +165,17 @@ function downloadModel(loader: GLTFLoader, path: string, receiving: (() => void)
   }, createBrowserTimers(), STALL.limitMs, path, STALL.attempts);
 }
 
-function shrinkModel(gltf: GLTF): GLTF {
+function shrinkModel(gltf: GLTF, minModelTextureSize: number | undefined): GLTF {
   addBoxUvs(gltf.scene);
-  shrinkModelTextures(gltf.scene, renderBudget().maxModelTextureSize, renderBudget().modelAnisotropy);
+  shrinkModelTextures(gltf.scene, modelTextureSizeFor(renderBudget(), minModelTextureSize), renderBudget().modelAnisotropy);
   return gltf;
 }
 
 const kept: Set<string> = new Set<string>();
 
-export function loadKeptModel(loader: GLTFLoader, path: string, gate: TurnGate = OPEN_GATE, receiving?: () => void, lane: FetchLane = 'foreground'): Promise<GLTF> {
+export function loadKeptModel(loader: GLTFLoader, path: string, gate: TurnGate = OPEN_GATE, receiving?: () => void, lane: FetchLane = 'foreground', minModelTextureSize?: number): Promise<GLTF> {
   kept.add(path);
-  return loadModel(loader, path, gate, receiving, lane);
+  return loadModel(loader, path, gate, receiving, lane, minModelTextureSize);
 }
 
 export function forgetModel(path: string): void {
@@ -255,8 +255,8 @@ async function loadRig(loader: GLTFLoader, def: RigDef, backgroundGate?: TurnGat
   return built ?? buildRig(loader, def, null, backgroundGate);
 }
 
-function privateBodyFile(found: PrivateBodyFiles): Promise<LoadedClipFile> {
-  shrinkModelTextures(found.body.scene, renderBudget().maxModelTextureSize, renderBudget().modelAnisotropy);
+function privateBodyFile(found: PrivateBodyFiles, minModelTextureSize: number | undefined): Promise<LoadedClipFile> {
+  shrinkModelTextures(found.body.scene, modelTextureSizeFor(renderBudget(), minModelTextureSize), renderBudget().modelAnisotropy);
   return Promise.resolve(found.body);
 }
 
@@ -266,7 +266,7 @@ async function buildRig(loader: GLTFLoader, publicDef: RigDef, own: PrivateBodyF
   const lane: FetchLane = backgroundGate === undefined ? 'foreground' : 'background';
   const externalClips: readonly string[] = publicDef.clipFolder === '' ? [] : rigClipNames(publicDef);
   const [main, extras] = await loadRigFiles<LoadedClipFile>(
-    (receiving: () => void): Promise<LoadedClipFile> => (own === null ? loadKeptModel(loader, def.url, gate, backgroundGate === undefined ? receiving : undefined, lane) : privateBodyFile(own)),
+    (receiving: () => void): Promise<LoadedClipFile> => (own === null ? loadKeptModel(loader, def.url, gate, backgroundGate === undefined ? receiving : undefined, lane, publicDef.minModelTextureSize) : privateBodyFile(own, publicDef.minModelTextureSize)),
     (): Promise<LoadedClipFile[]> => Promise.all(externalClips.map((clip: string): Promise<LoadedClipFile> => loadKeptModel(loader, clipUrl(publicDef, clip), gate, undefined, lane))),
   );
   const ownClips: readonly ClipSource[] = (own?.clips ?? []).map((named: PrivateBodyClip): ClipSource => ({ clip: named.clip, scene: named.scene }));

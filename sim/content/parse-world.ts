@@ -241,7 +241,7 @@ function zoneDuel(value: unknown, where: string): ZoneDuel | null {
   const source: Fields = fields(value, where);
   const home: ZoneReturn | null = zoneReturn(source['home'], `${where}.home`);
   if (home === null) throw new ContentError(`${where}.home`, 'a duel needs a home to return the hero to');
-  return { rival: point(source['rival'], `${where}.rival`), home, gear: source['gear'] === undefined ? 'own' : choice(source, 'gear', DUEL_GEAR, where), heroDamage: source['heroDamage'] === undefined ? 1 : positive(source, 'heroDamage', where) };
+  return { rival: point(source['rival'], `${where}.rival`), home, gear: source['gear'] === undefined ? 'own' : choice(source, 'gear', DUEL_GEAR, where), heroDamage: source['heroDamage'] === undefined ? 1 : positive(source, 'heroDamage', where), look: nullableText(source, 'look', where) };
 }
 
 function zoneVoice(value: unknown, where: string): ZoneVoice {
@@ -253,9 +253,10 @@ function zoneVoice(value: unknown, where: string): ZoneVoice {
 
 function zoneAmbience(value: unknown, where: string): ZoneAmbience {
   const source: Fields = fields(value, where);
+  const background: string = text(source, 'background', where);
   return {
-    background: text(source, 'background', where),
-    ...(source['fogColor'] === undefined ? {} : { fogColor: text(source, 'fogColor', where) }),
+    background,
+    fogColor: source['fogColor'] === undefined ? background : text(source, 'fogColor', where),
     abyss: text(source, 'abyss', where),
     fogNear: numeric(source, 'fogNear', where),
     fogFar: numeric(source, 'fogFar', where),
