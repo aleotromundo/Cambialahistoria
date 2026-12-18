@@ -7859,6 +7859,7 @@
       ]
     }
   },
+  {
     "id": "loco",
     "url": "models/creatures/loco-rigged.glb",
     "clipFolder": "models/animations/universal",
@@ -8125,6 +8126,7 @@
       ]
     }
   },
+  {
     "id": "satan",
     "url": "models/creatures/satan-full-rigged.glb",
     "clipFolder": "models/animations/satan",
