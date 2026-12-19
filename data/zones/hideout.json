@@ -177,41 +177,66 @@
     {"npc": "warden_porter", "x": 26, "z": 15.5, "facingDegrees": 225, "routine": {"pace": 1.2, "stops": [
       {"wait": 4.5},
       {"at": {"x": 27.8, "z": 14.6}, "facingDegrees": 8, "wait": 3.8, "action": "tend_goods"},
-      {"at": {"x": 30, "z": 12.9}, "facingDegrees": 313, "wait": 4.4, "action": "tend_goods"}
+      {"at": {"x": 30, "z": 12.9}, "facingDegrees": 313, "wait": 4.4, "action": "tend_goods"},
+      {"at": {"x": 12, "z": 10}, "facingDegrees": 90, "wait": 2.4},
+      {"at": {"x": 46, "z": 30}, "facingDegrees": 250, "wait": 2.4},
+      {"at": {"x": 12, "z": 30}, "facingDegrees": 20, "wait": 2.4},
+      {"at": {"x": 26, "z": 34}, "facingDegrees": 0, "wait": 2.4},
+      {"approachHero": 2.6, "wait": 3}
     ]}},
     {"npc": "warden_trader", "x": 30.1, "z": 18.25, "facingDegrees": 99, "routine": {"pace": 1, "idle": "at_counter", "stops": [
       {"wait": 3.5, "action": "tend_goods"},
-      {"facingDegrees": 247, "wait": 6.8}
+      {"at": {"x": 10, "z": 14}, "facingDegrees": 247, "wait": 2.5},
+      {"at": {"x": 42, "z": 10}, "facingDegrees": 180, "wait": 2.5},
+      {"at": {"x": 46, "z": 30}, "facingDegrees": 250, "wait": 2.5},
+      {"at": {"x": 14, "z": 34}, "facingDegrees": 60, "wait": 2.5},
+      {"approachHero": 2.6, "wait": 3}
     ]}},
     {"npc": "warden_guide", "x": 18.5, "z": 21, "facingDegrees": 260, "when": [{"type": "flag", "flag": "warden_ahead", "not": true}, {"type": "flag", "flag": "warden_fell", "not": true}]},
     {"npc": "reeve", "x": 21.5, "z": 24.5, "facingDegrees": 151, "when": [{"type": "defeated", "monster": "ledger_keeper"}]},
     {"npc": "camp_carpenter", "x": 14.8, "z": 23.8, "facingDegrees": 0, "routine": {"pace": 1, "stops": [
       {"wait": 2.5, "action": "chop"},
-      {"wait": 3.3, "action": "chop"},
-      {"facingDegrees": 310, "wait": 3}
+      {"at": {"x": 10, "z": 10}, "facingDegrees": 90, "wait": 2.5},
+      {"at": {"x": 42, "z": 18}, "facingDegrees": 270, "wait": 2.5},
+      {"at": {"x": 46, "z": 34}, "facingDegrees": 250, "wait": 2.5},
+      {"at": {"x": 26, "z": 34}, "facingDegrees": 0, "wait": 2.5},
+      {"approachHero": 2.6, "wait": 3}
     ]}},
     {"npc": "warden_lookout", "x": 31, "z": 23, "facingDegrees": 126, "routine": {"pace": 1.15, "stops": [
       {"wait": 1.8},
       {"at": {"x": 37.25, "z": 23}, "facingDegrees": 107, "wait": 5.7},
       {"at": {"x": 34.25, "z": 27.75}, "facingDegrees": 0, "wait": 4.8},
-      {"at": {"x": 29.75, "z": 26.25}, "facingDegrees": 284, "wait": 3.9}
+      {"at": {"x": 10, "z": 10}, "facingDegrees": 45, "wait": 2.5},
+      {"at": {"x": 46, "z": 30}, "facingDegrees": 250, "wait": 2.5},
+      {"at": {"x": 12, "z": 34}, "facingDegrees": 60, "wait": 2.5},
+      {"approachHero": 2.6, "wait": 3}
     ]}},
     {"npc": "thread", "x": 28, "z": 20.5, "facingDegrees": 250, "when": [{"type": "flag", "flag": "thread_freed"}]},
     {"npc": "warden_returned", "x": 18.5, "z": 21, "facingDegrees": 260, "when": [{"type": "flag", "flag": "seeker_defeated"}]},
     {"npc": "warden_auctioneer", "x": 18.25, "z": 14.75, "facingDegrees": 80, "routine": {"pace": 1, "idle": "at_counter", "stops": [
       {"facingDegrees": 165, "wait": 6},
-      {"wait": 4, "action": "tend_goods"}
+      {"at": {"x": 10, "z": 30}, "facingDegrees": 20, "wait": 2.5},
+      {"at": {"x": 42, "z": 18}, "facingDegrees": 270, "wait": 2.5},
+      {"at": {"x": 46, "z": 34}, "facingDegrees": 250, "wait": 2.5},
+      {"at": {"x": 26, "z": 10}, "facingDegrees": 0, "wait": 2.5},
+      {"approachHero": 2.6, "wait": 3}
     ]}},
     {"npc": "warden_appraiser", "x": 25.95, "z": 10.15, "facingDegrees": 180, "routine": {"pace": 1, "idle": "at_desk", "stops": [
       {"wait": 4.8, "action": "inspect_goods"},
-      {"facingDegrees": 150, "wait": 2.5, "action": "inspect_goods"},
-      {"facingDegrees": 0, "wait": 5.4}
+      {"at": {"x": 10, "z": 14}, "facingDegrees": 90, "wait": 2.5},
+      {"at": {"x": 42, "z": 26}, "facingDegrees": 270, "wait": 2.5},
+      {"at": {"x": 14, "z": 34}, "facingDegrees": 60, "wait": 2.5},
+      {"at": {"x": 46, "z": 10}, "facingDegrees": 180, "wait": 2.5},
+      {"approachHero": 2.6, "wait": 3}
     ]}},
     {"npc": "timekeeper_seeker", "x": 37, "z": 6, "facingDegrees": 317, "when": [{"type": "objective", "quest": "the_next_count", "objective": "out", "is": "current"}], "leave": 2.5},
     {"npc": "wick", "x": 34.5, "z": 11, "facingDegrees": 135, "when": [{"type": "flag", "flag": "wick_freed"}], "routine": {"pace": 1.05, "stops": [
       {"wait": 3.6},
       {"at": {"x": 34.7, "z": 9.2}, "facingDegrees": 77, "wait": 5.5},
-      {"at": {"x": 31.4, "z": 8.6}, "facingDegrees": 161, "wait": 4.2}
+      {"at": {"x": 10, "z": 18}, "facingDegrees": 90, "wait": 2.5},
+      {"at": {"x": 46, "z": 30}, "facingDegrees": 250, "wait": 2.5},
+      {"at": {"x": 12, "z": 34}, "facingDegrees": 60, "wait": 2.5},
+      {"approachHero": 2.6, "wait": 3}
     ]}}
   ],
   "voices": [

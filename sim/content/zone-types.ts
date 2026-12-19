@@ -153,6 +153,7 @@ export interface NpcStop extends ZonePoint {
   readonly facingDegrees: number;
   readonly wait: number;
   readonly action: string | null;
+  readonly approachHero?: number;
 }
 
 export interface NpcRoutine {

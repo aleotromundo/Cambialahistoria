@@ -179,6 +179,7 @@ function npcRoutine(value: unknown, home: ZoneNpc, where: string): NpcRoutine {
       facingDegrees: stop['facingDegrees'] === undefined ? home.facingDegrees : numeric(stop, 'facingDegrees', at),
       wait: positive(stop, 'wait', at),
       action: nullableText(stop, 'action', at),
+      ...(stop['approachHero'] === undefined ? {} : { approachHero: positive(stop, 'approachHero', at) }),
     };
   });
   if (stops.length === 0) throw new ContentError(`${where}.stops`, 'an NPC routine needs at least one stop');

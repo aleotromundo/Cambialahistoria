@@ -122,7 +122,7 @@ export function stepNpcs(world: World, dt: number): void {
       const serving: boolean = world.service?.owner === npc.def.id;
       const paused: boolean = talking || approaching || serving;
       if (serving) faceToward(npc, world.player.pos);
-      stepNpcRoutine(world.grid, npc, npc.routine, paused ? 0 : dt);
+      stepNpcRoutine(world.grid, world.player.pos, npc, npc.routine, paused ? 0 : dt);
       walkNpc(npc, paused ? 0 : dt);
       continue;
     }
