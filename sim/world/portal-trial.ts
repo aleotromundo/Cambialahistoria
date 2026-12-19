@@ -30,7 +30,7 @@ export function enterPortalTrial(world: World): void {
     explored: copyExplored(world.player.explored),
     nextItemUid: world.nextItemUid,
   };
-  player.hero = PORTAL_TRIAL_HERO;
+  player.hero = world.content.player.heroes.some((hero): boolean => hero.id === player.hero) ? player.hero : PORTAL_TRIAL_HERO;
   player.inventory = player.inventory.map((): null => null);
   player.equipped = emptyEquipment();
   refreshPlayer(world);
