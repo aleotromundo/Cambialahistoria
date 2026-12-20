@@ -85,7 +85,33 @@
       {"pieces": [{"prop": "cave_crystal_big", "x": -3.5, "z": -1, "rotationDegrees": 20, "scale": 1.2}, {"prop": "cave_boulder_large", "x": 4, "z": -0.5, "rotationDegrees": 140, "scale": 1.3}, {"prop": "cave_ribs_big", "x": 0, "z": 2.2, "rotationDegrees": 80, "scale": 1.1}, {"prop": "basalt_spire", "x": -5.2, "z": 1.6, "rotationDegrees": 300, "scale": 1.1}, {"prop": "basalt_column", "x": 5.4, "z": 1.8, "rotationDegrees": 10, "scale": 1.2}]},
       {"pieces": [{"prop": "post_lantern_lit_wide", "x": -3.7, "z": 0, "rotationDegrees": 0, "scale": 1.3}, {"prop": "castle_statue_base", "x": 3.8, "z": 0.5, "rotationDegrees": 15, "scale": 1.2}, {"prop": "castle_pier", "x": 0, "z": -2.6, "rotationDegrees": 0, "scale": 1.4}, {"prop": "brazier", "x": 0, "z": 2.8, "rotationDegrees": 0, "scale": 1.2}]}
     ],
-    "shore": null,
+    "shore": {
+      "when": [{"type":"flag","flag":"portal_crown_found","is":"yes"},{"type":"flag","flag":"portal_groundbreaker_found","is":"yes"},{"type":"flag","flag":"portal_rainmaker_found","is":"yes"},{"type":"flag","flag":"portal_quietshot_found","is":"yes"},{"type":"flag","flag":"portal_mist_treader_found","is":"yes"}],
+      "ahead": 20,
+      "thin": 0.8,
+      "surface": "forest",
+      "ambience": {"background":"#d8efd2","fogColor":"#d8efd2","abyss":"#b9d6af","fogNear":1100,"fogFar":1200,"skyColor":"#cfe8f5","groundColor":"#9db982","skyIntensity":5.2,"keyColor":"#fff0c0","keyIntensity":2.4},
+      "props": [
+        {"prop":"house_a","x":-16,"z":12,"rotationDegrees":18,"scale":1},
+        {"prop":"house_b","x":8,"z":20,"rotationDegrees":205,"scale":1},
+        {"prop":"hut_patched","x":28,"z":8,"rotationDegrees":160,"scale":1},
+        {"prop":"boulder_2","x":-24,"z":4,"rotationDegrees":36,"scale":1},
+        {"prop":"boulder_3","x":18,"z":30,"rotationDegrees":214,"scale":1},
+        {"prop":"tree_dead_large","x":-28,"z":26,"rotationDegrees":12,"scale":1},
+        {"prop":"tree_dead_medium","x":34,"z":26,"rotationDegrees":188,"scale":1},
+        {"prop":"portal_flowers","x":-8,"z":28,"rotationDegrees":74,"scale":1},
+        {"prop":"portal_flowers","x":12,"z":36,"rotationDegrees":246,"scale":1},
+        {"prop":"reeds","x":-20,"z":40,"rotationDegrees":310,"scale":1},
+        {"prop":"reeds","x":26,"z":42,"rotationDegrees":140,"scale":1},
+        {"prop":"hideout_moss_a","x":-2,"z":48,"rotationDegrees":0,"scale":1},
+        {"prop":"hideout_moss_b","x":14,"z":52,"rotationDegrees":120,"scale":1},
+        {"prop":"fire_pit","x":2,"z":22,"rotationDegrees":0,"scale":1}
+      ],
+      "pools": [],
+      "path": null,
+      "room": {"half": 22,"depth": 48,"margin": 2},
+      "rain": 0
+    },
     "encounters": [
       {"id": "portal_scroll", "when": [], "after": 0, "ahead": 8, "nearing": 0.5, "find": {"type": "item", "item": "malhut_scroll", "marker": "bolt", "sets": {"portal_scroll_found": "yes"}, "equip": false}},
       {"id": "portal_crown", "when": [], "after": 12, "ahead": 9, "nearing": 0.5, "find": {"type": "item", "item": "rusted_blade", "marker": "bolt", "sets": {"portal_crown_found": "yes"}, "equip": false}},

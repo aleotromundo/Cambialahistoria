@@ -3,6 +3,7 @@ import { Raycaster } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { cuesForLife, uiActionForCommand } from '../sim/audio.ts';
+import { allHold } from '../sim/world/conditions.ts';
 import { type CharacterNeeds, type WornBases, zoneCharacterNeeds } from '../sim/wear.ts';
 import type { HeroAppearance } from '../sim/appearance.ts';
 import { keepZones } from '../sim/zone-cache.ts';
@@ -30,7 +31,7 @@ import { startGameServices, type GameServices } from './game-services.ts';
 import { mountTitleBuildLine } from './hud/title-build-line.ts';
 import { createPlayOverlays } from './play-overlays.ts';
 import { startGameGlitches } from './game-glitches.ts';
-import type { HeroDef, LineDef, ZoneAmbience as ZoneLight } from '../sim/content/types.ts';
+import type { Condition, HeroDef, LineDef, ZoneAmbience as ZoneLight } from '../sim/content/types.ts';
 import type { SaveData } from '../sim/save.ts';
 import { toSave } from '../sim/save.ts';
 import { createWorld } from '../sim/world/create.ts';
@@ -152,6 +153,35 @@ const GAME = {
   titleArrivalMs: 1000,
 } as const;
 
+const MALJUT_CLEAR_WHEN: readonly Condition[] = [
+  { type: 'flag', flag: 'portal_crown_found', is: 'yes', not: false },
+  { type: 'flag', flag: 'portal_groundbreaker_found', is: 'yes', not: false },
+  { type: 'flag', flag: 'portal_rainmaker_found', is: 'yes', not: false },
+  { type: 'flag', flag: 'portal_quietshot_found', is: 'yes', not: false },
+  { type: 'flag', flag: 'portal_mist_treader_found', is: 'yes', not: false },
+];
+
+function maljutIsClear(world: World): boolean {
+  return world.zone.id === 'portal_world' && allHold(world, MALJUT_CLEAR_WHEN);
+}
+
+function maljutAmbience(world: World): ZoneLight {
+  if (!maljutIsClear(world)) return world.zone.ambience;
+  return {
+    ...world.zone.ambience,
+    background: '#d8efd2',
+    fogColor: '#d8efd2',
+    abyss: '#b9d6af',
+    fogNear: 1100,
+    fogFar: 1200,
+    skyColor: '#cfe8f5',
+    groundColor: '#9db982',
+    skyIntensity: 5.2,
+    keyColor: '#fff0c0',
+    keyIntensity: 2.4,
+  };
+}
+
 const titleLines: { current: StatusLine | null } = { current: null };
 
 async function start(): Promise<void> {
@@ -189,6 +219,7 @@ async function start(): Promise<void> {
   const keptHero: string | null = save === null ? readHero(createBrowserStore(), content) : null;
   const watching: Watching | null = watchAsked === null ? null : await fetchWatching(content, watchAsked);
   const world: World = watching !== null ? watchedWorld(watching) : createWorld(content, { now: Date.now(), seed: Date.now() >>> 0, save, opening: true, stash: backend.stash(), gold: backend.gold(), ...(keptHero === null ? {} : { hero: keptHero }) });
+  let shownMaljutClear: boolean = maljutIsClear(world);
   if (watching === null) void loadShadeBrain(world, fetchShadeAsset, warnInConsole);
   const needsFor = (gear: WornBases, hero: string | null, appearance?: HeroAppearance): CharacterNeeds => zoneCharacterNeeds(content, world.zone, gear, hero, world.porterUntil > world.now ? content.trade.porter.npc : null, appearance);
   const tracker: Tracker = startTracking({ serverUrl, build: import.meta.env.VITE_BUILD_ID, world, touch: mobile.touch });
@@ -219,7 +250,7 @@ async function start(): Promise<void> {
   let markers: PlaceMarkers = createPlaceMarkers(stage.scene, loader, content, world.zone, world);
   const placeRay: Raycaster = new Raycaster();
   const rayAt = (pointer: Vector2): Ray => { placeRay.setFromCamera(pointer, stage.camera); return placeRay.ray; };
-  stage.setAmbience(world.zone.ambience);
+  stage.setAmbience(maljutAmbience(world));
   stage.setPsychedelic(world.zone.id === 'portal_world');
   stage.setHeroLight(world.zone.heroLight);
   placeLine.show(world.zone.name);
@@ -425,7 +456,8 @@ async function start(): Promise<void> {
     preloadNearZones();
     markers = createPlaceMarkers(stage.scene, loader, content, world.zone, world);
     const markersReady: Promise<void> = settledMarkers(markers, warnInConsole);
-    stage.setAmbience(world.zone.ambience);
+    stage.setAmbience(maljutAmbience(world));
+    shownMaljutClear = maljutIsClear(world);
     stage.setPsychedelic(world.zone.id === 'portal_world');
     stage.setOpeningEdgeAntialias(0);
     stage.setHeroLight(world.zone.heroLight);
@@ -510,6 +542,11 @@ async function start(): Promise<void> {
           remaining -= step;
         }
       }
+    }
+    const maljutClear: boolean = maljutIsClear(world);
+    if (maljutClear !== shownMaljutClear) {
+      shownMaljutClear = maljutClear;
+      stage.setAmbience(maljutAmbience(world));
     }
     debug.record(events);
     hideout?.frame(dt, playing, world, gate.present, events);
