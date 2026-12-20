@@ -13,7 +13,7 @@ import { maljutStepAroundHero } from './maljut-avoidance.ts';
 export const MALJUT_RIGGED = {
   zone: 'portal_world',
   speed: 4.6,
-  radius: 12,
+  radius: 18,
   visibilityLeash: 20,
   reach: 0.75,
   maxStep: 0.1,

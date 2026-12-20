@@ -384,7 +384,7 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
       priestess ??= createMaljutRiggedActor(
           scene,
           library,
-          { rig: 'priestess', mode: 'loco', tint: '#ffffff', glow: '#d8c68a', homeOffset: { x: 1, z: 1 }, radius: MALJUT_RIGGED.radius, speed: 2.2 },
+          { rig: 'priestess', mode: 'loco', tint: '#ffffff', glow: '#d8c68a', homeOffset: { x: -1, z: -1 }, radius: MALJUT_RIGGED.radius, speed: 1.1 },
           hero,
         );
       const locoAt: Vec2 | null = absolute(loco);
