@@ -11,7 +11,9 @@ void test('the mist layers shade at half the size of the frame they are drawn in
 });
 
 void test('Maljut keeps the golden mist layers visible enough to retain their volume', (): void => {
-  assert.equal(VOID_VIEW.maljutGold.opacity, 0.8);
+  assert.equal(VOID_VIEW.maljutGold.opacity, 1.35);
+  assert.equal(VOID_VIEW.maljutGold.need, 0.08);
+  assert.equal(VOID_VIEW.trail.linger, Infinity);
 });
 
 void test('every void view samples one noise texture, so a mist after the first uploads no noise again', (): void => {

@@ -34,7 +34,7 @@ export interface MaljutInteraction {
 const TALK = {
   reach: 6,
   cancelReach: 9,
-  seconds: 3.5,
+  seconds: 6.5,
   clickReach: 0.3,
   locoHeight: 2.7,
   satanHeight: 3.8,

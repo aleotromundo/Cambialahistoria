@@ -304,7 +304,7 @@ function relax(field: MistField, index: number, goal: number, dt: number): void 
   field.bytes[index] = Math.round(next * 255);
 }
 
-export function stepField(field: MistField, drive: MistDrive, hero: Vec2, dt: number, companions: readonly MistCompanion[] = [], linger: number = MIST.linger): void {
+export function stepField(field: MistField, drive: MistDrive, hero: Vec2, dt: number, companions: readonly MistCompanion[] = [], linger: number = MIST.linger, keepOpen: boolean = false): void {
   const basis: ClearingBasis = clearingBasis(drive);
   const companionBases: readonly { readonly at: Vec2; readonly basis: ClearingBasis }[] = companions.map((companion: MistCompanion): { readonly at: Vec2; readonly basis: ClearingBasis } => {
     const unitDir: Vec2 = unit(companion.dir.x, companion.dir.z) ?? { x: 0, z: 1 };
@@ -320,7 +320,7 @@ export function stepField(field: MistField, drive: MistDrive, hero: Vec2, dt: nu
       const index: number = row * field.cells + col;
       const dx: number = wrapped((col + 0.5) * field.cell - hero.x, MIST.span);
       const edge: number = Math.max(Math.abs(dx), Math.abs(dz)) / half;
-      if (edge >= MIST.edgeEnd) {
+      if (edge >= MIST.edgeEnd && !keepOpen) {
         field.value[index] = 0;
         field.speed[index] = 0;
         field.held[index] = 0;
@@ -329,7 +329,7 @@ export function stepField(field: MistField, drive: MistDrive, hero: Vec2, dt: nu
       }
       let stamp: number = clearingFrom(basis, dx, dz);
       for (const companion of companionBases) stamp = Math.max(stamp, clearingFrom(companion.basis, dx - companion.at.x, dz - companion.at.z));
-      stamp *= 1 - smooth(MIST.edgeStart, MIST.edgeEnd, edge);
+      if (!keepOpen) stamp *= 1 - smooth(MIST.edgeStart, MIST.edgeEnd, edge);
       const held: number = field.held[index] ?? 0;
       const age: number = field.age[index] ?? 0;
       if (stamp >= held) {
@@ -341,6 +341,7 @@ export function stepField(field: MistField, drive: MistDrive, hero: Vec2, dt: nu
       }
       const goal: number = field.held[index] ?? stamp;
       for (let sub: number = 0; sub < steps; sub += 1) relax(field, index, goal, step);
+      if (keepOpen) field.bytes[index] = Math.round((field.held[index] ?? 0) * 255);
     }
   }
 }
@@ -348,7 +349,7 @@ export function stepField(field: MistField, drive: MistDrive, hero: Vec2, dt: nu
 export function sampleField(field: MistField, at: Vec2): number {
   const col: number = Math.floor((((at.x % MIST.span) + MIST.span) % MIST.span) / field.cell);
   const row: number = Math.floor((((at.z % MIST.span) + MIST.span) % MIST.span) / field.cell);
-  return field.value[row * field.cells + col] ?? 0;
+  return Math.max(field.value[row * field.cells + col] ?? 0, (field.held[row * field.cells + col] ?? 0) * 0.92);
 }
 
 export interface WakeRim {
