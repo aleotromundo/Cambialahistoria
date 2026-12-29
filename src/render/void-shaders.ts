@@ -238,6 +238,9 @@ uniform float uEddyRadius;
 uniform vec4 uEddies[VOID_EDDIES];
 uniform sampler2D uField;
 uniform float uFieldSize;
+uniform sampler2D uExplored;
+uniform vec2 uExploredSize;
+uniform float uUseExplored;
 uniform vec3 uLight;
 uniform vec3 uLightColor;
 uniform vec3 uLand;
@@ -314,7 +317,13 @@ void main() {
   float toLow = figureDistance(toBody(vWorld.xz, uBodyClear.z), uBody.zw, uBody.xy);
   float toHigh = figureDistance(toBody(vWorld.xz, uBodyClear.w), uBody.zw, uBody.xy);
   float aroundBody = 1.0 - smoothstep(uBodyClear.x * reachOut, uBodyClear.y * reachOut, min(toLow, toHigh));
+  float exploredAt = 0.0;
+  if (uUseExplored > 0.5) {
+    vec2 euv = (p - uShift) / uExploredSize;
+    exploredAt = texture2D(uExplored, euv).r;
+  }
   float cleared = max(max(fieldAt((swirled + warp * uWarp) / uSpan) * inside, figure), aroundBody);
+  cleared = max(cleared, exploredAt);
   float fray = voidFbm(swirled * uFray + roll * 2.2 + uSeed * 3.1);
   float still = 1.0 - uMotion;
   float need = uNeed + (mix(body, fray, 0.55) - 0.5) * uTear * mix(1.0, uRest.x, still);
