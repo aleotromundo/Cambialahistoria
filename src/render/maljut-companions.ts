@@ -13,6 +13,7 @@ import { SATAN_LINES } from './maljut-satan-lines.ts';
 import { MAGO_LINES } from './maljut-mago-lines.ts';
 import { PRIESTESS_LINES } from './maljut-priestess-lines.ts';
 import type { ReadonlyVec2, Vec2 } from '../../sim/math.ts';
+import type { MaljutSpeaker } from '../audio/maljut-voices.ts';
 
 export interface MaljutCompanions {
   sync(current: MaljutCompanionWorld, dt: number): void;
@@ -29,12 +30,15 @@ export interface MaljutCompanionWorld {
 export interface MaljutInteraction {
   readonly canvas: HTMLElement;
   readonly camera: Camera;
+  readonly talk?: (who: MaljutSpeaker, index: number) => Promise<void> | void;
+  readonly silence?: (who: MaljutSpeaker) => void;
 }
 
 const TALK = {
   reach: 6,
   cancelReach: 9,
   seconds: 6.5,
+  voiceMaxSeconds: 10,
   clickReach: 0.3,
   locoHeight: 2.7,
   satanHeight: 3.8,
@@ -46,7 +50,7 @@ const TALK = {
   priestessAim: 1.6,
 } as const;
 
-type TalkWho = 'loco' | 'satan' | 'mago' | 'priestess';
+type TalkWho = MaljutSpeaker;
 
 interface Speech {
   readonly sprite: Sprite;
@@ -153,6 +157,9 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
   let priestessSpeech: Speech | null = null;
   let talkWho: TalkWho | null = null;
   let talkLeft: number = 0;
+  let talkAge: number = 0;
+  let talkTicket: number = 0;
+  let talkVoice: boolean = false;
   let locoSaid: number = 0;
   let satanSaid: number = 0;
   let magoSaid: number = 0;
@@ -168,6 +175,10 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
   const actorFor = (who: TalkWho): MaljutRiggedActor | null => ({ loco, satan, mago, priestess })[who];
 
   const endTalk = (): void => {
+    const leaving: TalkWho | null = talkWho;
+    talkTicket += 1;
+    talkVoice = false;
+    talkAge = 0;
     loco?.release();
     satan?.release();
     mago?.release();
@@ -178,6 +189,7 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
     if (satanSpeech !== null) satanSpeech.sprite.visible = false;
     if (magoSpeech !== null) magoSpeech.sprite.visible = false;
     if (priestessSpeech !== null) priestessSpeech.sprite.visible = false;
+    if (leaving !== null) interaction?.silence?.(leaving);
   };
 
   const speechFor = (who: TalkWho): Speech => {
@@ -198,6 +210,7 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
   };
 
   const startTalk = (who: TalkWho): void => {
+    if (talkWho !== null) endTalk();
     const actor: MaljutRiggedActor | null = actorFor(who);
     if (actor === null) return;
     const lines: readonly string[] = who === 'loco' ? LOCO_LINES : who === 'satan' ? SATAN_LINES : who === 'mago' ? MAGO_LINES : PRIESTESS_LINES;
@@ -211,6 +224,24 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
     speechFor(who).say(lines[index % lines.length] ?? '');
     talkWho = who;
     talkLeft = TALK.seconds;
+    talkAge = 0;
+    talkTicket += 1;
+    const ticket: number = talkTicket;
+    const spoken: Promise<void> | void = interaction?.talk?.(who, index);
+    if (spoken === undefined) {
+      talkVoice = false;
+      return;
+    }
+    talkVoice = true;
+    const settle = async (): Promise<void> => {
+      try {
+        await spoken;
+      } catch {
+        return;
+      }
+      if (ticket === talkTicket) talkVoice = false;
+    };
+    void settle();
   };
 
   const ensureTrail = (): Points => {
@@ -396,7 +427,9 @@ export function createMaljutCompanions(scene: Scene, library: CharacterLibrary, 
       if (talkWho !== null) {
         const talkAt: Vec2 | null = absolute(actorFor(talkWho));
         talkLeft -= dt;
-        if (talkLeft <= 0 || talkAt === null || Math.hypot(talkAt.x - hero.x, talkAt.z - hero.z) > TALK.cancelReach) endTalk();
+        talkAge += dt;
+        if (talkAt === null || Math.hypot(talkAt.x - hero.x, talkAt.z - hero.z) > TALK.cancelReach) endTalk();
+        else if (talkLeft <= 0 && (!talkVoice || talkAge >= TALK.voiceMaxSeconds)) endTalk();
       }
       const speakerAt: Vec2 | null = talkWho === null ? null : absolute(actorFor(talkWho));
       const companions: readonly { readonly who: TalkWho; readonly actor: MaljutRiggedActor | null }[] = [

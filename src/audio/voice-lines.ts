@@ -19,6 +19,7 @@ export interface VoiceLineDeps<T> {
 export interface VoiceLines {
   say(speaker: string, clipId: string): Promise<void>;
   hush(): void;
+  hushSpeaker(speaker: string): void;
   speaking(): readonly string[];
   anySpeaking(): boolean;
 }
@@ -74,6 +75,10 @@ export function createVoiceLines<T>(deps: VoiceLineDeps<T>): VoiceLines {
     },
     hush(): void {
       for (const speaker of speakers.values()) silence(speaker);
+    },
+    hushSpeaker(id: string): void {
+      const speaker: Speaker | undefined = speakers.get(id);
+      if (speaker !== undefined) silence(speaker);
     },
     speaking(): readonly string[] {
       return [...speakers.entries()].filter(([, speaker]: [string, Speaker]): boolean => speaker.talking).map(([id]: [string, Speaker]): string => id);

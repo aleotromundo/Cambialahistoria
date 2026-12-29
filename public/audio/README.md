@@ -18,6 +18,7 @@ Este directorio contiene el paquete redistribuible usado por las builds locales 
 - [Dark Ambience](https://opengameart.org/content/dark-ambience), música en loop de Aspecty; CC BY 4.0. Se conserva la atribución “soundtrack by Aspecty”; licencia en [licenses/CC-BY-4.0.txt](../../licenses/CC-BY-4.0.txt).
 - [Lava Loop](https://opengameart.org/content/lava-loop), de Blender Foundation, del juego Yo Frankie!, subido por Lamoot; CC BY 3.0. Atribución y licencia en [licenses/CC-BY-3.0.txt](../../licenses/CC-BY-3.0.txt).
 - `assets/maljut/musica-fondo.mp3` es el tema de fondo de Maljut, creado para este proyecto por el autor del repositorio y cubierto por la licencia MIT.
+- Las voces de Maljut (`voice/maljut/`) son audios sintéticos generados para este proyecto con las voces neuronales de Microsoft Edge mediante `edge-tts`. Cada personaje tiene su propia voz: El Loco usa `es-AR-TomasNeural`, el Mago `es-UY-MateoNeural`, la Sacerdotisa `es-AR-ElenaNeural` y Satán `es-ES-AlvaroNeural`. Cada uno cubre las veinte frases que dice al recibir un clic en Maljut.
 
 La licencia aplicable y la atribución de cada asset quedan documentadas aquí; los archivos CC BY conservan sus atribuciones y no se presentan como obras propias.
 
