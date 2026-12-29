@@ -51,6 +51,7 @@ import type { GroundSpot } from './watch/duel-frame.ts';
 import { attachDebug } from './debug-handle.ts';
 import type { Command, GroundItem, ItemInstance, PlayerState, World, WorldEvent } from '../sim/world/types.ts';
 import { voiceAudible } from './audio/settings.ts';
+import { maljutSpeakerId, maljutVoiceId, type MaljutSpeaker } from './audio/maljut-voices.ts';
 import { audibleAssetBase } from './audio/dev-sound.ts';
 import { pagePlay } from './backend/browser.ts';
 import { watchElsewhere, type Elsewhere } from './hud/elsewhere-card.ts';
@@ -276,7 +277,12 @@ async function start(): Promise<void> {
   const effects: MomentEffects = momentEffects(createEffects(stage.scene, particles, camera, (power: number): void => weather.pulse(power), (): boolean => !gameSettings.get().graphics.streakEffects), { scene: stage.scene, loader, content, library, dresser: propDresser, tier: mobile.quality.tier, particles, flash: (power: number): void => weather.strike(power), trauma: (amount: number): void => camera.addTrauma(amount) }, stage.renderer, stage.camera);
   effects.setTorches(zoneView.flames);
   const ward: Ward = createWard(stage.scene);
-  const actors: Actors = createActors(stage.scene, library, world, stage.sceneSamples > 0, cameraSight(stage.camera), particles, browserPacer(), { canvas: stage.renderer.domElement, camera: stage.camera });
+  const actors: Actors = createActors(stage.scene, library, world, stage.sceneSamples > 0, cameraSight(stage.camera), particles, browserPacer(), {
+    canvas: stage.renderer.domElement,
+    camera: stage.camera,
+    talk: (who: MaljutSpeaker, index: number): Promise<void> => audio.playVoice(maljutSpeakerId(who), maljutVoiceId(who, index)).catch((): void => undefined),
+    silence: (who: MaljutSpeaker): void => audio.stopVoiceSpeaker(maljutSpeakerId(who)),
+  });
   let figureGauge: FigureGauge = createFigureGauge(figureJoints(content.rigs.get(heroRig(content, world.player.hero))?.bodyParts ?? {}));
   const pictures = startItemPictures({ content, library, loader, dresser, hero: (): string => pick.chosen, refresh: (): void => { hud.refreshItems(); profilePanel?.refreshItems(); }, busy: (): boolean => fightNear(world) });
   const wantCarried = (): void => pictures.items.want([...carriedPictures(content, world.player), ...goodsPictures(content)]);

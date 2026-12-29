@@ -22,6 +22,7 @@ import type { AudioSystem, StingerLocator, Trigger } from './audio/system.ts';
 import { createAudioSystem } from './audio/system.ts';
 import { unlockOnInput } from './audio/unlock.ts';
 import { bookVoiceIds } from './opening/page-voice.ts';
+import { MALJUT_VOICE, MALJUT_VOICE_IDS } from './audio/maljut-voices.ts';
 import type { IsoCamera } from './render/iso-camera.ts';
 import type { VoicePlayer } from './voice.ts';
 
@@ -70,7 +71,11 @@ export function createGameAudio(deps: GameAudioDeps): GameAudio {
   });
   audio.warm(warmSoundIds(audioDef), bookVoiceIds(content.books.values(), content.lines));
   let warmedZone: string = world.zone.id;
-  audio.warmVoicesFirst(zoneVoiceIds(content, world.zone));
+  const warmZoneVoices = (): void => {
+    const zoneIds: readonly string[] = zoneVoiceIds(content, world.zone);
+    audio.warmVoicesFirst(world.zone.id === MALJUT_VOICE.zone ? [...zoneIds, ...MALJUT_VOICE_IDS] : zoneIds);
+  };
+  warmZoneVoices();
   const spot: (position: Vec2) => Spot = createSpotter(camera, canvas, (): Vec2 => world.player.pos);
   const listener: Listener = createListener(spot);
   const placed = (cue: SoundCue): Placement | null => (cue.position === null ? CENTRE : listener(cue.position, cue.reach));
@@ -91,7 +96,7 @@ export function createGameAudio(deps: GameAudioDeps): GameAudio {
   const playEvent = (event: WorldEvent): void => {
     if (event.type === 'zone_changed' && world.zone.id !== warmedZone) {
       warmedZone = world.zone.id;
-      audio.warmVoicesFirst(zoneVoiceIds(content, world.zone));
+      warmZoneVoices();
     } else if (event.type === 'dialogue_line') {
       const upcoming: readonly string[] = talkVoiceIds(world);
       if (upcoming.length > 0) audio.warmVoicesFirst(upcoming);
@@ -105,7 +110,7 @@ export function createGameAudio(deps: GameAudioDeps): GameAudio {
     warmedBar = bar;
     if (world.zone.id !== warmedZone) {
       warmedZone = world.zone.id;
-      audio.warmVoicesFirst(zoneVoiceIds(content, world.zone));
+      warmZoneVoices();
     }
     audio.update(dt);
   };
