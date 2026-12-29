@@ -322,7 +322,7 @@ void main() {
   if (uUseExplored > 0.5) {
     vec2 euv = (q - uExploredOrigin) / uExploredSize;
     exploredAt = texture2D(uExplored, euv).r;
-    exploredAt = smoothstep(0.05, 0.35, exploredAt);
+    exploredAt = smoothstep(0.02, 0.12, exploredAt);
   }
   float cleared = max(max(fieldAt((swirled + warp * uWarp) / uSpan) * inside, figure), aroundBody);
   cleared = max(cleared, exploredAt * 1.25);
@@ -344,7 +344,7 @@ void main() {
   float lane = smoothstep(-2.0, 3.0, along) * (1.0 - smoothstep(lightAway + 4.0, lightAway + 9.0, along));
   float width = mix(2.5, 7.0, clamp(along / lightAway, 0.0, 1.0));
   float pull = uLight.z * lane * (1.0 - smoothstep(width, width + 3.5, across));
-  float trailOpen = uUseExplored > 0.5 ? smoothstep(0.55, 0.95, exploredAt * 1.25) : 0.0;
+  float trailOpen = uUseExplored > 0.5 ? smoothstep(0.08, 0.35, exploredAt * 1.25) : 0.0;
   float density = (1.0 - open) * (1.0 - pull * 0.7) * mix(1.0, 1.35, uLight.z * (1.0 - pull)) * clamp(0.45 + puff * 0.55 + smoothstep(uNear.y * 0.4, uNear.y * 1.3, away) * 0.5, 0.0, 1.0);
   float veil = uThick * (1.0 - smoothstep(uThickness.z, uThickness.w, away));
   density = max(density, (1.0 - open) * veil * uThickness.x);

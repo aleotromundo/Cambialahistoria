@@ -32,7 +32,7 @@ void test('the grain is added once, at full resolution, to the colour and the op
 void test('the walked trail is cleared completely in the shared mist shader used by every layer', (): void => {
   const shading: string = MIST_FRAGMENT.slice(MIST_FRAGMENT.indexOf('void main()'));
   const out: number = shading.lastIndexOf('gl_FragColor');
-  assert.match(shading, /float trailOpen = uUseExplored > 0\.5 \? smoothstep\(0\.55, 0\.95, exploredAt \* 1\.25\) : 0\.0;/);
+  assert.match(shading, /float trailOpen = uUseExplored > 0\.5 \? smoothstep\(0\.08, 0\.35, exploredAt \* 1\.25\) : 0\.0;/);
   assert.ok(shading.lastIndexOf('density *= 1.0 - trailOpen;') < out);
   assert.ok(shading.lastIndexOf('density *= 1.0 - trailOpen;') > shading.indexOf('float eye'));
 });

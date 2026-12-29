@@ -522,7 +522,7 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, rockSurface: 
     if (maljut) {
       const grid = exploreGrid(zone);
       const cells = world.player.explored[zone.id];
-      const pad = 2;
+      const pad = 3;
       const texW = grid.columns + pad * 2;
       const texH = grid.rows + pad * 2;
       if (exploredTexture.image.width !== texW || exploredTexture.image.height !== texH) {
@@ -539,7 +539,7 @@ export function buildVoidView(zone: ZoneDef, quality: QualityName, rockSurface: 
             if (on === 0) continue;
             for (let dr = -pad; dr <= pad; dr += 1) {
               for (let dc = -pad; dc <= pad; dc += 1) {
-                const rr = texH - 1 - (row + pad + dr);
+                const rr = row + pad + dr;
                 const cc = column + pad + dc;
                 if (rr < 0 || cc < 0 || rr >= texH || cc >= texW) continue;
                 data[rr * texW + cc] = 255;
