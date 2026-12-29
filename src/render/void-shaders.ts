@@ -365,6 +365,7 @@ void main() {
     float bankAbove = smoothstep(0.65, 2.2, uHeight);
     density *= 1.0 - uWakeAir * atClearing * mix(0.89, 0.72, bankAbove);
   }
+  density *= 1.0 - trailOpen;
   float shade = clamp(0.5 + (lit - body) * 6.0, 0.0, 1.0);
   vec3 color = mix(uStorm, uMist, near * 0.8 + shade * 0.2);
   color *= 0.82 + shade * 0.28;
@@ -383,6 +384,7 @@ void main() {
   color = mix(color, uScatterColor, scatter * uScatter.z);
   color = mix(color, uLightColor, uLight.z * uHalo.z * exp(-dot(nearLight, nearLight) / (uHalo.y * uHalo.y)));
   float eye = smoothstep(uEyeFade.x, uEyeFade.y, distance(vWorld, cameraPosition)) * smoothstep(0.0, uEyeFade.z, cameraPosition.y - vWorld.y) * smoothstep(uGraze.x, uGraze.y, abs(normalize(vWorld - cameraPosition).y));
+  density *= 1.0 - trailOpen;
   gl_FragColor = vec4(color, density * uOpacity * (1.0 + veil * uThickness.y) * eye);
 }
 `;
