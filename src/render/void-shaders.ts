@@ -240,6 +240,7 @@ uniform sampler2D uField;
 uniform float uFieldSize;
 uniform sampler2D uExplored;
 uniform vec2 uExploredSize;
+uniform vec2 uExploredOrigin;
 uniform float uUseExplored;
 uniform vec3 uLight;
 uniform vec3 uLightColor;
@@ -319,11 +320,12 @@ void main() {
   float aroundBody = 1.0 - smoothstep(uBodyClear.x * reachOut, uBodyClear.y * reachOut, min(toLow, toHigh));
   float exploredAt = 0.0;
   if (uUseExplored > 0.5) {
-    vec2 euv = (p - uShift) / uExploredSize;
+    vec2 euv = (q - uExploredOrigin) / uExploredSize;
     exploredAt = texture2D(uExplored, euv).r;
+    exploredAt = smoothstep(0.05, 0.35, exploredAt);
   }
   float cleared = max(max(fieldAt((swirled + warp * uWarp) / uSpan) * inside, figure), aroundBody);
-  cleared = max(cleared, exploredAt);
+  cleared = max(cleared, exploredAt * 1.25);
   float fray = voidFbm(swirled * uFray + roll * 2.2 + uSeed * 3.1);
   float still = 1.0 - uMotion;
   float need = uNeed + (mix(body, fray, 0.55) - 0.5) * uTear * mix(1.0, uRest.x, still);
@@ -342,6 +344,7 @@ void main() {
   float lane = smoothstep(-2.0, 3.0, along) * (1.0 - smoothstep(lightAway + 4.0, lightAway + 9.0, along));
   float width = mix(2.5, 7.0, clamp(along / lightAway, 0.0, 1.0));
   float pull = uLight.z * lane * (1.0 - smoothstep(width, width + 3.5, across));
+  float trailOpen = uUseExplored > 0.5 ? smoothstep(0.55, 0.95, exploredAt * 1.25) : 0.0;
   float density = (1.0 - open) * (1.0 - pull * 0.7) * mix(1.0, 1.35, uLight.z * (1.0 - pull)) * clamp(0.45 + puff * 0.55 + smoothstep(uNear.y * 0.4, uNear.y * 1.3, away) * 0.5, 0.0, 1.0);
   float veil = uThick * (1.0 - smoothstep(uThickness.z, uThickness.w, away));
   density = max(density, (1.0 - open) * veil * uThickness.x);
@@ -355,6 +358,7 @@ void main() {
   density *= 1.0 - land;
   density *= 1.0 - uShoreLook.y * smoothstep(-1.0, 3.0, ashore) * (1.0 - smoothstep(uPoolClear.x, uPoolClear.y, away));
   density = max(density, bank * uBankSolid * (1.0 - smoothstep(uLand.x - 3.0, uLand.x, ashore)));
+  density *= 1.0 - trailOpen;
   if (uWakeAir > 0.0) {
     vec2 clearingAxes = vec2(rel.x - rel.y, rel.x + rel.y) * vec2(0.57, 0.88);
     float atClearing = 1.0 - smoothstep(2.4, 10.5, length(clearingAxes) + (body - 0.5) * 2.8);
