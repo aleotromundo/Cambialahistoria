@@ -123,6 +123,10 @@ uniform vec3 uPale;
 uniform vec4 uClear;
 uniform sampler2D uWakeEarth;
 uniform float uWakeEarthMetres;
+uniform sampler2D uExplored;
+uniform vec2 uExploredSize;
+uniform vec2 uExploredOrigin;
+uniform float uUseExplored;
 varying vec3 vWorld;
 ${NOISE}
 ${LIGHT_SCATTER}
@@ -134,6 +138,11 @@ float bodyDistance(vec2 p) {
 }
 void main() {
   vec2 q = vWorld.xz - uShift;
+  float trailOpenGround = 0.0;
+  if (uUseExplored > 0.5) {
+    float exploredGround = texture2D(uExplored, (q - uExploredOrigin) / uExploredSize).r;
+    trailOpenGround = smoothstep(0.08, 0.35, exploredGround * 1.25);
+  }
   float warp = voidFbm(q * 0.11);
   float ripple = sin(dot(q, vec2(0.83, 0.55)) * 2.4 + warp * 9.0) * 0.5 + 0.5;
   float fine = voidNoise(q * 1.7);
@@ -179,7 +188,7 @@ void main() {
   color += uFlashColor * uFlash * 0.18 * exp(-dot(toFlash, toFlash) / (uFlashReach * uFlashReach));
   float glow = lightScatter(vWorld.xz, uHero, uLight, uScatter.xyz, uScatterHalo);
   vec3 haze = mix(uMist, uScatterColor, glow * uScatter.z);
-  color = mix(color, haze, max(smoothstep(uHaze.x, uHaze.y, distance(vWorld.xz, uHero)), glow * uScatter.w) * (1.0 - land));
+  color = mix(color, haze, max(smoothstep(uHaze.x, uHaze.y, distance(vWorld.xz, uHero)), glow * uScatter.w) * (1.0 - land) * (1.0 - trailOpenGround));
   gl_FragColor = vec4(color, 1.0);
   #include <fog_fragment>
   gl_FragColor.rgb += voidDither(gl_FragCoord.xy) * uDither;
@@ -401,6 +410,10 @@ uniform vec2 uLandGone;
 uniform float uHeight;
 uniform float uSeed;
 uniform float uDither;
+uniform sampler2D uExplored;
+uniform vec2 uExploredSize;
+uniform vec2 uExploredOrigin;
+uniform float uUseExplored;
 varying vec3 vWorld;
 ${DITHER}
 ${TO_GROUND}
@@ -409,7 +422,12 @@ void main() {
   ${LAND_GONE}
   vec4 shade = texture2D(uShade, gl_FragCoord.xy / uScreen);
   float grain = voidDither(gl_FragCoord.xy + uSeed * 7.0) * uDither;
-  gl_FragColor = vec4(shade.rgb + grain, clamp(shade.a + grain, 0.0, 1.0));
+  float trailOpen = 0.0;
+  if (uUseExplored > 0.5) {
+    float exploredAt = texture2D(uExplored, (q - uExploredOrigin) / uExploredSize).r;
+    trailOpen = smoothstep(0.08, 0.35, exploredAt * 1.25);
+  }
+  gl_FragColor = vec4(shade.rgb + grain, clamp(shade.a + grain, 0.0, 1.0) * (1.0 - trailOpen));
 }
 `;
 

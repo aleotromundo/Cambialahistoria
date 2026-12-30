@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MIST_FRAGMENT, MIST_LAYER_FRAGMENT, MIST_SKIP } from './void-shaders.ts';
+import { GROUND_FRAGMENT, MIST_FRAGMENT, MIST_LAYER_FRAGMENT, MIST_SKIP } from './void-shaders.ts';
 
 void test('a mist layer skips its noise only where the land hides it whatever the noise says', (): void => {
   const body: number = MIST_SKIP.body * 2;
@@ -25,7 +25,7 @@ void test('the grain is added once, at full resolution, to the colour and the op
   assert.ok(!shading.includes('voidDither('));
   assert.match(shading, /gl_FragColor = vec4\(color, density \* uOpacity \* \(1\.0 \+ veil \* uThickness\.y\) \* eye\);/);
   assert.match(MIST_LAYER_FRAGMENT, /float grain = voidDither\(gl_FragCoord\.xy \+ uSeed \* 7\.0\) \* uDither;/);
-  assert.match(MIST_LAYER_FRAGMENT, /gl_FragColor = vec4\(shade\.rgb \+ grain, clamp\(shade\.a \+ grain, 0\.0, 1\.0\)\);/);
+  assert.match(MIST_LAYER_FRAGMENT, /gl_FragColor = vec4\(shade\.rgb \+ grain, clamp\(shade\.a \+ grain, 0\.0, 1\.0\) \* \(1\.0 - trailOpen\)\);/);
   assert.match(MIST_LAYER_FRAGMENT, /texture2D\(uShade, gl_FragCoord\.xy \/ uScreen\)/);
 });
 
@@ -35,4 +35,8 @@ void test('the walked trail is cleared completely in the shared mist shader used
   assert.match(shading, /float trailOpen = uUseExplored > 0\.5 \? smoothstep\(0\.08, 0\.35, exploredAt \* 1\.25\) : 0\.0;/);
   assert.ok(shading.lastIndexOf('density *= 1.0 - trailOpen;') < out);
   assert.ok(shading.lastIndexOf('density *= 1.0 - trailOpen;') > shading.indexOf('float eye'));
+  assert.match(MIST_LAYER_FRAGMENT, /float trailOpen = 0\.0;/);
+  assert.match(MIST_LAYER_FRAGMENT, /uExplored, \(q - uExploredOrigin\) \/ uExploredSize/);
+  assert.match(MIST_LAYER_FRAGMENT, /\* \(1\.0 - trailOpen\)\);/);
+  assert.match(GROUND_FRAGMENT, /\* \(1\.0 - trailOpenGround\)\);/);
 });
